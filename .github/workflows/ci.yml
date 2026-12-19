@@ -13,6 +13,15 @@ jobs:
   lint-and-test:
     name: Lint, Unit Tests & Evals
     runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: ankane/pgvector:v0.5.1
+        env:
+          POSTGRES_PASSWORD: test
+          POSTGRES_DB: test
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U postgres" --health-interval 5s --health-timeout 5s --health-retries 10
     defaults:
       run:
         working-directory: .
@@ -38,6 +47,8 @@ jobs:
         run: python -m ruff check backend evals
 
       - name: Run backend unit tests
+        env:
+          TEST_DATABASE_URL: postgresql+psycopg://postgres:test@localhost:5432/test
         run: python -m pytest backend/tests
 
       - name: Run evaluation suite

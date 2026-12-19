@@ -4,7 +4,7 @@ import asyncio
 import json
 import time
 from contextlib import asynccontextmanager
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from uuid import uuid4
 
@@ -18,7 +18,9 @@ from interview_core.observability import RunAction, RunAttempt
 
 @dataclass
 class PostgresOperation:
-    connection: Connection
+    """One change to a session. The AI work between opening and ``commit`` holds no connection."""
+
+    store: "PostgresSessionStore"
     owner_id: str
     session_scope: str
     action: str
@@ -26,30 +28,41 @@ class PostgresOperation:
     fingerprint: str
     state: SessionState | None
     base_revision: int
-    session_now_sql: str = "EXTRACT(EPOCH FROM CURRENT_TIMESTAMP)"
-    receipt_now_sql: str = "EXTRACT(EPOCH FROM CURRENT_TIMESTAMP)"
     cached_result: CommandResult | None = None
-    operation_id: str = ""
+    operation_id: str = field(default_factory=lambda: str(uuid4()))
 
     async def commit(self, state: SessionState, result: CommandResult) -> None:
-        self.connection.execute(text(f"""
-            INSERT INTO interview_sessions (id, owner_id, state, created_at)
-            VALUES (:id, :owner_id, CAST(:state AS jsonb), {self.session_now_sql})
-            ON CONFLICT (id) DO UPDATE SET state = EXCLUDED.state
-        """), {
-            "id": state.session_id, "owner_id": state.owner_id,
-            "state": state.model_dump_json(),
-        })
-        self.connection.execute(text(f"""
-            INSERT INTO interview_receipts
-                (owner_id, session_scope, action, key, fingerprint, result, created_at)
-            VALUES (:owner_id, :session_scope, :action, :key,
-                    :fingerprint, CAST(:result AS jsonb), {self.receipt_now_sql})
-        """), {
-            "owner_id": self.owner_id, "session_scope": self.session_scope,
-            "action": self.action, "key": self.key,
-            "fingerprint": self.fingerprint, "result": result.model_dump_json(),
-        })
+        await asyncio.to_thread(self._commit, state, result)
+
+    def _commit(self, state: SessionState, result: CommandResult) -> None:
+        values = {"id": state.session_id, "owner_id": self.owner_id, "state": state.model_dump_json()}
+        with self.store.engine.begin() as db:
+            if self.state is None:
+                saved = db.execute(text(f"""
+                    INSERT INTO interview_sessions (id, owner_id, state, created_at)
+                    VALUES (:id, :owner_id, CAST(:state AS jsonb), {self.store.session_now_sql})
+                    ON CONFLICT DO NOTHING
+                """), values)
+            else:
+                # Another server process may have changed the session since it was read.
+                saved = db.execute(text("""
+                    UPDATE interview_sessions SET state = CAST(:state AS jsonb)
+                    WHERE id = :id AND owner_id = :owner_id
+                      AND COALESCE(CAST(state->>'revision' AS integer), 0) = :base_revision
+                """), {**values, "base_revision": self.base_revision})
+            receipt = db.execute(text(f"""
+                INSERT INTO interview_receipts
+                    (owner_id, session_scope, action, key, fingerprint, result, created_at)
+                VALUES (:owner_id, :session_scope, :action, :key,
+                        :fingerprint, CAST(:result AS jsonb), {self.store.receipt_now_sql})
+                ON CONFLICT DO NOTHING
+            """), {
+                "owner_id": self.owner_id, "session_scope": self.session_scope,
+                "action": self.action, "key": self.key,
+                "fingerprint": self.fingerprint, "result": result.model_dump_json(),
+            })
+            if saved.rowcount != 1 or receipt.rowcount != 1:
+                raise CoreError("REVISION_CONFLICT", status=409)  # Rolls back both statements.
 
 
 class PostgresSessionStore:
@@ -59,7 +72,8 @@ class PostgresSessionStore:
         if engine.dialect.name != "postgresql":
             raise ValueError("PostgreSQL is required for session storage")
         self.engine = engine
-        self.lock = asyncio.Lock()
+        # (owner, session) -> its lock and how many requests use or wait for it.
+        self._locks: dict[tuple[str, str], tuple[asyncio.Lock, int]] = {}
         with self.engine.begin() as db:
             db.execute(text("""
                 CREATE TABLE IF NOT EXISTS interview_sessions (
@@ -163,9 +177,12 @@ class PostgresSessionStore:
             raise CoreError("SESSION_NOT_FOUND", status=404)
         return SessionState.model_validate(row[0])
 
-    async def get_owned(self, session_id: str, owner_id: str) -> SessionState:
+    def _read_owned(self, session_id: str, owner_id: str) -> SessionState:
         with self.engine.connect() as db:
             return self._get_owned(db, session_id, owner_id)
+
+    async def get_owned(self, session_id: str, owner_id: str) -> SessionState:
+        return await asyncio.to_thread(self._read_owned, session_id, owner_id)
 
     async def save_observability_run(self, owner_id: str, session_id: str, attempt: RunAttempt) -> None:
         await asyncio.to_thread(self._save_observability_run, owner_id, session_id, attempt)
@@ -508,37 +525,46 @@ class PostgresSessionStore:
                        {"owner_id": owner_id})
 
     @asynccontextmanager
+    async def _exclusive(self, owner_id: str, scope: str):
+        """One operation at a time per session; other sessions are not affected."""
+        key = (owner_id, scope)
+        lock, users = self._locks.get(key) or (asyncio.Lock(), 0)
+        self._locks[key] = (lock, users + 1)
+        try:
+            async with lock:
+                yield
+        finally:
+            lock, users = self._locks.pop(key)
+            if users > 1:
+                self._locks[key] = (lock, users - 1)
+
+    def _open(self, owner_id: str, session_id: str | None, action: str, key: str, fingerprint: str,
+              expected_revision: int | None) -> PostgresOperation:
+        scope = session_id or ""
+        with self.engine.connect() as db:
+            receipt = db.execute(text("""
+                SELECT fingerprint, result FROM interview_receipts
+                WHERE owner_id = :owner_id AND session_scope = :scope
+                  AND action = :action AND key = :key
+            """), {"owner_id": owner_id, "scope": scope, "action": action, "key": key}).first()
+            if receipt is not None:
+                if receipt[0] != fingerprint:
+                    raise CoreError("IDEMPOTENCY_CONFLICT", status=409)
+                return PostgresOperation(self, owner_id, scope, action, key, fingerprint, None, 0,
+                                         cached_result=CommandResult.model_validate(receipt[1]))
+            state = self._get_owned(db, session_id, owner_id) if session_id else None
+        revision = state.revision if state else 0
+        if expected_revision is not None and revision != expected_revision:
+            raise CoreError("REVISION_CONFLICT", status=409)
+        return PostgresOperation(self, owner_id, scope, action, key, fingerprint, state, revision)
+
+    @asynccontextmanager
     async def operation(self, owner_id, session_id, action, key, fingerprint, expected_revision):
-        async with self.lock:
-            with self.engine.begin() as db:
-                scope = session_id or ""
-                db.execute(text("SELECT pg_advisory_xact_lock(hashtext(:owner), hashtext(:scope))"),
-                           {"owner": owner_id, "scope": scope})
-                receipt = db.execute(text("""
-                    SELECT fingerprint, result FROM interview_receipts
-                    WHERE owner_id = :owner_id AND session_scope = :scope
-                      AND action = :action AND key = :key
-                """), {"owner_id": owner_id, "scope": scope,
-                       "action": action, "key": key}).first()
-                if receipt is not None:
-                    if receipt[0] != fingerprint:
-                        raise CoreError("IDEMPOTENCY_CONFLICT", status=409)
-                    yield PostgresOperation(
-                        db, owner_id, scope, action, key, fingerprint, None, 0,
-                        session_now_sql=self.session_now_sql,
-                        receipt_now_sql=self.receipt_now_sql,
-                        cached_result=CommandResult.model_validate(receipt[1]),
-                        operation_id=str(uuid4()),
-                    )
-                    return
-                state = self._get_owned(db, session_id, owner_id) if session_id else None
-                revision = state.revision if state else 0
-                if expected_revision is not None and revision != expected_revision:
-                    raise CoreError("REVISION_CONFLICT", status=409)
-                yield PostgresOperation(
-                    db, owner_id, scope, action, key, fingerprint,
-                    state, revision,
-                    session_now_sql=self.session_now_sql,
-                    receipt_now_sql=self.receipt_now_sql,
-                    operation_id=str(uuid4()),
-                )
+        """Read the session, let the caller work on it, and save it with ``commit``.
+
+        Requests for the same session wait for each other inside this process. Across processes the
+        revision decides: the second commit gets REVISION_CONFLICT and changes nothing.
+        """
+        async with self._exclusive(owner_id, session_id or ""):
+            yield await asyncio.to_thread(
+                self._open, owner_id, session_id, action, key, fingerprint, expected_revision)

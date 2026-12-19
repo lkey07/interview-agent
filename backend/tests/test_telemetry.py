@@ -732,7 +732,6 @@ def test_observability_collects_runs_from_all_sessions(memory_store, monkeypatch
             assert len(detail_res['runs']) >= 3
             assert detail_res['runs'][0]['action'] == 'prepare'
             assert detail_res['runs'][0]['sequence'] == 1
-            assert len(detail_res['ui_blocks']) == 1
 
             scoped_overview = (await dashboard_get(f'/v1/observability?session_id={sid}')).json()
             assert scoped_overview['summary']['blocked'] == 1

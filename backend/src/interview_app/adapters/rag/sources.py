@@ -1,5 +1,6 @@
 """Read owner-scoped, redacted CV/JD chunks produced by IngestionPipeline."""
 
+import asyncio
 import json
 
 from sqlalchemy import text
@@ -95,8 +96,8 @@ class IngestedSourcePort:
         if not ctx.owner_id or not cv_id or not jd_id or cv_id == jd_id:
             raise CoreError("INVALID_SOURCE_SCOPE", status=422)
         try:
-            cv = self._read_document(ctx.owner_id, cv_id, "cv")
-            jd = self._read_document(ctx.owner_id, jd_id, "jd")
+            cv = await asyncio.to_thread(self._read_document, ctx.owner_id, cv_id, "cv")
+            jd = await asyncio.to_thread(self._read_document, ctx.owner_id, jd_id, "jd")
         except CoreError:
             raise
         except Exception as exc:

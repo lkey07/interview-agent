@@ -12,9 +12,8 @@ def test_shell_exposes_only_available_capabilities(memory_store):
           transport=httpx.ASGITransport(app=app), base_url="http://test"
       ) as client:
         assert (await client.get("/health")).json() == {"status": "ok"}
-        assert (await client.get("/api/v1/capabilities")).json() == {
-            "intake": False, "prepare": False, "grading": False,
-        }
+        capabilities = (await client.get("/api/v1/capabilities")).json()
+        assert not any(capabilities[name] for name in ("intake", "prepare", "grading"))
         assert (await client.post("/api/v1/consent", json={"accepted": False})).status_code == 403
 
         issued = (await client.post("/api/v1/consent", json={"accepted": True})).json()

@@ -335,7 +335,7 @@ def test_session_api_keeps_citations_with_current_question(memory_store):
             assert answered.status_code == 200, answered.json()
             advanced = answered.json()
             assert advanced['question_id'] == 'q2'
-            expected = [{'kind': 'cv', 'quote': 'Built REST services.', 'label': None, 'url': None}]
+            expected = [{'kind': 'cv', 'quote': 'Built REST services.', 'label': None, 'url': None, 'code': None}]
             assert advanced['citations'] == expected
             paused = (await post('pause', advanced['revision'])).json()
             resumed = (await post('resume', paused['revision'])).json()
