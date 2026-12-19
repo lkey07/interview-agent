@@ -52,9 +52,8 @@ def main(argv=None) -> int:
     # stdout belongs to the protocol on stdio.
     logging.basicConfig(stream=sys.stderr, level=logging.INFO)
 
-    from interview_core.telemetry import JsonlTraceSink, set_active_sink
-
     from interview_app.features.knowledge.catalog import load_catalog
+    from interview_core.telemetry import JsonlTraceSink, set_active_sink
 
     from .scopes import TokenRegistry
     from .server import build_kb_server, http_app

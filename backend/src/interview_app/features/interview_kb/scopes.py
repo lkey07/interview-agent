@@ -97,7 +97,7 @@ class TokenRegistry:
         return hashlib.sha256(token.encode("utf-8")).hexdigest()
 
     @classmethod
-    def from_env(cls, *, ephemeral_builtins: bool = False) -> tuple["TokenRegistry", dict[str, str]]:
+    def from_env(cls, *, ephemeral_builtins: bool = False) -> tuple[TokenRegistry, dict[str, str]]:
         """Build the registry from the environment.
 
         Returns the registry and the tokens of the built-in clients that are present (env var ->

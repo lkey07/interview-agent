@@ -9,7 +9,12 @@ from langchain_core.documents import Document
 
 from .evidence import is_question_worthy, title_depth
 from .fetch import GitHubReadmeClient, ReadmeFetchError
-from .links import GitHubRepo, extract_github_repos, parse_github_repo, scan_github_links
+from .links import (
+    GitHubRepo,
+    extract_github_repos,
+    parse_github_repo,
+    scan_github_links,
+)
 from .markdown import chunk_readme
 from .storage import ReadmeRepository
 

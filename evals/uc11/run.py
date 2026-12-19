@@ -11,7 +11,12 @@ import unittest
 from datetime import UTC, datetime
 from pathlib import Path
 
-from evals.uc11.suite import UC11_CASES, UC11_METRICS, TestUC11InterviewKbEvaluation, export_sample_trace
+from evals.uc11.suite import (
+    UC11_CASES,
+    UC11_METRICS,
+    TestUC11InterviewKbEvaluation,
+    export_sample_trace,
+)
 
 HERE = Path(__file__).resolve().parent
 

@@ -58,13 +58,13 @@ async def verify_claim(request, state, ctx, budget, settings, dependencies, *, c
     redactor = Redactor(dependencies.privacy)
 
     async def evaluate(chunks):
-        check = await structured(dependencies.model, 'verification', dict(claim=request.model_dump(),
-            language=state.config.language,
-            chunks=[c.prompt_dump() for c in chunks],
-            transcript=[
+        check = await structured(dependencies.model, 'verification', {'claim': request.model_dump(),
+            'language': state.config.language,
+            'chunks': [c.prompt_dump() for c in chunks],
+            'transcript': [
                 {**t.model_dump(), 'text': wrap_candidate_response(t.text)} if t.role == 'user' else t.model_dump()
                 for t in state.transcript if t.turn_id == request.turn_id
-            ]),
+            ]},
             ClaimCheck, settings, budget, redactor)
         if (check.claim, check.turn_id) != (request.claim, request.turn_id):
             raise CoreError('INVALID_CLAIM')

@@ -1,12 +1,29 @@
-from typing import Any, AsyncContextManager, Protocol, TypeVar
+from contextlib import AbstractAsyncContextManager
+from typing import Any, Protocol, TypeVar
 
 from langchain_core.messages import BaseMessage
 from pydantic import BaseModel
 
-from .contracts import (CallContext, CandidateMemory, CommandResult, CompetencyFramework, EvidenceChunk,
-                        FeedbackRequest, GradeRequest, GradingOutcome, PracticeFeedback, Principal,
-                        ReadmeSelection, SandboxRunRequest, SandboxRunResult, SessionState,
-                        SourceBundle, SourceScope, BankQuestion, QuestionType)
+from .contracts import (
+    BankQuestion,
+    CallContext,
+    CandidateMemory,
+    CommandResult,
+    CompetencyFramework,
+    EvidenceChunk,
+    FeedbackRequest,
+    GradeRequest,
+    GradingOutcome,
+    PracticeFeedback,
+    Principal,
+    QuestionType,
+    ReadmeSelection,
+    SandboxRunRequest,
+    SandboxRunResult,
+    SessionState,
+    SourceBundle,
+    SourceScope,
+)
 from .prompt_guard import PromptGuardResult
 
 T = TypeVar('T', bound=BaseModel)
@@ -113,4 +130,4 @@ class SessionOperation(Protocol):
 class SessionStore(Protocol):
     async def get_owned(self, session_id: str, owner_id: str) -> SessionState: ...
     def operation(self, owner_id: str, session_id: str | None, action: str, key: str,
-                  fingerprint: str, expected_revision: int | None) -> AsyncContextManager[SessionOperation]: ...
+                  fingerprint: str, expected_revision: int | None) -> AbstractAsyncContextManager[SessionOperation]: ...

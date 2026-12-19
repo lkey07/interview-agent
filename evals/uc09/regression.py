@@ -5,13 +5,11 @@ from __future__ import annotations
 
 import argparse
 import asyncio
-from datetime import UTC, datetime
 import json
-from pathlib import Path
 import sys
 import time
-from types import SimpleNamespace
-from unittest.mock import AsyncMock
+from datetime import UTC, datetime
+from pathlib import Path
 
 from dotenv import load_dotenv
 
@@ -23,37 +21,32 @@ if str(ROOT_DIR) not in sys.path:
     sys.path.insert(0, str(ROOT_DIR))
 
 from interview_app.adapters.rag.redaction import redact_pii
-from interview_app.adapters.storage.memory_store import InMemoryCandidateMemoryStore
-from interview_app.features.feedback.schedule import PracticeScheduleRequest, schedule_practice
+from interview_app.features.feedback.schedule import (
+    PracticeScheduleRequest,
+    schedule_practice,
+)
 from interview_app.features.feedback.skill import (
     InterviewFeedbackService,
     _PracticeFeedbackDraft,
-    validate_practice_feedback,
 )
 from interview_app.features.knowledge.signals import QuestionSignalsStore
 from interview_core.config import CoreSettings
 from interview_core.contracts import (
-    BankQuestion,
     CallContext,
-    CandidateMemory,
-    CompetencyDefinition,
-    CompetencyFramework,
     CompetencyProfile,
     CompetencyScore,
     Evidence,
     FeedbackRequest,
     GradeQuestion,
-    ImprovementAction,
     ImprovementPlan,
     MemorySessionRecord,
     QuestionEvaluation,
     Requirement,
     SourceRef,
-    StarSampleAnswer,
     Turn,
 )
 from interview_core.errors import CoreError
-from interview_core.llm import Budget, LLMClient
+from interview_core.llm import LLMClient
 from interview_core.memory_guard import (
     audit_memory_pii,
     iso_from_timestamp,

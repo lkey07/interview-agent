@@ -17,7 +17,6 @@ import time
 import uuid
 from typing import Annotated, Any
 
-from interview_core.telemetry import record_event
 from mcp.server.auth.middleware.auth_context import get_access_token
 from mcp.server.auth.provider import AccessToken
 from mcp.server.auth.settings import AuthSettings
@@ -28,9 +27,25 @@ from mcp.shared.exceptions import MCPError
 from mcp.types import CallToolResult, TextContent
 from pydantic import Field, ValidationError
 
-from .scopes import RESOURCE_SCOPES, TOOL_SCOPES, ClientIdentity, TokenRegistry, token_fingerprint
-from .service import (CONFIDENTIAL_FIELDS, HiddenTestsView, KbError, KnowledgeBankService, QuestionResult,
-                      RubricView, SearchResult, SubmissionReceipt)
+from interview_core.telemetry import record_event
+
+from .scopes import (
+    RESOURCE_SCOPES,
+    TOOL_SCOPES,
+    ClientIdentity,
+    TokenRegistry,
+    token_fingerprint,
+)
+from .service import (
+    CONFIDENTIAL_FIELDS,
+    HiddenTestsView,
+    KbError,
+    KnowledgeBankService,
+    QuestionResult,
+    RubricView,
+    SearchResult,
+    SubmissionReceipt,
+)
 
 SERVER_NAME = "interview-kb"
 META_SESSION = "interview-kb/session_id"
@@ -303,8 +318,8 @@ def build_kb_server(service: KnowledgeBankService, audit, *, bound: ClientIdenti
         raise ValueError("Give the identity this server runs for, or a token registry for HTTP")
     auth_kwargs: dict[str, Any] = {}
     if bound is None:
-        auth_kwargs = dict(token_verifier=RegistryTokenVerifier(registry, audit),
-                           auth=AuthSettings(issuer_url=issuer_url, resource_server_url=None))
+        auth_kwargs = {"token_verifier": RegistryTokenVerifier(registry, audit),
+                           "auth": AuthSettings(issuer_url=issuer_url, resource_server_url=None)}
     server = MCPServer(SERVER_NAME, title="Interview knowledge base", instructions=INSTRUCTIONS,
                        version="1.0.0", **auth_kwargs)
     middleware = KbMiddleware(server, audit, bound=bound, transport=transport, sink=sink)

@@ -2,14 +2,15 @@
 
 from __future__ import annotations
 
-from contextlib import asynccontextmanager
 import json
-from pathlib import Path
 import sqlite3
 import sys
 import tempfile
-from types import SimpleNamespace
 import unittest
+from contextlib import asynccontextmanager
+from pathlib import Path
+from types import SimpleNamespace
+from typing import ClassVar
 from unittest.mock import AsyncMock
 
 import httpx
@@ -34,13 +35,9 @@ from interview_core.contracts import (
     CompetencyFramework,
     CompetencyProfileDraft,
     CompetencyScore,
-    Constraints,
     ControlInput,
-    CoveredCompetency,
     Evidence,
     GradingOutcome,
-    NextAction,
-    OpenItem,
     PublicFeedbackItem,
     QuestionEvaluation,
     Scenario,
@@ -54,7 +51,6 @@ from interview_core.contracts import (
     validate_checkpoint_5_sections,
 )
 from interview_core.errors import CoreError
-from interview_core.llm import Budget
 from interview_core.service import CoreDependencies, CoreService
 from interview_core.telemetry import MemoryTraceSink, set_active_sink
 
@@ -263,7 +259,7 @@ class _StubKnowledgePort:
             CompetencyDefinition(competency_id="BEJ-DATA", level="junior", description="Tối ưu SQL và chỉ mục."),
         ],
     )
-    _QUESTIONS = [
+    _QUESTIONS: ClassVar[list[BankQuestion]] = [
         BankQuestion(
             question_id="BEJ-API-001",
             competency_id="BEJ-API",

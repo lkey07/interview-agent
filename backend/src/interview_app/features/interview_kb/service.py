@@ -13,9 +13,10 @@ import re
 import time
 from typing import Any, Literal
 
+from pydantic import BaseModel, Field
+
 from interview_core.contracts import CallContext
 from interview_core.errors import CoreError
-from pydantic import BaseModel, Field
 
 from .catalog_search import canonical_role, word_overlap
 from .scopes import QUESTIONS_READ, QUESTIONS_WRITE, RUBRIC_READ, ClientIdentity
@@ -193,7 +194,10 @@ class KnowledgeBankService:
         self._sync_interval = sync_interval
         self._sync_lock = asyncio.Lock()
         if rubric_version is None or scale is None:
-            from interview_app.adapters.grading.council import RUBRIC_LEVELS, RUBRIC_VERSION
+            from interview_app.adapters.grading.council import (
+                RUBRIC_LEVELS,
+                RUBRIC_VERSION,
+            )
             rubric_version = rubric_version or RUBRIC_VERSION
             scale = scale or RUBRIC_LEVELS
         self.rubric_version = rubric_version

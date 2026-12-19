@@ -11,8 +11,9 @@ from typing import Literal
 
 from fastapi import FastAPI, Query, Request
 from fastapi.responses import JSONResponse
-from interview_core.errors import CoreError
 from pydantic import BaseModel, Field
+
+from interview_core.errors import CoreError
 
 from .scopes import ALL_SCOPES, RESOURCE_SCOPES, TOOL_SCOPES
 from .service import KbError

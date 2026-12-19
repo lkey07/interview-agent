@@ -5,6 +5,7 @@ import sys
 import unittest
 from pathlib import Path
 from types import SimpleNamespace
+from typing import ClassVar
 from unittest.mock import AsyncMock
 
 ROOT_DIR = Path(__file__).resolve().parent.parent.parent
@@ -398,7 +399,7 @@ class _StubKnowledgePort:
             CompetencyDefinition(competency_id="BEJ-QUALITY", level="junior", description="Kiểm thử và độ tin cậy."),
         ],
     )
-    _QUESTIONS = [
+    _QUESTIONS: ClassVar[list[BankQuestion]] = [
         BankQuestion(question_id="BEJ-API-001", competency_id="BEJ-API", level="junior", type="technical", language="vi", text="Kiểm tra dữ liệu đầu vào API như thế nào?", bank_version="eval-1.0.0"),
         BankQuestion(question_id="BEJ-API-005", competency_id="BEJ-API", level="junior", type="behavioral", language="vi", text="Khi cần thay đổi API đang có client sử dụng, bạn xử lý thế nào?", bank_version="eval-1.0.0"),
         BankQuestion(question_id="BEJ-DATA-001", competency_id="BEJ-DATA", level="junior", type="technical", language="vi", text="Bạn thiết kế JOIN và khóa ngoại như thế nào?", bank_version="eval-1.0.0"),

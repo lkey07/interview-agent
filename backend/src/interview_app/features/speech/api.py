@@ -12,9 +12,10 @@ import binascii
 from typing import Literal
 
 from fastapi import FastAPI, Query, Request, Response
+from pydantic import BaseModel, Field
+
 from interview_core.errors import CoreError
 from interview_core.telemetry import record_event
-from pydantic import BaseModel, Field
 
 from .common import (
     MAX_AUDIO_BYTES,

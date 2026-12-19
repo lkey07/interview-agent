@@ -18,7 +18,10 @@ from pydantic import BaseModel, Field
 from interview_core.errors import CoreError
 from interview_core.language import has_vietnamese_diacritics, has_vietnamese_prose
 from interview_core.llm import Budget
-from interview_core.prompt_guard import CANDIDATE_RESPONSE_TAG_RULE, wrap_candidate_response
+from interview_core.prompt_guard import (
+    CANDIDATE_RESPONSE_TAG_RULE,
+    wrap_candidate_response,
+)
 
 from .review import analyze_code_candidates, category_label
 

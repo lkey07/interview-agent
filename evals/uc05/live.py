@@ -29,12 +29,11 @@ for _path in (ROOT_DIR / "backend" / "src", ROOT_DIR):
 DATA = ROOT_DIR / "evals" / "data" / "uc05" / "answers.json"
 os.environ["UC06_SCORED_ANSWERS"] = str(DATA)  # the UC-06 runner reads this when imported
 
+from evals.uc06.live import _NoopPrivacy, build_model, item_state, run_live
 from interview_core.assessment import AssessmentService
 from interview_core.contracts import CallContext
 from interview_core.llm import Budget
 from interview_core.telemetry import start_event_collection, stop_event_collection
-
-from evals.uc06.live import _NoopPrivacy, build_model, item_state, run_live
 
 RESULTS = Path(__file__).with_name("live_results.json")
 CHECKPOINT = Path(__file__).with_name("checkpoint_live.jsonl")  # *.jsonl is not committed

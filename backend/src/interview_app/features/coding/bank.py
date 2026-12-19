@@ -116,8 +116,7 @@ def _longest_substring(s):
         if ch in last_seen and last_seen[ch] >= left:
             left = last_seen[ch] + 1
         last_seen[ch] = right
-        if right - left + 1 > best:
-            best = right - left + 1
+        best = max(best, right - left + 1)
     return best
 
 
@@ -126,8 +125,7 @@ def _merge_intervals(intervals):
     merged = [list(ordered[0])]
     for start, end in ordered[1:]:
         if start <= merged[-1][1]:
-            if end > merged[-1][1]:
-                merged[-1][1] = end
+            merged[-1][1] = max(merged[-1][1], end)
         else:
             merged.append([start, end])
     return merged
@@ -136,7 +134,7 @@ def _merge_intervals(intervals):
 def _coin_change(coins, amount):
     if amount == 0:
         return 0
-    unique_coins = sorted(set(c for c in coins if c <= amount))
+    unique_coins = sorted({c for c in coins if c <= amount})
     if not unique_coins:
         return -1
     inf = amount + 1
@@ -145,8 +143,7 @@ def _coin_change(coins, amount):
     for coin in unique_coins:
         for total in range(coin, amount + 1):
             candidate = dp[total - coin] + 1
-            if candidate < dp[total]:
-                dp[total] = candidate
+            dp[total] = min(dp[total], candidate)
     return dp[amount] if dp[amount] < inf else -1
 
 
@@ -176,8 +173,7 @@ def _max_area(height):
     best = 0
     while left < right:
         area = min(height[left], height[right]) * (right - left)
-        if area > best:
-            best = area
+        best = max(best, area)
         if height[left] < height[right]:
             left += 1
         else:
@@ -272,8 +268,7 @@ def _largest_rectangle_area(heights):
         while stack and stack[-1][1] > h:
             idx, height = stack.pop()
             area = height * (i - idx)
-            if area > best:
-                best = area
+            best = max(best, area)
             start = idx
         stack.append((start, h))
     return best
@@ -304,8 +299,7 @@ def _longest_valid_parentheses(s):
                 stack.append(i)
             else:
                 span = i - stack[-1]
-                if span > best:
-                    best = span
+                best = max(best, span)
     return best
 
 

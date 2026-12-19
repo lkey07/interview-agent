@@ -283,23 +283,23 @@ def analyze_code_candidates(source: str, verdict: str, language: str = "vi") -> 
                 ),
             )
 
-        if loop_depth >= 1 and isinstance(node, ast.Compare):
-            if any(isinstance(op, (ast.In, ast.NotIn)) for op in node.ops):
-                add(
-                    "membership_in_loop",
-                    "complexity",
-                    node.lineno,
-                    (
-                        "The membership check `in` inside a loop depends on the container type on the right-hand side."
-                        if en else
-                        "Phép kiểm tra thành phần `in` bên trong vòng lặp có chi phí phụ thuộc vào kiểu dữ liệu bên phải."
-                    ),
-                    (
-                        "Does this membership check run in O(1) or O(n) for your container type, and how does it affect total runtime?"
-                        if en else
-                        "Phép kiểm tra ở dòng này tốn O(1) hay O(n) với kiểu dữ liệu bạn đang dùng, và nó tác động thế nào đến tổng thời gian chạy?"
-                    ),
-                )
+        if (loop_depth >= 1 and isinstance(node, ast.Compare)
+                and any(isinstance(op, (ast.In, ast.NotIn)) for op in node.ops)):
+            add(
+                "membership_in_loop",
+                "complexity",
+                node.lineno,
+                (
+                    "The membership check `in` inside a loop depends on the container type on the right-hand side."
+                    if en else
+                    "Phép kiểm tra thành phần `in` bên trong vòng lặp có chi phí phụ thuộc vào kiểu dữ liệu bên phải."
+                ),
+                (
+                    "Does this membership check run in O(1) or O(n) for your container type, and how does it affect total runtime?"
+                    if en else
+                    "Phép kiểm tra ở dòng này tốn O(1) hay O(n) với kiểu dữ liệu bạn đang dùng, và nó tác động thế nào đến tổng thời gian chạy?"
+                ),
+            )
 
         if loop_depth >= 1 and isinstance(node, ast.Subscript) and isinstance(node.slice, ast.Slice):
             add(

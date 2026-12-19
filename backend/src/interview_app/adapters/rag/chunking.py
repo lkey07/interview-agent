@@ -2,6 +2,7 @@ from textwrap import wrap
 
 from docling.chunking import HierarchicalChunker
 from docling_core.transforms.chunker import BaseChunk, DocChunk
+
 from interview_app.utils.logging_config import get_logger
 
 logger = get_logger(__name__)
@@ -19,6 +20,6 @@ def chunk_document(document) -> list[BaseChunk]:
         logger.info("Document chunking completed")
         return chunks
     
-    except Exception as e:
-        logger.exception(f"Document chunking failed: {e}")
+    except Exception:
+        logger.exception("Document chunking failed")
         raise

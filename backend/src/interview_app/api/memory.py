@@ -3,6 +3,12 @@
 from __future__ import annotations
 
 from fastapi import FastAPI, Request
+
+from interview_app.features.feedback.schedule import (
+    PracticeScheduleRequest,
+    schedule_practice,
+)
+from interview_app.features.knowledge.catalog import load_catalog
 from interview_core.contracts import CandidateMemory, MemoryUpdateInput, Principal
 from interview_core.errors import CoreError
 from interview_core.memory_guard import (
@@ -13,12 +19,6 @@ from interview_core.memory_guard import (
     sanitize_memory,
 )
 from interview_core.ports import Clock, MemoryPort
-
-from interview_app.features.feedback.schedule import (
-    PracticeScheduleRequest,
-    schedule_practice,
-)
-from interview_app.features.knowledge.catalog import load_catalog
 
 _LEVEL_ORDER = {"intern": 0, "junior": 1, "middle": 2, "senior": 3}
 

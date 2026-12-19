@@ -1,15 +1,15 @@
-from interview_app.adapters.rag.embedding import add_document
-from interview_app.adapters.rag.hidden_text import visible_text
-from interview_app.utils.logging_config import get_logger
-from sqlalchemy import text
-from langchain_postgres import PGVector
-from interview_app.utils.db_connect import create_vector_store, create_db_engine
 import hashlib
 from pathlib import Path
 from textwrap import wrap
 from types import SimpleNamespace
-from dotenv import load_dotenv
 
+from dotenv import load_dotenv
+from langchain_postgres import PGVector
+from sqlalchemy import text
+
+from interview_app.adapters.rag.embedding import add_document
+from interview_app.adapters.rag.hidden_text import visible_text
+from interview_app.utils.logging_config import get_logger
 from interview_core.errors import CoreError
 
 load_dotenv()
@@ -114,8 +114,8 @@ class IngestionPipeline:
             elif path.suffix.lower() == ".pdf":
                 chunks = _extract_pdf_chunks(path)
             else:
-                from .parsing import load_document
                 from .chunking import chunk_document
+                from .parsing import load_document
                 chunks = chunk_document(load_document(path))
 
             ids = add_document(
@@ -131,6 +131,6 @@ class IngestionPipeline:
             )
             logger.info("Document ingestion completed", extra={"document_filename": path.name, "chunk_count": len(ids)})
             return ids
-        except Exception as e:
-            logger.exception(f"Document ingestion failed: {e}")
+        except Exception:
+            logger.exception("Document ingestion failed")
             raise

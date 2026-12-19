@@ -5,9 +5,10 @@ from __future__ import annotations
 import asyncio
 import json
 
-from interview_core.telemetry import TraceEvent
 from sqlalchemy import text
 from sqlalchemy.engine import Engine
+
+from interview_core.telemetry import TraceEvent
 
 
 class PostgresTraceSink:

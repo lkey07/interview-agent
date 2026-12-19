@@ -18,15 +18,14 @@ import unittest
 from pathlib import Path
 from types import SimpleNamespace
 
-
 ROOT_DIR = Path(__file__).resolve().parent.parent.parent
 for _path in (ROOT_DIR / "backend" / "src", ROOT_DIR):
     if str(_path) not in sys.path:
         sys.path.insert(0, str(_path))
 
+from evals.uc01.documents import read_docx_text
 from interview_app.adapters.rag.embedding import convert
 from interview_app.adapters.rag.ingesting import _extract_pdf_chunks
-from evals.uc01.documents import read_docx_text
 
 DATA = ROOT_DIR / "evals" / "data" / "uc01"
 LABELS = json.loads((DATA / "labels.json").read_text(encoding="utf-8"))

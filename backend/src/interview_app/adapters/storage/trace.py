@@ -13,7 +13,6 @@ import asyncio
 import time
 from contextlib import suppress
 
-from interview_core.telemetry import SpanEvent, TraceEventView, sanitize_event
 from sqlalchemy import (
     BigInteger,
     Column,
@@ -28,6 +27,8 @@ from sqlalchemy import (
     select,
 )
 from sqlalchemy.engine import Engine
+
+from interview_core.telemetry import SpanEvent, TraceEventView, sanitize_event
 
 RETENTION_SECONDS = 30 * 86400
 

@@ -6,9 +6,10 @@ status before PostgreSQL and embedding credentials are configured.
 
 import os
 
+from langchain_core.documents import Document
+
 from interview_core.contracts import EvidenceChunk
 from interview_core.errors import CoreError
-from langchain_core.documents import Document
 
 
 class VectorUnavailable(RuntimeError):

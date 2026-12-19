@@ -11,9 +11,8 @@ from email.message import EmailMessage
 from email.utils import formataddr, formatdate, make_msgid
 from typing import Protocol
 
-from interview_core.errors import CoreError
-
 from interview_app.utils.logging_config import get_logger
+from interview_core.errors import CoreError
 
 logger = get_logger(__name__)
 

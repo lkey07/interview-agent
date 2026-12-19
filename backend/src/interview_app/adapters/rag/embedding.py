@@ -2,10 +2,12 @@ import unicodedata
 
 from dotenv import load_dotenv
 from langchain_core.documents import Document
-from interview_app.adapters.rag.redaction import detect_names, redact_pii
-from interview_core.prompt_guard import neutralize_injection
-from interview_app.utils.logging_config import get_logger
 from langchain_postgres import PGVector
+
+from interview_app.adapters.rag.redaction import detect_names, redact_pii
+from interview_app.utils.logging_config import get_logger
+from interview_core.prompt_guard import neutralize_injection
+
 load_dotenv()
 logger = get_logger(__name__)
 

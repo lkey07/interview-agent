@@ -7,7 +7,6 @@ from pathlib import Path
 
 from interview_app.adapters.grading.rubric import QuestionGuidance
 
-
 _VI_DIACRITIC_RE = re.compile(
     r"[àáạảãâầấậẩẫăằắặẳẵèéẹẻẽêềếệểễìíịỉĩòóọỏõôồốộổỗơờớợởỡùúụủũưừứựửữỳýỵỷỹđ]",
     re.IGNORECASE,

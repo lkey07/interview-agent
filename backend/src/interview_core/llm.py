@@ -34,13 +34,13 @@ class Budget:
         return value
 
     def model_request(self) -> None:
-        self.remaining
+        _ = self.remaining  # Raises DEADLINE_EXCEEDED when time is up.
         if self.requests >= self.max_requests:
             raise CoreError('MODEL_BUDGET_EXCEEDED')
         self.requests += 1
 
     def ensure_tools(self, count: int) -> None:
-        self.remaining
+        _ = self.remaining  # Raises DEADLINE_EXCEEDED when time is up.
         if self.tools + count > self.max_tools:
             raise CoreError('TOOL_BUDGET_EXCEEDED')
 
@@ -392,7 +392,7 @@ class LLMClient:
         from .telemetry import record_event, span
         if hasattr(runnable_for, 'ainvoke'):
             fixed = runnable_for
-            runnable_for = lambda _provider: fixed  # noqa: E731
+            runnable_for = lambda _provider: fixed
         chain = [(self.model_id, self.provider)]
         if _cooling(self.model_id) and self._fallbacks:
             # Start on a model that is not known to be overloaded right now, preferring the one

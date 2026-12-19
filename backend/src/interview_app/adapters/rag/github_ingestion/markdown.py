@@ -8,7 +8,6 @@ from urllib.parse import quote
 
 from markdown_it import MarkdownIt
 
-
 _PARSER = MarkdownIt().enable("table")
 _TREE_LINE = re.compile(r"^(?:[│| ]{0,80})[├└]──\s+\S", re.MULTILINE)
 _IMAGE_ONLY = re.compile(r"(?is)^\s*(?:!\[[^]]*\]\([^)]*\)|<img\b[^>]*>)\s*$")

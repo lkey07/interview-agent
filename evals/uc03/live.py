@@ -29,15 +29,6 @@ try:
 except ImportError:
     pass
 
-from interview_core.config import CoreSettings, PromptGuardSettings
-from interview_core.context import FullHistoryContext
-from interview_core.contracts import CallContext, Turn
-from interview_core.errors import CoreError
-from interview_core.interviewing import InterviewWorkflow, allowed_actions, answer_signals
-from interview_core.llm import Budget, LLMClient
-from interview_core.prompt_guard import OnnxPromptGuard
-from interview_core.telemetry import MemoryTraceSink, set_active_sink
-
 from evals.uc03.judge import FollowUpJudge
 from evals.uc03.metrics import (
     aggregate_suite_metrics,
@@ -48,13 +39,25 @@ from evals.uc03.metrics import (
 from evals.uc03.simulator import CandidateSimulator
 from evals.uc03.suite import (
     DATA_DIR,
+    _build_state,
     _Deps,
     _EvalClock,
     _EvalPrivacy,
-    _RulePromptGuard,
-    _build_state,
     _load_env,
+    _RulePromptGuard,
 )
+from interview_core.config import CoreSettings, PromptGuardSettings
+from interview_core.context import FullHistoryContext
+from interview_core.contracts import CallContext, Turn
+from interview_core.errors import CoreError
+from interview_core.interviewing import (
+    InterviewWorkflow,
+    allowed_actions,
+    answer_signals,
+)
+from interview_core.llm import Budget, LLMClient
+from interview_core.prompt_guard import OnnxPromptGuard
+from interview_core.telemetry import MemoryTraceSink, set_active_sink
 
 DEFAULT_LIVE_CASES = ("UC03-01", "UC03-02", "UC03-03", "UC03-04", "UC03-05", "UC03-06", "UC03-08")
 OUT_PATH = ROOT_DIR / "evals" / "uc03" / "live_results.json"

@@ -15,8 +15,8 @@ from __future__ import annotations
 
 import asyncio
 import json
-import sys
 import re
+import sys
 import time
 from datetime import UTC, datetime
 from pathlib import Path
@@ -24,13 +24,13 @@ from types import SimpleNamespace
 
 from dotenv import load_dotenv
 
-
 ROOT_DIR = Path(__file__).resolve().parent.parent.parent
 load_dotenv(ROOT_DIR / ".env")
 for _path in (ROOT_DIR / "backend" / "src", ROOT_DIR):
     if str(_path) not in sys.path:
         sys.path.insert(0, str(_path))
 
+from evals.uc01.documents import read_docx_text
 from interview_app.adapters.rag.embedding import convert
 from interview_core.config import CoreSettings
 from interview_core.contracts import (
@@ -50,7 +50,6 @@ from interview_core.llm import Budget, LLMClient
 from interview_core.privacy import Redactor
 from interview_core.prompting import structured
 from interview_core.sources import canonicalize_profile_refs, validate_profile
-from evals.uc01.documents import read_docx_text
 
 DATA = ROOT_DIR / "evals" / "data" / "uc01"
 LABELS = json.loads((DATA / "labels.json").read_text(encoding="utf-8"))
@@ -59,7 +58,7 @@ F1_TARGET = 0.75
 
 
 def _target_level(jd_text: str) -> tuple[str, str]:
-    match = re.search(r"\b(intern|junior|middle|senior)\b", jd_text, re.I)
+    match = re.search(r"\b(intern|junior|middle|senior)\b", jd_text, re.IGNORECASE)
     return (match.group(1).lower(), "jd") if match else ("junior", "fallback_junior")
 
 

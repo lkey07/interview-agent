@@ -17,15 +17,22 @@ for _p in (ROOT_DIR / "backend" / "src", ROOT_DIR):
     if str(_p) not in sys.path:
         sys.path.insert(0, str(_p))
 
+from evals.uc02.metrics import InMemoryEmbeddingVectorStore, evaluate_retrieval_queries
+from evals.uc02.suite import _get_env, _run_case
 from interview_app.adapters.rag.local_test_embeddings import LocalTestEmbeddings
 from interview_app.adapters.rag.question_bank import VectorKnowledgePort
-from interview_core.contracts import CompetencyProfile, Question, QuestionReview, Scenario, ScenarioReview, Section, SourceRef
+from interview_core.contracts import (
+    CompetencyProfile,
+    Question,
+    QuestionReview,
+    Scenario,
+    ScenarioReview,
+    Section,
+    SourceRef,
+)
 from interview_core.errors import CoreError
 from interview_core.planning import allocate_scenario
 from interview_core.sources import validate_scenario_review
-
-from evals.uc02.metrics import InMemoryEmbeddingVectorStore, evaluate_retrieval_queries
-from evals.uc02.suite import _get_env, _run_case
 
 OUT_PATH = Path(__file__).with_name("regression_comparison.json")
 

@@ -8,6 +8,9 @@ from sqlalchemy import create_engine, text
 
 from interview_app.adapters.storage.postgres import PostgresSessionStore
 
+# Some tests build a real LLM client without calling it; the client only needs a non-empty key.
+os.environ.setdefault("LLM_API_KEY", "test-placeholder")
+
 
 @pytest.fixture
 def memory_store():

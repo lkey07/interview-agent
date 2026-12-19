@@ -11,15 +11,24 @@ from langchain_core.messages import AIMessage, BaseMessage, HumanMessage, ToolMe
 from langgraph.graph import END, START, StateGraph
 from pydantic import ValidationError
 
-from .agent_tools import SUBMIT_DECISION_TOOL, build_interview_tools, execute_action_tool
-from .answers import answer_kind, ends_question, find_self_claim, is_clarification_request
+from .agent_tools import (
+    SUBMIT_DECISION_TOOL,
+    build_interview_tools,
+    execute_action_tool,
+)
+from .answers import (
+    answer_kind,
+    ends_question,
+    find_self_claim,
+    is_clarification_request,
+)
 from .compactor import count_tokens, generate_compaction_checkpoint, should_compact
 from .config import CompactorSettings
 from .context import FullHistoryContext
 from .contracts import ClaimRequest, Turn, TurnDecision
 from .errors import CoreError
-from .llm import external
 from .language import has_vietnamese_diacritics, has_vietnamese_prose
+from .llm import external
 from .privacy import Redactor
 from .prompt_guard import blocked_user_message
 from .prompting import ensure_budget

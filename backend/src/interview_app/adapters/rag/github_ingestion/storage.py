@@ -1,8 +1,8 @@
 """Canonical PostgreSQL storage and session-scoped README lookup."""
 
+import bisect
 import hashlib
 import json
-import bisect
 from dataclasses import dataclass
 from pathlib import Path
 from urllib.parse import quote

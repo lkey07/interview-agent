@@ -5,10 +5,15 @@ import time
 from itertools import zip_longest
 
 from langchain_core.documents import Document
-from interview_app.utils.logging_config import get_logger
-from interview_core.contracts import BankQuestion, CompetencyDefinition, CompetencyFramework
-from interview_core.errors import CoreError
+
 from interview_app.features.knowledge.catalog import load_catalog
+from interview_app.utils.logging_config import get_logger
+from interview_core.contracts import (
+    BankQuestion,
+    CompetencyDefinition,
+    CompetencyFramework,
+)
+from interview_core.errors import CoreError
 
 logger = get_logger(__name__)
 
@@ -35,8 +40,8 @@ class VectorKnowledgePort:
                 self.documents[doc.id] = doc
 
     def _document(self, kind, key, row):
-        metadata = dict(kind=kind, role=row.role, level=row.level,
-                        competency_id=row.competency_id, bank_version=self.catalog.version)
+        metadata = {"kind": kind, "role": row.role, "level": row.level,
+                        "competency_id": row.competency_id, "bank_version": self.catalog.version}
         if kind == "question":
             metadata.update(question_id=key, language=row.language, difficulty=row.difficulty,
                             question_type=row.type)
@@ -108,8 +113,8 @@ class VectorKnowledgePort:
         search = getattr(self.store, "similarity_search_with_score", None)
         if search is None:
             return []
-        hits = search(text, k=k, filter=dict(kind="question", competency_id=competency_id, level=level,
-                                             bank_version=self.catalog.version))
+        hits = search(text, k=k, filter={"kind": "question", "competency_id": competency_id, "level": level,
+                                             "bank_version": self.catalog.version})
         return [(doc.metadata.get("question_id"), float(score)) for doc, score in hits
                 if doc.id in self.documents]
 
@@ -233,7 +238,7 @@ class VectorKnowledgePort:
                 raise CoreError("UNKNOWN_COMPETENCY", status=422)
             if c.level != level:
                 raise CoreError("UNKNOWN_COMPETENCY", status=422)
-            filters = dict(kind="question", role=c.role, competency_id=key, level=level, language=language)
+            filters = {"kind": "question", "role": c.role, "competency_id": key, "level": level, "language": language}
             if difficulty is not None:
                 filters["difficulty"] = difficulty
             if question_type is not None:

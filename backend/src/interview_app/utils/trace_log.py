@@ -2,9 +2,8 @@
 
 from contextlib import suppress
 
-from interview_core.telemetry import SpanEvent
-
 from interview_app.utils.logging_config import get_logger
+from interview_core.telemetry import SpanEvent
 
 logger = get_logger("interview.trace")
 

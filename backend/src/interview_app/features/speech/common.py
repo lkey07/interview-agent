@@ -18,6 +18,7 @@ from dataclasses import dataclass
 from typing import Protocol
 
 import httpx
+
 from interview_core.errors import CoreError
 
 # 16 kHz mono 16-bit WAV is 32 KB/s: 8 MB is about four minutes of speech.

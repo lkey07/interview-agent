@@ -18,7 +18,6 @@ from urllib.request import HTTPRedirectHandler, Request, build_opener
 
 from .links import GitHubRepo
 
-
 MAX_README_BYTES = 1_000_000
 # The ref advertisement starts with HEAD; repositories with many refs send much more.
 MAX_REFS_BYTES = 64_000

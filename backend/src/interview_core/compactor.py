@@ -2,7 +2,9 @@ from __future__ import annotations
 
 import inspect
 import json
-from typing import Any, Dict, List, Optional, Sequence
+from collections.abc import Sequence
+from typing import Any
+
 from langchain_core.messages import (
     BaseMessage,
     HumanMessage,
@@ -12,7 +14,6 @@ from langchain_core.messages import (
 )
 
 from .config import CompactorSettings
-from .prompt_guard import CANDIDATE_RESPONSE_TAG_RULE, wrap_candidate_response
 from .contracts import (
     CompactionCheckpoint,
     CompactionMeta,
@@ -24,6 +25,7 @@ from .contracts import (
     SoftCheckpointSchema,
     validate_checkpoint_5_sections,
 )
+from .prompt_guard import CANDIDATE_RESPONSE_TAG_RULE, wrap_candidate_response
 
 
 def count_tokens(messages: Sequence[BaseMessage]) -> int:
@@ -63,9 +65,7 @@ def _detect_tool_or_code_bloat(
 
     if tool_count >= settings.max_tool_outputs_before_compact:
         return True
-    if bloat_chars >= settings.tool_bloat_char_threshold:
-        return True
-    return False
+    return bloat_chars >= settings.tool_bloat_char_threshold
 
 
 def should_compact(
@@ -122,8 +122,8 @@ def should_compact(
 
 
 def _build_fallback_soft_checkpoint(
-    previous_checkpoint: Optional[CompactionCheckpoint],
-    hard_state: Dict[str, Any],
+    previous_checkpoint: CompactionCheckpoint | None,
+    hard_state: dict[str, Any],
 ) -> SoftCheckpointSchema:
     goal = (
         hard_state.get("goal")
@@ -166,7 +166,7 @@ def _build_fallback_soft_checkpoint(
         goal="Proceed to next planned question without repeating completed items",
     )
     raw_risks = hard_state.get("pending_risks") or []
-    open_risks: List[OpenRisk] = []
+    open_risks: list[OpenRisk] = []
     for r in raw_risks:
         if isinstance(r, OpenRisk):
             open_risks.append(r)
@@ -187,8 +187,8 @@ def _build_fallback_soft_checkpoint(
 async def generate_compaction_checkpoint(
     model: Any,
     messages_to_compact: Sequence[BaseMessage],
-    previous_checkpoint: Optional[CompactionCheckpoint] = None,
-    hard_state: Optional[Dict[str, Any]] = None,
+    previous_checkpoint: CompactionCheckpoint | None = None,
+    hard_state: dict[str, Any] | None = None,
     settings: CompactorSettings = CompactorSettings(),
     budget: Any = None,
 ) -> CompactionCheckpoint:
@@ -203,7 +203,7 @@ async def generate_compaction_checkpoint(
     turn_counter = int(hard_state.get("turn_counter", 0))
 
     # Deterministic merge of do_not_repeat invariants
-    merged_do_not_repeat: List[str] = []
+    merged_do_not_repeat: list[str] = []
     for source_list in (
         previous_checkpoint.do_not_repeat if previous_checkpoint else [],
         hard_state.get("do_not_repeat") or [],
@@ -221,13 +221,13 @@ async def generate_compaction_checkpoint(
         + CANDIDATE_RESPONSE_TAG_RULE
     )
 
-    wrapped_messages: List[BaseMessage] = [
+    wrapped_messages: list[BaseMessage] = [
         HumanMessage(content=wrap_candidate_response(msg.content))
         if isinstance(msg, HumanMessage) and isinstance(msg.content, str)
         else msg
         for msg in messages_to_compact
     ]
-    prompt_messages: List[BaseMessage] = [SystemMessage(content=system_instructions)]
+    prompt_messages: list[BaseMessage] = [SystemMessage(content=system_instructions)]
     if previous_checkpoint is not None:
         prompt_messages.append(
             HumanMessage(
@@ -239,7 +239,7 @@ async def generate_compaction_checkpoint(
         )
     prompt_messages.extend(wrapped_messages)
 
-    soft_result: Optional[SoftCheckpointSchema] = None
+    soft_result: SoftCheckpointSchema | None = None
     if model is not None:
         # 1. Native ModelPort interface (LLMClient.structured already handles validation retries)
         if hasattr(model, "structured"):
@@ -276,7 +276,7 @@ async def generate_compaction_checkpoint(
     if soft_result is None:
         soft_result = _build_fallback_soft_checkpoint(previous_checkpoint, hard_state)
 
-    merged_risks: List[OpenRisk] = list(soft_result.open_risks or [])
+    merged_risks: list[OpenRisk] = list(soft_result.open_risks or [])
     for r in hard_state.get("pending_risks") or []:
         risk_obj = (
             r
@@ -339,7 +339,7 @@ def rebuild_context_messages(
     checkpoint: CompactionCheckpoint,
     keep_last_n_turns: int | None = None,
     settings: CompactorSettings = CompactorSettings(),
-) -> List[Any]:
+) -> list[Any]:
     """
     Controlled Reboot of the working context:
     - Emits RemoveMessage for old messages outside the recency window
@@ -351,7 +351,7 @@ def rebuild_context_messages(
     cutoff = max(0, len(msg_list) - keep_n)
     to_remove = msg_list[:cutoff]
 
-    ops: List[Any] = []
+    ops: list[Any] = []
     for old_msg in to_remove:
         msg_id = getattr(old_msg, "id", None)
         if msg_id:

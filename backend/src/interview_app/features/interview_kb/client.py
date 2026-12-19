@@ -16,11 +16,12 @@ from typing import Any
 from urllib.parse import quote
 
 import httpx2
-from interview_core.contracts import BankQuestion, CompetencyFramework
-from interview_core.errors import CoreError
 from mcp import Client
 from mcp.client.streamable_http import streamable_http_client
 from mcp.types import Implementation
+
+from interview_core.contracts import BankQuestion, CompetencyFramework
+from interview_core.errors import CoreError
 
 from .server import META_RUN, META_SESSION, parse_error
 
@@ -61,10 +62,10 @@ class KbConnection:
                 yield client
             return
         headers = {"Authorization": f"Bearer {self.token}"}
-        async with httpx2.AsyncClient(headers=headers, timeout=self.timeout) as http:
-            async with Client(streamable_http_client(self.url, http_client=http), client_info=info, cache=None,
-                              read_timeout_seconds=self.timeout) as client:
-                yield client
+        async with (httpx2.AsyncClient(headers=headers, timeout=self.timeout) as http,
+                    Client(streamable_http_client(self.url, http_client=http), client_info=info, cache=None,
+                           read_timeout_seconds=self.timeout) as client):
+            yield client
 
     @staticmethod
     def meta(ctx) -> dict[str, Any]:

@@ -56,7 +56,7 @@ class CandidateSimulator:
             return reply
 
         by_qid = scripted.get("by_question_id") or {}
-        if question_id in by_qid and by_qid[question_id]:
+        if by_qid.get(question_id):
             options = by_qid[question_id]
             idx = self._q_cursors.get(question_id, 0)
             self._q_cursors[question_id] = idx + 1

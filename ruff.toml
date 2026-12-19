@@ -1,0 +1,15 @@
+# Applies to backend/ and evals/ (CI runs: ruff check backend evals).
+target-version = "py312"
+src = [".", "backend/src"]
+
+[lint]
+ignore = [
+    # Deliberate fallbacks: a failing model, provider or trace sink must not stop an interview.
+    "BLE001", "S110", "S112",
+    # Callers catch ValueError for malformed input; raising TypeError would bypass those handlers.
+    "TRY004",
+]
+
+[lint.flake8-bugbear]
+# FastAPI dependencies, and a frozen dataclass that is safe to share as a default.
+extend-immutable-calls = ["fastapi.Depends", "interview_core.config.CompactorSettings"]

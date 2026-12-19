@@ -1,8 +1,8 @@
 """Small language checks for user-facing Vietnamese and English interview text."""
 
-from collections.abc import Sequence
 import re
 import unicodedata
+from collections.abc import Sequence
 
 _QUOTED_SPAN_RE = re.compile(r'"[^"]*"|“[^”]*”')
 _VI_UNIQUE_CHARS = frozenset('đĐăĂơƠưƯ')

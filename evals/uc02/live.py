@@ -34,6 +34,13 @@ for _p in (ROOT_DIR / "backend" / "src", ROOT_DIR):
 
 load_dotenv(ROOT_DIR / ".env")
 
+from evals.uc02.metrics import (
+    DiskCachedEmbeddings,
+    InMemoryEmbeddingVectorStore,
+    evaluate_retrieval_queries,
+    evaluate_scenario_metrics,
+)
+from evals.uc02.suite import _EvalPrivacy, _make_source_port
 from interview_app.adapters.rag.local_test_embeddings import LocalTestEmbeddings
 from interview_app.adapters.rag.question_bank import VectorKnowledgePort
 from interview_app.adapters.rag.redaction import redact_pii
@@ -46,14 +53,6 @@ from interview_core.llm import Budget, LLMClient
 from interview_core.planning import PreparationWorkflow
 from interview_core.sources import has_protected_attribute_question
 from interview_core.telemetry import MemoryTraceSink, record_event
-
-from evals.uc02.metrics import (
-    DiskCachedEmbeddings,
-    InMemoryEmbeddingVectorStore,
-    evaluate_retrieval_queries,
-    evaluate_scenario_metrics,
-)
-from evals.uc02.suite import _EvalPrivacy, _make_source_port
 
 DATA_DIR = ROOT_DIR / "evals" / "data" / "uc02"
 RESULTS_PATH = Path(__file__).with_name("live_results.json")
@@ -297,7 +296,7 @@ async def run_live(
         for prev in existing_report.get("cases", []):
             cid = prev["case_id"]
             seen_ids.add(cid)
-            merged_cases.append(by_id[cid] if cid in by_id else prev)
+            merged_cases.append(by_id.get(cid, prev))
         for c in case_results:
             if c["case_id"] not in seen_ids:
                 merged_cases.append(c)

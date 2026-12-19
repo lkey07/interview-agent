@@ -16,9 +16,9 @@ def _is_hidden(text_page, index: int, page_width: float, page_height: float) -> 
     if pdfium_c.FPDFText_GetFontSize(text_page.raw, index) <= MAX_HIDDEN_FONT_PT:
         return True
     red, green, blue, alpha = (c_uint() for _ in range(4))
-    if pdfium_c.FPDFText_GetFillColor(text_page.raw, index, red, green, blue, alpha):
-        if min(red.value, green.value, blue.value) >= MIN_WHITE_CHANNEL:
-            return True
+    if (pdfium_c.FPDFText_GetFillColor(text_page.raw, index, red, green, blue, alpha)
+            and min(red.value, green.value, blue.value) >= MIN_WHITE_CHANNEL):
+        return True
     left, bottom, right, top = text_page.get_charbox(index)
     return right < 0 or left > page_width or top < 0 or bottom > page_height
 

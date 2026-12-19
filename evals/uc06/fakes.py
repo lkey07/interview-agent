@@ -206,7 +206,7 @@ class SchemaBreakingProvider:
                 provider.calls += 1
                 try:
                     schema.model_validate(_SCHEMA_BREAKING_OUTPUT)
-                except Exception as exc:  # noqa: BLE001 - pydantic.ValidationError, as LangChain reports it
+                except Exception as exc:  # pydantic.ValidationError, as LangChain reports it
                     return {"raw": None, "parsed": None, "parsing_error": exc}
                 raise AssertionError("the output was meant to break the schema")
 
@@ -217,6 +217,6 @@ def schema_validation_error():
     """The pydantic error a GraderDraft with missing fields and an out-of-range score raises."""
     try:
         GraderDraft.model_validate(_SCHEMA_BREAKING_OUTPUT)
-    except Exception as exc:  # noqa: BLE001 - pydantic.ValidationError
+    except Exception as exc:  # pydantic.ValidationError
         return exc
     raise AssertionError("expected a schema error")

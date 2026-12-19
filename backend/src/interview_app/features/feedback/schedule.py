@@ -9,11 +9,12 @@ from urllib.parse import urlencode
 from uuid import uuid4
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
+from pydantic import ConfigDict, Field, model_validator
+
 from interview_core.contracts import CandidateMemory, Contract
 from interview_core.errors import CoreError
 from interview_core.memory_guard import sanitize_memory_text
 from interview_core.telemetry import record_event
-from pydantic import ConfigDict, Field, model_validator
 
 _FALLBACK_TZ_OFFSETS: dict[str, int] = {
     "UTC": 0,

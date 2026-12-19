@@ -1,7 +1,7 @@
 """Run with DATABASE_URL set. Uses one isolated, randomly named PostgreSQL schema."""
 import asyncio
-import os
 import json
+import os
 from uuid import uuid4
 
 import httpx
@@ -111,7 +111,7 @@ async def verify(store):
         clock.seconds += 2992
 
         problem, other_problem = assigned(sid, config.level, config.duration_min, config.role)
-        attempt = dict(id=str(uuid4()), problem_id=problem["id"], source="class Solution:\n    def solve(self, x):\n        return len(x)", mode="submit")
+        attempt = {"id": str(uuid4()), "problem_id": problem["id"], "source": "class Solution:\n    def solve(self, x):\n        return len(x)", "mode": "submit"}
         trial = dict(attempt, id=str(uuid4()), mode="run",
                      custom_cases=[problem["public"][0]["input"]])
         response = await client.post(coding, json=trial, headers=headers)
@@ -209,8 +209,8 @@ async def verify(store):
         assert report.status_code == 200, report.text
         assert [{k: row[k] for k in ("problem_id","title","tests_passed","tests_total","submitted")}
                 for row in report.json()["coding"]] == [
-            dict(problem_id=problem["id"], title=problem["title"], tests_passed=19, tests_total=28, submitted=True),
-            dict(problem_id=other_problem["id"], title=other_problem["title"], tests_passed=0, tests_total=28, submitted=False),
+            {"problem_id": problem["id"], "title": problem["title"], "tests_passed": 19, "tests_total": 28, "submitted": True},
+            {"problem_id": other_problem["id"], "title": other_problem["title"], "tests_passed": 0, "tests_total": 28, "submitted": False},
         ]
 
         with store.engine.begin() as db:

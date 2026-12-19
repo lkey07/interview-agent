@@ -9,11 +9,6 @@ from tempfile import TemporaryDirectory
 from uuid import uuid4
 
 from fastapi import Request
-from interview_core.config import CompactorSettings, CoreSettings, PromptGuardSettings
-from interview_core.errors import CoreError
-from interview_core.llm import LLMClient
-from interview_core.prompt_guard import OnnxPromptGuard
-from interview_core.telemetry import CompositeTraceSink, JsonlTraceSink, set_active_sink
 from sqlalchemy import create_engine
 from starlette.datastructures import UploadFile
 
@@ -37,6 +32,11 @@ from interview_app.main import create_application
 from interview_app.utils.db_connect import create_vector_store
 from interview_app.utils.logging_config import get_logger
 from interview_app.utils.trace_log import LoggingTraceSink
+from interview_core.config import CompactorSettings, CoreSettings, PromptGuardSettings
+from interview_core.errors import CoreError
+from interview_core.llm import LLMClient
+from interview_core.prompt_guard import OnnxPromptGuard
+from interview_core.telemetry import CompositeTraceSink, JsonlTraceSink, set_active_sink
 
 logger = get_logger(__name__)
 

@@ -28,7 +28,16 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from typing import Any, Literal
 
-from interview_core.quotes import locate_quote
+from langchain_core.messages import HumanMessage, SystemMessage
+from pydantic import Field, ValidationError
+
+from interview_core.answers import (
+    OPTIONAL_STRENGTH_MAX_SCORE,
+    dont_know_only_competencies,
+    feedback_coverage_ok,
+    optional_strength_ids,
+)
+from interview_core.assessment import pick_council_signals
 from interview_core.contracts import (
     CompetencyScore,
     Contract,
@@ -46,38 +55,36 @@ from interview_core.contracts import (
     QuestionEvaluation,
 )
 from interview_core.errors import CoreError
+from interview_core.language import has_vietnamese_diacritics, has_vietnamese_prose
 from interview_core.llm import Budget, external
-from interview_core.prompt_guard import CANDIDATE_RESPONSE_TAG_RULE, wrap_candidate_response
+from interview_core.prompt_guard import (
+    CANDIDATE_RESPONSE_TAG_RULE,
+    wrap_candidate_response,
+)
+from interview_core.quotes import locate_quote
 from interview_core.telemetry import (
     current_event_collection,
     record_event,
     start_event_collection,
     stop_event_collection,
 )
-from langchain_core.messages import HumanMessage, SystemMessage
-from pydantic import Field, ValidationError
 
 from .basic import (
-    RUBRIC_LEVELS,
+    _LEVEL_EXPECTATIONS,
     DONT_KNOW_COMPETENCY_CAP,
+    RUBRIC_LEVELS,
     SELF_CLAIM_RULE,
     SKILL_NAME,
     SKILL_REL_PATH,
-    _LEVEL_EXPECTATIONS,
-    claim_checks_for,
     _dont_know_question_ids,
     _group_answers,
     _missing_evaluation,
     _question_was_skipped,
+    claim_checks_for,
     load_rubric_grading_skill_rules,
 )
-from .rubric_rag import RubricKnowledgeRAG
-from interview_core.answers import (OPTIONAL_STRENGTH_MAX_SCORE, dont_know_only_competencies, feedback_coverage_ok,
-                                    optional_strength_ids)
-from interview_core.assessment import pick_council_signals
-from interview_core.language import has_vietnamese_diacritics, has_vietnamese_prose
-
 from .protected import redact_grade_request, restore_quotes
+from .rubric_rag import RubricKnowledgeRAG
 
 COUNCIL_VERSION = "council-v1"
 RUBRIC_VERSION = "council-rubric-v4"
@@ -713,11 +720,11 @@ class _CouncilRun:
         if not ctx["questions_of"].get(competency_id, set()) & ctx["dont_know_question_ids"]:
             return []
         if score == 0:
-            return [f"{where} {competency_id}: the candidate said they do not know a question, which is "
-                    "evidence; it must be scored, not marked insufficient_evidence"]
+            return [(f"{where} {competency_id}: the candidate said they do not know a question, which is "
+                     "evidence; it must be scored, not marked insufficient_evidence")]
         if score > DONT_KNOW_COMPETENCY_CAP:
-            return [f"{where} {competency_id}: the candidate could not answer one of its questions, so the "
-                    f"score must be at most {DONT_KNOW_COMPETENCY_CAP} (got {score})"]
+            return [(f"{where} {competency_id}: the candidate could not answer one of its questions, so the "
+                     f"score must be at most {DONT_KNOW_COMPETENCY_CAP} (got {score})")]
         return []
 
     @staticmethod

@@ -30,14 +30,14 @@ from interview_core.telemetry import (
 )
 
 from .agent import CodingAssessmentAgent, PostgresCodingSandboxAdapter
+from .bank import PROBLEMS, VERSION, validate_custom_input
+from .bank_en import localize_problem
 from .explanation import (
     assess_answer,
     generate_coding_review,
     unavailable_message,
 )
 from .review import asks_about_hidden_tests, candidate_attempt, hidden_help, make_review
-from .bank import PROBLEMS, VERSION, validate_custom_input
-from .bank_en import localize_problem
 
 logger = logging.getLogger(__name__)
 

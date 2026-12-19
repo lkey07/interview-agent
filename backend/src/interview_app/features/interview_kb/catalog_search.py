@@ -9,7 +9,11 @@ from __future__ import annotations
 import re
 from itertools import zip_longest
 
-from interview_core.contracts import BankQuestion, CompetencyDefinition, CompetencyFramework
+from interview_core.contracts import (
+    BankQuestion,
+    CompetencyDefinition,
+    CompetencyFramework,
+)
 from interview_core.errors import CoreError
 
 _WORD = re.compile(r"\w{3,}", re.UNICODE)

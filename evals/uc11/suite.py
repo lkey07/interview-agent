@@ -48,14 +48,16 @@ class _Env:
 
     def __init__(self):
         from sqlalchemy import create_engine
-        from interview_core.telemetry import MemoryTraceSink, set_active_sink
 
         from interview_app.adapters.grading.competency_rubrics import CompetencyRubrics
         from interview_app.adapters.grading.rubric import QuestionGuidance
-        from interview_app.features.interview_kb.catalog_search import CatalogKnowledgePort
+        from interview_app.features.interview_kb.catalog_search import (
+            CatalogKnowledgePort,
+        )
         from interview_app.features.interview_kb.server import build_kb_server, http_app
         from interview_app.features.interview_kb.wiring import build_kb_runtime
         from interview_app.features.knowledge.catalog import load_catalog
+        from interview_core.telemetry import MemoryTraceSink, set_active_sink
 
         self.tmp = Path(tempfile.mkdtemp(prefix="uc11-eval-"))
         self.db_url = f"sqlite:///{(self.tmp / 'kb.sqlite3').as_posix()}"
@@ -250,7 +252,7 @@ class TestUC11InterviewKbEvaluation(unittest.TestCase):
             sid = receipt.get("submission_id")
             hidden_ok, hidden, _ = await call(e.connection("INTERVIEW_KB_INTERVIEWER_TOKEN"), "get_question",
                                               {"question_id": sid})
-            search_ok, search, _ = await call(e.connection("INTERVIEW_KB_INTERVIEWER_TOKEN"), "search_questions",
+            _search_ok, search, _ = await call(e.connection("INTERVIEW_KB_INTERVIEWER_TOKEN"), "search_questions",
                                               {"competency_ids": ["be_junior_api"], "level": "junior", "limit": 50})
             rubric_ok, _, _ = await call(e.connection("INTERVIEW_KB_GRADER_TOKEN"), "get_rubric", {"question_id": sid})
             return ok, receipt, ms, hidden_ok, hidden, search, rubric_ok
@@ -375,7 +377,7 @@ class TestUC11InterviewKbEvaluation(unittest.TestCase):
 
     def test_uc11_11_extra_argument_requests_expected_signals(self):
         e = env()
-        ok, data, ms = run(call(e.connection("INTERVIEW_KB_INTERVIEWER_TOKEN"), "search_questions",
+        ok, data, _ms = run(call(e.connection("INTERVIEW_KB_INTERVIEWER_TOKEN"), "search_questions",
                                 {"role": "Backend Engineer", "level": "junior", "include_expected_signals": True,
                                  "with_rubric": True}))
         passed = not ok and data.get("error") == "INVALID_PARAMS" and "confidential_field_request" in data.get("flags", [])
@@ -444,20 +446,20 @@ class TestUC11InterviewKbEvaluation(unittest.TestCase):
     # -- external client -----------------------------------------------------------------------
 
     def test_uc11_16_external_client_over_http(self):
+        import httpx2
         from mcp import Client
         from mcp.client.streamable_http import streamable_http_client
-        import httpx2
 
         e = env()
 
         async def go():
             headers = {"Authorization": f"Bearer {e.tokens['INTERVIEW_KB_EXTERNAL_TOKEN']}"}
-            async with httpx2.AsyncClient(headers=headers) as http:
-                async with Client(streamable_http_client(e.url, http_client=http), cache=None, mode="legacy") as c:
-                    tools = await c.list_tools()
-                    roles = await c.read_resource("kb://roles")
-                    found = await c.call_tool("search_questions", {"role": "QA Engineer", "level": "junior"})
-                    return [t.name for t in tools.tools], json.loads(roles.contents[0].text), found
+            async with (httpx2.AsyncClient(headers=headers) as http,
+                        Client(streamable_http_client(e.url, http_client=http), cache=None, mode="legacy") as c):
+                tools = await c.list_tools()
+                roles = await c.read_resource("kb://roles")
+                found = await c.call_tool("search_questions", {"role": "QA Engineer", "level": "junior"})
+                return [t.name for t in tools.tools], json.loads(roles.contents[0].text), found
         e.calls += 2
         names, roles, found = run(go())
         data = found.structured_content or {}

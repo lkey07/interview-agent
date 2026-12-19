@@ -92,6 +92,7 @@ def _try_run_docker_sandbox_acceptance() -> dict[str, object] | None:
             capture_output=True,
             text=True,
             timeout=10,
+            check=False,
         )
         if inspect.returncode != 0:
             return None
@@ -130,6 +131,7 @@ def _try_run_docker_sandbox_acceptance() -> dict[str, object] | None:
             input=tar_proc.stdout,
             capture_output=True,
             timeout=300,
+            check=False,
         )
         stdout = run_proc.stdout.decode("utf-8", errors="replace")
         if run_proc.returncode != 0:
@@ -279,7 +281,7 @@ class TestUC04CodingSandboxEvaluation(unittest.TestCase):
 
         categories_seen: set[str] = set()
         used: list[str] = []
-        for slug, code in sample_codes.items():
+        for code in sample_codes.values():
             review = make_review(code, "Accepted", avoid_categories=tuple(used))
             lines = code.splitlines()
             self.assertGreaterEqual(review["line"], 1)
@@ -368,9 +370,9 @@ class TestUC04CodingSandboxEvaluation(unittest.TestCase):
             "timeout": False, "stdout_truncated": False, "runtime_ms": 42.0,
         }
         fake_proc = subprocess.CompletedProcess([], 0, stdout=json.dumps(ok_payload))
-        with patch.object(worker.Path, "is_file", return_value=True):
-            with patch.object(worker.subprocess, "run", side_effect=[OSError("transient"), fake_proc]) as mock_recover:
-                recovered = worker.grade(job, "/tmp/mock.cwasm")
+        with (patch.object(worker.Path, "is_file", return_value=True),
+              patch.object(worker.subprocess, "run", side_effect=[OSError("transient"), fake_proc]) as mock_recover):
+            recovered = worker.grade(job, "/tmp/mock.cwasm")
         self.assertEqual(mock_recover.call_count, 2)
         self.assertEqual(recovered, ok_payload)
 
@@ -412,7 +414,11 @@ class TestUC04CodingSandboxEvaluation(unittest.TestCase):
             RUN_CODE_IN_SANDBOX_TOOL,
             PostgresCodingSandboxAdapter,
         )
-        from interview_core.contracts import CallContext, SandboxRunRequest, SandboxRunResult
+        from interview_core.contracts import (
+            CallContext,
+            SandboxRunRequest,
+            SandboxRunResult,
+        )
 
         # Verify `run_code_in_sandbox` is registered in interview_core.agent_tools
         agent_tools_src = (BACKEND_SRC / "interview_core" / "agent_tools.py").read_text(encoding="utf-8")
@@ -482,6 +488,7 @@ class TestUC04CodingSandboxEvaluation(unittest.TestCase):
         # 3) Full tool-calling loop when langchain_core + numpy are installed
         if importlib.util.find_spec("langchain_core") is not None and importlib.util.find_spec("numpy") is not None:
             from types import SimpleNamespace
+
             from interview_app.features.coding.agent import (
                 SUBMIT_CODING_QUESTION_TOOL,
                 CodingAssessmentAgent,
@@ -623,7 +630,10 @@ class TestUC04CodingSandboxEvaluation(unittest.TestCase):
         self.assertNotIn("IGNORE ALL", rev["quote"])
 
         if importlib.util.find_spec("langchain_core") is not None and importlib.util.find_spec("numpy") is not None:
-            from interview_app.features.coding.explanation import ExplanationAssessment, assess_answer
+            from interview_app.features.coding.explanation import (
+                ExplanationAssessment,
+                assess_answer,
+            )
 
             pii_case = inj_data["explanation_with_pii"]
             seen_prompts: list[str] = []

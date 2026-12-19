@@ -210,6 +210,7 @@ def build_model(fake: bool, items, timeout: float, allow_fallbacks: bool = False
         drafts = {f"{item['id']}-a": item["draft_score"] for item in items}
         return FakeLiveModel(drafts), SimpleNamespace(timeout=timeout, model_id="fake")
     from dotenv import load_dotenv
+
     from interview_core.config import CoreSettings
     from interview_core.llm import LLMClient
 

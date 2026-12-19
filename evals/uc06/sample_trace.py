@@ -27,13 +27,18 @@ OUT = ROOT / "docs" / "evidence" / "uc06_sample_trace.jsonl"
 
 
 async def capture(item_id: str, attempts: int, timeout: float) -> tuple[list[dict], dict] | None:
+    from evals.uc06.live import (
+        DATA,
+        _NoopPrivacy,
+        build_model,
+        council_degraded,
+        item_state,
+    )
     from interview_app.main import build_grader
     from interview_core.assessment import AssessmentService
     from interview_core.contracts import CallContext
     from interview_core.llm import Budget
     from interview_core.telemetry import start_event_collection, stop_event_collection
-
-    from evals.uc06.live import DATA, _NoopPrivacy, build_model, council_degraded, item_state
 
     data = json.loads(DATA.read_text(encoding="utf-8"))
     item = next(i for i in data["items"] if i["id"] == item_id)

@@ -13,10 +13,11 @@ from dataclasses import dataclass
 from typing import Literal, Protocol
 from uuid import uuid4
 
-from interview_core.errors import CoreError
-from interview_core.ports import Clock
 from sqlalchemy import text
 from sqlalchemy.engine import Engine
+
+from interview_core.errors import CoreError
+from interview_core.ports import Clock
 
 from .mail import MailPort
 

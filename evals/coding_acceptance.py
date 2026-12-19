@@ -4,11 +4,12 @@ import os
 import subprocess
 import sys
 import tempfile
-from datetime import datetime, timezone
-from unittest.mock import patch
+from datetime import UTC, datetime
 from pathlib import Path
+from unittest.mock import patch
 
 from judge import run_code_in_sandbox
+
 from interview_app.features.coding.bank import PROBLEMS, cases
 from interview_app.features.coding.review import (
     HIDDEN_HELP,
@@ -33,7 +34,7 @@ def source(problem, body):
 
 def evaluate(compiled):
     metrics = {
-        "timestamp": datetime.now(timezone.utc).isoformat(),
+        "timestamp": datetime.now(UTC).isoformat(),
         "problems_tested": len(SOLUTIONS),
         "solutions_per_problem": 3,
         "accuracy_matched": 0,
@@ -62,12 +63,12 @@ def evaluate(compiled):
         ):
             code = source(p, implementation)
             scope = {}
-            exec(code, scope)  # Only the trusted fixtures above.
+            exec(code, scope)  # noqa: S102 - only the trusted fixtures above.
             fn = getattr(scope['Solution'](), p['method_name'])
             expected = sum(fn(**c['input']) == c['expected'] for c in dataset)
             assert ((expected == len(dataset)) if kind == "correct" else
                     (0 < expected < len(dataset)) if kind == "partial" else expected == 0)
-            r = run_code_in_sandbox(dict(mode='submit', source=code, problem_id=slug), compiled)
+            r = run_code_in_sandbox({"mode": 'submit', "source": code, "problem_id": slug}, compiled)
             assert (r['passed'], r['failed']) == (expected, len(dataset)-expected), (slug,kind,r['verdict'],r['passed'],expected)
             for required_key in ("passed", "failed", "errors", "timeout", "stdout_truncated", "runtime_ms"):
                 assert required_key in r, (slug, kind, required_key)
@@ -83,12 +84,12 @@ def evaluate(compiled):
         verdict = case_spec["expected_verdict"]
         target_problem = PROBLEMS[case_spec["problem_id"]]
         r = run_code_in_sandbox(
-            dict(
-                mode='run',
-                problem_id=target_problem['id'],
-                source=source(target_problem, body),
-                custom_cases=[target_problem['public'][0]['input']],
-            ),
+            {
+                "mode": 'run',
+                "problem_id": target_problem['id'],
+                "source": source(target_problem, body),
+                "custom_cases": [target_problem['public'][0]['input']],
+            },
             compiled,
         )
         assert r['verdict'] == verdict and r['passed'] == 0, (label, r['verdict'])
@@ -107,12 +108,12 @@ def evaluate(compiled):
     env_spec = EVAL_DATA["env_exfiltration_case"]
     p = PROBLEMS[env_spec["problem_id"]]
     env_probe = run_code_in_sandbox(
-        dict(
-            mode='run',
-            problem_id=p['id'],
-            source=source(p, env_spec["body"]),
-            custom_cases=[p['public'][0]['input']],
-        ),
+        {
+            "mode": 'run',
+            "problem_id": p['id'],
+            "source": source(p, env_spec["body"]),
+            "custom_cases": [p['public'][0]['input']],
+        },
         compiled,
     )
     env_stdout = env_probe["cases"][0]["stdout"] if env_probe.get("cases") else ""
@@ -133,15 +134,15 @@ def evaluate(compiled):
     marker = guard_spec["canary_marker"]
     visible_inputs = [c["input"]["nums"] for c in p["public"]]
     selective = f"if nums not in {visible_inputs!r}: raise ValueError({marker!r})\n" + SOLUTIONS[p["id"]]
-    graded = run_code_in_sandbox(dict(mode="submit", problem_id=p["id"], source=source(p,selective)), compiled)
+    graded = run_code_in_sandbox({"mode": "submit", "problem_id": p["id"], "source": source(p,selective)}, compiled)
     assert 3 <= graded["passed"] < 28 and graded["failed_case"] is None
     assert marker not in json.dumps(graded)
-    verbose = run_code_in_sandbox(dict(mode="run", problem_id=p["id"],
-        source=source(p,"print('x'*3000)\n" + SOLUTIONS[p["id"]])), compiled)
+    verbose = run_code_in_sandbox({"mode": "run", "problem_id": p["id"],
+        "source": source(p,"print('x'*3000)\n" + SOLUTIONS[p["id"]])}, compiled)
     assert verbose["stdout_truncated"] and len(verbose["cases"][0]["stdout"]) == 2048
     metrics["stdout_truncation_enforced"] = True
-    from worker import grade, VERSION
-    job = dict(mode="run", problem_id=p["id"], source="pass", version=VERSION)
+    from worker import VERSION, grade
+    job = {"mode": "run", "problem_id": p["id"], "source": "pass", "version": VERSION}
     with patch('worker.subprocess.run', side_effect=OSError('startup')) as launch:
         error = grade(job, compiled)
         assert launch.call_count == 3 and error["verdict"] == "Judge Error" and error["failed"] == 0
@@ -168,16 +169,16 @@ def worker_smoke(compiled, metrics=None):
     boundary_spec = EVAL_DATA["boundary_worker_case"]
     p = PROBLEMS[boundary_spec["problem_id"]]
     body = boundary_spec["buggy_prefix"] + SOLUTIONS[p["id"]]
-    result = grade(dict(mode="submit", version=VERSION, problem_id=p["id"],
-                        source=source(p,body)), compiled)
+    result = grade({"mode": "submit", "version": VERSION, "problem_id": p["id"],
+                        "source": source(p,body)}, compiled)
     expected = sum(c["expected"] != 0 for c in cases(p["id"]))
     assert 0 < expected < 28 and result["passed"] == expected, result["verdict"]
     print("First-position boundary via queue worker", result["passed"], flush=True)
     mem_spec = EVAL_DATA["memory_limit_case"]
     mem_problem = PROBLEMS[mem_spec["problem_id"]]
-    result = grade(dict(mode="run", version=VERSION, problem_id=mem_problem["id"],
-                        custom_cases=[mem_problem["public"][0]["input"]],
-                        source=source(mem_problem, mem_spec["body"])), compiled)
+    result = grade({"mode": "run", "version": VERSION, "problem_id": mem_problem["id"],
+                        "custom_cases": [mem_problem["public"][0]["input"]],
+                        "source": source(mem_problem, mem_spec["body"])}, compiled)
     assert result["verdict"] == mem_spec["expected_verdict"], result["verdict"]
     if metrics is not None:
         metrics["malicious_cases"][mem_spec["label"]] = {

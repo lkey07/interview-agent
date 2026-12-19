@@ -31,9 +31,7 @@ from interview_core.contracts import (
     SessionState,
     Turn,
 )
-from interview_core.llm import Budget
-
-from interview_core.llm import LLMClient
+from interview_core.llm import Budget, LLMClient
 
 from .fakes import (
     UNAVAILABLE,
@@ -768,7 +766,7 @@ async def run_all() -> list[CaseResult]:
     for case in CASES:
         try:
             results.append(await case())
-        except Exception as exc:  # noqa: BLE001 - report the crash as a failed case
+        except Exception as exc:  # report the crash as a failed case
             results.append(CaseResult(case.__name__, checks={"ran_without_exception": False},
                                       details={"error": f"{type(exc).__name__}: {exc}"}))
     return results

@@ -15,11 +15,10 @@ from interview_core.answers import (
     answers_question,
     dont_know_only_competencies,
     feedback_coverage_ok,
-    optional_strength_ids,
     is_dont_know_turn,
     is_skip_turn,
+    optional_strength_ids,
 )
-from interview_core.quotes import locate_quote
 from interview_core.contracts import (
     CompetencyScore,
     Contract,
@@ -31,8 +30,12 @@ from interview_core.contracts import (
 )
 from interview_core.errors import CoreError
 from interview_core.llm import Budget, external
+from interview_core.prompt_guard import (
+    CANDIDATE_RESPONSE_TAG_RULE,
+    wrap_candidate_response,
+)
+from interview_core.quotes import locate_quote
 from interview_core.telemetry import record_event
-from interview_core.prompt_guard import CANDIDATE_RESPONSE_TAG_RULE, wrap_candidate_response
 
 from .protected import redact_grade_request, restore_quotes
 from .rubric_rag import RubricKnowledgeRAG
@@ -333,10 +336,10 @@ class BasicGrader:
             HumanMessage(content=json.dumps(input_data, ensure_ascii=False)),
         ]
         budget = Budget(max_requests=self.max_requests, timeout=self.timeout)
-        context = dict(request=request, questions_by_id=questions_by_id, answered_ids=answered_ids,
-                       evaluations=evaluations, competency_by_question=competency_by_question,
-                       dont_know_ids=dont_know_ids, valid_turns=valid_turns, grouped=grouped,
-                       rubrics=rubrics)
+        context = {"request": request, "questions_by_id": questions_by_id, "answered_ids": answered_ids,
+                       "evaluations": evaluations, "competency_by_question": competency_by_question,
+                       "dont_know_ids": dont_know_ids, "valid_turns": valid_turns, "grouped": grouped,
+                       "rubrics": rubrics}
         errors: list[str] = []
         for attempt in range(2):
             draft = _GraderDraft.model_validate(await external(
@@ -374,7 +377,7 @@ class BasicGrader:
             if self.rubric_source is not None:
                 try:
                     found = await self.rubric_source.reference_answers(ctx, list(bank_ids.values()), request.language)
-                except Exception as exc:  # noqa: BLE001 - continue to RAG fallback or grade without refs
+                except Exception as exc:  # Continue to RAG fallback or grade without refs.
                     await record_event(kind="step", name="basic_grader.reference_answers", status="error",
                                        error=getattr(exc, "code", type(exc).__name__))
             elif self.reference_answers is not None:
@@ -445,7 +448,7 @@ class BasicGrader:
         if self.rubric_source is not None and hasattr(self.rubric_source, "competency_rubrics"):
             try:
                 found = await self.rubric_source.competency_rubrics(ctx, list(competency_ids), request.language)
-            except Exception as exc:  # noqa: BLE001 - continue to RAG fallback or generic scale
+            except Exception as exc:  # Continue to RAG fallback or generic scale.
                 await record_event(kind="step", name="basic_grader.competency_rubrics", status="error",
                                    error=getattr(exc, "code", type(exc).__name__))
         elif self.competency_rubrics is not None:

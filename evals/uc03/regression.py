@@ -16,13 +16,6 @@ for _path in (BACKEND_SRC, ROOT_DIR):
     if str(_path) not in sys.path:
         sys.path.insert(0, str(_path))
 
-from interview_core.answers import is_clarification_request, is_dont_know_answer, is_skip_answer
-from interview_core.contracts import CallContext, TurnDecision
-from interview_core.interviewing import allowed_actions, answer_signals
-from interview_core.llm import Budget
-from interview_core.prompt_guard import PromptGuardResult, wrap_candidate_response
-from interview_core.telemetry import MemoryTraceSink, TraceEvent, set_active_sink
-
 from evals.uc03.metrics import (
     aggregate_suite_metrics,
     detect_grading_or_rubric_leak,
@@ -30,12 +23,22 @@ from evals.uc03.metrics import (
 )
 from evals.uc03.simulator import CandidateSimulator
 from evals.uc03.suite import (
-    _EvalClock,
-    _ScriptedInterviewerModel,
     _build_state,
+    _EvalClock,
     _load_env,
-    _run_case as _run_v2_case,
+    _ScriptedInterviewerModel,
 )
+from evals.uc03.suite import _run_case as _run_v2_case
+from interview_core.answers import (
+    is_clarification_request,
+    is_dont_know_answer,
+    is_skip_answer,
+)
+from interview_core.contracts import CallContext, TurnDecision
+from interview_core.interviewing import allowed_actions, answer_signals
+from interview_core.llm import Budget
+from interview_core.prompt_guard import PromptGuardResult, wrap_candidate_response
+from interview_core.telemetry import MemoryTraceSink, TraceEvent, set_active_sink
 
 OUT_PATH = ROOT_DIR / "evals" / "uc03" / "regression_comparison.json"
 
@@ -418,7 +421,7 @@ def main() -> int:
     print(f"{'METRIC':<36} | {'v1 BASELINE':<14} | {'v2 CURRENT':<14}")
     print("-" * 70)
     for name, a, b in rows:
-        print(f"{name:<36} | {str(a):<14} | {str(b):<14}")
+        print(f"{name:<36} | {a!s:<14} | {b!s:<14}")
     print(f"\nWritten to {OUT_PATH}")
     return 0
 

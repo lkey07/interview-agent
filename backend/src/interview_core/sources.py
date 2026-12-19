@@ -1,8 +1,8 @@
-from collections import Counter
 import json
 import math
 import re
 import unicodedata
+from collections import Counter
 
 from .contracts import SourceScope
 from .errors import CoreError

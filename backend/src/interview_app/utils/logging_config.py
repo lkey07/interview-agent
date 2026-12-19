@@ -1,11 +1,12 @@
 import logging
 from datetime import datetime
+from typing import ClassVar
 
 
 class CleanConsoleFormatter(logging.Formatter):
     
     # ANSI Color codes
-    COLORS = {
+    COLORS: ClassVar[dict[int, str]] = {
         logging.DEBUG: "\033[36m",     # Cyan
         logging.INFO: "\033[32m",      # Green
         logging.WARNING: "\033[33m",   # Yellow

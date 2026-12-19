@@ -10,6 +10,10 @@ from collections import defaultdict
 from dataclasses import dataclass
 from pathlib import Path
 
+from langchain_core.messages import HumanMessage, SystemMessage
+from pydantic import Field
+
+from interview_app.features.knowledge.signals import QuestionSignalsStore
 from interview_core.answers import answers_question, is_skip_turn
 from interview_core.contracts import (
     CallContext,
@@ -27,13 +31,12 @@ from interview_core.contracts import (
 from interview_core.errors import CoreError
 from interview_core.llm import Budget, external
 from interview_core.memory_guard import WEAK_SCORE_THRESHOLD, sanitize_memory_text
-from interview_core.prompt_guard import CANDIDATE_RESPONSE_TAG_RULE, wrap_candidate_response
+from interview_core.prompt_guard import (
+    CANDIDATE_RESPONSE_TAG_RULE,
+    wrap_candidate_response,
+)
 from interview_core.sources import literal_quote
 from interview_core.telemetry import record_event
-from langchain_core.messages import HumanMessage, SystemMessage
-from pydantic import Field
-
-from interview_app.features.knowledge.signals import QuestionSignalsStore
 
 
 @dataclass(frozen=True)

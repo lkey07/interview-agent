@@ -5,7 +5,12 @@ import json
 from sqlalchemy import text
 
 from interview_core.contracts import (
-    CallContext, EvidenceChunk, SourceBundle, SourceDocument, SourceRef, SourceVersion,
+    CallContext,
+    EvidenceChunk,
+    SourceBundle,
+    SourceDocument,
+    SourceRef,
+    SourceVersion,
 )
 from interview_core.errors import CoreError
 

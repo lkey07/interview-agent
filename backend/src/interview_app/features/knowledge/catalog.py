@@ -9,8 +9,9 @@ import os
 from pathlib import Path
 from typing import Literal
 
-from interview_core.contracts import BankQuestion, CompetencyDefinition
 from pydantic import Field
+
+from interview_core.contracts import BankQuestion, CompetencyDefinition
 
 CATALOG_DIR_ENV = "INTERVIEW_QUESTION_CATALOG_DIR"
 FRAMEWORKS_FILE = "catalog_frameworks.json"

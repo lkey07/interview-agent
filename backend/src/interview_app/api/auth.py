@@ -6,10 +6,10 @@ from collections.abc import Awaitable, Callable
 from typing import Literal
 
 from fastapi import FastAPI, Request
-from interview_core.errors import CoreError
 from pydantic import BaseModel
 
 from interview_app.features.auth.service import AuthService
+from interview_core.errors import CoreError
 
 
 class RegisterInput(BaseModel):

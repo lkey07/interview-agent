@@ -41,7 +41,7 @@ class CompetencyRubrics:
         return len(self._rubrics)
 
     @classmethod
-    def load(cls, folder: str | Path) -> "CompetencyRubrics":
+    def load(cls, folder: str | Path) -> CompetencyRubrics:
         folder = Path(folder)
         index_path = folder / "index.json"
         try:
@@ -70,7 +70,7 @@ class CompetencyRubrics:
                    how_to_apply=str(index.get("how_to_apply") or ""))
 
     @classmethod
-    def from_env(cls) -> "CompetencyRubrics":
+    def from_env(cls) -> CompetencyRubrics:
         configured = os.getenv(RUBRIC_DIR_ENV, "").strip()
         if configured:
             rubrics = cls.load(configured)

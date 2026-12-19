@@ -5,13 +5,13 @@ from __future__ import annotations
 
 import argparse
 import asyncio
-from contextlib import asynccontextmanager
-from datetime import UTC, datetime
 import json
-from pathlib import Path
 import sys
 import tempfile
 import time
+from contextlib import asynccontextmanager
+from datetime import UTC, datetime
+from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import AsyncMock
 
@@ -26,12 +26,12 @@ if str(ROOT_DIR) not in sys.path:
 
 from evals.uc07.suite import (
     SqliteSessionStore,
+    _make_deterministic_transcript_grader,
+    _make_source_loader,
     _MutableClock,
     _SimplePrivacy,
     _StubKnowledgePort,
     _UC07WorkflowModel,
-    _make_deterministic_transcript_grader,
-    _make_source_loader,
 )
 from interview_app.adapters.identity.local import LocalIdentity
 from interview_core.answers import answers_question, is_skip_turn
@@ -55,7 +55,6 @@ from interview_core.contracts import (
 from interview_core.errors import CoreError
 from interview_core.llm import LLMClient
 from interview_core.service import CoreDependencies, CoreService
-from interview_core.sessions import fingerprint
 from interview_core.telemetry import MemoryTraceSink, set_active_sink
 
 OUT_DIR = Path(__file__).resolve().parent
@@ -832,9 +831,7 @@ async def run_live_benchmark() -> dict:
                 view = resumed
                 paused_once = True
 
-        if view["status"] in ("ACTIVE", "PAUSED"):
-            await s1.finish(principal, sid, ControlInput(expected_revision=view["revision"]), "live-finish")
-        elif view["status"] == "FINISHING":
+        if view["status"] in ("ACTIVE", "PAUSED") or view["status"] == "FINISHING":
             await s1.finish(principal, sid, ControlInput(expected_revision=view["revision"]), "live-finish")
 
         persisted = await s1.d.store.get_owned(sid, principal.owner_id)

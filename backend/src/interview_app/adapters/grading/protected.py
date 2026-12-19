@@ -21,9 +21,8 @@ import re
 from collections import Counter
 from dataclasses import dataclass
 
-from interview_core.contracts import GradeRequest, GradingOutcome
-
 from interview_app.adapters.rag.redaction import redact_pii
+from interview_core.contracts import GradeRequest, GradingOutcome
 from interview_core.prompt_guard import INJECTION_PLACEHOLDER, neutralize_injection
 
 TAGS = {

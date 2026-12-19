@@ -21,9 +21,23 @@ from .contracts import (
 )
 from .errors import CoreError
 from .observability import RUN_ACTIONS, RunMeasurement
-from .ports import (Clock, CodingSandboxPort, ContextPort, FeedbackPort, GradingPort, KnowledgePort,
-                    MemoryPort, ModelPort, PrivacyPort, ProfileSearchPort, PromptGuardPort,
-                    ReadmePort, SessionStore, SourcePort, TraceSink)
+from .ports import (
+    Clock,
+    CodingSandboxPort,
+    ContextPort,
+    FeedbackPort,
+    GradingPort,
+    KnowledgePort,
+    MemoryPort,
+    ModelPort,
+    PrivacyPort,
+    ProfileSearchPort,
+    PromptGuardPort,
+    ReadmePort,
+    SessionStore,
+    SourcePort,
+    TraceSink,
+)
 from .sessions import coding_remaining, elapsed, fingerprint, stop_clock
 from .telemetry import (
     TraceView,
@@ -565,7 +579,11 @@ class CoreService:
                          has_more=len(events) >= limit)
 
     async def report(self, principal, sid):
-        from .assessment import backfill_competency_signals, build_final_conclusion, final_conclusion
+        from .assessment import (
+            backfill_competency_signals,
+            build_final_conclusion,
+            final_conclusion,
+        )
 
         state = await self.d.store.get_owned(sid, principal.owner_id)
         if not state.report:

@@ -51,8 +51,7 @@ _NEUTRAL = frozenset({
     'nghe', 'biết', 'cũng', 'chưa', 'không', 'có', 'ạ',
     # What is not known: "…không biết nó hoạt động thế nào / là gì / ra sao", "…how it works".
     'ra', 'nó', 'hoạt', 'động', 'thế', 'như', 'vận', 'hành', 'cơ', 'chế', 'cách', 'dụng', 'ứng', 'nguyên',
-    'lý', 'đâu', 'mấy', 'lại', 'đến', 'tới', 'works', 'does', 'mean', 'means', 'is', 'are', 'why', 'works',
-    'handle', 'handles', 'concept', 'part', 'detail', 'details',
+    'lý', 'đâu', 'mấy', 'lại', 'đến', 'tới', 'works', 'does', 'mean', 'means', 'is', 'are', 'why', 'handle', 'handles', 'concept', 'part', 'detail', 'details',
 })
 # Content words allowed after removing the admission ("I don't know Kubernetes" -> 1).
 _MAX_LEFTOVER_WORDS = 3

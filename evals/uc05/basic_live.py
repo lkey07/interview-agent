@@ -29,9 +29,8 @@ REPEATS = 3
 
 
 async def run(resume: bool, timeout: float = 120) -> dict:
-    from interview_app.main import build_grader
-
     from evals.uc06.live import DATA, _grade, build_model, item_state
+    from interview_app.main import build_grader
 
     data = json.loads(Path(DATA).read_text(encoding="utf-8"))
     items = data["items"]

@@ -8,11 +8,12 @@ from dataclasses import dataclass
 from datetime import UTC, datetime
 from uuid import uuid4
 
+from sqlalchemy import text
+from sqlalchemy.engine import Connection, Engine
+
 from interview_core.contracts import CommandResult, SessionState
 from interview_core.errors import CoreError
 from interview_core.observability import RunAction, RunAttempt
-from sqlalchemy import text
-from sqlalchemy.engine import Connection, Engine
 
 
 @dataclass

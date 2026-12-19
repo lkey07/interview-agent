@@ -105,7 +105,7 @@ class JsonlTraceSink:
             self.log_path.parent.mkdir(parents=True, exist_ok=True)
             payload = event.model_dump(mode="json")
             line = json.dumps(payload, ensure_ascii=False) + "\n"
-            with open(self.log_path, "a", encoding="utf-8") as f:
+            with open(self.log_path, "a", encoding="utf-8") as f:  # noqa: ASYNC230 - one short append per event
                 f.write(line)
         except Exception:
             # Resilient to disk or permission errors

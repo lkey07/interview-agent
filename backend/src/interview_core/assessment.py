@@ -2,10 +2,25 @@ import hashlib
 import json
 import statistics
 
-from .answers import (answers_question, dont_know_only_competencies, feedback_coverage_ok, is_skip_turn,
-                      optional_strength_ids)
-from .contracts import (CompetencyScore, FeedbackReport, FeedbackRequest, FinalConclusion, GradeQuestion,
-                        GradeRequest, GradingOutcome, MemorySessionRecord, PublicScore, QuestionEvaluation)
+from .answers import (
+    answers_question,
+    dont_know_only_competencies,
+    feedback_coverage_ok,
+    is_skip_turn,
+    optional_strength_ids,
+)
+from .contracts import (
+    CompetencyScore,
+    FeedbackReport,
+    FeedbackRequest,
+    FinalConclusion,
+    GradeQuestion,
+    GradeRequest,
+    GradingOutcome,
+    MemorySessionRecord,
+    PublicScore,
+    QuestionEvaluation,
+)
 from .errors import CoreError
 from .llm import external
 from .memory_guard import iso_from_timestamp, merge_session_into_memory
@@ -82,8 +97,8 @@ def backfill_competency_signals(competencies, council):
 
 
 def grading_id(state):
-    snapshot = dict(session=state.session_id, scenario=state.scenario.model_dump(),
-                    transcript=[t.model_dump() for t in state.transcript])
+    snapshot = {'session': state.session_id, 'scenario': state.scenario.model_dump(),
+                    'transcript': [t.model_dump() for t in state.transcript]}
     return hashlib.sha256(json.dumps(snapshot, sort_keys=True, ensure_ascii=False).encode()).hexdigest()
 
 
@@ -132,13 +147,13 @@ def final_conclusion(conclusion, language):
     displayed_average = average.replace('.', ',') if language == 'vi' else average
     unscored = conclusion.total_count - conclusion.scored_count
     if language == 'vi':
-        parts = [f'Đã chấm {conclusion.scored_count}/{conclusion.total_count} năng lực; '
-                 f'điểm trung bình trên các năng lực này là {displayed_average}/5.']
+        parts = [(f'Đã chấm {conclusion.scored_count}/{conclusion.total_count} năng lực; '
+                  f'điểm trung bình trên các năng lực này là {displayed_average}/5.')]
         if unscored:
             parts.append(f'{unscored} năng lực còn lại chưa đủ dữ liệu hoặc chưa thể chấm.')
     else:
-        parts = [f'Scored {conclusion.scored_count}/{conclusion.total_count} competencies; '
-                 f'the average across scored competencies is {displayed_average}/5.']
+        parts = [(f'Scored {conclusion.scored_count}/{conclusion.total_count} competencies; '
+                  f'the average across scored competencies is {displayed_average}/5.')]
         if unscored:
             noun = 'competency' if unscored == 1 else 'competencies'
             verb = 'lacks' if unscored == 1 else 'lack'

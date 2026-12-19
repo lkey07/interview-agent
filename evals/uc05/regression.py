@@ -20,13 +20,18 @@ for _path in (ROOT_DIR / "backend" / "src", ROOT_DIR):
     if str(_path) not in sys.path:
         sys.path.insert(0, str(_path))
 
+from evals.uc05.suite import (
+    ITEMS,
+    _finish_with_events,
+    _payload,
+    _RecordingModel,
+    _state,
+)
 from interview_app.adapters.grading import RubricKnowledgeRAG
 from interview_app.adapters.grading.basic import SKILL_NAME
 from interview_app.adapters.grading.competency_rubrics import CompetencyRubrics
 from interview_app.adapters.grading.rubric import QuestionGuidance
 from interview_core.prompt_guard import neutralize_injection
-
-from evals.uc05.suite import ITEMS, _RecordingModel, _finish_with_events, _payload, _state
 
 GENERATED_QUERIES = [
     ("Q01", "Khi nào thêm index giúp truy vấn nhanh hơn, và khi nào nó làm chậm hệ thống?", "DATABASE", "BEJ-DATA-002"),

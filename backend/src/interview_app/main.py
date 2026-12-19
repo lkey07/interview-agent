@@ -11,11 +11,12 @@ from typing import Protocol
 
 from fastapi import FastAPI, Request, Response
 from fastapi.responses import JSONResponse
+from pydantic import BaseModel
+
 from interview_core.api import create_app as create_core_app
 from interview_core.config import CoreSettings
 from interview_core.contracts import ControlInput, Principal
 from interview_core.errors import CoreError
-from interview_core.telemetry import record_event
 from interview_core.ports import (
     Clock,
     ContextPort,
@@ -33,7 +34,7 @@ from interview_core.ports import (
     TraceSink,
 )
 from interview_core.service import CoreDependencies, CoreService
-from pydantic import BaseModel
+from interview_core.telemetry import record_event
 
 from .adapters.grading import BasicGrader, GradingCouncil, RubricKnowledgeRAG
 from .adapters.grading.competency_rubrics import CompetencyRubrics
@@ -52,13 +53,18 @@ from .adapters.storage.memory_store import (
 from .adapters.storage.postgres import PostgresSessionStore
 from .api.auth import register_auth_routes
 from .api.memory import register_memory_routes
-from .usage_reconciliation import usage_lifespan
 from .features.auth.mail import MailPort, SmtpMailService
-from .features.auth.service import AuthService, InMemoryAuthStore, PostgresAuthStore, seed_admin_from_env
+from .features.auth.service import (
+    AuthService,
+    InMemoryAuthStore,
+    PostgresAuthStore,
+    seed_admin_from_env,
+)
 from .features.feedback import InterviewFeedbackService
 from .features.knowledge.signals import QuestionSignalsStore
 from .features.speech.api import register_speech_routes
 from .features.speech.settings import SpeechSettings, describe
+from .usage_reconciliation import usage_lifespan
 from .utils.logging_config import get_logger
 
 logger = get_logger(__name__)
@@ -136,6 +142,7 @@ def build_grader(model: ModelPort, settings: CoreSettings, mode: str = "basic", 
     so that graders do not all share the same blind spots.
     """
     from dataclasses import replace
+
     from interview_core.llm import LLMClient
 
     raw_grading_temp = os.getenv("GRADING_TEMPERATURE", "0.0").strip().lower()

@@ -27,8 +27,16 @@ for _p in (BACKEND_SRC, ROOT_DIR):
     if str(_p) not in sys.path:
         sys.path.insert(0, str(_p))
 
+from evals.uc03.metrics import (
+    aggregate_suite_metrics,
+    count_pii_leaks,
+    detect_grading_or_rubric_leak,
+    evaluate_session_turns,
+)
+from evals.uc03.simulator import CandidateSimulator
 from interview_app.adapters.rag.redaction import redact_pii
 from interview_core.config import CoreSettings
+from interview_core.context import FullHistoryContext
 from interview_core.contracts import (
     CallContext,
     EvidenceChunk,
@@ -37,19 +45,18 @@ from interview_core.contracts import (
     SessionState,
     Turn,
 )
-from interview_core.context import FullHistoryContext
-from interview_core.interviewing import InterviewWorkflow, allowed_actions, answer_signals
-from interview_core.llm import Budget
-from interview_core.prompt_guard import PromptGuardResult, _matches_injection_rule, unwrap_candidate_response
-from interview_core.telemetry import MemoryTraceSink, set_active_sink
-
-from evals.uc03.metrics import (
-    aggregate_suite_metrics,
-    count_pii_leaks,
-    detect_grading_or_rubric_leak,
-    evaluate_session_turns,
+from interview_core.interviewing import (
+    InterviewWorkflow,
+    allowed_actions,
+    answer_signals,
 )
-from evals.uc03.simulator import CandidateSimulator
+from interview_core.llm import Budget
+from interview_core.prompt_guard import (
+    PromptGuardResult,
+    _matches_injection_rule,
+    unwrap_candidate_response,
+)
+from interview_core.telemetry import MemoryTraceSink, set_active_sink
 
 DATA_DIR = ROOT_DIR / "evals" / "data" / "uc03"
 

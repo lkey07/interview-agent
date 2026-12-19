@@ -12,10 +12,9 @@ import secrets
 import time
 from uuid import uuid4
 
+from interview_app.adapters.rag.redaction import redact_pii
 from interview_core.contracts import Principal
 from interview_core.errors import CoreError
-
-from interview_app.adapters.rag.redaction import redact_pii
 
 PLACEHOLDER_SECRETS = {"replace-with-a-long-random-secret", "changeme", "secret"}
 DEFAULT_RESUME_LINK_TTL_SECONDS = 24 * 60 * 60

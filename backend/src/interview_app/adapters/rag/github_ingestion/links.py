@@ -4,7 +4,6 @@ import re
 from dataclasses import dataclass
 from urllib.parse import urlsplit
 
-
 _CANDIDATE = re.compile(r"(?i)(?:https?://)?(?:www\.)?github\.com/[^\s<>'\"\])}]+")
 _NAME = re.compile(r"[A-Za-z0-9](?:[A-Za-z0-9-]{0,38}[A-Za-z0-9])?")
 _REPO = re.compile(r"[A-Za-z0-9_.-]+")

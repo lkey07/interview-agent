@@ -73,10 +73,10 @@ _CONCEPT_ALIASES: dict[str, tuple[str, ...]] = {
 _STOPWORDS = frozenset({
     "the", "and", "for", "with", "that", "this", "from", "what", "when", "how", "why", "which",
     "you", "your", "are", "can", "would", "should", "does", "have", "into", "about", "there",
-    "ban", "bạn", "của", "cua", "cho", "khi", "nào", "nao", "như", "nhu", "thế", "the", "với",
+    "ban", "bạn", "của", "cua", "cho", "khi", "nào", "nao", "như", "nhu", "thế", "với",
     "voi", "trong", "các", "cac", "một", "mot", "được", "duoc", "không", "khong", "hay", "hoặc",
     "hoac", "những", "nhung", "rằng", "rang", "trên", "tren", "dưới", "duoi", "sau", "trước",
-    "truoc", "cần", "can", "nên", "nen", "vì", "vi", "sao", "để", "de", "ra", "vào", "vao",
+    "truoc", "cần", "nên", "nen", "vì", "vi", "sao", "để", "de", "ra", "vào", "vao",
     "là", "la", "có", "co", "và", "va", "thì", "thi", "làm", "lam", "bị", "bi", "từ", "tu",
 })
 
@@ -356,7 +356,7 @@ class PGVectorRubricStore:
                 ))
             matches.sort(key=lambda item: (-item.score, item.doc_id))
             return matches[:max(1, k)]
-        except Exception as exc:  # noqa: BLE001
+        except Exception as exc:
             logger.warning("PGVector rubric RAG search failed (%s); falling back to local store", exc)
             if self.fallback is not None:
                 fallback_hits = self.fallback.similarity_search_with_score(
@@ -518,7 +518,7 @@ class RubricKnowledgeRAG:
         vector_store: Any | None = None,
         reference_min_score: float = DEFAULT_REFERENCE_MIN_SCORE,
         rubric_min_score: float = DEFAULT_RUBRIC_MIN_SCORE,
-    ) -> "RubricKnowledgeRAG":
+    ) -> RubricKnowledgeRAG:
         folder = Path(knowledge_dir)
         questions: list[dict[str, Any]] = []
         bank_path = folder / "question_bank.json"
@@ -538,7 +538,7 @@ class RubricKnowledgeRAG:
         )
 
     @classmethod
-    def from_env(cls, *, rubrics: CompetencyRubrics | None = None) -> "RubricKnowledgeRAG | None":
+    def from_env(cls, *, rubrics: CompetencyRubrics | None = None) -> RubricKnowledgeRAG | None:
         """Load the grader RAG index from `INTERVIEW_KNOWLEDGE_DIR` or `data/knowledge/`.
 
         Uses PostgreSQL ``pgvector`` + ``gemini-embedding-001`` (via ``db_connect.create_vector_store``)
@@ -564,7 +564,10 @@ class RubricKnowledgeRAG:
         min_score = DEFAULT_REFERENCE_MIN_SCORE
         if use_pgvector:
             try:
-                from interview_app.utils.db_connect import create_db_engine, create_vector_store
+                from interview_app.utils.db_connect import (
+                    create_db_engine,
+                    create_vector_store,
+                )
 
                 collection = os.getenv("RUBRIC_RAG_COLLECTION", DEFAULT_PGVECTOR_COLLECTION).strip() or DEFAULT_PGVECTOR_COLLECTION
                 model_name = os.getenv("GEMINI_EMBEDDING_MODEL", "gemini-embedding-001")
@@ -577,7 +580,7 @@ class RubricKnowledgeRAG:
                     backend_label=label,
                 )
                 min_score = float(os.getenv("RUBRIC_RAG_MIN_SCORE", str(DEFAULT_PGVECTOR_MIN_SCORE)))
-            except Exception as exc:  # noqa: BLE001
+            except Exception as exc:
                 logger.warning("PGVector rubric RAG unavailable (%s); using local bilingual store", exc)
                 vector_store = None
 
@@ -596,7 +599,7 @@ class RubricKnowledgeRAG:
                 index.rubric_count,
             )
             return index
-        except Exception as exc:  # noqa: BLE001
+        except Exception as exc:
             logger.warning("Could not initialize RubricKnowledgeRAG from %s: %s", folder, exc)
             return None
 

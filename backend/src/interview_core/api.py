@@ -6,7 +6,15 @@ from fastapi import Depends, FastAPI, Header, Query, Response
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 
-from .contracts import ControlInput, Principal, SessionConfig, SessionState, SessionView, StartInput, TurnInput
+from .contracts import (
+    ControlInput,
+    Principal,
+    SessionConfig,
+    SessionState,
+    SessionView,
+    StartInput,
+    TurnInput,
+)
 from .errors import CoreError
 from .observability import (
     RunAction,

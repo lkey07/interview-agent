@@ -26,15 +26,14 @@ for _path in (ROOT_DIR / "backend" / "src", ROOT_DIR):
 
 from types import SimpleNamespace
 
+from evals.uc06.bias import VARIANTS
+from evals.uc06.live import FakeLiveModel, _grade, _NoopPrivacy, item_state
 from interview_app.adapters.grading import BasicGrader, RubricKnowledgeRAG
 from interview_app.adapters.grading.basic import RUBRIC_LEVELS, SKILL_NAME, SKILL_PATH
 from interview_core.assessment import AssessmentService
 from interview_core.contracts import CallContext, Question, Section
 from interview_core.llm import Budget
 from interview_core.telemetry import start_event_collection, stop_event_collection
-
-from evals.uc06.bias import VARIANTS
-from evals.uc06.live import FakeLiveModel, _NoopPrivacy, _grade, item_state
 
 DATA = json.loads((ROOT_DIR / "evals" / "data" / "uc05" / "answers.json").read_text(encoding="utf-8"))
 ITEMS = DATA["items"]
@@ -205,7 +204,7 @@ class TestUC05RubricGradingEvaluation(unittest.TestCase):
                 return draft
 
         model = _WithSignals()
-        status, report = _finish(_state(item), model, reference_answers=lambda bank_id: f"UC05-REF-{bank_id}",
+        _status, report = _finish(_state(item), model, reference_answers=lambda bank_id: f"UC05-REF-{bank_id}",
                                  competency_rubrics=rubrics)
         payload = model.payloads[0]
         score = report.competencies[0]

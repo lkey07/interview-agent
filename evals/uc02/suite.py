@@ -22,6 +22,13 @@ for _p in (BACKEND_SRC, ROOT_DIR):
     if str(_p) not in sys.path:
         sys.path.insert(0, str(_p))
 
+from evals.uc02.dataset import FORBIDDEN_KEYS
+from evals.uc02.metrics import (
+    InMemoryEmbeddingVectorStore,
+    count_confidential_leaks,
+    evaluate_retrieval_queries,
+    evaluate_scenario_metrics,
+)
 from interview_app.adapters.rag.local_test_embeddings import LocalTestEmbeddings
 from interview_app.adapters.rag.question_bank import VectorKnowledgePort
 from interview_app.adapters.rag.redaction import redact_pii
@@ -41,14 +48,6 @@ from interview_core.language import has_vietnamese_prose
 from interview_core.llm import Budget
 from interview_core.planning import PreparationWorkflow
 from interview_core.telemetry import MemoryTraceSink, record_event
-
-from evals.uc02.dataset import FORBIDDEN_KEYS
-from evals.uc02.metrics import (
-    InMemoryEmbeddingVectorStore,
-    count_confidential_leaks,
-    evaluate_retrieval_queries,
-    evaluate_scenario_metrics,
-)
 
 DATA_DIR = ROOT_DIR / "evals" / "data" / "uc02"
 RECALL_AT_5_TARGET = 0.80

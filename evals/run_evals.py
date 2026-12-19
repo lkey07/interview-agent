@@ -141,7 +141,11 @@ def run_evaluation(suite_name: str = "all") -> tuple[bool, dict]:
     if suite_name in {"all", "uc11"}:
         has_uc11 = importlib.util.find_spec("mcp") is not None
         if suite_name == "uc11" or has_uc11:
-            from evals.uc11.suite import UC11_CASES, UC11_METRICS, TestUC11InterviewKbEvaluation
+            from evals.uc11.suite import (
+                UC11_CASES,
+                UC11_METRICS,
+                TestUC11InterviewKbEvaluation,
+            )
 
             UC11_METRICS.clear()
             UC11_CASES.clear()
