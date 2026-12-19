@@ -219,8 +219,7 @@ export default function MemoryDashboardPage() {
   const usage = data?.usage;
   const availableCompetencies = data?.available_competencies ?? [];
   const roleMatchedCompetencies = availableCompetencies.filter(
-    (item) =>
-      targetRole.trim() && item.role.toLowerCase() === targetRole.trim().toLowerCase(),
+    (item) => targetRole.trim() && item.role.toLowerCase() === targetRole.trim().toLowerCase(),
   );
   const hasRoleMatch = roleMatchedCompetencies.length > 0;
   const displayedCompetencies =
@@ -546,10 +545,9 @@ export default function MemoryDashboardPage() {
                           {r}
                         </option>
                       ))}
-                      {targetRole.trim() &&
-                        !interviewRoles.some((r) => r === targetRole) && (
-                          <option value={targetRole}>{targetRole}</option>
-                        )}
+                      {targetRole.trim() && !interviewRoles.some((r) => r === targetRole) && (
+                        <option value={targetRole}>{targetRole}</option>
+                      )}
                     </select>
                   </label>
 
@@ -793,7 +791,8 @@ export default function MemoryDashboardPage() {
                 ) : (
                   <div className="pop-in space-y-3 rounded-xl border border-danger bg-danger-bg p-3">
                     <p className="text-[13px] font-medium leading-relaxed text-danger">
-                      Hành động này không thể hoàn tác. Bạn chắc chắn muốn xoá toàn bộ bộ nhớ?
+                      Hành động này không thể hoàn tác. Bạn chắc chắn muốn xoá toàn bộ bộ nhớ, gồm
+                      cả lộ trình luyện tập?
                     </p>
                     <div className="flex flex-wrap gap-2">
                       <button

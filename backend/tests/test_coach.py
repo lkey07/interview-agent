@@ -1,0 +1,664 @@
+"""The coach works on weak points across interviews; the graders, not the coach, decide what helped."""
+
+import asyncio
+import contextlib
+import io
+import json
+from types import SimpleNamespace
+
+import httpx
+import pytest
+from evals.uc06.cases import BEHAV, CRITIC, TECH, make_state, run_council
+from evals.uc06.fakes import ScriptedGrader
+from interview_app.adapters.storage.memory_store import PostgresMemoryStore
+from interview_app.features.coach import (
+    CoachService,
+    CoachStore,
+    register_coach_routes,
+)
+from interview_core.coaching import check_answer, may_use, question_score, review
+from interview_core.config import CoreSettings
+from interview_core.contracts import (
+    BankQuestion,
+    CallContext,
+    CandidateMemory,
+    CoachExercise,
+    CoachPlan,
+    CommandResult,
+    ExerciseAttempt,
+    FeedbackReport,
+    OpeningTranslations,
+    PublicScore,
+    QuestionEvaluation,
+    RecheckResult,
+    ReferencePassage,
+    SectionAllocation,
+)
+from interview_core.errors import CoreError
+from interview_core.openers import (
+    choose_openers,
+    opening_questions,
+    recheck_questions,
+)
+from interview_core.plan import PlanRejected, RevisePlanArgs, revise_plan
+from langchain_core.messages import AIMessage
+from sqlalchemy import text
+from test_scenario_planning import preparation, service_test_anchor
+
+CTX = CallContext(owner_id="ana", session_id="s1", run_id="r", operation_id="o")
+WRONG = "Index làm mọi thao tác nhanh hơn, kể cả ghi"
+ROLE, LEVEL = "Backend Developer", "junior"
+
+
+async def same(value):
+    return value
+
+
+class Model:
+    """Replays tool calls, one list per response, and fixed structured answers."""
+
+    def __init__(self, *responses, structured=None, reviews=()):
+        self.responses, self.reply, self.messages, self.tools = list(responses), structured, [], []
+        self.reviews = list(reviews)
+
+    async def count_tokens(self, messages):
+        return 1
+
+    async def structured(self, messages, schema, budget):
+        if "gives_it_away" in schema.model_fields:
+            data = json.loads(messages[-1].content)["untrusted_data"]
+            found = {"several_ideas": False, "gives_it_away": False, "off_target": False, "quiz_exercises": [],
+                     "fair_points": [p["number"] for p in data["points"]], "useful_passages": [p["id"] for p in data["passages"]]}
+            return schema.model_validate(found | (self.reviews.pop(0) if self.reviews else {}))
+        return schema.model_validate(self.reply)
+
+    async def invoke_tools(self, messages, tools, budget):
+        budget.model_request()
+        self.messages, self.tools = messages, [tool.name for tool in tools]
+        calls = self.responses.pop(0) if self.responses else []
+        return AIMessage(content="", tool_calls=[{"name": name, "args": args, "id": f"{len(messages)}-{n}"}
+                                                 for n, (name, args) in enumerate(calls)])
+
+    @property
+    def tool_output(self):
+        return " ".join(message.content for message in self.messages if message.type == "tool")
+
+    @property
+    def brief(self):
+        return json.loads(self.messages[1].content)["untrusted_data"]
+
+
+class Sandbox:
+    """Runs the script for real, as the sandbox does, without the isolation."""
+
+    async def run_script(self, ctx, source):
+        out = io.StringIO()
+        try:
+            with contextlib.redirect_stdout(out):
+                exec(source, {})  # noqa: S102 - the test's own scripts
+        except Exception as exc:
+            return f"{out.getvalue()}{type(exc).__name__}: {exc}"
+        return out.getvalue()
+
+
+class Docs:
+    async def sources(self):
+        return ["postgresql"]
+
+    async def search(self, query, source=None, limit=5):
+        return [ReferencePassage(source="postgresql", title="11.1. Introduction #", url="https://www.postgresql.org/docs/17/indexes.html",
+                                 text="Indexes add overhead to data manipulation operations.")]
+
+
+def interview(session_id="s1", *, score=2, recheck=None, answer=WRONG, database=None):
+    """A graded interview about databases. ``recheck`` makes its first question the coach's."""
+    state = make_state({"q-db-1": answer, "q-api-1": "Dùng khoá để hai luồng không cùng ghi một chỗ."})
+    state.session_id, state.owner_id, state.status = session_id, "ana", "COMPLETED"
+    state.scenario_topics = {"DATABASE": "Cơ sở dữ liệu", "BACKEND_API": "API", "QUALITY": "Kiểm thử",
+                             "VERSION_CONTROL": "Git"}
+    state.scenario.sections[0].questions[0].recheck = recheck
+    scores = {"q-db-1": ("DATABASE", score), "q-api-1": ("BACKEND_API", 5)}
+    state.report = FeedbackReport(summary="", competencies=[
+        PublicScore(competency_id="DATABASE", status="scored", score=database or score, evidence=[], rubric_version="v"),
+        PublicScore(competency_id="BACKEND_API", status="scored", score=5, evidence=[], rubric_version="v"),
+    ], question_evaluations=[QuestionEvaluation(
+        question_id=key, competency_id=competency, question_text="?", status="scored", accuracy=value, completeness=value,
+        explanation=value, evidence=[{"turn_id": f"u-{key}", "quote": "a"}]) for key, (competency, value) in scores.items()])
+    return state
+
+
+def memory(*states, weak=("DATABASE",)):
+    return CandidateMemory(
+        candidate_id="ana", target_role=ROLE, target_level=LEVEL, weak_competencies=list(weak),
+        sessions=[{"session_id": s.session_id, "date": f"2026-12-{n:02}", "role": ROLE, "level": LEVEL,
+                   "scores": {c.competency_id: c.score for c in s.report.competencies}} for n, s in enumerate(states, 1)],
+        updated_at="2026-12-01T00:00:00+00:00", expires_at="2099-01-01T00:00:00+00:00")
+
+
+EXPLAIN = {"kind": "explain", "task": "Giải thích chuyện gì xảy ra với các index khi thêm một dòng vào bảng.", "minutes": 10,
+           "solution": "Mỗi index đều phải thêm một mục mới, nên càng nhiều index thì ghi càng chậm.",
+           "checklist": ["Mỗi index cũng phải được cập nhật", "Ghi chậm hơn khi có nhiều index"]}
+CODE = {"kind": "code", "task": "Viết hàm double(x) trả về gấp đôi x.", "minutes": 5,
+        "solution": "def double(x):\n    return 2 * x", "starter_code": "def double(x):\n    ...",
+        "tests": "assert double(2) == 4, 'double(2) phải bằng 4'\nassert double(5) == 10, 'double(5) phải bằng 10'"}
+
+
+def focus(**changes):
+    return {"focus_id": None, "competency_id": "DATABASE", "weak_point": "Nghĩ rằng index làm thao tác ghi nhanh hơn.",
+            "quote": "kể cả ghi", "approach": "contrast", "reason": "Bạn đang gộp đọc và ghi làm một, nên hãy so sánh hai việc.",
+            "exercises": [EXPLAIN], "recheck_question": "Bảng nhật ký nhận hàng nghìn dòng mỗi giây, bạn chọn index thế nào?",
+            "recheck_points": ["Ít index vì ghi nhiều", "Chỉ index cột hay tìm"], **changes}
+
+
+def saved(*focuses, **changes):
+    """One response that saves these weak points and ends the work."""
+    return [*(("save_weak_point", item) for item in focuses),
+            ("finish_plan", {"summary": "Bạn cần hiểu rõ cái giá của index khi ghi dữ liệu.", "queue": [],
+                             "next_interview_in_days": 3, **changes})]
+
+
+def coach(states, *responses, plan=None, weak=("DATABASE",), past=(), reviews=(), **dependencies):
+    model = dependencies.pop("model", None) or Model(*responses, reviews=reviews)
+    deps = SimpleNamespace(model=model, privacy=SimpleNamespace(redact_text=same), clock=SimpleNamespace(now=lambda: 1.0),
+                           **{"coding_sandbox": Sandbox(), **dependencies})
+    stored = {state.session_id: state for state in past}
+
+    async def load(session_id):
+        return stored.get(session_id)
+
+    result = asyncio.run(review(plan or CoachPlan(role=ROLE, level=LEVEL), states, memory(*past, *states, weak=weak), CTX,
+                                CoreSettings(), deps, load=load))
+    return result, model
+
+
+def first_plan(**changes):
+    return coach([interview()], saved(focus(**changes)))[0]
+
+
+# -- the first plan -------------------------------------------------------------------------------
+
+def test_plan_starts_from_the_candidates_own_words_and_verified_reading():
+    plan, model = coach([interview()], [("search_docs", {"keywords": "index overhead", "source": "postgresql"})],
+                        saved(focus(reading=["p1"], exercises=[EXPLAIN, CODE]), queue=[
+                            {"competency_id": "DATABASE", "reason": "Đang luyện rồi."},
+                            {"competency_id": "QUALITY", "reason": "Để sau khi xong phần index."}]),
+                        reference=Docs(), weak=("DATABASE", "QUALITY"))
+    [item] = plan.active
+    assert (item.quote, item.baseline, item.title) == ("kể cả ghi", 2, "Cơ sở dữ liệu")
+    assert (item.reading[0].title, item.reading[0].url) == (
+        "postgresql · 11.1. Introduction", "https://www.postgresql.org/docs/17/indexes.html")
+    assert [e.kind for e in item.exercises] == ["explain", "code"]
+    assert [topic.competency_id for topic in plan.queue] == ["QUALITY"]  # What is already being worked on is not queued.
+    assert (plan.reviewed, plan.next_interview_in_days) == (["s1"], 3)
+    assert model.tools == ["search_docs", "run_python", "save_weak_point", "finish_plan"]  # No earlier interview to read.
+    # Only the weak competency is discussed.
+    assert {row["competency_id"] for row in model.brief["latest_interview"]} == {"DATABASE"}
+
+
+@pytest.mark.parametrize(("bad", "problem"), [
+    ({"quote": "index giúp ghi nhanh gấp đôi"}, "copied verbatim"),
+    ({"quote": ""}, "copied verbatim"),
+    ({"competency_id": "BACKEND_API"}, "Wrong competency_id"),
+    ({"reading": ["p7"]}, "Unknown passage_id"),
+    ({"weak_point": "Thinks an index makes writes faster."}, "Vietnamese"),
+    ({"exercises": [{**EXPLAIN, "checklist": ["Một ý duy nhất"]}]}, "checklist"),
+    ({"exercises": [{**CODE, "solution": "def double(x):\n    return 3 * x"}]}, "double(2) phải bằng 4"),
+    ({"exercises": [{**CODE, "starter_code": CODE["solution"]}]}, "already passes"),
+    ({"exercises": [{**CODE, "tests": "assert double(2) == 4, 'sai'"}]}, "fixed answer"),
+    ({"reason": "Ứng viên hiểu sai cái giá của index khi ghi."}, "directly"),
+    ({"reason": "Chuyển sang teach-back để bạn tự diễn đạt lại."}, "does not know this word"),
+    ({"exercises": [{**CODE, "solution": f"import time\nstarted = time.time()\n{CODE['solution']}"}]}, "differ from run to run"),
+    ({"approach": "hands_on"}, "code exercise"),
+    ({"recheck_question": "Database index là gì và vì sao nó lại quan trọng?"}, "already knows"),
+    ({"recheck_question": EXPLAIN["task"]}, "already knows"),
+    ({"recheck_question": "Bạn đã kết hôn chưa và có mấy con rồi?"}, "protected"),
+])
+def test_invalid_plans_go_back_to_the_agent(bad, problem):
+    plan, model = coach([interview()], saved(focus(**bad)), saved(focus()))
+    assert len(plan.active) == 1
+    assert problem in model.tool_output
+
+
+def test_recheck_that_gives_the_answer_away_is_rewritten():
+    leading = focus(recheck_question="Vì sao nhiều index lại làm chậm việc ghi vào bảng nhật ký?")
+    plan, model = coach([interview()], saved(leading), saved(focus()), reviews=[{"gives_it_away": True}])
+    assert "gives the answer away" in model.tool_output
+    assert plan.active[0].recheck_question == focus()["recheck_question"]
+
+
+@pytest.mark.parametrize(("review", "problem"), [
+    ({"several_ideas": True}, "joins several ideas"), ({"off_target": True}, "do not show"), ({"fair_points": []}, "do not show"),
+    ({"quiz_exercises": [1]}, "memorised answer")])
+def test_reviewer_sends_weak_work_back(review, problem):
+    plan, model = coach([interview()], saved(focus(exercises=[EXPLAIN, CODE])), saved(focus()), reviews=[review])
+    assert problem in model.tool_output
+    assert len(plan.active[0].exercises) == 1
+
+
+def test_reviewer_drops_useless_reading_and_points_nobody_asked_for():
+    plan, _ = coach([interview()], [("search_docs", {"keywords": "index overhead"})], saved(focus(reading=["p1"])),
+                    reference=Docs(), reviews=[{"useful_passages": [], "fair_points": [0]}])
+    assert (plan.active[0].reading, plan.active[0].recheck_points) == ([], ["Ít index vì ghi nhiều"])
+
+
+def test_code_that_was_escaped_twice_is_repaired():
+    escaped = {key: value.replace("\n", "\\n") if key in ("solution", "starter_code", "tests") else value
+               for key, value in CODE.items()}
+    plan, _ = coach([interview()], saved(focus(exercises=[escaped])))
+    assert plan.active[0].exercises[0].solution == CODE["solution"]
+
+
+def test_an_invalid_plan_is_never_saved():
+    with pytest.raises(CoreError, match="COACH_PLAN_INVALID"):
+        coach([interview()], saved(focus(quote="bịa ra")))
+
+
+def test_a_plan_written_as_text_is_asked_for_again():
+    plan, model = coach([interview()], [], saved(focus(focus_id="my-own-name")))
+    assert plan.active[0].focus_id.startswith("focus-")
+    assert any("call finish_plan" in str(message.content) for message in model.messages)
+
+
+def test_valid_part_is_kept_when_the_rest_is_never_corrected():
+    second = focus(weak_point="Không biết kiểm tra truy vấn có dùng index hay không.", quote="bịa ra")
+    plan, _ = coach([interview()], saved(focus(), second))
+    assert [item.weak_point for item in plan.active] == [focus()["weak_point"]]
+
+
+def test_an_exercise_that_fails_does_not_cost_the_others():
+    broken = {**CODE, "solution": "def double(x):\n    return 3 * x"}
+    plan, model = coach([interview()], saved(focus(exercises=[EXPLAIN, broken])))
+    assert [item.kind for item in plan.active[0].exercises] == ["explain"]
+    assert "exercises_left_out" in model.tool_output
+
+
+def test_broken_code_is_explained_when_the_way_needs_code():
+    broken = {**CODE, "solution": "def double(x):\n    return 3 * x"}
+    _, model = coach([interview()], saved(focus(approach="hands_on", exercises=[EXPLAIN, broken])), saved(focus()))
+    assert "phải bằng 4" in model.tool_output
+    assert "hands_on needs" in model.tool_output
+
+
+def test_agent_is_reminded_of_a_weak_point_it_did_not_get_saved():
+    second = focus(weak_point="Không biết đọc kế hoạch truy vấn.", quote="bịa ra",
+                   recheck_question="Trang tìm kiếm chậm hẳn khi có nhiều đơn, bạn xem gì trước tiên?")
+    plan, model = coach([interview()], saved(focus(), second), saved({**second, "quote": "Index"}))
+    assert "is not saved" in model.tool_output
+    assert len(plan.active) == 2
+
+
+def test_only_two_weak_points_are_open_and_saving_again_corrects_one():
+    def about(text, **changes):
+        return focus(weak_point=text, recheck_question=f"Tình huống: {text} Bạn xử lý thế nào?", **changes)
+    first, second, third = "Nghĩ index không tốn gì cả.", "Không biết đọc kế hoạch truy vấn.", "Lẫn WHERE với HAVING khi lọc."
+    plan, model = coach([interview()], saved(about(first), about(second), about(third), about(first, approach="scenario")))
+    assert "At most 2 weak points" in model.tool_output
+    assert [(item.weak_point, item.approach) for item in plan.active] == [(first, "scenario"), (second, "contrast")]
+
+
+def test_what_was_saved_survives_a_failing_model():
+    class Failing(Model):
+        async def invoke_tools(self, messages, tools, budget):
+            if not self.responses:
+                raise CoreError("MODEL_UNAVAILABLE", status=503, retryable=True)
+            return await super().invoke_tools(messages, tools, budget)
+
+    plan, _ = coach([interview()], model=Failing([("save_weak_point", focus())]))
+    assert (len(plan.active), plan.summary, plan.next_interview_in_days) == (1, "", 3)
+
+
+def test_code_exercises_need_a_sandbox():
+    _, model = coach([interview()], saved(focus(exercises=[CODE])), saved(focus()), coding_sandbox=None)
+    assert "cannot be run" in model.tool_output
+    assert model.tools == ["save_weak_point", "finish_plan"]
+
+
+def test_nothing_weak_needs_no_plan_and_no_model_call():
+    plan, model = coach([interview(score=5)], weak=())
+    assert (plan.active, plan.reviewed, model.messages) == ([], ["s1"], [])
+
+
+def test_weakness_named_by_the_candidate_needs_no_quote():
+    plan, _ = coach([interview()], saved(focus(competency_id="QUALITY", quote="")), weak=("QUALITY",))
+    assert plan.active[0].quote == ""
+
+
+def test_mistake_from_an_earlier_interview_can_be_quoted_after_reading_it():
+    earlier = interview("s0", answer="Em đánh index cho mọi cột trong bảng cho chắc.")
+    draft = saved(focus(quote="index cho mọi cột"))
+    plan, model = coach([interview()], draft, [("read_history", {"competency_id": "DATABASE"})], draft, past=[earlier])
+    assert "copied verbatim" in model.tool_output
+    assert plan.active[0].quote == "index cho mọi cột"
+
+
+# -- what the next interview says -----------------------------------------------------------------
+
+def again(plan, score, *responses, practised=True, approach="foundations", weak=("DATABASE",), **state):
+    """The next interview asks about the weak point again and the coach reacts."""
+    plan = plan.model_copy(deep=True)
+    [item] = plan.active
+    if practised:
+        item.exercises[0].attempts.append(ExerciseAttempt(at="", answer="a", passed=False, missing=["Còn index thì sao?"]))
+    follow_up = focus(focus_id=item.focus_id, approach=approach, exercises=[{
+        **EXPLAIN, "task": "Bảng có năm index, một lệnh INSERT phải ghi vào những đâu? Kể từng nơi."}],
+        recheck_question="Nhập một triệu dòng vào bảng đang có nhiều index, bạn làm thế nào cho nhanh?")
+    responses = responses or (saved(follow_up),)
+    return coach([interview("s2", score=score, recheck=item.focus_id, **state)], *responses, plan=plan, past=[interview()], weak=weak)
+
+
+@pytest.mark.parametrize(("score", "outcome"), [(2, "stuck"), (3, "improved"), (4, "solved")])
+def test_graders_decide_whether_the_weak_point_is_gone(score, outcome):
+    plan = first_plan()
+    if outcome == "solved":
+        # The competency is still weak, so the coach goes on with another weak point.
+        new = focus(weak_point="Không biết kiểm tra truy vấn có dùng index hay không.", approach="hands_on", exercises=[CODE])
+        after, _ = again(plan, score, saved(new), database=3)
+    else:
+        after, _ = again(plan, score)
+    result = after.focuses[0].rechecks[0]
+    assert (result.outcome, result.score, result.approach) == (outcome, score, "contrast")
+    assert after.focuses[0].status == ("solved" if outcome == "solved" else "active")
+    assert len(after.active) == 1
+
+
+def test_a_way_that_was_practised_and_did_not_help_is_not_repeated():
+    follow_up = focus(focus_id="placeholder", approach="contrast")
+    plan = first_plan()
+    follow_up["focus_id"] = plan.active[0].focus_id
+    better = {**follow_up, "approach": "hands_on", "exercises": [CODE],
+              "recheck_question": "Nhập một triệu dòng vào bảng đang có nhiều index, bạn làm thế nào cho nhanh?"}
+    after, model = again(plan, 2, saved(follow_up), saved(better))
+    assert '"contrast" was practised and did not help' in model.tool_output.replace('\\"', '"')
+    [item] = after.active
+    assert (item.approach, item.focus_id, item.exercises[0].attempts) == ("hands_on", plan.active[0].focus_id, [])
+    assert item.past_tasks == [EXPLAIN["task"]]
+    assert model.brief["open_weak_points"][0]["practice"][0]["still_missing"] == ["Còn index thì sao?"]
+
+
+def test_a_way_that_was_never_practised_may_stay():
+    after, _ = again(first_plan(), 2, practised=False, approach="contrast")
+    assert after.active[0].approach == "contrast"
+
+
+def test_every_way_tried_leaves_all_but_the_last_one():
+    item = first_plan().active[0]
+    item.exercises[0].attempts.append(ExerciseAttempt(at="", answer="a", passed=False))
+    for approach in ("foundations", "worked_example", "hands_on", "scenario", "teach_back", "contrast"):
+        item.rechecks.append(RecheckResult(session_id=approach, at="", question="?", score=2, outcome="stuck",
+                                           approach=approach))
+    assert may_use(item) == {"foundations", "worked_example", "hands_on", "scenario", "teach_back"}
+
+
+def test_an_open_weak_point_cannot_be_dropped_or_given_the_same_exercise():
+    plan = first_plan()
+    other = focus(weak_point="Không biết kiểm tra truy vấn có dùng index hay không.")
+    same_task = focus(focus_id=plan.active[0].focus_id, approach="foundations",
+                      recheck_question="Nhập một triệu dòng vào bảng đang có nhiều index, bạn làm thế nào cho nhanh?")
+    after, model = again(plan, 2, saved(other), saved(same_task))
+    assert "Not solved yet" in model.tool_output
+    assert "given before" in model.tool_output
+    assert plan.active[0].focus_id in {item.focus_id for item in after.active}
+
+
+def test_open_weak_point_stays_when_the_interview_did_not_ask_about_it():
+    plan = first_plan()
+    after, model = coach([interview("s2")], saved(focus(
+        focus_id=plan.active[0].focus_id, exercises=[CODE], recheck_question="Khi nào bạn quyết định xoá bớt một index?")),
+        plan=plan, past=[interview()])
+    assert after.active[0].rechecks == []
+    assert model.brief["open_weak_points"][0]["rechecks"] == "not asked again yet"
+
+
+def test_a_solved_weak_point_that_comes_back_is_reopened_with_its_history():
+    plan = first_plan()
+    focus_id = plan.active[0].focus_id
+    solved, _ = again(plan, 5, weak=())
+    assert (solved.active, solved.focuses[0].rechecks[0].outcome) == ([], "solved")
+    relapse = focus(focus_id=focus_id, weak_point="Quên rằng mỗi index đều phải được cập nhật.", exercises=[CODE], recheck_question="Khi nào bạn quyết định xoá bớt một index?")
+    reopened, _ = coach([interview("s3")], saved(relapse), plan=solved, past=[interview()])
+    [item] = reopened.focuses
+    assert (item.focus_id, item.status, len(item.rechecks), item.past_tasks) == (focus_id, "active", 1, [EXPLAIN["task"]])
+    # The next answer is compared with the relapse, not with the good answer before it.
+    later, _ = coach([interview("s4", score=3, recheck=focus_id)], saved(focus(
+        focus_id=focus_id, exercises=[{**EXPLAIN, "task": "Bảng có năm index, một lệnh INSERT phải ghi vào những đâu? Kể từng nơi."}],
+        recheck_question="Bảng ít dòng thì có cần index không, vì sao bạn nghĩ vậy?")),
+        plan=reopened, past=[interview()])
+    assert later.active[0].rechecks[-1].outcome == "improved"
+
+
+def test_weak_point_is_closed_when_the_candidate_takes_it_off_the_list():
+    after, _ = coach([interview("s2", score=3)], plan=first_plan(), weak=(), past=[interview()])
+    assert after.focuses[0].status == "closed"
+
+
+# -- the next interview asks again ----------------------------------------------------------------
+
+BANK = [BankQuestion(question_id=f"b{n}", competency_id="DATABASE", level="junior", language="en", text=f"Bank question {n}?",
+                     type="behavioral" if n == 1 else "technical", bank_version="1") for n in (1, 2, 3)]
+
+
+def test_recheck_opens_the_section_and_is_translated_when_needed():
+    plan = first_plan()
+    allocation = [SectionAllocation(competency_id="DATABASE", question_count=3, time_budget_min=10, bank_question_count=2)]
+    rows = recheck_questions(plan.active, "vi", BANK)
+    chosen = {"DATABASE": [*rows["DATABASE"], *choose_openers(allocation, BANK, "vi")["DATABASE"]][:2]}
+    [first, second] = opening_questions(chosen, {"b1": "Câu hỏi ngân hàng?"}, "vi")["DATABASE"]
+    assert (first.text, first.source, first.based_on, first.type) == (
+        plan.active[0].recheck_question, "generated", "b2", "technical")
+    assert (first.recheck, second.recheck, second.based_on) == (plan.active[0].focus_id, None, "b1")
+    [english] = opening_questions(rows, {plan.active[0].focus_id: "Which indexes would you choose?"}, "en")["DATABASE"]
+    assert (english.text, english.recheck) == ("Which indexes would you choose?", plan.active[0].focus_id)
+
+
+def test_interviewer_cannot_drop_the_recheck():
+    state = interview(recheck=None)
+    state.question_index, state.transcript = 0, state.transcript[:2]
+    later = state.questions[1]
+    later.recheck = "focus-1"
+    with pytest.raises(PlanRejected, match="has to be asked"):
+        revise_plan(state, RevisePlanArgs(reason="r", drop_question_ids=[later.question_id]), remaining_seconds=600)
+
+
+@pytest.mark.parametrize("coach_language", ["en", "vi"])
+def test_prepared_interview_asks_the_coachs_question_first(coach_language):
+    async def rows(ids, anchor):
+        return [anchor, service_test_anchor(anchor)]
+
+    def write(data, questions, anchor):
+        questions[0].update(source="generated", based_on="bank-api", text="How did you design your REST services?",
+                            source_refs=questions[1]["source_refs"], recheck="made up by the planner")
+        questions[1]["based_on"] = "bank-test"
+
+    def reject_recheck(checks, _round):
+        for check in checks:
+            check["gap_probe_ok"] = True
+        # The coach's question is fixed; a reviewer cannot send it back to the planner.
+        next(check for check in checks if check["question_id"] == "opening-1")["anchor_ok"] = False
+
+    state, payloads, deps, prepare = preparation(bank_rows=rows, change_question=write, change_review=reject_recheck)
+    weak = first_plan().active[0].model_copy(update={"competency_id": "c0", "recheck_question": (
+        "Which status code fits a request that was already handled?" if coach_language == "en" else
+        "Mã trạng thái nào hợp với một yêu cầu đã được xử lý trước đó?")})
+    deps.memory = SimpleNamespace(memory_read=lambda owner: same(
+        memory(weak=("c0",)).model_copy(update={"target_role": "Backend"})))
+    deps.coach = SimpleNamespace(load=lambda *key: same(
+        CoachPlan(role="Backend", level="junior", language=coach_language, focuses=[weak]) if key == (
+            "owner", "Backend", "junior") else None))
+    if coach_language == "vi":
+        answer = deps.model.structured
+
+        async def translate(messages, schema, budget):
+            if schema is OpeningTranslations:
+                return schema.model_validate({"items": [
+                    {"question_id": weak.focus_id, "text": "Which status code fits a repeated request?"}]})
+            return await answer(messages, schema, budget)
+        deps.model.structured = translate
+    assert asyncio.run(prepare) == "ready"
+    first, *others = state.scenario.questions
+    assert (first.recheck, first.type, first.source_refs) == (weak.focus_id, "technical", [])
+    assert "status code" in first.text
+    assert [q.recheck for q in others] == [None, None]
+    assert state.recheck_points == {weak.focus_id: weak.recheck_points}
+    assert "Ít index" not in json.dumps(payloads, ensure_ascii=False)  # The planner never sees the reference.
+
+
+def test_graders_judge_the_recheck_by_the_coachs_reference():
+    state = make_state({"q-db-1": "Em chỉ index cột hay tìm."})
+    state.scenario.sections[0].questions[0].recheck = "focus-1"
+    state.recheck_points = {"focus-1": ["Ít index vì ghi nhiều"]}
+    grader = ScriptedGrader({"DATABASE": 4})
+    _, report = asyncio.run(run_council(state, {name: grader for name in (TECH, BEHAV, CRITIC)}))
+    assert {c.competency_id: c.score for c in report.competencies}["DATABASE"] == 4
+    assert grader.calls[0][1]["question_answers"][0]["reference_answer"] == "- Ít index vì ghi nhiều"
+
+
+# -- exercises ------------------------------------------------------------------------------------
+
+def exercise(data):
+    return CoachExercise(exercise_id="ex-1", **data)
+
+
+def attempt(data, answer, reply=None):
+    deps = SimpleNamespace(model=Model(structured=reply), privacy=SimpleNamespace(redact_text=same), coding_sandbox=Sandbox(),
+                           clock=SimpleNamespace(now=lambda: 1.0))
+    return asyncio.run(check_answer(exercise(data), answer, "vi", CTX, CoreSettings(), deps))
+
+
+def test_explanation_passes_only_with_every_point_quoted_from_the_answer():
+    answer = "Mỗi index đều phải ghi thêm, nên ghi chậm hơn."
+    points = [{"number": 0, "quote": "Mỗi index đều phải ghi thêm"}, {"number": 1, "quote": "ghi chậm hơn"}]
+    assert attempt(EXPLAIN, answer, {"points": points, "feedback": "Đúng rồi."}).passed
+    points[1] = {"number": 1, "quote": "câu không có trong bài", "hint": "Nhiều index thì tốc độ ghi ra sao?"}
+    result = attempt(EXPLAIN, answer, {"points": points, "feedback": "Còn thiếu."})
+    assert (result.passed, result.missing) == (False, ["Nhiều index thì tốc độ ghi ra sao?"])
+
+
+def test_code_passes_by_running_and_cannot_end_the_script_early():
+    assert attempt(CODE, "def double(x):\n    return x + x").passed
+    wrong = attempt(CODE, "def double(x):\n    return x")
+    assert (wrong.passed, "phải bằng 4" in wrong.feedback) == (False, True)
+    assert not attempt(CODE, "print('ok')").passed
+
+
+# -- on PostgreSQL ----------------------------------------------------------------------------------
+
+async def store_interview(sessions, state):
+    async with sessions.operation("ana", None, "create", state.session_id, "fp", None) as op:
+        await op.commit(state, CommandResult(http_status=200, body={}))
+
+
+def service(sessions, *responses, structured=None):
+    memories, plans = PostgresMemoryStore(sessions.engine), CoachStore(sessions.engine)
+    deps = SimpleNamespace(model=Model(*responses, structured=structured), privacy=SimpleNamespace(redact_text=same), trace=None,
+                           clock=SimpleNamespace(now=lambda: 1.0), coding_sandbox=Sandbox())
+    return CoachService(plans, sessions, memories, CoreSettings(), deps), memories, plans
+
+
+async def finished(service):
+    while service._reviews:
+        await asyncio.gather(*service._reviews.values())
+        await asyncio.sleep(0)
+
+
+def client(coach_service):
+    from fastapi import FastAPI
+    from fastapi.responses import JSONResponse
+
+    app = FastAPI()
+
+    async def resolve(token):
+        return SimpleNamespace(owner_id=token)
+
+    @app.exception_handler(CoreError)
+    async def core_error(_request, exc):
+        return JSONResponse(exc.public(), status_code=exc.status)
+
+    register_coach_routes(app, coach=coach_service, identity=SimpleNamespace(resolve=resolve))
+    return httpx.AsyncClient(transport=httpx.ASGITransport(app), base_url="http://test", headers={"Authorization": "Bearer ana"})
+
+
+def test_missed_review_runs_when_the_page_is_opened_and_hides_the_answers(memory_store):
+    async def run():
+        coach_service, memories, _ = service(memory_store, saved(focus(exercises=[EXPLAIN, CODE])))
+        await store_interview(memory_store, interview())
+        await memories.memory_write("ana", memory(interview()))
+        async with client(coach_service) as http:
+            first = (await http.get("/api/v1/coach")).json()
+            await finished(coach_service)
+            ready = await http.get("/api/v1/coach")
+            stranger = await http.get("/api/v1/coach", headers={"Authorization": "Bearer bob"})
+        return first, ready, stranger.json()
+
+    first, ready, stranger = asyncio.run(run())
+    assert first == {"status": "working", "plan": None}
+    assert stranger == {"status": "empty", "plan": None}
+    body = ready.json()
+    assert (body["status"], body["plan"]["focuses"][0]["exercises"][0]["solution"]) == ("ready", None)
+    assert all(secret not in ready.text for secret in (
+        focus()["recheck_question"], "Ít index vì ghi nhiều", "Ghi chậm hơn khi có nhiều index", "recheck_points"))
+
+
+def test_attempts_are_checked_saved_and_limited(memory_store):
+    reply = {"points": [], "feedback": "Hãy nghĩ thêm."}
+
+    async def run():
+        coach_service, memories, plans = service(memory_store, saved(focus(exercises=[EXPLAIN, CODE])), structured=reply)
+        await store_interview(memory_store, interview())
+        await memories.memory_write("ana", memory(interview()))
+        coach_service.start("ana")
+        await finished(coach_service)
+        explain, code = (await plans.load("ana", ROLE, LEVEL)).active[0].exercises
+        async with client(coach_service) as http:
+            async def send(item, answer):
+                return await http.post(f"/api/v1/coach/exercises/{item.exercise_id}/attempts", json={"answer": answer})
+            wrong = [await send(explain, "Không rõ.") for _ in range(6)]
+            right = await send(code, CODE["solution"])
+            closed = await send(code, CODE["solution"])
+            foreign = await http.post(f"/api/v1/coach/exercises/{code.exercise_id}/attempts", json={"answer": "a"},
+                                      headers={"Authorization": "Bearer bob"})
+        return wrong, right, closed, foreign
+
+    wrong, right, closed, foreign = asyncio.run(run())
+    assert [response.status_code for response in wrong] == [200] * 5 + [409]
+    shown = [response.json()["plan"]["focuses"][0]["exercises"][0]["solution"] for response in wrong[:2]]
+    assert shown == [None, EXPLAIN["solution"]]  # After a second try the solution helps more than another guess.
+    assert right.json()["plan"]["focuses"][0]["exercises"][1]["passed"] is True
+    assert (closed.status_code, foreign.status_code) == (409, 404)
+
+
+def test_failed_review_is_reported_and_can_be_tried_again(memory_store):
+    async def run():
+        coach_service, memories, plans = service(memory_store, saved(focus(quote="bịa ra")))
+        await store_interview(memory_store, interview())
+        await memories.memory_write("ana", memory(interview()))
+        async with client(coach_service) as http:
+            coach_service.start("ana")
+            await finished(coach_service)
+            failed = (await http.get("/api/v1/coach")).json()["status"], await plans.load("ana", ROLE, LEVEL)
+            coach_service.d.model.responses = [saved(focus())]
+            retried = (await http.post("/api/v1/coach/review")).status_code
+            await finished(coach_service)
+            return failed, retried, (await http.get("/api/v1/coach")).json()["status"]
+
+    assert asyncio.run(run()) == (("failed", None), 202, "ready")
+
+
+def test_plan_is_deleted_with_the_memory_and_survives_an_update(memory_store):
+    async def run():
+        _, memories, plans = service(memory_store)
+        await memories.memory_write("ana", memory(interview()))
+        await plans.save("ana", first_plan_for_store)
+        await memories.memory_write("ana", memory(interview(), interview("s2")))
+        kept = await plans.load("ana", ROLE, LEVEL)
+        await memories.memory_delete("ana")
+        with memory_store.engine.connect() as db:
+            return kept, db.execute(text("SELECT count(*) FROM coach_plans")).scalar()
+
+    first_plan_for_store = first_plan()
+    kept, left = asyncio.run(run())
+    assert (kept.active[0].focus_id, left) == (first_plan_for_store.active[0].focus_id, 0)
+
+
+def test_question_score_is_the_mean_of_the_graders_dimensions():
+    state = interview()
+    assert (question_score(state.report, "q-db-1"), question_score(state.report, "q-qa-1")) == (2, None)

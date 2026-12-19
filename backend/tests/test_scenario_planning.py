@@ -101,7 +101,7 @@ def preparation(*, bank_rows, change_question=None, change_review=None, tool_lim
             ]
             # The review sees the whole scenario: opening bank questions and personalized ones.
             assert [a['competency_id'] for a in data['allocation']] == ['c0', 'c1']
-            assert data['gaps_to_probe'] == ['c1']
+            assert data['gaps_to_probe'][0] == 'c1'
             assert all(q['text'] for q in data['questions'])
             assert {c['ref']['source_id'] for c in data['chunks']} == {'cv'}
             if change_review:

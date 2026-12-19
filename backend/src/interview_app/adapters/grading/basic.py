@@ -380,8 +380,10 @@ class BasicGrader:
         if not answered_questions:
             return {}
         bank_ids = {q.question_id: q.bank_question_id for q in answered_questions if q.bank_question_id}
-        result: dict[str, str] = {}
-        exact_hits = 0
+        own = {q.question_id: "\n".join(f"- {signal}" for signal in q.expected_signals)
+               for q in answered_questions if q.expected_signals}
+        result: dict[str, str] = dict(own)
+        exact_hits = len(own)
         if bank_ids:
             found: dict[str, str] = {}
             if self.rubric_source is not None:
@@ -392,7 +394,7 @@ class BasicGrader:
                                        error=getattr(exc, "code", type(exc).__name__))
             elif self.reference_answers is not None:
                 found = {bank: ref for bank in bank_ids.values() if (ref := self.reference_answers(bank))}
-            result = {qid: found[bank] for qid, bank in bank_ids.items() if bank in found}
+            result |= {qid: found[bank] for qid, bank in bank_ids.items() if bank in found}
             exact_hits = len(result)
 
         rag_hits = 0

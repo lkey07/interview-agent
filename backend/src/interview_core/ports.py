@@ -8,6 +8,7 @@ from .contracts import (
     BankQuestion,
     CallContext,
     CandidateMemory,
+    CoachPlan,
     CommandResult,
     CompetencyFramework,
     EvidenceChunk,
@@ -84,8 +85,17 @@ class MemoryPort(Protocol):
     async def purge_expired(self, now_ts: float | None = None) -> int: ...
 
 
+class CoachPort(Protocol):
+    # The coach's current plan, whose weak points the next interview checks again.
+    async def load(self, owner_id: str, role: str, level: str) -> CoachPlan | None: ...
+
+
 class FeedbackPort(Protocol):
     async def generate_feedback(self, ctx: CallContext, request: FeedbackRequest) -> PracticeFeedback: ...
+
+
+# What run_script returns when no worker picked the script up in time.
+SANDBOX_BUSY = 'The sandbox is busy; the script did not run.'
 
 
 class CodingSandboxPort(Protocol):

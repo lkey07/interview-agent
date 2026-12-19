@@ -435,7 +435,7 @@ def validate_scenario(scenario, profile, bank, bundle, config, *, allocation=Non
             invalid_refs = [ref.model_dump() for ref in q.source_refs if not valid_ref(ref, chunks)]
             if invalid_refs:
                 raise CoreError('INVALID_QUESTION_SOURCE', detail=dict(detail, reason='invalid_document_citation', invalid_source_refs=invalid_refs))
-            if (require_grounded_questions and q.source == 'generated' and not q.source_refs
+            if (require_grounded_questions and q.source == 'generated' and not q.source_refs and not q.recheck
                     and not is_translation(q, known.get(q.based_on), config.language)):
                 raise CoreError('SCENARIO_NOT_GROUNDED', detail=detail)
 

@@ -1262,6 +1262,8 @@ class _CouncilRun:
         return RUBRIC_LEVELS["vi" if language == "vi" else "en"][score]
 
     def _exact_reference(self, question) -> str | None:
+        if question.expected_signals:
+            return "\n".join(f"- {signal}" for signal in question.expected_signals)
         if self._prefetched is not None:
             return self._prefetched.get(question.bank_question_id or "")
         if self.reference_answers is None:

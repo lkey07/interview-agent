@@ -196,6 +196,8 @@ class Question(Contract):
     ))
     source_refs: list[SourceRef] = Field(default_factory=list)
     text: str = Field(min_length=1, max_length=2000)
+    # focus_id of the coach's weak point this question checks again.
+    recheck: str | None = Field(default=None, description='Set by the application. Always null.')
 
     @property
     def bank_question_id(self) -> str | None:
@@ -698,6 +700,100 @@ class MemoryUpdateInput(Contract):
     retention_days: int | None = Field(default=None, ge=1, le=365)
 
 
+# How the coach can work on a weak point (interview_core.coaching.APPROACHES).
+CoachApproach = Literal['foundations', 'worked_example', 'contrast', 'hands_on', 'scenario', 'teach_back']
+
+
+class ExerciseAttempt(Contract):
+    model_config = ConfigDict(extra='forbid', str_strip_whitespace=False)
+
+    at: str
+    answer: str
+    passed: bool
+    feedback: str = ''
+    # A hint for each point the answer left out.
+    missing: list[str] = Field(default_factory=list)
+
+
+class CoachExercise(Contract):
+    model_config = ConfigDict(extra='forbid', str_strip_whitespace=False)
+
+    exercise_id: str
+    kind: Literal['explain', 'code']
+    task: str
+    minutes: int
+    solution: str
+    # 'explain': what a good answer contains. 'code': tests that the solution passed in the sandbox.
+    checklist: list[str] = Field(default_factory=list)
+    starter_code: str = ''
+    tests: str = ''
+    attempts: list[ExerciseAttempt] = Field(default_factory=list)
+
+    @property
+    def passed(self) -> bool:
+        return any(attempt.passed for attempt in self.attempts)
+
+
+class ReadingLink(Contract):
+    title: str
+    url: str
+
+
+class RecheckResult(Contract):
+    """How the candidate did when a later interview asked about the weak point again."""
+    session_id: str
+    at: str
+    question: str
+    score: float
+    outcome: Literal['solved', 'improved', 'stuck']
+    approach: CoachApproach
+
+
+class CoachFocus(Contract):
+    """One weak point the candidate works on until an interview shows it is gone."""
+    focus_id: str
+    competency_id: str
+    title: str
+    weak_point: str
+    # What the candidate said that shows it, and the graders' score of that answer.
+    quote: str
+    baseline: float
+    approach: CoachApproach
+    reason: str
+    reading: list[ReadingLink] = Field(default_factory=list)
+    exercises: list[CoachExercise]
+    # Asked in the next interview; kept from the candidate until then.
+    recheck_question: str
+    recheck_points: list[str]
+    rechecks: list[RecheckResult] = Field(default_factory=list)
+    past_tasks: list[str] = Field(default_factory=list)
+    status: Literal['active', 'solved', 'closed'] = 'active'
+
+
+class QueuedTopic(Contract):
+    competency_id: str
+    title: str
+    reason: str
+
+
+class CoachPlan(Contract):
+    """The coach's plan for one candidate, role and level."""
+    role: str
+    level: Level
+    language: Literal['vi', 'en'] = 'vi'
+    summary: str = ''
+    focuses: list[CoachFocus] = Field(default_factory=list)
+    queue: list[QueuedTopic] = Field(default_factory=list)
+    next_interview_in_days: int | None = None
+    # Interviews the coach has already learned from.
+    reviewed: list[str] = Field(default_factory=list)
+    updated_at: str = ''
+
+    @property
+    def active(self) -> list[CoachFocus]:
+        return [focus for focus in self.focuses if focus.status == 'active']
+
+
 class CompetencyProgressPoint(Contract):
     session_id: str
     date: str
@@ -863,6 +959,8 @@ class SessionState(Contract):
     assessments: dict[str, AnswerAssessment] = Field(default_factory=dict)
     # chunk_id -> what the investigator noticed there. The code itself is in chunks.
     code_findings: dict[str, CodeFinding] = Field(default_factory=dict)
+    # focus_id -> what a good answer to the coach's question contains. For the graders only.
+    recheck_points: dict[str, list[str]] = Field(default_factory=dict)
     # None until the finished interview was checked, so a retried grading does not check again.
     fact_checks: list[FactCheck] | None = None
 

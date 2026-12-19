@@ -125,6 +125,8 @@ def revise_plan(state, args: RevisePlanArgs, *, remaining_seconds: float, bank_q
     if not changes:
         raise PlanRejected('Nothing to change. Call submit_decision instead.')
 
+    if any(by_id[key].recheck for key in dropped):
+        raise PlanRejected('A question that checks an earlier weak point again has to be asked.')
     if dropped:
         heard = {state.current_question.competency_id, *state.assessments}
         unheard = sorted({by_id[key].competency_id for key in dropped} - heard)

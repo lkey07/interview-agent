@@ -30,6 +30,7 @@ from .openers import (
     merge_openers,
     opening_questions,
     planner_allocation,
+    recheck_questions,
     translation_problems,
     with_openers,
 )
@@ -295,11 +296,14 @@ class PreparationWorkflow:
             state.code_findings = holder['code_findings'] = findings
             return list(dict.fromkeys(finding.competency_id for finding in findings.values()))
 
-        async def opening_bank_questions(allocation, bank):
+        async def opening_bank_questions(allocation, bank, rechecks):
             """Opening questions for the planned bank slots; rows in another language are translated
             in one small call. A row without a usable translation leaves its slot personalized."""
             language = state.config.language
             chosen = choose_openers(allocation, bank, language)
+            for key, questions in rechecks.items():
+                count = next(item.bank_question_count for item in allocation if item.competency_id == key)
+                chosen[key] = [*questions, *chosen.get(key, [])][:count]
             pending = {row.question_id: row for rows in chosen.values() for row in rows if row.language != language}
             translations, warnings = {}, []
             data = {'config': {'language': language, 'role': state.config.role, 'level': state.config.level}}
@@ -327,6 +331,20 @@ class PreparationWorkflow:
             if pending:
                 warnings.append('OPENING_TRANSLATION_FAILED')
             return opening_questions(chosen, translations, language), warnings
+
+        async def rechecks_due(weak):
+            """The coach's open weak points among these competencies, and the language of its questions."""
+            coach = getattr(self.d, 'coach', None)
+            if coach is None or not weak:
+                return [], state.config.language
+            try:
+                plan = await external(coach.load(ctx.owner_id, state.config.role, state.config.level), budget)
+            except Exception as exc:
+                await record_event('error', 'coach_plan', session_id=ctx.session_id, run_id=ctx.run_id, status='error',
+                                   error=getattr(exc, 'code', None) or type(exc).__name__, sink=self.d.trace)
+                return [], state.config.language
+            return ([focus for focus in plan.active if focus.competency_id in weak], plan.language) if plan else (
+                [], state.config.language)
 
         async def load(payload):
             raw = SourceBundle.model_validate(await invoke_tool(
@@ -491,14 +509,19 @@ class PreparationWorkflow:
                 allocation, weights, Counter(q.competency_id for q in bank),
                 gaps=set(state.profile.gaps_to_probe),
             )
+            focuses, coach_language = await rechecks_due(active_weak)
+            rechecks = recheck_questions(focuses, coach_language, bank)
+            state.recheck_points = {focus.focus_id: focus.recheck_points for focus in focuses}
+            allocation = [item.model_copy(update={'bank_question_count': min(item.question_count, max(
+                item.bank_question_count, len(rechecks.get(item.competency_id, []))))}) for item in allocation]
             # After the bank search, so README lookup only uses tool budget the bank did not need.
             readme_competencies, readme_warnings, readme_slots, readme_matched = await attach_readme(
                 {key: focus[key] for key in required if key in focus}, required)
             code_competencies = await attach_code(required)
-            openers, opener_warnings = await opening_bank_questions(allocation, bank)
+            openers, opener_warnings = await opening_bank_questions(allocation, bank, rechecks)
             allocation = with_openers(allocation, openers)
-            verbatim_ids = {q.question_id for qs in openers.values() for q in qs if q.source != 'generated'}
-            translated_ids = {q.question_id for qs in openers.values() for q in qs if q.source == 'generated'}
+            fixed_ids = {q.question_id for qs in openers.values() for q in qs if q.source != 'generated' or q.recheck}
+            translated_ids = {q.question_id for qs in openers.values() for q in qs} - fixed_ids
             warnings = (
                 holder.get('memory_warnings', [])
                 + profile_warnings
@@ -562,6 +585,8 @@ class PreparationWorkflow:
                 planned = None
                 if planned_allocation:
                     planned = await structured(self.d.model, 'planner', data, Scenario, self.settings, budget, redactor)
+                    for question in planned.questions:
+                        question.recheck = None
                     canonicalize_question_refs(planned, state.chunks)
                     canonicalize_bank_translations(planned, bank, state.config.language)
                     repair_invalid_bank_sources(planned, bank, language=state.config.language)
@@ -617,7 +642,7 @@ class PreparationWorkflow:
                     )
                     try:
                         validate_scenario_review(
-                            scenario, review, profile.gaps_to_probe, verbatim_ids,
+                            scenario, review, profile.gaps_to_probe, fixed_ids,
                             reviewable_fixed_ids=translated_ids,
                         )
                     except CoreError as exc:
@@ -648,8 +673,8 @@ class PreparationWorkflow:
                     }
                     openers = {cid: qs for cid, qs in openers.items() if qs}
                     allocation = with_openers(allocation, openers)
-                    verbatim_ids = {q.question_id for qs in openers.values() for q in qs if q.source != 'generated'}
-                    translated_ids = {q.question_id for qs in openers.values() for q in qs if q.source == 'generated'}
+                    fixed_ids = {q.question_id for qs in openers.values() for q in qs if q.source != 'generated' or q.recheck}
+                    translated_ids = {q.question_id for qs in openers.values() for q in qs} - fixed_ids
                     planned_allocation, planner_bank = opener_inputs(allocation, openers)
                     data['questions'] = [q.model_dump() for q in planner_bank]
                     data['allocation'] = [item.model_dump(exclude={'bank_question_count'}) for item in planned_allocation]

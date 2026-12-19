@@ -24,6 +24,7 @@ from .fact_checking import TIMEOUT_S as FACT_CHECK_TIMEOUT_S
 from .observability import RUN_ACTIONS, RunMeasurement
 from .ports import (
     Clock,
+    CoachPort,
     CodePort,
     CodingSandboxPort,
     ContextPort,
@@ -69,6 +70,9 @@ class CoreDependencies:
     context: ContextPort | None = None
     memory: MemoryPort | None = None
     feedback: FeedbackPort | None = None
+    coach: CoachPort | None = None
+    # Called with the owner once an interview is graded, e.g. to let the coach learn from it.
+    on_graded: Callable[[str], None] | None = None
     readme: ReadmePort | None = None
     code: CodePort | None = None
     reference: ReferencePort | None = None
@@ -549,6 +553,8 @@ class CoreService:
                         )
                         await op.commit(state, result)
 
+                    if state.status == 'COMPLETED' and self.d.on_graded:
+                        self.d.on_graded(principal.owner_id)
                     if self.d.trace:
                         from .telemetry import TraceEvent
                         try:

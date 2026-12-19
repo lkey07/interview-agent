@@ -351,6 +351,19 @@ def create_application(
         dependencies.coding_duration_seconds = coding_duration_seconds
         dependencies.coding_report = partial(coding_report, store.engine, clock)
         dependencies.coding_sandbox = coding_sandbox
+        if model is not None and hasattr(model, "invoke_tools"):
+            from dataclasses import replace
+
+            from interview_core.llm import LLMClient
+
+            from .features.coach import CoachService, CoachStore, register_coach_routes
+
+            dependencies.coach = CoachStore(store.engine)
+            # Nobody waits for the coach, so its model may think longer than the interviewer's.
+            thinking = LLMClient(replace(settings, thinking_level="high")) if isinstance(model, LLMClient) else model
+            coach = CoachService(dependencies.coach, store, memory, settings, replace(dependencies, model=thinking))
+            dependencies.on_graded = coach.start
+            register_coach_routes(app, coach=coach, identity=identity)
         app.include_router(
             coding_router(
                 store,
