@@ -590,7 +590,7 @@ export function CodingPanel({
                   )}
                   <span>Bài {idx + 1}</span>
                   <span
-                    className={`rounded-full px-1.5 py-0.5 text-[11px] font-medium ${meta.badgeClass}`}
+                    className={`rounded-full bg-surface px-1.5 py-0.5 text-[11px] font-medium ${meta.badgeClass}`}
                   >
                     {meta.label}
                   </span>
@@ -1492,7 +1492,12 @@ function ExplanationPanel({
                     Trích đoạn bài nộp · Trọng tâm dòng {review.line}
                   </span>
                 </div>
-                <div className="overflow-x-auto py-1.5 font-mono text-[12.5px] leading-6">
+                <div
+                  tabIndex={0}
+                  role="region"
+                  aria-label="Đoạn mã được hỏi"
+                  className="overflow-x-auto py-1.5 font-mono text-[12.5px] leading-6"
+                >
                   {snippetLines.map((item) => (
                     <div
                       key={item.number}

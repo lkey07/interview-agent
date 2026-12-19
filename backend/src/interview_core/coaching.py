@@ -68,7 +68,7 @@ APPROACHES: dict[str, str] = {
 assert set(APPROACHES) == set(get_args(CoachApproach))
 
 _THIRD_PERSON = re.compile(r'\b(?:ứng viên|the candidate)\b', re.IGNORECASE)
-_INTERNAL = re.compile(r'\b(?:teach[_-]back|hands_on|worked_example|sandbox|focus_id|recheck)\b', re.IGNORECASE)
+_INTERNAL = re.compile(r'\b(?:teach[_-]back|hands_on|worked_example|foundations|sandbox|focus_id|recheck)\b|\((?:contrast|scenario)\)', re.IGNORECASE)
 
 _TIMING = re.compile(r'\b(?:perf_counter|timeit|time\.time|monotonic|process_time)\b')
 

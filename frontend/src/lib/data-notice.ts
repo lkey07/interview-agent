@@ -117,6 +117,11 @@ export const retention: RetentionRow[] = [
     detail: 'đăng xuất thì xoá sớm hơn',
   },
   {
+    data: 'Câu trả lời đang gõ dở trên thiết bị của bạn',
+    period: 'Đến khi bạn gửi',
+    detail: 'hoặc khi bạn đóng thẻ trình duyệt',
+  },
+  {
     data: 'Bản nháp mã trên thiết bị của bạn',
     period: 'Đến khi bạn xoá',
     detail: 'dữ liệu trang trong trình duyệt; đăng xuất hay xoá tài khoản không xoá bản nháp',

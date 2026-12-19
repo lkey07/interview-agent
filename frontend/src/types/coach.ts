@@ -51,6 +51,7 @@ export interface CoachFocus {
 export interface CoachPlan {
   role: string;
   level: string;
+  language: 'vi' | 'en';
   summary: string;
   focuses: CoachFocus[];
   queue: { competency_id: string; title: string; reason: string }[];

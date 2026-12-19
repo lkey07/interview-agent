@@ -218,7 +218,10 @@ class CoreService:
         as_written = asking and not asking.personalized and asking not in state.added_questions
         bank_question_id = asking.bank_question_id if as_written else None
         now = self.d.clock.now()
+        coding_seconds = getattr(self.d, 'coding_duration_seconds', None)
         return SessionView(coding_remaining_seconds=coding_remaining(state, now),
+                           coding_minutes=coding_seconds(state) // 60 if coding_seconds and state.status in (
+                               'FINISHING', 'COMPLETED') else None,
                            coding_paused=state.coding_paused, session_id=state.session_id, revision=state.revision, status=state.status,
                            language=state.config.language,
                            remaining_seconds=max(0, state.config.duration_min * 60 - elapsed(state, now)),
@@ -456,6 +459,9 @@ class CoreService:
         async def close(state, ctx):
             if state.status not in {'ACTIVE', 'PAUSED', 'FINISHING', 'COMPLETED'}:
                 raise CoreError('INVALID_TRANSITION', status=409)
+            if state.status == 'COMPLETED' and 'GRADING_UNAVAILABLE' in state.warnings:
+                # The graders failed last time; the answers are still there, so they can try again.
+                state.status, state.report, state.warnings, state.grading_job_id = 'FINISHING', None, [], None
             if state.status != 'COMPLETED':
                 now = self.d.clock.now()
                 if state.status == 'ACTIVE' and elapsed(state, now) >= state.config.duration_min * 60:
@@ -615,11 +621,7 @@ class CoreService:
         state = await self.d.store.get_owned(sid, principal.owner_id)
         if not state.report:
             return CommandResult(http_status=202, body={'status': state.status, 'report': None, 'revision': state.revision})
-        coding = None
-        if self.d.coding_report:
-            coding = self.d.coding_report(state)
-            if coding is None:
-                return CommandResult(http_status=202, body={"status": "CODING_PENDING"})
+        coding = self.d.coding_report(state) if self.d.coding_report else None
         competencies = backfill_competency_signals(state.report.competencies, state.report.council)
         conclusion = build_final_conclusion(competencies, state.report.feedback)
         spoken_turn_ids = state.report.spoken_turn_ids or [
@@ -637,4 +639,6 @@ class CoreService:
         body = report.model_dump(mode='json')
         if coding is not None:
             body['coding'] = coding
+        # The coding part is optional: the interview result never waits for it.
+        body['coding_pending'] = coding is None and self.d.coding_report is not None
         return CommandResult(body=body)

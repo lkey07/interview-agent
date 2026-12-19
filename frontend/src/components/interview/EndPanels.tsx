@@ -1,0 +1,99 @@
+import type { ReactNode } from 'react';
+import { Loader2 } from 'lucide-react';
+
+/** The result tab until the graders are done. */
+export function GradingPanel({
+  stalled,
+  onOpenCoding,
+}: {
+  /** Shown instead of the progress when every automatic retry was used. */
+  stalled: ReactNode;
+  /** Absent once the coding part is open. */
+  onOpenCoding?: () => void;
+}) {
+  return (
+    <section className="ui-card mx-auto max-w-2xl space-y-3 p-5 sm:p-6">
+      <h2 className="flex items-center gap-2.5 text-lg font-semibold">
+        {!stalled && (
+          <Loader2
+            className="h-5 w-5 shrink-0 text-primary motion-safe:animate-spin"
+            aria-hidden="true"
+          />
+        )}
+        {stalled ? 'Chưa chấm xong' : 'AI đang chấm câu trả lời của bạn'}
+      </h2>
+      <div role="status" className="text-sm leading-relaxed text-muted">
+        {stalled || (
+          <p>
+            Thường mất dưới một phút: AI kiểm chứng các ý kỹ thuật, nhiều giám khảo chấm độc lập rồi
+            viết nhận xét. Kết quả sẽ tự hiện ở đây.
+          </p>
+        )}
+      </div>
+      {!stalled && (
+        <div aria-hidden="true" className="h-1.5 overflow-hidden rounded-full bg-secondary">
+          <div className="progress-sweep h-full w-1/3 rounded-full bg-primary" />
+        </div>
+      )}
+      {onOpenCoding && (
+        <p className="text-sm text-muted">
+          Trong lúc chờ, bạn có thể{' '}
+          <button
+            type="button"
+            onClick={onOpenCoding}
+            className="font-medium text-primary underline underline-offset-4"
+          >
+            làm thêm bài lập trình
+          </button>
+          .
+        </p>
+      )}
+    </section>
+  );
+}
+
+/** Before the coding part: what it is and how long it takes. The clock starts with the button. */
+export function CodingIntro({
+  minutes,
+  opening,
+  disabled,
+  onStart,
+  onSkip,
+}: {
+  minutes?: number | null;
+  opening: boolean;
+  disabled: boolean;
+  onStart: () => void;
+  onSkip: () => void;
+}) {
+  return (
+    <section className="ui-card mx-auto max-w-2xl space-y-3 p-5 sm:p-6">
+      <h2 className="text-lg font-semibold">Bài lập trình (không bắt buộc)</h2>
+      <p className="text-sm leading-relaxed text-muted">
+        Viết Python và chạy thử ngay trên trang, nộp bài rồi giải thích vài dòng mã của bạn. Điểm
+        phỏng vấn không phụ thuộc phần này.
+      </p>
+      <p className="text-sm">
+        {minutes != null && (
+          <>
+            Bạn có <span className="font-semibold">{minutes} phút</span>.{' '}
+          </>
+        )}
+        Đồng hồ chỉ chạy khi bạn bấm “Bắt đầu làm bài”.
+      </p>
+      <div className="flex flex-col-reverse gap-2 pt-1 sm:flex-row sm:justify-end">
+        <button type="button" onClick={onSkip} className="ui-btn ui-btn-secondary">
+          Bỏ qua, xem kết quả
+        </button>
+        <button
+          type="button"
+          disabled={disabled}
+          onClick={onStart}
+          className="ui-btn ui-btn-primary"
+        >
+          {opening ? 'Đang mở…' : 'Bắt đầu làm bài'}
+        </button>
+      </div>
+    </section>
+  );
+}

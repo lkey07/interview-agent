@@ -22,23 +22,17 @@ const SERIES_THEME = [
 type Props = {
   sessions: MemorySessionRecord[];
   trends: CompetencyProgressTrend[];
+  nameOf: (competencyId: string) => string;
 };
 
 function shortDate(iso: string): string {
   const parsed = new Date(iso);
   if (Number.isNaN(parsed.getTime())) return iso.slice(0, 10);
-  return parsed.toLocaleDateString('vi-VN', { day: '2-digit', month: '2-digit' });
+  return parsed.toLocaleDateString('vi-VN', { day: 'numeric', month: 'numeric' });
 }
 
-export function ProgressChart({ sessions, trends }: Props) {
-  if (!sessions.length || !trends.length) {
-    return (
-      <div className="rounded-xl border border-border-strong px-4 py-5 text-center text-[13px] text-muted">
-        Chưa có dữ liệu điểm qua nhiều phiên để vẽ biểu đồ tiến bộ.
-      </div>
-    );
-  }
-
+/** Scores per topic over at least two interviews. */
+export function ProgressChart({ sessions, trends, nameOf }: Props) {
   const width = 720;
   const height = 280;
   const padLeft = 44;
@@ -50,19 +44,23 @@ export function ProgressChart({ sessions, trends }: Props) {
 
   const sessionIndex = new Map(sessions.map((s, idx) => [s.session_id, idx]));
   const xForIndex = (idx: number) => {
-    if (sessions.length === 1) return padLeft + plotWidth / 2;
     return padLeft + (idx / (sessions.length - 1)) * plotWidth;
   };
   const yForScore = (score: number) => padTop + ((5 - score) / 4) * plotHeight;
 
   return (
     <div className={`space-y-2 ${SERIES_THEME}`}>
-      <div className="w-full overflow-x-auto">
+      <div
+        tabIndex={0}
+        role="region"
+        aria-label="Biểu đồ điểm, cuộn ngang được"
+        className="w-full overflow-x-auto rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+      >
         {/* Giới hạn bề rộng để biểu đồ không chiếm cả màn hình. */}
         <svg
           viewBox={`0 0 ${width} ${height}`}
           role="img"
-          aria-label="Biểu đồ tiến bộ điểm năng lực qua các phiên luyện tập"
+          aria-label="Điểm từng chủ đề qua các buổi phỏng vấn"
           className="mx-auto h-auto w-full min-w-[460px] max-w-3xl text-[17px] sm:text-[15px] md:text-[12px] lg:text-[11px] [&:has(.series:hover)_.series:not(:hover)]:opacity-20"
         >
           {[1, 2, 3, 4, 5].map((tick) => {
@@ -94,8 +92,10 @@ export function ProgressChart({ sessions, trends }: Props) {
                 textAnchor="middle"
                 fill="var(--muted)"
               >
-                <tspan x={x}>{`P${idx + 1}`}</tspan>
-                <tspan x={x} dy="1.25em">{`(${shortDate(session.date)})`}</tspan>
+                <tspan x={x}>{`Buổi ${idx + 1}`}</tspan>
+                <tspan x={x} dy="1.25em">
+                  {shortDate(session.date)}
+                </tspan>
               </text>
             );
           })}
@@ -115,7 +115,7 @@ export function ProgressChart({ sessions, trends }: Props) {
 
             return (
               <g key={trend.competency_id} className="series transition-opacity duration-200">
-                <title>{trend.competency_id}</title>
+                <title>{nameOf(trend.competency_id)}</title>
                 {points.length > 1 && (
                   <>
                     <polyline
@@ -133,7 +133,7 @@ export function ProgressChart({ sessions, trends }: Props) {
                 {points.map((p) => (
                   <g key={`${trend.competency_id}-${p.point.session_id}`} className="group">
                     <title>
-                      {`${trend.competency_id}: ${p.point.score}/5 (${shortDate(p.point.date)})`}
+                      {`${nameOf(trend.competency_id)}: ${p.point.score}/5 (${shortDate(p.point.date)})`}
                     </title>
                     <circle cx={p.x} cy={p.y} r={14} fill="transparent" />
                     <circle
@@ -163,19 +163,9 @@ export function ProgressChart({ sessions, trends }: Props) {
                 style={{ backgroundColor: color }}
                 aria-hidden="true"
               />
-              <span className="min-w-0 break-all font-mono font-medium text-foreground">
-                {trend.competency_id}
+              <span className="min-w-0 font-medium text-foreground">
+                {nameOf(trend.competency_id)}
               </span>
-              <span className="text-muted">{trend.latest_score}/5</span>
-              {trend.delta !== null && trend.delta !== 0 && (
-                <span
-                  className={
-                    trend.delta > 0 ? 'font-semibold text-success' : 'font-semibold text-danger'
-                  }
-                >
-                  {trend.delta > 0 ? `+${trend.delta}` : trend.delta}
-                </span>
-              )}
             </li>
           );
         })}

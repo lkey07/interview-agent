@@ -4,6 +4,7 @@ import { ChevronDown, Mic } from 'lucide-react';
 import { FactChecks } from '@/components/interview/FactChecks';
 import { GradingCouncilPanel } from '@/components/interview/GradingCouncilPanel';
 import { PracticeSchedulerCard } from '@/components/memory/PracticeSchedulerCard';
+import { scoreWords } from '@/lib/wording';
 import type { CoreReport, FactCheck, QuestionFeedback } from '@/types/interview';
 
 type Competency = CoreReport['competencies'][number];
@@ -22,9 +23,8 @@ const RUBRIC_LEVELS: Record<number, string> = {
 const WARNING_TEXT: Record<string, string> = {
   PARTIAL_PUBLIC_FEEDBACK: 'Một số nhận xét chưa có đủ dẫn chứng để hiển thị.',
   PARTIAL_GRADING: 'Điểm chỉ tính các câu có dẫn chứng đã được xác minh.',
-  GRADING_UNAVAILABLE: 'Chưa có điểm phỏng vấn được xác minh.',
   GRADING_PENDING: 'Phần chấm điểm đang được xử lý.',
-  NEEDS_HUMAN_REVIEW: 'Một số năng lực các grader chưa thống nhất, cần người xem xét.',
+  NEEDS_HUMAN_REVIEW: 'Một số điểm chưa chắc chắn vì các giám khảo AI chấm lệch nhau.',
   PRACTICE_FEEDBACK_UNAVAILABLE: 'Chưa tạo được phản hồi chi tiết và kế hoạch cải thiện.',
   MEMORY_WRITE_FAILED: 'Chưa lưu được kết quả vào tiến bộ của bạn.',
 };
@@ -50,13 +50,7 @@ function formatAverage(value: number) {
   return value.toLocaleString('vi-VN', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
 }
 
-function Quotes({
-  items,
-  spokenTurnIds,
-}: {
-  items: Quote[];
-  spokenTurnIds?: ReadonlySet<string>;
-}) {
+function Quotes({ items, spokenTurnIds }: { items: Quote[]; spokenTurnIds?: ReadonlySet<string> }) {
   if (items.length === 0) return null;
   return (
     <ul className="mt-1.5 space-y-1">
@@ -83,15 +77,6 @@ function Quotes({
 
 function Label({ children, tone = 'text-muted' }: { children: ReactNode; tone?: string }) {
   return <p className={`text-xs font-semibold uppercase tracking-wide ${tone}`}>{children}</p>;
-}
-
-function Stat({ label, value, tone }: { label: string; value: string; tone?: string }) {
-  return (
-    <div className="min-w-0 rounded-xl border border-border-strong px-3.5 py-3">
-      <dt className="text-xs text-muted">{label}</dt>
-      <dd className={`mt-0.5 text-xl font-semibold tabular-nums ${tone ?? ''}`}>{value}</dd>
-    </div>
-  );
 }
 
 function QuestionBlock({
@@ -278,13 +263,13 @@ function CompetencyCard({
             <span className="block text-[13px] text-muted">{level}</span>
             {competency.needs_human_review && (
               <span className="block text-xs font-medium text-warning sm:hidden">
-                Cần người xem xét
+                Điểm chưa chắc chắn
               </span>
             )}
           </span>
           {competency.needs_human_review && (
             <span className="hidden shrink-0 rounded-md bg-warning-bg px-2 py-0.5 text-xs font-medium text-warning sm:inline">
-              Cần người xem xét
+              Điểm chưa chắc chắn
             </span>
           )}
           <ChevronDown
@@ -296,7 +281,7 @@ function CompetencyCard({
         <div className="space-y-4 border-t border-border-strong px-4 pb-4 pt-3 text-sm">
           {competency.needs_human_review && (
             <p className="rounded-lg bg-warning-bg px-3 py-2 text-[13px] text-warning">
-              Các grader vẫn lệch nhiều sau vòng giải trình, điểm này cần người xem xét.
+              Các giám khảo AI chấm lệch nhau khá nhiều, hãy xem điểm này là tham khảo.
             </p>
           )}
 
@@ -381,73 +366,96 @@ export function InterviewReport({
   sessionId,
   codingPassed,
   codingTotal,
+  onOpenCoding,
+  onRegrade,
 }: {
   report: CoreReport;
   sessionId: string;
   codingPassed: number;
   codingTotal: number;
+  onOpenCoding: () => void;
+  onRegrade: () => void;
 }) {
   const titles = report.competency_titles ?? {};
   const titleOf = (cid: string) => titles[cid] || cid;
   const conclusion = report.conclusion;
   const plan = report.practice_feedback?.improvement_plan;
-  const warnings = [...new Set(report.warnings)].map((code) => WARNING_TEXT[code] ?? code);
+  const gradingFailed = report.warnings.includes('GRADING_UNAVAILABLE');
+  const warnings = [...new Set(report.warnings)]
+    .filter((code) => code !== 'GRADING_UNAVAILABLE')
+    .map((code) => WARNING_TEXT[code] ?? code);
   const coding = report.coding ?? [];
   const spokenTurnIds = new Set(report.spoken_turn_ids ?? []);
 
   return (
     <section className="space-y-4 break-words" aria-label="Báo cáo phiên">
-      <h2 className="text-lg font-semibold">Kết quả tổng hợp</h2>
-
       {/* Overview */}
       <section className="ui-card rise-in space-y-4 p-4 sm:p-5" aria-labelledby="report-overview">
-        <h3 id="report-overview" className="text-base font-semibold">
-          Tổng quan
-        </h3>
-        <dl
-          className={`grid gap-3 ${report.coding ? 'grid-cols-2 sm:grid-cols-3' : 'grid-cols-2'}`}
-        >
-          <Stat
-            label="Điểm phỏng vấn"
-            value={
-              conclusion?.average_score != null
-                ? `${formatAverage(conclusion.average_score)}/5`
-                : 'Chưa có'
-            }
-            tone={scoreTone(conclusion?.average_score)}
-          />
-          <Stat
-            label="Năng lực đã chấm"
-            value={conclusion ? `${conclusion.scored_count}/${conclusion.total_count}` : '—'}
-          />
-          {report.coding && (
-            <Stat
-              label="Lập trình"
-              value={
-                codingTotal > 0
-                  ? `${Math.round((codingPassed * 100) / codingTotal)}% · ${codingPassed}/${codingTotal}`
-                  : 'Chưa có'
-              }
-            />
-          )}
-        </dl>
+        <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
+          <div className="min-w-0">
+            <h2 id="report-overview" className="text-sm text-muted">
+              Kết quả phỏng vấn
+            </h2>
+            {conclusion?.average_score != null ? (
+              <p className="mt-1 flex flex-wrap items-baseline gap-x-3">
+                <span
+                  className={`font-display text-4xl font-bold tabular-nums ${scoreTone(conclusion.average_score)}`}
+                >
+                  {formatAverage(conclusion.average_score)}
+                  <span className="text-xl text-muted">/5</span>
+                </span>
+                <span className="text-base font-semibold">
+                  {scoreWords(conclusion.average_score)}
+                </span>
+              </p>
+            ) : (
+              <p className="mt-1 text-xl font-semibold">
+                {gradingFailed ? 'AI gặp lỗi khi chấm' : 'Chưa có điểm'}
+              </p>
+            )}
+            {gradingFailed && (
+              <p className="mt-1 text-sm text-muted">
+                Câu trả lời của bạn vẫn được lưu. Hãy chấm lại, thường mất dưới một phút.
+              </p>
+            )}
+            {report.coding && codingTotal > 0 && (
+              <p className="mt-1 text-sm text-muted">
+                Bài lập trình: đạt {codingPassed}/{codingTotal} test
+              </p>
+            )}
+          </div>
+          <div className="flex w-full flex-col-reverse gap-2 sm:w-auto sm:flex-row">
+            <Link href="/" className="ui-btn ui-btn-secondary">
+              Phỏng vấn mới
+            </Link>
+            {gradingFailed ? (
+              <button type="button" onClick={onRegrade} className="ui-btn ui-btn-primary">
+                Chấm lại
+              </button>
+            ) : (
+              <Link href="/coach" className="ui-btn ui-btn-primary">
+                Luyện điểm yếu
+              </Link>
+            )}
+          </div>
+        </div>
 
         {conclusion ? (
           (conclusion.strength || conclusion.improvement) && (
-            <div className="grid gap-3 text-sm sm:grid-cols-2">
+            <div className="grid gap-3 text-sm sm:auto-cols-fr sm:grid-flow-col">
               {conclusion.strength && (
                 <div className="min-w-0 rounded-xl bg-success-bg px-3.5 py-3">
-                  <Label tone="text-success">
-                    Điểm mạnh nhất · {titleOf(conclusion.strength.competency_id)}
-                  </Label>
+                  <p className="font-semibold text-success">
+                    Làm tốt nhất: {titleOf(conclusion.strength.competency_id)}
+                  </p>
                   <p className="mt-1 leading-relaxed">{conclusion.strength.text}</p>
                 </div>
               )}
               {conclusion.improvement && (
                 <div className="min-w-0 rounded-xl bg-warning-bg px-3.5 py-3">
-                  <Label tone="text-warning">
-                    Ưu tiên cải thiện · {titleOf(conclusion.improvement.competency_id)}
-                  </Label>
+                  <p className="font-semibold text-warning">
+                    Nên sửa trước: {titleOf(conclusion.improvement.competency_id)}
+                  </p>
                   <p className="mt-1 leading-relaxed">{conclusion.improvement.text}</p>
                 </div>
               )}
@@ -457,16 +465,11 @@ export function InterviewReport({
           <p className="text-sm leading-relaxed text-muted">{report.summary}</p>
         )}
 
-        {conclusion?.insufficient_evidence_count ||
-        conclusion?.unavailable_count ||
-        warnings.length ? (
+        {conclusion?.insufficient_evidence_count || warnings.length ? (
           <ul className="space-y-1 text-[13px] leading-relaxed text-muted">
             {conclusion && conclusion.insufficient_evidence_count > 0 && (
-              <li>{conclusion.insufficient_evidence_count} năng lực chưa đủ dữ liệu để chấm.</li>
-            )}
-            {conclusion && conclusion.unavailable_count > 0 && (
               <li>
-                {conclusion.unavailable_count} năng lực chưa thể chấm vì grader không khả dụng.
+                {conclusion.insufficient_evidence_count} chủ đề chưa chấm được vì bạn chưa trả lời.
               </li>
             )}
             {warnings.map((text) => (
@@ -482,10 +485,10 @@ export function InterviewReport({
       {report.competencies.length > 0 && (
         <section className="ui-card rise-in p-4 sm:p-5" aria-labelledby="report-competencies">
           <h3 id="report-competencies" className="text-base font-semibold">
-            Kết quả theo năng lực
+            Từng chủ đề
           </h3>
           <p className="mt-1 text-[13px] text-muted">
-            Bấm vào từng năng lực để xem nhận xét, dẫn chứng và đánh giá từng câu hỏi.
+            Bấm vào một chủ đề để xem nhận xét, trích câu trả lời của bạn và câu trả lời mẫu.
           </p>
           <ul className="mt-3 space-y-2">
             {report.competencies.map((item) => (
@@ -504,34 +507,15 @@ export function InterviewReport({
       {/* Improvement plan */}
       {plan && (
         <section className="ui-card rise-in space-y-3 p-4 sm:p-5" aria-labelledby="report-plan">
-          <div className="flex flex-wrap items-baseline justify-between gap-2">
-            <h3 id="report-plan" className="text-base font-semibold">
-              Kế hoạch cải thiện
-            </h3>
-            <Link
-              href="/memory"
-              className="inline-flex min-h-9 items-center rounded text-[13px] text-primary underline underline-offset-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
-            >
-              Xem tiến bộ & bộ nhớ →
-            </Link>
-          </div>
+          <h3 id="report-plan" className="text-base font-semibold">
+            Nên làm gì tiếp
+          </h3>
           <p className="text-sm leading-relaxed">{plan.summary}</p>
           {plan.next_session_focus && (
             <p className="text-sm leading-relaxed">
-              <span className="font-semibold">Trọng tâm phiên sau:</span> {plan.next_session_focus}
+              <span className="font-semibold">Buổi sau tập trung vào:</span>{' '}
+              {plan.next_session_focus}
             </p>
-          )}
-          {plan.priority_competencies.length > 0 && (
-            <div className="flex flex-wrap gap-1.5">
-              {plan.priority_competencies.map((cid) => (
-                <span
-                  key={cid}
-                  className="rounded-md bg-warning-bg px-2 py-0.5 text-xs font-medium text-warning [overflow-wrap:anywhere]"
-                >
-                  {titleOf(cid)}
-                </span>
-              ))}
-            </div>
           )}
           {plan.action_items.length > 0 && (
             <ol className="space-y-3 border-t border-border-strong pt-3 text-sm">
@@ -557,7 +541,7 @@ export function InterviewReport({
             defaultCollapsed
             sessionId={sessionId}
             targetRole=""
-            weakCompetencies={plan.priority_competencies}
+            weakCompetencies={plan.priority_competencies.map(titleOf)}
             improvementPlan={[
               plan.summary,
               plan.next_session_focus ? `Trọng tâm phiên sau: ${plan.next_session_focus}` : '',
@@ -570,14 +554,23 @@ export function InterviewReport({
               .filter(Boolean)
               .join('\n')}
           />
-          <p className="text-xs text-muted">
-            Tạo bởi skill {report.practice_feedback?.skill_name}{' '}
-            {report.practice_feedback?.skill_version}
-          </p>
         </section>
       )}
 
       {/* Coding */}
+      {report.coding_pending && (
+        <section className="ui-card rise-in flex flex-wrap items-center justify-between gap-3 p-4 sm:p-5">
+          <div className="min-w-0 flex-1 basis-64">
+            <h3 className="text-base font-semibold">Bài lập trình</h3>
+            <p className="mt-0.5 text-sm text-muted">
+              Chưa có kết quả. Phần này không bắt buộc và không ảnh hưởng điểm phỏng vấn.
+            </p>
+          </div>
+          <button type="button" onClick={onOpenCoding} className="ui-btn ui-btn-secondary">
+            Mở bài lập trình
+          </button>
+        </section>
+      )}
       {report.coding && (
         <section className="ui-card rise-in p-4 sm:p-5" aria-labelledby="report-coding">
           <h3 id="report-coding" className="text-base font-semibold">
@@ -638,9 +631,9 @@ export function InterviewReport({
         <details className="group/council ui-card rise-in">
           <summary className={SECTION_SUMMARY}>
             <span className="min-w-0 flex-1">
-              <span className="block text-base font-semibold">Chi tiết chấm điểm của hội đồng</span>
+              <span className="block text-base font-semibold">AI đã chấm thế nào</span>
               <span className="block text-[13px] text-muted">
-                Điểm của từng grader, độ lệch, giải trình và ghi chú moderator
+                Điểm của từng giám khảo AI, chỗ họ chấm lệch nhau và cách chốt điểm
               </span>
             </span>
             <ChevronDown

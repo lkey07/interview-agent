@@ -18,7 +18,10 @@ const bricolage = Bricolage_Grotesque({
 });
 
 export const metadata: Metadata = {
-  title: 'Interview Agent | Luyện phỏng vấn kỹ thuật',
+  title: {
+    default: 'Interview Agent | Luyện phỏng vấn kỹ thuật',
+    template: '%s | Interview Agent',
+  },
   description: 'Luyện phỏng vấn kỹ thuật dựa trên CV và mô tả công việc.',
 };
 

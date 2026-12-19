@@ -289,6 +289,11 @@ export default function LoginPage() {
               <Cpu className="h-5 w-5" aria-hidden="true" />
             </span>
             <h1 className="mt-3 text-2xl font-bold tracking-tight">{heading}</h1>
+            {nextPath.startsWith('/candidate') && (mode === 'login' || mode === 'register') && (
+              <p className={`mt-1 ${hint}`}>
+                Đăng nhập để lưu kết quả luyện tập. Lựa chọn của bạn vẫn được giữ.
+              </p>
+            )}
           </div>
 
           {(mode === 'login' || mode === 'register') && (

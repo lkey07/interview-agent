@@ -2,11 +2,15 @@
 
 import asyncio
 import time
+from types import SimpleNamespace
 
 import pytest
 from interview_app.adapters.storage.postgres import PostgresSessionStore
-from interview_core.contracts import CommandResult, SessionConfig, SessionState
+from interview_core.assessment import AssessmentService
+from interview_core.config import CoreSettings
+from interview_core.contracts import CommandResult, ControlInput, FeedbackReport, Principal, SessionConfig, SessionState
 from interview_core.errors import CoreError
+from interview_core.service import CoreDependencies, CoreService
 
 CONFIG = SessionConfig(cv_id="cv", jd_id="jd", role="Backend Engineer", level="junior", consent_ref="c")
 OK = CommandResult(http_status=200, body={"ok": True})
@@ -110,3 +114,33 @@ def test_conflicts_are_reported(memory_store):
             await change(memory_store, "s1", "k", owner="eve")
 
     asyncio.run(run())
+
+
+def test_interview_result_never_waits_for_coding_and_failed_grading_can_be_repeated(memory_store, monkeypatch):
+    service = CoreService(CoreSettings(mode="demo"), CoreDependencies(
+        store=memory_store, privacy=None, clock=SimpleNamespace(now=lambda: 1.0),
+        coding_duration_seconds=lambda _state: 600, coding_report=lambda _state: None))
+    ana = Principal(owner_id="ana")
+
+    async def grade(_service, state, ctx, budget):
+        state.status, state.report, state.warnings = "COMPLETED", FeedbackReport(summary="", competencies=[]), []
+        return 200
+
+    monkeypatch.setattr(AssessmentService, "finish", grade)
+
+    async def run():
+        await create(memory_store, "s1")
+        async with memory_store.operation("ana", "s1", "answer", "failed", "fp", None) as op:
+            op.state.status, op.state.grading_operation_id, op.state.warnings = "COMPLETED", "g", ["GRADING_UNAVAILABLE"]
+            op.state.report = FeedbackReport(summary="", competencies=[], warnings=["GRADING_UNAVAILABLE"])
+            op.state.revision = op.base_revision + 1
+            await op.commit(op.state, OK)
+        failed = await service.report(ana, "s1")
+        view = await service.get(ana, "s1")
+        again = await service.finish(ana, "s1", ControlInput(expected_revision=view.revision), "again")
+        return failed, view, again, await service.report(ana, "s1"), await memory_store.list_owned("ana")
+
+    failed, view, again, report, [listed] = asyncio.run(run())
+    assert (failed.http_status, failed.body["coding_pending"], view.coding_minutes) == (200, True, 10)
+    assert (again.body["status"], again.body["warnings"], report.body["warnings"]) == ("COMPLETED", [], [])
+    assert (listed["cv_id"], listed["jd_id"]) == ("cv", "jd")  # A new interview can use the documents again.

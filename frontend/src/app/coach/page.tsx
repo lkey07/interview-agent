@@ -6,6 +6,8 @@ import { ArrowRight } from 'lucide-react';
 import { SiteHeader } from '@/components/SiteHeader';
 import { PageHeader } from '@/components/ui/PageHeader';
 import { DoneFocus, FocusCard } from '@/components/coach/FocusCard';
+import { startHref } from '@/lib/sessions';
+import { shortName } from '@/lib/wording';
 import type { CoachPlan, CoachResponse } from '@/types/coach';
 
 const POLL_MS = 3000;
@@ -63,7 +65,19 @@ export default function CoachPage() {
           title="Lộ trình của bạn"
           description="Sau mỗi buổi phỏng vấn, huấn luyện viên AI chọn điểm yếu cần xử lý, giao bài luyện và hỏi lại ở buổi sau. Nếu chưa tiến bộ, bạn sẽ luyện theo cách khác."
           actions={
-            <Link href="/" className="ui-btn ui-btn-primary">
+            <Link
+              href={
+                plan
+                  ? startHref({
+                      role: plan.role,
+                      level: plan.level,
+                      duration: 30,
+                      language: plan.language,
+                    })
+                  : '/'
+              }
+              className="ui-btn ui-btn-secondary"
+            >
               Phỏng vấn lại
               <ArrowRight className="h-4 w-4" aria-hidden="true" />
             </Link>
@@ -120,6 +134,9 @@ export default function CoachPage() {
               Hoàn thành một buổi phỏng vấn, huấn luyện viên sẽ dựa vào câu trả lời của bạn để lập
               lộ trình.
             </p>
+            <Link href="/" className="ui-btn ui-btn-primary mt-4">
+              Bắt đầu buổi đầu tiên
+            </Link>
           </div>
         )}
 
@@ -158,7 +175,7 @@ export default function CoachPage() {
                 <ol className="list-decimal space-y-2 rounded-2xl border border-border-strong p-4 pl-9 text-sm leading-relaxed">
                   {plan.queue.map((topic) => (
                     <li key={topic.competency_id}>
-                      <p className="font-medium">{topic.title}</p>
+                      <p className="font-medium">{shortName(topic.title)}</p>
                       <p className="text-muted">{topic.reason}</p>
                     </li>
                   ))}

@@ -189,7 +189,7 @@ export function PracticeSchedulerCard({
               Đặt lịch nhắc luyện tập
             </h2>
             <p className="mt-0.5 text-[13px] text-muted">
-              Tự động gợi ý từ năng lực yếu và kế hoạch cải thiện; không chứa điểm số hay PII.
+              Thêm buổi luyện vào Google Calendar, Outlook hoặc lịch trên máy.
             </p>
           </div>
         </div>
@@ -206,7 +206,7 @@ export function PracticeSchedulerCard({
               </>
             ) : (
               <>
-                Đặt lịch nhắc luyện tập <ChevronDown className="h-4 w-4" aria-hidden="true" />
+                Đặt lịch <ChevronDown className="h-4 w-4" aria-hidden="true" />
               </>
             )}
           </button>
@@ -235,7 +235,7 @@ export function PracticeSchedulerCard({
             </label>
 
             <label className="flex min-w-0 flex-col justify-end text-[13px] font-medium text-foreground">
-              Thời gian bắt đầu ({timezone})
+              Bắt đầu lúc
               <input
                 type="datetime-local"
                 required
@@ -306,7 +306,7 @@ export function PracticeSchedulerCard({
 
             <label className="flex min-w-0 flex-col justify-end text-[13px] font-medium text-foreground">
               <span className="inline-flex items-center gap-1.5">
-                <Bell className="h-3.5 w-3.5 text-muted" aria-hidden="true" /> Nhắc trước (.ics)
+                <Bell className="h-3.5 w-3.5 text-muted" aria-hidden="true" /> Nhắc trước
               </span>
               <select
                 value={reminderMinutes}
@@ -325,23 +325,21 @@ export function PracticeSchedulerCard({
           </div>
 
           <div>
-            <span className="block text-[13px] font-medium text-foreground">
-              Năng lực ưu tiên ôn tập
-            </span>
+            <span className="block text-[13px] font-medium text-foreground">Chủ đề cần ôn</span>
             <div className="mt-2 flex flex-wrap gap-2">
               {focusList.length === 0 ? (
-                <span className="text-[13px] italic text-muted">Chưa chọn năng lực cụ thể.</span>
+                <span className="text-[13px] italic text-muted">Chưa chọn chủ đề nào.</span>
               ) : (
                 focusList.map((cid) => (
                   <span
                     key={cid}
-                    className="pop-in inline-flex max-w-full items-center gap-1 rounded-lg border border-warning bg-warning-bg py-0.5 pl-2.5 pr-1 font-mono text-xs font-medium text-warning"
+                    className="pop-in inline-flex max-w-full items-center gap-1 rounded-lg border border-warning bg-warning-bg py-0.5 pl-2.5 pr-1 text-xs font-medium text-warning"
                   >
                     <span className="min-w-0 break-all">{cid}</span>
                     <button
                       type="button"
                       onClick={() => removeFocus(cid)}
-                      aria-label={`Bỏ năng lực ${cid}`}
+                      aria-label={`Bỏ chủ đề ${cid}`}
                       className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full transition hover:rotate-90 hover:bg-surface focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary"
                     >
                       <X className="h-3.5 w-3.5" aria-hidden="true" />
@@ -361,7 +359,8 @@ export function PracticeSchedulerCard({
                     addFocus();
                   }
                 }}
-                placeholder="Thêm mã năng lực (vd: BEJ-DATA)"
+                placeholder="Thêm chủ đề, ví dụ: SQL và index"
+                aria-label="Thêm chủ đề cần ôn"
                 className="ui-field min-w-0 rounded-xl px-3 py-2.5 sm:flex-1"
               />
               <button
@@ -384,15 +383,13 @@ export function PracticeSchedulerCard({
                 setNotes(e.target.value);
                 clearResult();
               }}
-              placeholder="Ghi chú nội dung cần ôn tập (không nhập email, SĐT hay kết quả tuyển dụng)…"
+              placeholder="Ghi chú nội dung cần ôn (đừng nhập email hay số điện thoại)…"
               className="ui-field mt-1.5 rounded-xl px-3 py-2.5 font-normal leading-relaxed"
             />
           </label>
 
           <div className="rounded-xl border border-border-strong p-3.5 text-[13px] [overflow-wrap:anywhere]">
-            <p className="font-semibold text-foreground">
-              Xem trước nội dung lịch nhắc — duyệt trước khi tạo
-            </p>
+            <p className="font-semibold text-foreground">Xem trước lịch nhắc</p>
             <dl className="mt-2 space-y-1 leading-relaxed text-muted">
               <div>
                 <span className="font-medium text-foreground">Sự kiện:</span>{' '}
@@ -404,8 +401,8 @@ export function PracticeSchedulerCard({
               </div>
               {focusList.length > 0 && (
                 <div>
-                  <span className="font-medium text-foreground">Trọng tâm:</span>{' '}
-                  <span className="font-mono">{focusList.join(', ')}</span>
+                  <span className="font-medium text-foreground">Chủ đề:</span>{' '}
+                  {focusList.join(', ')}
                 </div>
               )}
               {notes.trim() && (
@@ -435,7 +432,7 @@ export function PracticeSchedulerCard({
                 className={`h-4 w-4 shrink-0 ${busy ? 'animate-pulse' : ''}`}
                 aria-hidden="true"
               />
-              {busy ? 'Đang tạo lịch…' : 'Xác nhận nội dung & Tạo lịch nhắc'}
+              {busy ? 'Đang tạo lịch…' : 'Tạo lịch nhắc'}
             </button>
           </div>
 

@@ -93,6 +93,8 @@ export interface PlanChange {
 export interface CoreSessionView {
   coding_paused?: boolean;
   coding_remaining_seconds: number | null;
+  /** Length of the coding part, known before its clock starts. */
+  coding_minutes?: number | null;
   session_id: string;
   revision: number;
   status: 'PREPARING' | 'READY' | 'ACTIVE' | 'PAUSED' | 'FINISHING' | 'COMPLETED';
@@ -296,6 +298,8 @@ export interface CoreReport {
     tests_total?: number;
     submitted?: boolean;
   }[];
+  /** True while the optional coding part has no result yet. */
+  coding_pending?: boolean;
   summary: string;
   conclusion?: CoreConclusion | null;
   competencies: {
@@ -457,7 +461,6 @@ export interface ChatMessage {
   referencedSpan?: string;
   guardPassed?: boolean;
   citations?: Citation[];
-  bankQuestionId?: string | null;
   /** Turn whose trace is shown under this agent reply. */
   traceTurnId?: string;
   /** A candidate answer given by voice. */

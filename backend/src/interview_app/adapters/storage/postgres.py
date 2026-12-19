@@ -398,6 +398,9 @@ class PostgresSessionStore:
                 "level": state.config.level,
                 "language": state.config.language,
                 "duration_min": state.config.duration_min,
+                # Lets a new session use the same documents again.
+                "cv_id": state.config.cv_id,
+                "jd_id": state.config.jd_id,
                 "created_at": created_iso,
                 "average_score": average_score,
             })

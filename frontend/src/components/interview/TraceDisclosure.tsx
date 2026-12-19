@@ -174,7 +174,7 @@ export function TraceDisclosure({
       steps={steps}
       tone={failed ? 'text-warning' : 'text-muted'}
       leading={null}
-      label={`${failed ? 'Lượt xử lý gặp lỗi' : 'Các bước xử lý'} · ${steps.length} bước${total ? ` · ${total}` : ''}`}
+      label={`${failed ? 'Lượt xử lý gặp lỗi' : 'AI đã làm gì'} · ${steps.length} bước${total ? ` · ${total}` : ''}`}
     />
   );
 }
