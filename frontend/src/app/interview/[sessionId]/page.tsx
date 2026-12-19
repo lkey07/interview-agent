@@ -7,6 +7,7 @@ import { AlertCircle, Loader2, Lightbulb, Award, Code2, MessageSquareText } from
 import { ChatInterviewerPanel } from '@/components/interview/ChatInterviewerPanel';
 import { CodingPanel } from '@/components/interview/CodingPanel';
 import { InterviewReport } from '@/components/interview/InterviewReport';
+import { PlanChanges } from '@/components/interview/PlanChanges';
 import { ThemeToggle } from '@/components/ThemeToggle';
 import { languageLabel } from '@/lib/interview-options';
 import { foldEvents, mergeEvents, watchTurnTrace } from '@/lib/trace';
@@ -777,7 +778,10 @@ export default function InterviewSessionPage({
           </div>
           <div className="ml-auto flex flex-wrap items-center justify-end gap-3 text-sm text-muted">
             {view && ['ACTIVE', 'PAUSED'].includes(view.status) && (
-              <span className="tabular-nums">{`Câu ${view.progress.asked}/${view.progress.total}`}</span>
+              <span className="tabular-nums">
+                {`Câu ${view.progress.asked}/${view.progress.total}`}
+                {(view.plan_change_count ?? 0) > 0 && ' · đã điều chỉnh theo câu trả lời'}
+              </span>
             )}
             {interviewActive && timer}
             {(view?.status === 'ACTIVE' || (codingActive && (codingRemainingSeconds ?? 0) > 0)) && (
@@ -883,6 +887,9 @@ export default function InterviewSessionPage({
                   0,
                 ) ?? 0}{' '}
                 câu hỏi chính · {languageLabel(sessionLanguage)}
+              </p>
+              <p className="mt-1 text-sm text-muted">
+                AI có thể thêm, bỏ hoặc đổi thứ tự câu hỏi tùy theo câu trả lời của bạn.
               </p>
             </div>
             {view.scenario_preview?.focused_weak_competencies &&
@@ -1095,6 +1102,7 @@ export default function InterviewSessionPage({
                 aria-labelledby="report-tab"
                 hidden={activeTab !== 'report'}
               >
+                <PlanChanges changes={view?.plan_changes ?? []} />
                 <InterviewReport
                   report={report}
                   sessionId={sessionId}

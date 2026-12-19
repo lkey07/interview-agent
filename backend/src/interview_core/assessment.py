@@ -217,7 +217,7 @@ class AssessmentService:
         redactor = Redactor(self.d.privacy)
         questions = [GradeQuestion(question_id=q.question_id,
             bank_question_id=q.based_on if q.source == 'generated' else q.source, based_on=q.based_on,
-            competency_id=q.competency_id, text=q.text, type=q.type) for q in state.scenario.questions]
+            competency_id=q.competency_id, text=q.text, type=q.type) for q in state.questions]
         competencies = {q.competency_id for q in questions}
         request = GradeRequest(questions=questions, competency_ids=sorted(competencies),
                                transcript=state.transcript, language=state.config.language,

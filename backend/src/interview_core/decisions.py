@@ -31,7 +31,7 @@ def section_budget_seconds(state) -> float:
     With bank-first order a competency's questions come in two runs (bank questions, later the
     personalized ones). Each run gets its share of the section budget, so the total still holds.
     """
-    questions = state.scenario.questions
+    questions = state.questions
     competency_id = state.current_question.competency_id
     start = end = state.question_index
     while start > 0 and questions[start - 1].competency_id == competency_id:
@@ -39,7 +39,11 @@ def section_budget_seconds(state) -> float:
     while end + 1 < len(questions) and questions[end + 1].competency_id == competency_id:
         end += 1
     section = next(s for s in state.scenario.sections if s.competency_id == competency_id)
-    return section.time_budget_min * 60 * (end - start + 1) / len(section.questions)
+    run = end - start + 1
+    other_runs = sum(q.competency_id == competency_id for q in questions) - run
+    # A question the agent dropped leaves its time to the ones that stay.
+    shares = max(run, len(section.questions) - other_runs)
+    return section.time_budget_min * 60 * shares / len(section.questions)
 
 
 _OFF_TOPIC_MARKERS = re.compile(
@@ -81,14 +85,14 @@ def answer_signals(answer: str, *, question_text: str = '') -> list[str]:
 
 def next_index(state, section=False):
     index = state.question_index + 1
-    while section and index < len(state.scenario.questions) and state.scenario.questions[index].competency_id == state.current_question.competency_id:
+    while section and index < len(state.questions) and state.questions[index].competency_id == state.current_question.competency_id:
         index += 1
     return index
 
 
 def allowed_actions(state, answer):
     following = next_index(state)
-    questions = state.scenario.questions
+    questions = state.questions
     if following == len(questions):
         actions = {'end'}
     elif questions[following].competency_id != state.current_question.competency_id:
@@ -187,9 +191,9 @@ def validate_decision(decision, state, latest_answer):
         decision.source_refs = []
         return decision
     index = next_index(state, decision.action == 'next_section') if decision.action.startswith('next_') else state.question_index
-    if not 0 <= index < len(state.scenario.questions):
+    if not 0 <= index < len(state.questions):
         raise CoreError('INVALID_DECISION')
-    q = state.scenario.questions[index]
+    q = state.questions[index]
     if decision.action.startswith('next_'):
         # The next question comes from the already validated scenario, not from
         # the model's optional citations on this routing decision.
@@ -232,9 +236,9 @@ def validate_decision(decision, state, latest_answer):
 
 def advance(state, *, section=False):
     index = next_index(state, section)
-    if index >= len(state.scenario.questions):
+    if index >= len(state.questions):
         return TurnDecision(action='end', reason='Scenario complete', utterance='Phiên luyện đã kết thúc.' if state.config.language == 'vi' else 'Practice completed.')
-    q = state.scenario.questions[index]
+    q = state.questions[index]
     crossed_section = section or q.competency_id != state.current_question.competency_id
     return TurnDecision(action='next_section' if crossed_section else 'next_question', reason='Continue scenario',
                         utterance=q.text, question_id=q.question_id, competency_id=q.competency_id)

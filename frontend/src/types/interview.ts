@@ -80,6 +80,14 @@ export interface Citation {
   url?: string | null;
 }
 
+/** One change the interviewer made to the approved question plan. */
+export interface PlanChange {
+  after_question_id: string;
+  kind: 'add' | 'drop' | 'move';
+  question_text: string;
+  reason: string;
+}
+
 export interface CoreSessionView {
   coding_paused?: boolean;
   coding_remaining_seconds: number | null;
@@ -106,6 +114,9 @@ export interface CoreSessionView {
   } | null;
   citations: Citation[];
   transcript?: TranscriptTurn[];
+  plan_change_count?: number;
+  /** Filled once the interview is over. */
+  plan_changes?: PlanChange[];
   blocked?: boolean;
   block_reason?: string | null;
   block_message?: string | null;

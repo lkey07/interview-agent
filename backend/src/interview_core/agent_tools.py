@@ -19,22 +19,27 @@ from .contracts import (
     SandboxRunResult,
     TurnDecision,
 )
+from .decisions import allowed_actions
 from .errors import CoreError
 from .language import has_vietnamese_diacritics
 from .llm import external
+from .plan import PlanRejected, RevisePlanArgs, revise_plan, upcoming
 from .privacy import Redactor
 from .quotes import locate_quote
+from .sessions import elapsed
 from .sources import validate_bank
 from .telemetry import record_event, span
 from .verification import retrieve_scoped_chunks, verify_claim
 
 SUBMIT_DECISION_TOOL = 'submit_decision'
+REVISE_PLAN_TOOL = 'revise_plan'
 RUN_CODE_IN_SANDBOX_TOOL = 'run_code_in_sandbox'
 _TRACED_TOOLS = frozenset({
     'verify_claim',
     'search_cv_jd',
     'search_question_bank',
     'read_candidate_memory',
+    REVISE_PLAN_TOOL,
     RUN_CODE_IN_SANDBOX_TOOL,
 })
 _FATAL_ERRORS = frozenset({
@@ -157,6 +162,16 @@ def build_interview_tools(state, dependencies, latest_user_turn, answer: str) ->
         or getattr(state, 'coding_deadline', None) is not None
     ):
         tools.append(build_coding_sandbox_tool())
+    if latest_user_turn is not None and not is_clarification_request(answer):
+        tools.append(StructuredTool.from_function(
+            func=_noop,
+            name=REVISE_PLAN_TOOL,
+            description=(
+                'Change the questions still to be asked: add one, drop some, or ask one earlier. '
+                'Call it together with submit_decision in the same response when you need no other tool.'
+            ),
+            args_schema=RevisePlanArgs,
+        ))
     tools.append(StructuredTool.from_function(
         func=_noop,
         name=SUBMIT_DECISION_TOOL,
@@ -178,6 +193,7 @@ async def execute_action_tool(
     latest_user_turn,
     answer: str,
     trace=None,
+    bank_question_ids: set[str] | None = None,
 ) -> str:
     """Execute one action tool under budget, scope, PII redaction, truncation, and telemetry."""
     # The name comes from the model, so the turn trace only repeats names of known tools.
@@ -185,11 +201,12 @@ async def execute_action_tool(
         return await _run_action_tool(
             name, args, handle=handle, state=state, ctx=ctx, budget=budget, settings=settings,
             dependencies=dependencies, latest_user_turn=latest_user_turn, answer=answer, trace=trace,
+            bank_question_ids=bank_question_ids if bank_question_ids is not None else set(),
         )
 
 
 async def _run_action_tool(name, args, *, handle, state, ctx, budget, settings, dependencies,
-                           latest_user_turn, answer, trace) -> str:
+                           latest_user_turn, answer, trace, bank_question_ids) -> str:
     started = time.monotonic()
     status = 'ok'
     error_text: str | None = None
@@ -262,21 +279,27 @@ async def _run_action_tool(name, args, *, handle, state, ctx, budget, settings, 
             else:
                 parsed = _SearchQuestionBankArgs.model_validate(args)
                 cid = state.current_question.competency_id
-                rows = await external(
-                    dependencies.knowledge.search_questions(
-                        ctx,
-                        [cid],
-                        state.config.level,
-                        state.config.language,
-                        5,
-                        difficulty=parsed.difficulty,
-                        question_type=parsed.question_type,
-                        focus={cid: parsed.focus_query},
-                    ),
-                    budget,
-                )
-                if not isinstance(rows, list):
-                    raise CoreError('INVALID_QUESTION_BANK')
+                rows = []
+                # The bank is mostly English; the agent only borrows the idea and writes its own wording.
+                for language in (state.config.language, 'en' if state.config.language == 'vi' else 'vi'):
+                    found = await external(
+                        dependencies.knowledge.search_questions(
+                            ctx,
+                            [cid],
+                            state.config.level,
+                            language,
+                            5 - len(rows),
+                            difficulty=parsed.difficulty,
+                            question_type=parsed.question_type,
+                            focus={cid: parsed.focus_query},
+                        ),
+                        budget,
+                    )
+                    if not isinstance(found, list):
+                        raise CoreError('INVALID_QUESTION_BANK')
+                    rows += found
+                    if len(rows) >= 3:
+                        break
                 questions = [
                     BankQuestion.model_validate(
                         q.model_dump(include=set(BankQuestion.model_fields)) if isinstance(q, BankQuestion) else q
@@ -284,6 +307,7 @@ async def _run_action_tool(name, args, *, handle, state, ctx, budget, settings, 
                     for q in rows
                 ]
                 validate_bank(questions, state.config, [cid])
+                bank_question_ids.update(q.question_id for q in questions)
                 payload = {
                     'questions': [
                         q.model_dump(include={'question_id', 'competency_id', 'type', 'text'})
@@ -305,6 +329,15 @@ async def _run_action_tool(name, args, *, handle, state, ctx, budget, settings, 
                         'session_count': len(memory.sessions),
                     }
                 )
+        elif name == REVISE_PLAN_TOOL:
+            parsed = RevisePlanArgs.model_validate(await redactor.structure(args))
+            remaining = state.config.duration_min * 60 - elapsed(state, dependencies.clock.now())
+            try:
+                revise_plan(state, parsed, remaining_seconds=remaining, bank_question_ids=bank_question_ids)
+                payload = {'ok': True, 'upcoming_question_ids': [q.question_id for q in upcoming(state)],
+                           'allowed_actions': sorted(allowed_actions(state, answer))}
+            except PlanRejected as exc:
+                payload = {'error': 'PLAN_REJECTED', 'message': str(exc)}
         elif name == RUN_CODE_IN_SANDBOX_TOOL:
             if getattr(dependencies, 'coding_sandbox', None) is None:
                 payload = {'error': 'CODING_SANDBOX_UNAVAILABLE'}

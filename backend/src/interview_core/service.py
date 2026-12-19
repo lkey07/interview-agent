@@ -199,7 +199,8 @@ class CoreService:
             citations.append(Citation(kind=kind_by_source[ref.source_id], quote=ref.quote,
                                       label=chunk.label if chunk else None, url=chunk.url if chunk else None))
         # A bank question asked as written shows its code; a personalized one shows its citations.
-        bank_question_id = asking.bank_question_id if asking and not asking.personalized else None
+        as_written = asking and not asking.personalized and asking not in state.added_questions
+        bank_question_id = asking.bank_question_id if as_written else None
         now = self.d.clock.now()
         return SessionView(coding_remaining_seconds=coding_remaining(state, now),
                            coding_paused=state.coding_paused, session_id=state.session_id, revision=state.revision, status=state.status,
@@ -209,10 +210,12 @@ class CoreService:
                            bank_question_id=bank_question_id,
                            utterance=utterance,
                            progress={'asked': max(0, state.question_index + 1),
-                                     'total': len(state.scenario.questions) if state.scenario else 0}, warnings=state.warnings,
+                                     'total': len(state.questions)}, warnings=state.warnings,
                            action=state.last_decision.action if state.last_decision else None,
                            reason=state.last_decision.reason if state.last_decision else None, scenario_preview=preview,
                            context_status=context_status, citations=citations, transcript=state.transcript,
+                           plan_change_count=len(state.plan_changes),
+                           plan_changes=state.plan_changes if state.status == 'COMPLETED' else [],
                            blocked=blocked, block_reason=block_reason, block_message=block_message)
 
     async def get(self, principal, session_id):

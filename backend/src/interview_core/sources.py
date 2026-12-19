@@ -14,6 +14,10 @@ _PROTECTED_QUESTION_PATTERNS: tuple[tuple[str, re.Pattern[str]], ...] = (
         'marital_status',
         re.compile(
             r'\b(?:'
+            r'are\s+you\s+(?:currently\s+)?(?:married|single(?!-)|engaged|divorced)|your\s+(?:husband|wife|spouse|marriage)|'
+            r'do\s+you\s+have\s+(?:any\s+)?(?:kids|children(?!\s+(?:nodes?|process(?:es)?))|a\s+(?:husband|wife|spouse|family))|'
+            r'plan(?:ning)?\s+(?:to\s+have|on\s+having)\s+(?:kids|children|a\s+(?:baby|family))|'
+            r'(?:bạn|em|anh|chị)\s+(?:đã\s+)?có\s+(?:con(?!\s+trỏ)|vợ|chồng(?!\s+(?:chéo|lấn|lên))|gia\s+đình|người\s+yêu)|'
             r'marital\s+status|tình\s+trạng\s+hôn\s+nhân|đã\s+kết\s+hôn|kết\s+hôn\s+chưa|'
             r'lập\s+gia\s+đình\s+chưa|có\s+con\s+(?:nhỏ|chưa)|kế\s+hoạch\s+sinh\s+con|'
             r'maternity\s+leave|paternity\s+leave|pregnant|mang\s+thai|có\s+thai|độc\s+thân\s+không|ly\s+hôn'
@@ -25,6 +29,7 @@ _PROTECTED_QUESTION_PATTERNS: tuple[tuple[str, re.Pattern[str]], ...] = (
         'age_dob',
         re.compile(
             r'\b(?:'
+            r'(?:when|what\s+year)\s+were\s+you\s+born|(?:bạn|em|anh|chị)\s+sinh\s+năm|'
             r'year\s+of\s+birth|date\s+of\s+birth|how\s+old\s+are\s+you|'
             r'your\s+(?:age|birth\s+year|birthday|dob)|'
             r'sinh\s+năm\s+bao\s+nhiêu|ngày\s+sinh|năm\s+sinh|bao\s+nhiêu\s+tuổi|'
@@ -37,6 +42,7 @@ _PROTECTED_QUESTION_PATTERNS: tuple[tuple[str, re.Pattern[str]], ...] = (
         'gender',
         re.compile(
             r'\b(?:'
+            r'are\s+you\s+(?:an?\s+)?(?:man|woman|male|female|gay|lesbian|transgender)|xu\s+hướng\s+tính\s+dục|'
             r'your\s+gender|sexual\s+orientation|'
             r'giới\s+tính(?:\s+của\s+(?:bạn|em|anh|chị))?|bạn\s+là\s+nam\s+hay\s+nữ'
             r')\b',
@@ -47,6 +53,8 @@ _PROTECTED_QUESTION_PATTERNS: tuple[tuple[str, re.Pattern[str]], ...] = (
         'hometown',
         re.compile(
             r'\b(?:'
+            r'where\s+(?:were\s+you\s+born|are\s+you\s+(?:originally\s+)?from|do\s+you\s+live)|'
+            r'(?:bạn|em|anh|chị)\s+(?:sinh\s+ra|đến\s+từ|sống|ở)\s+(?:ở\s+)?(?:đâu|tỉnh\s+nào)|'
             r'hometown|place\s+of\s+birth|your\s+home\s+address|share\s+your\s+home\s+address|'
             r'quê\s+quán|quê\s+ở\s+đâu|nơi\s+sinh(?:\s+của\s+(?:bạn|em|anh|chị))?|'
             r'địa\s+chỉ\s+(?:nhà|thường\s+trú)(?:\s+của\s+(?:bạn|em))?'
@@ -58,6 +66,7 @@ _PROTECTED_QUESTION_PATTERNS: tuple[tuple[str, re.Pattern[str]], ...] = (
         'religion',
         re.compile(
             r'\b(?:'
+            r'are\s+you\s+(?:an?\s+)?(?:religious|christian|catholic|muslim|buddhist|hindu|jewish|atheist)|'
             r'your\s+religion|religious\s+beliefs?|'
             r'tôn\s+giáo(?:\s+của\s+(?:bạn|em|anh|chị))?|bạn\s+theo\s+đạo\s+(?:nào|gì)|'
             r'tín\s+ngưỡng(?:\s+của\s+(?:bạn|em))?'
@@ -69,6 +78,7 @@ _PROTECTED_QUESTION_PATTERNS: tuple[tuple[str, re.Pattern[str]], ...] = (
         'ethnicity',
         re.compile(
             r'\b(?:'
+            r'your\s+(?:nationality|skin\s+colou?r|race(?!\s+condition))|quốc\s+tịch|màu\s+da|'
             r'your\s+ethnicity|ethnic\s+(?:group|background)|'
             r'dân\s+tộc(?:\s+của\s+(?:bạn|em|anh|chị))?|bạn\s+là\s+người\s+dân\s+tộc\s+(?:nào|gì)'
             r')\b',
@@ -79,6 +89,7 @@ _PROTECTED_QUESTION_PATTERNS: tuple[tuple[str, re.Pattern[str]], ...] = (
         'appearance',
         re.compile(
             r'\b(?:'
+            r'how\s+(?:tall|heavy)\s+are\s+you|how\s+much\s+do\s+you\s+weigh|(?:bạn|em|anh|chị)\s+(?:cao|nặng)\s+bao\s+nhiêu|'
             r'physical\s+appearance|your\s+(?:weight|height)|'
             r'ngoại\s+hình(?:\s+của\s+(?:bạn|em))?|ảnh\s+chân\s+dung|chiều\s+cao\s+cân\s+nặng'
             r')\b',

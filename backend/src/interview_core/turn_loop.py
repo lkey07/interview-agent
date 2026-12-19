@@ -13,6 +13,7 @@ from langgraph.graph import END, START, StateGraph
 from pydantic import ValidationError
 
 from .agent_tools import (
+    REVISE_PLAN_TOOL,
     SUBMIT_DECISION_TOOL,
     build_interview_tools,
     execute_action_tool,
@@ -26,7 +27,7 @@ from .answers import (
 from .compactor import count_tokens, generate_compaction_checkpoint, should_compact
 from .config import CompactorSettings
 from .context import FullHistoryContext
-from .contracts import ClaimRequest, Turn, TurnDecision
+from .contracts import AnswerAssessment, ClaimRequest, Turn, TurnDecision
 from .decisions import (
     ANSWER_KIND_TASK,
     CLAIM_FOLLOW_UP_TASK,
@@ -43,6 +44,7 @@ from .decisions import (
 )
 from .errors import CoreError
 from .llm import external
+from .plan import PLAN_TASK, plan_view
 from .privacy import Redactor
 from .prompt_guard import blocked_user_message
 from .prompting import ensure_budget
@@ -88,6 +90,7 @@ class TurnLoop:
         self.context = self.d.context or FullHistoryContext(keep_last_n_turns=self.cfg.keep_last_n_turns)
         self.trace = getattr(self.d, 'trace', None)
         self.appended = False
+        self.bank_question_ids: set[str] = set()  # Found this turn; a new question may be based on them.
         self.latest_user = user_turn or (
             state.transcript[-1] if state.transcript and state.transcript[-1].role == 'user' else None)
         self.tools = build_interview_tools(state, self.d, self.latest_user, answer)
@@ -141,8 +144,27 @@ class TurnLoop:
             latest.kind = 'clarification_request'
         elif latest and self.holder.get('answer_kind') in ('skip', 'dont_know'):
             latest.kind = self.holder['answer_kind']
+        self.record_assessment(latest)
         apply_decision(self.state, decision, self.d.clock.now())
         return None
+
+    async def record_submitted_assessment(self, submit: dict) -> None:
+        """The plan is checked against the belief sent with it, not the one from the previous answer."""
+        try:
+            raw = await self.redactor.structure((submit.get('args') or {}).get('assessment') or {})
+            assessment = AnswerAssessment.model_validate(raw)
+        except ValidationError:
+            return  # submit_decision reports the invalid arguments itself.
+        self.state.assessments[self.state.current_question.competency_id] = assessment
+
+    def record_assessment(self, latest: Turn | None) -> None:
+        """Remember what this answer showed about the competency, before moving to the next question."""
+        assessment = self.holder.get('assessment')
+        if latest is not None and latest.kind == 'dont_know':
+            assessment = AnswerAssessment(level='weak', confidence='medium',
+                                          evidence='Said they do not know the answer.')
+        if assessment is not None and latest is not None and latest.kind in ('answer', 'dont_know'):
+            self.state.assessments[self.state.current_question.competency_id] = assessment
 
     def append_user_turn(self) -> None:
         if self.user_turn is not None and not self.appended:
@@ -440,6 +462,13 @@ class TurnLoop:
             HumanMessage(content='Allowed actions: ' + ', '.join(sorted(actions))),
             HumanMessage(content=ANSWER_KIND_TASK),
         ]
+        if not asks_clarification:
+            remaining = self.state.config.duration_min * 60 - elapsed(self.state, self.d.clock.now())
+            instructions.append(HumanMessage(content=await self.d.privacy.redact_text(
+                'Interview plan: ' + json.dumps(plan_view(self.state, remaining), ensure_ascii=False))))
+            vietnamese = self.state.config.language == 'vi'
+            instructions.append(HumanMessage(content=PLAN_TASK.format(
+                language='Vietnamese' if vietnamese else 'English', you='bạn' if vietnamese else 'you')))
         if 'too_short' in self.holder.get('signals', ()) and 'follow_up' in actions:
             instructions.append(HumanMessage(content=(
                 'The latest candidate answer is brief (too_short). Unless it already explains the core '
@@ -484,6 +513,8 @@ class TurnLoop:
         contradicted = None if asks_clarification or 'follow_up' not in actions else contradicted_claim(self.state)
         decision = TurnDecision.model_validate(await self.redactor.structure(raw_decision.model_dump()))
         self.holder['answer_kind'] = kind = answer_kind(self.answer, decision.answer_kind)
+        # Kept on the session, not on the decision that clients can see.
+        self.holder['assessment'], decision.assessment = decision.assessment, None
         try:
             if decision.action not in actions:
                 final = advance(self.state)
@@ -572,6 +603,30 @@ class TurnLoop:
             )
             return {'loop_messages': loop_messages, 'steps': steps, 'next_route': 'fallback_decide'}
 
+        tools_used = list(payload.get('tools_used') or [])
+        names = [tc.get('name', '') for tc in tool_calls]
+        if names.count(SUBMIT_DECISION_TOOL) == 1 and len(names) > 1 and self.budget.tools < self.budget.max_tools and (
+                set(names) == {SUBMIT_DECISION_TOOL, REVISE_PLAN_TOOL}):
+            # Changing the plan needs no reading of results: run it now and take the decision from
+            # the same response, which saves the candidate one model call of waiting.
+            submit = next(tc for tc in tool_calls if tc.get('name') == SUBMIT_DECISION_TOOL)
+            revisions = [tc for tc in tool_calls if tc is not submit]
+            await self.record_submitted_assessment(submit)
+            before = len(self.state.plan_changes)
+            for tc in revisions:
+                loop_messages.append(await self.run_tool(tc))
+                tools_used.append(REVISE_PLAN_TOOL)
+            if len(self.state.plan_changes) > before:
+                tool_calls = [submit]
+            else:
+                loop_messages.append(self.deferred_submit(submit))
+                await record_event(
+                    "step", "agent_reason", session_id=self.ctx.session_id, run_id=self.ctx.run_id,
+                    details={'step': steps, 'route': 'agent_reason', 'tool_calls': names}, sink=self.trace,
+                )
+                return {'loop_messages': loop_messages, 'steps': steps, 'tools_used': tools_used,
+                        'next_route': 'agent_reason'}
+
         if len(tool_calls) == 1 and tool_calls[0].get('name') == SUBMIT_DECISION_TOOL:
             tc_id = tool_calls[0].get('id') or str(uuid4())
             tc_args = tool_calls[0].get('args') or {}
@@ -581,6 +636,12 @@ class TurnLoop:
                 raw_decision = TurnDecision.model_validate(tc_args)
                 redacted_copy = TurnDecision.model_validate(await self.redactor.structure(raw_decision.model_dump()))
                 actions = allowed_actions(self.state, self.answer)
+                if REVISE_PLAN_TOOL in tools_used and redacted_copy.action not in (*actions, 'follow_up', 'clarify'):
+                    # The revised plan changed which way forward is valid; the intent is still "move on".
+                    raw_decision = advance(self.state).model_copy(update={
+                        'reason': raw_decision.reason, 'assessment': raw_decision.assessment,
+                        'answer_kind': raw_decision.answer_kind})
+                    redacted_copy = raw_decision.model_copy(deep=True)
                 if redacted_copy.action not in actions:
                     raise CoreError('INVALID_DECISION')
                 validate_decision(redacted_copy, self.state, self.answer)
@@ -611,9 +672,9 @@ class TurnLoop:
                 route = 'finalize'
             await record_event(
                 "step", "agent_reason", session_id=self.ctx.session_id, run_id=self.ctx.run_id,
-                details={'step': steps, 'route': route, 'tool_calls': [SUBMIT_DECISION_TOOL]}, sink=self.trace,
+                details={'step': steps, 'route': route, 'tool_calls': names}, sink=self.trace,
             )
-            return {'loop_messages': loop_messages, 'steps': steps, 'next_route': route}
+            return {'loop_messages': loop_messages, 'steps': steps, 'tools_used': tools_used, 'next_route': route}
 
         if self.budget.tools >= self.budget.max_tools:
             await record_event(
@@ -622,7 +683,6 @@ class TurnLoop:
             )
             return {'loop_messages': loop_messages, 'steps': steps, 'next_route': 'fallback_decide'}
 
-        names = [tc.get('name', '') for tc in tool_calls]
         await record_event(
             "step", "agent_reason", session_id=self.ctx.session_id, run_id=self.ctx.run_id,
             details={'step': steps, 'route': 'agent_tools', 'tool_calls': names}, sink=self.trace,
@@ -634,33 +694,38 @@ class TurnLoop:
             'next_route': 'agent_tools',
         }
 
+    async def run_tool(self, call: dict) -> ToolMessage:
+        content = await execute_action_tool(
+            call.get('name', ''), call.get('args') or {}, state=self.state, ctx=self.ctx, budget=self.budget,
+            settings=self.settings, dependencies=self.d, latest_user_turn=self.latest_user,
+            answer=self.answer, trace=self.trace, bank_question_ids=self.bank_question_ids,
+        )
+        return ToolMessage(tool_call_id=call.get('id') or str(uuid4()), content=content)
+
+    @staticmethod
+    def deferred_submit(call: dict) -> ToolMessage:
+        return ToolMessage(
+            tool_call_id=call.get('id') or str(uuid4()),
+            content='{"error": "DEFER_SUBMIT_DECISION", "message": "Read tool outputs first, then call submit_decision."}',
+        )
+
     async def agent_tools(self, payload):
         loop_messages = list(payload['loop_messages'])
         tools_used = list(payload.get('tools_used') or [])
         hit_budget = False
         for tc in payload.get('pending_tool_calls') or []:
-            tc_id = tc.get('id') or str(uuid4())
-            tc_name = tc.get('name', '')
-            tc_args = tc.get('args') or {}
-            if tc_name == SUBMIT_DECISION_TOOL:
-                loop_messages.append(ToolMessage(
-                    tool_call_id=tc_id,
-                    content='{"error": "DEFER_SUBMIT_DECISION", "message": "Read tool outputs first, then call submit_decision."}',
-                ))
+            if tc.get('name') == SUBMIT_DECISION_TOOL:
+                loop_messages.append(self.deferred_submit(tc))
                 continue
             try:
-                out = await execute_action_tool(
-                    tc_name, tc_args, state=self.state, ctx=self.ctx, budget=self.budget,
-                    settings=self.settings, dependencies=self.d,
-                    latest_user_turn=self.latest_user, answer=self.answer, trace=self.trace,
-                )
+                message = await self.run_tool(tc)
             except CoreError as exc:
                 if exc.code in ('TOOL_BUDGET_EXCEEDED', 'MODEL_BUDGET_EXCEEDED', 'DEADLINE_EXCEEDED'):
                     hit_budget = True
                     break
                 raise
-            tools_used.append(tc_name)
-            loop_messages.append(ToolMessage(tool_call_id=tc_id, content=out))
+            tools_used.append(tc.get('name', ''))
+            loop_messages.append(message)
 
         await record_event(
             "step", "agent_tools", session_id=self.ctx.session_id, run_id=self.ctx.run_id,

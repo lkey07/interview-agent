@@ -277,6 +277,22 @@ class StartInput(ControlInput):
     scenario_digest: str | None = Field(default=None, pattern=r'^[0-9a-f]{64}$')
 
 
+class AnswerAssessment(Contract):
+    """The interviewer's working belief about one competency. Never shown to candidate or graders."""
+    level: Literal['weak', 'partial', 'strong']
+    confidence: Literal['low', 'medium', 'high']
+    evidence: str = Field(description='One short sentence: what the candidate showed.')
+    open_doubt: str | None = Field(default=None, description='What is still unproven, if anything.')
+
+
+class PlanChange(Contract):
+    """One change the interviewer made to the approved question plan."""
+    after_question_id: str
+    kind: Literal['add', 'drop', 'move']
+    question_text: str
+    reason: str
+
+
 class TurnDecision(Contract):
     action: Literal['follow_up', 'next_question', 'next_section', 'clarify', 'end']
     reason: str = Field(min_length=1, max_length=500)
@@ -288,6 +304,8 @@ class TurnDecision(Contract):
     # The model's reading of the latest candidate message; the application accepts dont_know
     # or skip only when the text also carries an admission or skip phrase.
     answer_kind: Literal['answer', 'dont_know', 'skip'] = 'answer'
+    assessment: AnswerAssessment | None = Field(default=None, description=(
+        'Your updated belief about the current competency after the latest answer.'))
     # question_id/competency_id are optional here: the application always sets them from the
     # scenario (the next question, or the current one for follow_up/clarify).
 
@@ -789,12 +807,26 @@ class SessionState(Contract):
     total_output_tokens: int = 0
     api_logs: list[ApiLogEntry] = Field(default_factory=list)
     memory_weak_competencies: list[str] = Field(default_factory=list)
+    # The interviewer's live plan (interview_core.plan). Empty plan = the approved scenario order.
+    plan: list[str] = Field(default_factory=list)
+    added_questions: list[Question] = Field(default_factory=list)
+    plan_changes: list[PlanChange] = Field(default_factory=list)
+    # competency_id -> the interviewer's current belief.
+    assessments: dict[str, AnswerAssessment] = Field(default_factory=dict)
+
+    @property
+    def questions(self) -> list[Question]:
+        """Questions in the order the interviewer follows, including its own additions."""
+        approved = self.scenario.questions if self.scenario else []
+        if not self.plan:
+            return approved
+        by_id = {q.question_id: q for q in [*approved, *self.added_questions]}
+        return [by_id[question_id] for question_id in self.plan]
 
     @property
     def current_question(self):
-        if self.scenario and 0 <= self.question_index < len(self.scenario.questions):
-            return self.scenario.questions[self.question_index]
-        return None
+        questions = self.questions
+        return questions[self.question_index] if 0 <= self.question_index < len(questions) else None
 
 
 class ScenarioPreviewSection(Contract):
@@ -858,6 +890,9 @@ class SessionView(Contract):
     context_status: ContextStatusView | None = None
     citations: list[Citation] = Field(default_factory=list)
     transcript: list[Turn] = Field(default_factory=list)
+    plan_change_count: int = 0
+    # Filled once the interview is over: the reasons would hint at the assessment before that.
+    plan_changes: list[PlanChange] = Field(default_factory=list)
     blocked: bool = False
     block_reason: str | None = None
     block_message: str | None = None

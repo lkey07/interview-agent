@@ -1,0 +1,139 @@
+"""The live interview plan: what the interviewer may change in the approved scenario, and the limits.
+
+The approved scenario is never edited. ``SessionState.plan`` holds the order the agent actually
+follows; the agent revises it through the ``revise_plan`` tool and the rules here keep every
+approved competency covered.
+"""
+
+import math
+
+from pydantic import BaseModel, Field
+
+from .contracts import PlanChange, Question
+from .decisions import is_exact_repeated_question
+from .language import has_vietnamese_diacritics, has_vietnamese_prose
+from .sources import has_protected_attribute_question
+
+MAX_ADDED_QUESTIONS = 3
+MIN_SECONDS_TO_ADD = 120
+
+PLAN_TASK = (
+    'Before you decide, compare the latest answer with every upcoming question in the plan. '
+    '(1) Already answered convincingly: drop that question. '
+    '(2) You are about to leave this competency, time is left, and your belief is not settled: add one '
+    'question that would settle it. Make it harder if the candidate did well (a failure case, scale, a '
+    'trade-off they did not mention), or more basic if they struggled (the single idea underneath), and '
+    'never about something they have just explained. '
+    '(3) Otherwise leave the plan alone. When you change it, call revise_plan and submit_decision '
+    'together. Write the revise_plan reason in {language}, speaking to the candidate as "{you}" '
+    'and without judging them: they read it after the interview.'
+)
+
+
+class PlanRejected(Exception):
+    """The revision breaks a limit; the message tells the model how to correct it."""
+
+
+class RevisePlanArgs(BaseModel):
+    reason: str = Field(min_length=1, description=(
+        'One short sentence, in the session language, on what in the answers led to this change.'))
+    drop_question_ids: list[str] = Field(default_factory=list, description=(
+        'Upcoming question_ids that would tell you nothing new.'))
+    ask_next_question_id: str | None = Field(default=None, description='Upcoming question_id to move to the front.')
+    add_question: str | None = Field(default=None, max_length=600, description=(
+        'A new question on the current competency, asked next. One aspect only, in the session language.'))
+    based_on: str | None = Field(default=None, description=(
+        'question_id returned by search_question_bank this turn when add_question tests the same thing.'))
+
+
+def upcoming(state):
+    return state.questions[state.question_index + 1:]
+
+
+def plan_view(state, remaining_seconds: float) -> dict:
+    """What the interviewer needs to know to decide whether the plan still fits."""
+    return {
+        'time_left_s': max(0, int(remaining_seconds)),
+        'current_competency_id': state.current_question.competency_id,
+        'upcoming': [{'question_id': q.question_id, 'competency_id': q.competency_id, 'text': q.text[:300]}
+                     for q in upcoming(state)],
+        'your_assessments': {key: value.model_dump() for key, value in state.assessments.items()},
+        'questions_you_can_still_add': MAX_ADDED_QUESTIONS - len(state.added_questions),
+    }
+
+
+def _new_question(state, args, remaining_seconds, bank_question_ids) -> Question:
+    text = args.add_question.strip()
+    if len(state.added_questions) >= MAX_ADDED_QUESTIONS:
+        raise PlanRejected(f'You already added {MAX_ADDED_QUESTIONS} questions, the maximum.')
+    if remaining_seconds < MIN_SECONDS_TO_ADD:
+        raise PlanRejected('Not enough time left to add a question.')
+    if args.based_on and args.based_on not in bank_question_ids:
+        raise PlanRejected('based_on must be a question_id returned by search_question_bank this turn, or null.')
+    vietnamese = state.config.language == 'vi'
+    if (vietnamese and not has_vietnamese_diacritics(text)) or (not vietnamese and has_vietnamese_prose(text)):
+        raise PlanRejected(f'add_question must be written in the session language ({state.config.language}).')
+    if has_protected_attribute_question(text):
+        raise PlanRejected('add_question must not touch a protected personal attribute.')
+    planned = {' '.join(q.text.casefold().split()) for q in state.questions}
+    if ' '.join(text.casefold().split()) in planned or is_exact_repeated_question(text, state):
+        raise PlanRejected('add_question repeats a question that is already planned or asked.')
+    current = state.current_question
+    return Question(question_id=f'added-{len(state.added_questions) + 1}', competency_id=current.competency_id,
+                    type=current.type, source='generated', based_on=args.based_on, text=text)
+
+
+def revise_plan(state, args: RevisePlanArgs, *, remaining_seconds: float, bank_question_ids=frozenset()) -> None:
+    """Apply one revision completely, or raise PlanRejected and leave the plan as it was."""
+    later = upcoming(state)
+    by_id = {q.question_id: q for q in later}
+    dropped = set(args.drop_question_ids)
+    unknown = sorted((dropped | {args.ask_next_question_id} - {None}) - by_id.keys())
+    if unknown:
+        raise PlanRejected(f'Not upcoming questions: {", ".join(unknown)}. Choose from: {", ".join(by_id) or "none"}.')
+    if args.ask_next_question_id in dropped:
+        raise PlanRejected('A question cannot be dropped and asked next.')
+
+    kept = [q for q in later if q.question_id not in dropped]
+    changes = [('drop', by_id[key]) for key in dict.fromkeys(args.drop_question_ids)]
+    if args.ask_next_question_id and kept[0].question_id != args.ask_next_question_id:
+        moved = by_id[args.ask_next_question_id]
+        kept = [moved, *(q for q in kept if q is not moved)]
+        changes.append(('move', moved))
+    added = None
+    if args.add_question and args.add_question.strip():
+        added = _new_question(state, args, remaining_seconds, bank_question_ids)
+        kept = [added, *kept]
+        changes.append(('add', added))
+    if not changes:
+        raise PlanRejected('Nothing to change. Call submit_decision instead.')
+
+    if dropped:
+        heard = {state.current_question.competency_id, *state.assessments}
+        unheard = sorted({by_id[key].competency_id for key in dropped} - heard)
+        if unheard:
+            raise PlanRejected('Nothing was heard yet about: ' + ', '.join(unheard) + '. Keep its questions.')
+        weak = sorted({by_id[key].competency_id for key in dropped
+                       if (belief := state.assessments.get(by_id[key].competency_id)) and belief.level == 'weak'})
+        if weak:
+            raise PlanRejected('You rate the candidate weak on: ' + ', '.join(weak) + '. A question can only be '
+                               'dropped when its answer is already known; keep it as another chance.')
+        asked_ids = {t.question_id for t in state.transcript if t.role == 'assistant'}
+        asked = [q for q in state.questions if q.question_id in asked_ids]
+        uncovered = ({q.competency_id for q in later}
+                     - {q.competency_id for q in asked} - {q.competency_id for q in kept})
+        if uncovered:
+            raise PlanRejected('Every approved competency needs at least one question. Keep one for: '
+                               f'{", ".join(sorted(uncovered))}.')
+        minimum = math.ceil(len(state.scenario.questions) / 2)
+        if len(asked) + len(kept) < minimum:
+            raise PlanRejected(f'The interview must keep at least {minimum} questions.')
+
+    done = state.questions[:state.question_index + 1]
+    if added:
+        state.added_questions.append(added)
+    state.plan = [q.question_id for q in [*done, *kept]]
+    state.plan_changes.extend(
+        PlanChange(after_question_id=state.current_question.question_id, kind=kind,
+                   question_text=question.text, reason=args.reason[:300])
+        for kind, question in changes)
