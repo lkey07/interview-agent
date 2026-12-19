@@ -44,6 +44,7 @@ except ImportError:  # pragma: no cover - lightweight host fallback without lang
 RUN_CODE_IN_SANDBOX_TOOL = "run_code_in_sandbox"
 SUBMIT_CODING_QUESTION_TOOL = "submit_coding_question"
 
+SCRIPT_WAIT_S = 15
 _MAX_SANDBOX_RETRIES = 2
 
 
@@ -177,6 +178,34 @@ class PostgresCodingSandboxAdapter:
             return _judge_error("Sandbox backend is not configured.")
 
         return await self._run_via_postgres_queue(ctx, request)
+
+    async def run_script(self, ctx: CallContext, source: str) -> str:
+        """Run a plain script for the fact checker; its queue row is removed once it has been read."""
+        from sqlalchemy import text
+
+        job = {"id": str(uuid4()), "sid": ctx.session_id, "owner": ctx.owner_id, "version": VERSION, "source": source}
+
+        def execute(statement: str):
+            with self.engine.begin() as db:
+                return db.execute(text(statement), job)
+
+        await asyncio.to_thread(execute, """
+            INSERT INTO coding_submissions (id, session_id, problem_id, version, mode, source)
+            SELECT CAST(:id AS uuid), id, '', :version, 'script', :source FROM interview_sessions
+            WHERE id = :sid AND owner_id = :owner
+        """)
+        try:
+            deadline = time.monotonic() + SCRIPT_WAIT_S
+            while time.monotonic() < deadline:
+                with_result = await asyncio.to_thread(
+                    lambda: execute("SELECT result FROM coding_submissions WHERE id = CAST(:id AS uuid)").scalar())
+                if with_result is not None:
+                    printed, error = with_result.get("stdout") or "", with_result.get("error") or ""
+                    return "\n".join(part for part in (printed, error) if part) or "(nothing was printed)"
+                await asyncio.sleep(self.poll_interval)
+            return "The sandbox is busy; the script did not run."
+        finally:
+            await asyncio.to_thread(execute, "DELETE FROM coding_submissions WHERE id = CAST(:id AS uuid)")
 
     async def _run_via_callable(self, request: SandboxRunRequest) -> SandboxRunResult:
         assert self.runner is not None

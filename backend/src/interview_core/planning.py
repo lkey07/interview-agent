@@ -49,6 +49,7 @@ from .sources import (
     repository_usage_issue,
     source_balance_issues,
     source_kinds,
+    use_anchor_types,
     validate_bank,
     validate_profile,
     validate_repository_documents,
@@ -564,6 +565,7 @@ class PreparationWorkflow:
                     canonicalize_question_refs(planned, state.chunks)
                     canonicalize_bank_translations(planned, bank, state.config.language)
                     repair_invalid_bank_sources(planned, bank, language=state.config.language)
+                    use_anchor_types(planned, bank)
                 try:
                     if planned is not None:
                         check_allocation(planned, planned_allocation)

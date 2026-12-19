@@ -184,14 +184,12 @@ def test_retrieval_and_question_sources(case):
         questions[1]['based_on'] = 'bank-test'
         if case == 'wrong_source' and 'validation_error' not in data:
             questions[1].update(based_on='invented', type='behavioral', text='Tell me about a team.')
-        elif case == 'wrong_type' and 'validation_error' not in data:
-            questions[1].update(type='behavioral', text='Tell me about a team.')
-        elif case in {'wrong_source', 'wrong_type'}:
-            assert data['validation_error'] == (
-                'INVALID_QUESTION_SOURCE' if case == 'wrong_source' else 'QUESTION_TYPE_MISMATCH'
-            )
+        elif case == 'wrong_type':
+            questions[1].update(type='behavioral')  # Corrected from the anchor, without another model call.
+        elif case == 'wrong_source':
+            assert data['validation_error'] == 'INVALID_QUESTION_SOURCE'
             rejected = data['rejected_scenario']['sections'][0]['questions'][0]
-            assert rejected['based_on'] == ('invented' if case == 'wrong_source' else 'bank-test')
+            assert rejected['based_on'] == 'invented'
             assert rejected['type'] == 'behavioral'
             assert data['validation_detail']['question_id'] == 'q2'
             assert data['validation_detail']['valid_bank_questions'] == [service_test_anchor(anchor)]
@@ -219,7 +217,9 @@ def test_retrieval_and_question_sources(case):
     assert state.warnings == ['PROFILE_EVIDENCE_DROPPED:c1'] + (
         ['QUESTION_BANK_MISSING:c1'] if case == 'missing' else []
     )
-    if case in {'wrong_source', 'wrong_type'}:
+    if case == 'wrong_type':
+        assert len(payloads) == 1 and generated.type == 'technical'
+    if case == 'wrong_source':
         assert len(payloads) == 2 and payloads[0]['allocation'] == payloads[1]['allocation']
 
 

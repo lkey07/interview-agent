@@ -83,6 +83,16 @@ class SourceBundle(Contract):
     retryable: bool = False
 
 
+class ReferencePassage(Contract):
+    """A passage of official documentation."""
+    model_config = ConfigDict(extra='forbid', str_strip_whitespace=False)
+
+    source: str
+    title: str
+    url: str
+    text: str
+
+
 class CodeFinding(Contract):
     """A passage of the candidate's repository the investigator found worth asking about."""
     repository: str
@@ -348,6 +358,24 @@ class ClaimCheck(Contract):
     reason: str = Field(min_length=1)
 
 
+class FactSource(Contract):
+    """Where a fact check comes from: official documentation, the candidate's code or a script that ran."""
+    kind: Literal['docs', 'code', 'run']
+    title: str
+    url: str | None = None
+    quote: str = Field(min_length=1)
+
+
+class FactCheck(Contract):
+    """A technical statement from an answer that the fact checker settled with evidence."""
+    question_id: str
+    turn_id: str
+    claim: str = Field(min_length=1)
+    verdict: Literal['correct', 'incorrect']
+    explanation: str = Field(min_length=1)
+    sources: list[FactSource] = Field(min_length=1)
+
+
 class GradeQuestion(Contract):
     question_id: str
     bank_question_id: str | None = Field(default=None, min_length=1)
@@ -370,6 +398,8 @@ class GradeRequest(Contract):
     competency_descriptions: dict[str, str] = Field(default_factory=dict)
     # Results of checking the candidate's self-reported claims against the CV/JD.
     claim_checks: list[ClaimCheck] = Field(default_factory=list)
+    # Technical statements verified against documentation, code or a run.
+    fact_checks: list[FactCheck] = Field(default_factory=list)
 
 
 class QuestionEvaluation(Contract):
@@ -636,6 +666,7 @@ class FeedbackReport(Contract):
     competency_titles: dict[str, str] = Field(default_factory=dict)
     # Candidate turn IDs answered via speech recognition, so report UIs can mark ASR quotes.
     spoken_turn_ids: list[str] = Field(default_factory=list)
+    fact_checks: list[FactCheck] = Field(default_factory=list)
 
 
 class MemorySessionRecord(Contract):
@@ -832,6 +863,8 @@ class SessionState(Contract):
     assessments: dict[str, AnswerAssessment] = Field(default_factory=dict)
     # chunk_id -> what the investigator noticed there. The code itself is in chunks.
     code_findings: dict[str, CodeFinding] = Field(default_factory=dict)
+    # None until the finished interview was checked, so a retried grading does not check again.
+    fact_checks: list[FactCheck] | None = None
 
     @property
     def questions(self) -> list[Question]:

@@ -1,9 +1,10 @@
 import Link from 'next/link';
 import type { ReactNode } from 'react';
 import { ChevronDown, Mic } from 'lucide-react';
+import { FactChecks } from '@/components/interview/FactChecks';
 import { GradingCouncilPanel } from '@/components/interview/GradingCouncilPanel';
 import { PracticeSchedulerCard } from '@/components/memory/PracticeSchedulerCard';
-import type { CoreReport, QuestionFeedback } from '@/types/interview';
+import type { CoreReport, FactCheck, QuestionFeedback } from '@/types/interview';
 
 type Competency = CoreReport['competencies'][number];
 type QuestionEvaluation = CoreReport['question_evaluations'][number];
@@ -95,11 +96,13 @@ function Stat({ label, value, tone }: { label: string; value: string; tone?: str
 
 function QuestionBlock({
   evaluation,
+  factChecks,
   practice,
   shownQuotes,
   spokenTurnIds,
 }: {
   evaluation: QuestionEvaluation;
+  factChecks: FactCheck[];
   practice?: QuestionFeedback;
   /** Quotes already shown above (competency feedback), not repeated here. */
   shownQuotes: Set<string>;
@@ -149,6 +152,8 @@ function QuestionBlock({
               : 'Chưa đủ dữ liệu: không có câu trả lời được lưu.'}
         </p>
       )}
+
+      <FactChecks checks={factChecks} />
 
       {practice && (practice.strengths.length > 0 || practice.missing_points.length > 0) && (
         <div className="mt-2.5 grid gap-3 sm:grid-cols-2">
@@ -354,6 +359,9 @@ function CompetencyCard({
                   <QuestionBlock
                     key={item.question_id}
                     evaluation={item}
+                    factChecks={(report.fact_checks ?? []).filter(
+                      (check) => check.question_id === item.question_id,
+                    )}
                     practice={practice.get(item.question_id)}
                     shownQuotes={shown}
                     spokenTurnIds={spokenTurnIds}

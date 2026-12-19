@@ -512,7 +512,7 @@ def coding_router(store, identity, clock, model=None, privacy=None, prompt_guard
                         """
                         SELECT id::text AS id, problem_id, version, mode, result, review, created_at
                         FROM coding_submissions
-                        WHERE session_id=:sid AND version=:version
+                        WHERE session_id=:sid AND version=:version AND mode <> 'script'
                         ORDER BY created_at DESC LIMIT 30
                         """
                     ),

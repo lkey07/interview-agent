@@ -30,6 +30,7 @@ from interview_core.ports import (
     ProfileSearchPort,
     PromptGuardPort,
     ReadmePort,
+    ReferencePort,
     SessionStore,
     SourcePort,
     TraceSink,
@@ -131,6 +132,10 @@ def parse_agent_models(spec: str | None) -> dict[str, str]:
     return result
 
 
+# These two agree most often (91% of 135 graded answers), so the third grader is rarely needed.
+FIRST_GRADERS = ("grader_behavioral", "grader_critic")
+
+
 def build_grader(model: ModelPort, settings: CoreSettings, mode: str = "basic", *,
                  rubric_version: str | None = None, agent_models: str | None = None,
                  rubric_source=None) -> GradingPort:
@@ -188,7 +193,7 @@ def build_grader(model: ModelPort, settings: CoreSettings, mode: str = "basic", 
     unknown = sorted(set(overrides) - known)
     if unknown:
         raise ValueError(f"COUNCIL_AGENT_MODELS names unknown agents {unknown}; expected {sorted(known)}")
-    request_timeout = float(os.getenv("COUNCIL_REQUEST_TIMEOUT", "90"))
+    request_timeout = float(os.getenv("COUNCIL_REQUEST_TIMEOUT", "40"))
     thinking_level = os.getenv("COUNCIL_THINKING_LEVEL", "low")
     council_base_model = _grading_client(
         model, settings, request_timeout=request_timeout, thinking_level=thinking_level,
@@ -204,10 +209,10 @@ def build_grader(model: ModelPort, settings: CoreSettings, mode: str = "basic", 
     rubrics = CompetencyRubrics.from_env()
     rag = RubricKnowledgeRAG.from_env(rubrics=rubrics)
     if rubric_source is not None:
-        return GradingCouncil(council_base_model, settings, models=models, rubric_source=rubric_source,
+        return GradingCouncil(council_base_model, settings, models=models, first_round=FIRST_GRADERS, rubric_source=rubric_source,
                               rubric_rag=rag, rubric_version=rubric_version, model_labels=labels)
     guidance = QuestionGuidance.from_env()
-    return GradingCouncil(council_base_model, settings, models=models, reference_answers=guidance.get_reference_answer,
+    return GradingCouncil(council_base_model, settings, models=models, first_round=FIRST_GRADERS, reference_answers=guidance.get_reference_answer,
                           competency_rubrics=rubrics, rubric_rag=rag,
                           rubric_version=rubric_version, model_labels=labels)
 
@@ -224,6 +229,7 @@ def create_application(
     knowledge: KnowledgePort | None = None,
     readme: ReadmePort | None = None,
     code: CodePort | None = None,
+    reference: ReferencePort | None = None,
     model: ModelPort | None = None,
     grader: GradingPort | None = None,
     memory: MemoryPort | None = None,
@@ -289,7 +295,7 @@ def create_application(
     dependencies = CoreDependencies(
         store=store, privacy=privacy, clock=clock, source=source, search=search,
         knowledge=knowledge, model=model, grader=grader, context=context, trace=trace,
-        memory=memory, feedback=feedback, readme=readme, code=code, turn_trace=turn_trace,
+        memory=memory, feedback=feedback, readme=readme, code=code, reference=reference, turn_trace=turn_trace,
         prompt_guard=prompt_guard,
     )
     service = CoreService(settings, dependencies)

@@ -18,6 +18,7 @@ from .contracts import (
     Principal,
     QuestionType,
     ReadmeSelection,
+    ReferencePassage,
     SandboxRunRequest,
     SandboxRunResult,
     SessionState,
@@ -49,8 +50,16 @@ class ProfileSearchPort(Protocol):
 
 class CodePort(Protocol):
     # Source files of the repositories linked in the CV, each at one commit, secrets masked.
-    # An empty list when the CV links none or none can be read.
-    async def load_repositories(self, ctx: CallContext, cv_id: str) -> list['CodeRepository']: ...
+    # An empty list when the CV links none or none can be read. With ``commits`` (source_id -> SHA)
+    # exactly those repositories are read again as they were.
+    async def load_repositories(self, ctx: CallContext, cv_id: str,
+                                commits: dict[str, str] | None = None) -> list['CodeRepository']: ...
+
+
+class ReferencePort(Protocol):
+    # Official documentation, searched by English keywords.
+    async def search(self, query: str, source: str | None = None, limit: int = 5) -> list[ReferencePassage]: ...
+    async def sources(self) -> list[str]: ...
 
 
 class KnowledgePort(Protocol):
@@ -80,6 +89,8 @@ class FeedbackPort(Protocol):
 
 
 class CodingSandboxPort(Protocol):
+    # Run a plain script and return what it printed, or its error.
+    async def run_script(self, ctx: CallContext, source: str) -> str: ...
     async def run_code_in_sandbox(
         self, ctx: CallContext, request: SandboxRunRequest
     ) -> SandboxRunResult: ...

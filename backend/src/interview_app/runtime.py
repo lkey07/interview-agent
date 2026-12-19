@@ -31,6 +31,7 @@ from interview_app.database import upgrade
 from interview_app.features.feedback import InterviewFeedbackService
 from interview_app.features.interview_kb.wiring import build_kb_runtime
 from interview_app.features.knowledge.signals import QuestionSignalsStore
+from interview_app.features.reference_docs import ReferenceDocs
 from interview_app.main import create_application
 from interview_app.utils.db_connect import create_vector_store
 from interview_app.utils.logging_config import get_logger
@@ -188,6 +189,7 @@ def build_app():
         knowledge=kb.interviewer,
         readme=ReadmeEvidence(readmes, vector_store),
         code=GitHubCodeReader(readmes),
+        reference=ReferenceDocs(engine),
         model=model,
         memory=memory,
         feedback=feedback,

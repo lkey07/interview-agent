@@ -20,6 +20,7 @@ from .contracts import (
     SessionView,
 )
 from .errors import CoreError
+from .fact_checking import TIMEOUT_S as FACT_CHECK_TIMEOUT_S
 from .observability import RUN_ACTIONS, RunMeasurement
 from .ports import (
     Clock,
@@ -35,6 +36,7 @@ from .ports import (
     ProfileSearchPort,
     PromptGuardPort,
     ReadmePort,
+    ReferencePort,
     SessionStore,
     SourcePort,
     TraceSink,
@@ -69,6 +71,7 @@ class CoreDependencies:
     feedback: FeedbackPort | None = None
     readme: ReadmePort | None = None
     code: CodePort | None = None
+    reference: ReferencePort | None = None
     coding_duration_seconds: Callable[[SessionState], int] | None = None
     coding_report: Callable[[SessionState], list[dict] | None] | None = None
     coding_sandbox: CodingSandboxPort | None = None
@@ -493,7 +496,9 @@ class CoreService:
                 )
                 started = time.monotonic()
                 collected = []
-                work_timeout = self.work_timeout
+                # Facts are checked first, so grading keeps the time it had.
+                total = self.settings.timeout + FACT_CHECK_TIMEOUT_S
+                work_timeout = self._work_timeout(total)
                 deadline = asyncio.get_running_loop().time() + work_timeout
                 before = snapshot.model_copy(deep=True)
                 try:
@@ -504,9 +509,10 @@ class CoreService:
                             try:
                                 async with asyncio.timeout(work_timeout):
                                     status = await AssessmentService(self.settings, self.d).finish(
-                                        snapshot, ctx, self.budget(),
+                                        snapshot, ctx, self.budget(total),
                                     )
                             except TimeoutError:
+                                before.fact_checks = snapshot.fact_checks
                                 snapshot = before
                                 snapshot.warnings = ['GRADING_PENDING']
                                 status = 202
@@ -524,6 +530,7 @@ class CoreService:
                             state.report = snapshot.report
                             state.warnings = snapshot.warnings
                             state.grading_job_id = snapshot.grading_job_id
+                            state.fact_checks = snapshot.fact_checks
                             self._append_telemetry_logs(state, 'finish', collected)
                         else:
                             status = 200

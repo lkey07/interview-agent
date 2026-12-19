@@ -15,7 +15,8 @@ An AI platform for practising technical interviews. Upload a CV and a job descri
 - **Code investigator agent:** reads the candidate's public GitHub repositories before the interview. It explores files with tools, traces the logic and picks passages worth discussing. The candidate, the interviewer and the graders all see the same code, pinned to a commit.
 - **Adaptive interviewer agent:** keeps a working assessment of each skill and revises its own question plan after every answer, adding, dropping or reordering questions within limits enforced in code. It probes vague answers and checks claims against the CV. Supports pause, resume and optional voice.
 - **Coding sandbox:** runs code in WASI Python inside a container with no internet access, scores it on public and hidden tests, then asks about specific lines of the solution.
-- **Grading council:** three independent graders (technical, behavioural, critic) score in parallel. A moderator reconciles them and flags large disagreements for human review.
+- **Fact checker agent:** before grading, verifies technical statements with tools. It searches 50,000 passages of official documentation, runs Python in the sandbox and reads more of the candidate's code. Every conclusion needs a verbatim quote and links to its source.
+- **Grading council:** two graders score independently, and a third decides only where they differ, which gives the same median with fewer calls. A moderator writes the feedback and flags large disagreements for human review.
 - **Progress tracking:** editable long-term memory, per-skill progress charts, and a practice schedule exported as `.ics`.
 - **Guardrails and observability:** PII redaction before LLM calls, prompt-injection detection, and an admin dashboard for traces, tokens, cost and latency.
 
@@ -92,6 +93,16 @@ Open <http://localhost:3000> and sign in with `ADMIN_EMAIL` and `ADMIN_PASSWORD`
 ## Database
 
 The backend applies pending [Alembic](https://alembic.sqlalchemy.org/) migrations when it starts, also on databases created before migrations were introduced. To add one, run `alembic revision -m "what changes"` in `backend/`. Interviews and the CV text they use are deleted after 90 days, agent traces after 30.
+
+## Reference documentation
+
+The fact checker can search the official docs of Python, PostgreSQL, SQLite, Git, FastAPI, React, MDN, Docker, scikit-learn and pytest. Load them once (about a minute, 100 MB in PostgreSQL), and again to refresh:
+
+```bash
+docker compose exec backend python -m interview_app.features.reference_docs.load
+```
+
+Without them the app still works; statements are then only checked by running Python and reading the candidate's code.
 
 ## Tests
 

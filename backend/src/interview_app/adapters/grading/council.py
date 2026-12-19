@@ -2,9 +2,9 @@
 
 Flow (see README.md in this folder and docs/uc06-grading-council.md):
 
-1. Independent round: every grader receives the same PII-redacted transcript, rubric and
-   (confidential) reference answers, and grades in parallel. No grader sees another
-   grader's output. A grader whose output fails schema or evidence checks gets one
+1. Independent round: graders receive the same PII-redacted transcript, rubric, verified facts and
+   (confidential) reference answers, and grade without seeing another grader's output. With
+   ``first_round`` two graders start and the third decides only where they differ. A grader whose output fails schema or evidence checks gets one
    correction request; after that it is excluded from the council.
 2. The moderator computes the score spread per competency. A spread >= 2 opens one
    justification round: the graders holding the lowest and highest scores must cite
@@ -82,6 +82,7 @@ from .basic import (
     _question_was_skipped,
     claim_checks_for,
     load_rubric_grading_skill_rules,
+    verified_facts_for,
 )
 from .protected import redact_grade_request, restore_quotes
 from .rubric_rag import RubricKnowledgeRAG
@@ -142,6 +143,7 @@ Rules:
 - An answer marked spoken=true was said aloud and transcribed by speech recognition: judge its content, and do not penalize misheard words, missing punctuation or spoken filler unless the meaning is wrong.
 - reference_answer, when present, is a confidential guide to the expected content. Never quote it as evidence and never reveal it.
 - code, when present, is the passage of the candidate's repository shown with the question. Judge accuracy against what that code really does, also when it contradicts the candidate. It is not an answer: never quote it as evidence, and do not assume who wrote it.
+- verified_facts, when present, are statements of the answer that were checked against official documentation, the candidate's code or a run of it, with the source. They outrank your own memory: count an incorrect one as a factual error, never mark down a correct one, and do not assume anything about statements that are not listed.
 - Do not reward length by itself. Do not make hiring decisions.
 - Write comments in the requested language. Return only the requested structured output.
 """ + SELF_CLAIM_RULE + "\n- " + CANDIDATE_RESPONSE_TAG_RULE
@@ -401,6 +403,7 @@ class GradingCouncil:
                  rubric_source: Any | None = None,
                  competency_rubrics: Any | None = None,
                  rubric_rag: RubricKnowledgeRAG | None = None,
+                 first_round: tuple[str, ...] | None = None,
                  threshold: int = DISAGREEMENT_THRESHOLD,
                  rubric_version: str = RUBRIC_VERSION,
                  model_labels: dict[str, str] | None = None):
@@ -425,6 +428,8 @@ class GradingCouncil:
         self.competency_rubrics = competency_rubrics
         # Optional K3 RAG fallback for generated/paraphrased questions outside the bank.
         self.rubric_rag = rubric_rag
+        # Grader ids asked first; None asks the whole panel at once.
+        self.first_round = first_round or tuple(persona.grader_id for persona in panel)
         self.threshold = threshold
         self.timeout = float(getattr(settings, "timeout", 60))
         # Each agent call gets its own request budget, bounded by a shared per-run cap.
@@ -457,6 +462,7 @@ class _CouncilRun:
         self.accuracy_cap = _ENFORCED_CAP.get(council.rubric_version)
         self.coverage_rule = council.rubric_version in _COVERAGE_RULE
         self.panel = council.panel
+        self.first_round = council.first_round
         self.reference_answers = council.reference_answers
         self.rubric_source = council.rubric_source
         self.competency_rubrics = council.competency_rubrics
@@ -590,6 +596,9 @@ class _CouncilRun:
             if item.question_id in ctx["dont_know_question_ids"]:
                 item.accuracy = item.completeness = item.explanation = 1
                 continue
+            if not _unique(item.errors_found):
+                # A grader may overlook a statement that was proven wrong.
+                item.errors_found = list(ctx["proven_errors"].get(item.question_id, []))
             if self.accuracy_cap is not None and _unique(item.errors_found):
                 item.accuracy = min(item.accuracy, self.accuracy_cap)
             if not self.coverage_rule:
@@ -805,6 +814,35 @@ class _CouncilRun:
                 messages = messages + [HumanMessage(content=json.dumps(correction, ensure_ascii=False))]
         return run
 
+    async def _log_request(self, persona: GraderPersona, messages: list, ctx: dict) -> None:
+        """Log the exact request, which is then sent unchanged, and check it for peer data."""
+        sent = [{"role": message.type, "content": message.content} for message in messages]
+        peer_ids = {p.grader_id for p in self.panel} - {persona.grader_id}
+        serialized = json.dumps(sent, ensure_ascii=False)
+        await self._log("independent", MODERATOR_ID, persona.grader_id, "grade_request",
+                        competency_ids=ctx["answered_competencies"], payload=sent,
+                        contains_peer_scores=any(peer in serialized for peer in peer_ids))
+
+    @staticmethod
+    def _disputed(runs: list[_GraderRun], competencies: set[str]) -> set[str]:
+        """Competencies without the same score from both graders."""
+        if any(run.status != "ok" for run in runs):
+            return set(competencies)
+        scores = [{item.competency_id: item.score for item in run.draft.competencies} for run in runs]
+        return {cid for cid in competencies if len({score.get(cid) for score in scores}) > 1}
+
+    @staticmethod
+    def _only(competencies: set[str], base: dict, ctx: dict) -> tuple[dict, dict]:
+        """The same request restricted to some competencies."""
+        questions = {qid for qid in ctx["answered_question_ids"] if ctx["question_competency"][qid] in competencies}
+        return (
+            {**base,
+             "competencies": [item for item in base["competencies"] if item["competency_id"] in competencies],
+             "competencies_without_strength": [c for c in base["competencies_without_strength"] if c in competencies],
+             "question_answers": [item for item in base["question_answers"] if item["question_id"] in questions]},
+            {**ctx, "answered_question_ids": questions, "answered_competencies": set(competencies),
+             "turns": {key: turn for key, turn in ctx["turns"].items() if turn.question_id in questions}})
+
     # -- justification round --------------------------------------------------------------------
 
     async def _justify(self, run: _GraderRun, cases: list[dict], base: dict, ctx: dict):
@@ -972,7 +1010,11 @@ class _CouncilRun:
                "question_competency": question_competency, "questions_of": questions_of, "turns": turns,
                "dont_know_question_ids": dont_know_question_ids,
                "no_strength_competencies": dont_know_only_competencies(grouped, question_competency),
-               "language": request.language}
+               "language": request.language,
+               "proven_errors": {}}
+        for check in request.fact_checks:
+            if check.verdict == "incorrect":
+                ctx["proven_errors"].setdefault(check.question_id, []).append(check.explanation)
 
         base = {
             "role": request.role,
@@ -991,6 +1033,7 @@ class _CouncilRun:
                  "competency_id": question.competency_id,
                  "question": question.text,
                  **({"code": question.code} if question.code else {}),
+                 **verified_facts_for(request, question.question_id),
                  **({"candidate_could_not_answer": True}
                     if question.question_id in dont_know_question_ids else {}),
                  **({"reference_answer": ref} if (ref := self._reference(question)) else {}),
@@ -1007,19 +1050,22 @@ class _CouncilRun:
             ],
         }
 
-        # 1. Independent round: each grader's exact messages are built, logged and checked for
-        # peer data before any grader runs, then sent unchanged.
-        requests = {}
-        for persona in self.panel:
-            messages = self._grader_messages(persona, base)
-            sent = [{"role": message.type, "content": message.content} for message in messages]
-            peer_ids = {p.grader_id for p in self.panel} - {persona.grader_id}
-            serialized = json.dumps(sent, ensure_ascii=False)
-            await self._log("independent", MODERATOR_ID, persona.grader_id, "grade_request",
-                            competency_ids=answered_competencies, payload=sent,
-                            contains_peer_scores=any(peer in serialized for peer in peer_ids))
-            requests[persona.grader_id] = messages
-        runs = await asyncio.gather(*(self._run_grader(p, requests[p.grader_id], ctx) for p in self.panel))
+        # 1. Independent round. Nobody sees another grader's score. The final score is the median, and
+        # the median of three is decided once two agree: with ``first_round`` the remaining grader is
+        # asked only about the competencies where the first two differ, or when one of them failed.
+        first = [p for p in self.panel if p.grader_id in self.first_round]
+        requests = [(persona, self._grader_messages(persona, base)) for persona in first]
+        for persona, messages in requests:
+            await self._log_request(persona, messages, ctx)
+        runs = list(await asyncio.gather(*(self._run_grader(persona, messages, ctx) for persona, messages in requests)))
+        rest = [p for p in self.panel if p not in first]
+        disputed = self._disputed(runs, answered_competencies) if rest else set()
+        if disputed:
+            sub_base, sub_ctx = self._only(disputed, base, ctx)
+            for persona in rest:
+                messages = self._grader_messages(persona, sub_base)
+                await self._log_request(persona, messages, sub_ctx)
+                runs.append(await self._run_grader(persona, messages, sub_ctx))
         valid = [run for run in runs if run.status == "ok"]
         if not valid:
             # One grader that hit a transient outage is enough reason to grade again later: a
@@ -1076,7 +1122,7 @@ class _CouncilRun:
                             score.evidence = _merge_evidence(reply.evidence)
 
         # 3. Final scores, human review flags, moderator synthesis.
-        degraded = len(valid) < len(self.panel)
+        degraded = len(valid) < len(runs)
         for item in council:
             self._finalize(item, degraded)
         moderation = (await self._moderate(base, council, ctx)
@@ -1136,8 +1182,8 @@ class _CouncilRun:
         for question in request.questions:
             if question.question_id not in answered_question_ids:
                 continue
-            if self._exact_reference(question) is not None:
-                continue
+            if question.code or self._exact_reference(question) is not None:
+                continue  # No bank question is about the candidate's own code.
             retrieved = await asyncio.to_thread(
                 self.rubric_rag.retrieve_reference,
                 question.text,
@@ -1233,7 +1279,9 @@ class _CouncilRun:
         for cid in [c for c in request.competency_ids if c in answered_competencies]:
             grader_scores = []
             for run in valid:
-                draft = next(item for item in run.draft.competencies if item.competency_id == cid)
+                draft = next((item for item in run.draft.competencies if item.competency_id == cid), None)
+                if draft is None:
+                    continue  # Not asked: the first two agreed.
                 value = draft.score or None
                 question_errors = [error for q in run.draft.questions
                                    if q.question_id in self._questions_of.get(cid, set())
@@ -1298,8 +1346,9 @@ class _CouncilRun:
         return min(valid, key=lambda run: distance(run))
 
     def _question_evaluation(self, question, valid) -> QuestionEvaluation:
-        drafts = {run.persona.grader_id: next(q for q in run.draft.questions if q.question_id == question.question_id)
-                  for run in valid}
+        drafts = {run.persona.grader_id: draft for run in valid
+                  if (draft := next((q for q in run.draft.questions if q.question_id == question.question_id), None))}
+        valid = [run for run in valid if run.persona.grader_id in drafts]
         dims = {dim: _median_score([getattr(d, dim) for d in drafts.values()])
                 for dim in ("accuracy", "completeness", "explanation")}
         closest = self._closest_run(valid, lambda run: sum(

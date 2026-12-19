@@ -22,6 +22,7 @@ from .contracts import (
     QuestionEvaluation,
 )
 from .errors import CoreError
+from .fact_checking import check_facts
 from .llm import external
 from .memory_guard import iso_from_timestamp, merge_session_into_memory
 from .privacy import Redactor
@@ -225,12 +226,14 @@ class AssessmentService:
             if question.code:
                 # Its bank anchor only fixed the competency and level; that reference answer is about another question.
                 question.bank_question_id = question.based_on = None
+        if state.fact_checks is None:
+            state.fact_checks = await check_facts(state, questions, ctx, self.settings, self.d)
         competencies = {q.competency_id for q in questions}
         request = GradeRequest(questions=questions, competency_ids=sorted(competencies),
                                transcript=state.transcript, language=state.config.language,
                                role=state.config.role, level=state.config.level,
                                competency_descriptions=state.scenario_topics,
-                               claim_checks=state.claim_checks)
+                               claim_checks=state.claim_checks, fact_checks=state.fact_checks)
         request = GradeRequest.model_validate(await redactor.structure(request.model_dump()))
         mapping = {q.question_id: q.competency_id for q in questions}
         answers_by_question = {
@@ -346,7 +349,7 @@ class AssessmentService:
             question_evaluations=[question_evaluations[q.question_id] for q in questions],
             feedback=feedback, practice_feedback=practice_feedback, warnings=warnings, council=outcome.council,
             competency_titles=dict(state.scenario_topics),
-            spoken_turn_ids=spoken_turn_ids)
+            spoken_turn_ids=spoken_turn_ids, fact_checks=state.fact_checks)
         state.report = FeedbackReport.model_validate(await redactor.structure(report.model_dump()))
 
         memory_port = getattr(self.d, 'memory', None)

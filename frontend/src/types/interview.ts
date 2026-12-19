@@ -273,7 +273,18 @@ export interface PracticeFeedback {
   improvement_plan: ImprovementPlan;
 }
 
+/** A technical statement of the candidate that was settled with evidence before grading. */
+export interface FactCheck {
+  question_id: string;
+  turn_id: string;
+  claim: string;
+  verdict: 'correct' | 'incorrect';
+  explanation: string;
+  sources: { kind: 'docs' | 'code' | 'run'; title: string; url?: string | null; quote: string }[];
+}
+
 export interface CoreReport {
+  fact_checks?: FactCheck[];
   coding?: {
     problem_id?: string;
     attempt_id?: string;

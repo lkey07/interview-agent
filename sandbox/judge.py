@@ -4,19 +4,21 @@ Implements LeetCode-style judging:
 - Supports `class Solution:` with problem-specific method signatures and typed parameters.
 - Mode `run`: runs all 3 public cases (or validated custom cases) and returns per-case
   input, expected, output, stdout, runtime_ms, and error details.
+- Mode `script`: runs a plain script and returns what it printed (used by the fact checker).
 - Mode `submit`: runs 3 public + 25 private cases (28 total) for partial credit.
   Returns verdict, passed/total counts, runtime_ms, and the first failing public case details.
 """
 
 import json
 import os
-import sys
 import subprocess
+import sys
 import tempfile
 import time
 from pathlib import Path
 
 import wasmtime as wasm
+
 from interview_app.features.coding.bank import (
     PROBLEMS,
     PUBLIC_TEST_COUNT,
@@ -83,6 +85,9 @@ try:
     args = json.loads(raw_input)
     with contextlib.redirect_stdout(stdout_buf):
         exec(code, scope)
+        if not method_name:  # Mode `script`: only what it printed matters.
+            emit({"ok": True, "value": None, "stdout": stdout_buf.getvalue()[:2048], "runtime_ms": 0.0})
+            sys.exit(0)
         solution_cls = scope.get("Solution")
         if solution_cls is None or not isinstance(solution_cls, type):
             raise NameError("Không tìm thấy class `Solution`. Hãy viết lời giải bên trong `class Solution:`.")
@@ -286,6 +291,10 @@ def run_case(engine, module, linker, problem, source, case):
             "error": "Giá trị trả về không phải kiểu JSON hợp lệ.",
         }
 
+    if not problem["method_name"]:
+        return {"verdict": "Finished", "output": None, "stdout": stdout_text,
+                "stdout_truncated": bool(envelope.get("stdout_truncated")), "runtime_ms": runtime_ms, "error": ""}
+
     value = envelope.get("value")
     is_correct = check_answer(problem["id"], value, case["expected"], case["input"])
     return {
@@ -326,7 +335,20 @@ def _resolve_run_cases(problem_id, custom_cases):
     return resolved, None
 
 
+def run_script(source, compiled):
+    """Run a plain script under the same isolation and limits as one test case."""
+    try:
+        process = subprocess.run(
+            [sys.executable, __file__, "--case", compiled], input=json.dumps([None, source, {"input": {}}]),
+            text=True, capture_output=True, timeout=CASE_SECONDS, check=True)
+        return json.loads(process.stdout)
+    except subprocess.TimeoutExpired:
+        return {"verdict": "Time Limit Exceeded", "stdout": "", "error": f"Stopped after {CASE_SECONDS} seconds."}
+
+
 def run_code_in_sandbox(job, compiled=None):
+    if job["mode"] == "script":
+        return run_script(job["source"], compiled)
     problem_id = job["problem_id"]
     if problem_id not in PROBLEMS:
         return {"verdict": "Judge Error", "error": "Unknown problem", "passed": 0, "failed": 0,
@@ -471,7 +493,7 @@ if __name__ == "__main__":
         module = wasm.Module.deserialize(engine, Path(sys.argv[2]).read_bytes())
         linker = wasm.Linker(engine)
         linker.define_wasi()
-        result = run_case(engine, module, linker, PROBLEMS[problem_id], source, case)
+        result = run_case(engine, module, linker, PROBLEMS[problem_id] if problem_id else {"method_name": ""}, source, case)
         print(json.dumps(result), flush=True)
         # WASI stream callbacks use native threads. End this disposable process
         # before CPython finalizes the callback objects on those threads.

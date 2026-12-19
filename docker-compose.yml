@@ -80,7 +80,7 @@ services:
       GRADING_MODE: ${GRADING_MODE:-council}
       COUNCIL_RUBRIC_VERSION: ${COUNCIL_RUBRIC_VERSION:-council-rubric-v4}
       COUNCIL_AGENT_MODELS: ${COUNCIL_AGENT_MODELS:-}
-      COUNCIL_REQUEST_TIMEOUT: ${COUNCIL_REQUEST_TIMEOUT:-90}
+      COUNCIL_REQUEST_TIMEOUT: ${COUNCIL_REQUEST_TIMEOUT:-40}
       COUNCIL_THINKING_LEVEL: ${COUNCIL_THINKING_LEVEL:-low}
       COUNCIL_MAX_REQUESTS: ${COUNCIL_MAX_REQUESTS:-24}
       # Giọng nói (tuỳ chọn): browser (mặc định, nhẹ nhất cho deploy HTTPS), openai (local/custom) hoặc gemini.

@@ -202,6 +202,13 @@ def canonicalize_bank_translations(scenario, bank, language):
             question.based_on = original.question_id
 
 
+def use_anchor_types(scenario, bank) -> None:
+    """A question built on a bank question has its type; models often write another one."""
+    types = {question.question_id: question.type for question in bank}
+    for question in scenario.questions:
+        question.type = types.get(question.bank_question_id, question.type)
+
+
 def repair_invalid_bank_sources(scenario, bank, *, language):
     """Correct only provenance for a unique exact match; validation handles everything else."""
     for section in scenario.sections:

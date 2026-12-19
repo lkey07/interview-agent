@@ -1,0 +1,318 @@
+"""Statements are verified with evidence before grading, and graders are asked only when needed."""
+
+import asyncio
+import io
+import json
+import threading
+import time
+import zipfile
+from types import SimpleNamespace
+
+import pytest
+from evals.uc06.cases import make_state
+from evals.uc06.fakes import ScriptedGrader, ScriptedModerator
+from interview_app.adapters.grading.council import GradingCouncil
+from interview_app.features.coding.agent import PostgresCodingSandboxAdapter
+from interview_app.features.reference_docs import ReferenceDocs
+from interview_app.features.reference_docs.load import load, page_passages
+from interview_app.features.reference_docs.sources import SOURCES
+from interview_core.assessment import AssessmentService
+from interview_core.config import CoreSettings
+from interview_core.contracts import (
+    CallContext,
+    CodeFinding,
+    EvidenceChunk,
+    FactCheck,
+    FactSource,
+    GradeQuestion,
+    ReferencePassage,
+    SourceRef,
+    SourceVersion,
+)
+from interview_core.errors import CoreError
+from interview_core.fact_checking import check_facts
+from interview_core.investigation import CodeRepository
+from interview_core.llm import Budget
+from langchain_core.messages import AIMessage
+from sqlalchemy import text
+
+CTX = CallContext(owner_id="candidate-uc06", session_id="uc06-session", run_id="r", operation_id="o")
+WRONG = "Index làm cho mọi thao tác ghi nhanh hơn"
+ANSWERS = {"q-db-1": f"Index giúp tìm nhanh. {WRONG}, nên em thêm index cho mọi cột.",
+           "q-api-1": "Em gọi rollback thì database trở về trạng thái cũ.", "q-qa-1": "Em không biết ạ."}
+
+
+async def same(value):
+    return value
+
+
+class Model:
+    """Replays tool calls, one list per response."""
+
+    def __init__(self, *responses, proven=True):
+        self.responses, self.tools, self.seen, self.proven = list(responses), [], [], proven
+
+    async def count_tokens(self, messages):
+        return 1
+
+    async def structured(self, messages, schema, budget):
+        return schema.model_validate({"reviews": [{"index": 0, "proving_quotes": [0] if self.proven else []}]})
+
+    async def invoke_tools(self, messages, tools, budget):
+        budget.model_request()
+        self.tools, self.seen = [tool.name for tool in tools], messages
+        return AIMessage(content="", tool_calls=[
+            {"name": name, "args": args, "id": f"{len(messages)}-{n}"} for n, (name, args) in enumerate(self.responses.pop(0))])
+
+
+class Docs:
+    async def sources(self):
+        return ["postgresql"]
+
+    async def search(self, query, source=None, limit=5):
+        return [ReferencePassage(source="postgresql", title="Indexes", url="https://www.postgresql.org/docs/17/indexes.html",
+                                 text="After an index is created, the system has to keep it synchronized with the table. "
+                                      "This adds overhead to data manipulation operations.")]
+
+
+def check(**changes):
+    return {"question_id": "q-db-1", "claim": WRONG, "verdict": "incorrect",
+            "explanation": "Mỗi index phải được cập nhật khi ghi, nên ghi chậm hơn.",
+            "evidence": [{"evidence_id": "e1", "quote": "This adds overhead to data manipulation operations"}], **changes}
+
+
+def run(*responses, **dependencies):
+    state, model = make_state(ANSWERS), Model(*responses, proven=dependencies.pop("proven", True))
+    code = dependencies.pop("code_text", None)
+    if code:
+        state.source_scope.sources.append(SourceVersion(source_id="code-1", version="a" * 40, kind="code"))
+        ref = SourceRef(source_id="code-1", version="a" * 40, chunk_id="K", quote="def save")
+        state.chunks = [EvidenceChunk(ref=ref, text="def save(): ...")]
+        state.code_findings = {"K": CodeFinding(repository="shop", path="db.py", start_line=4, end_line=6, competency_id="BACKEND_API",
+                                                observation="o", question_angle="a")}
+        next(q for q in state.questions if q.question_id == "q-api-1").source_refs.append(ref)
+
+        async def load_repositories(ctx, cv_id, commits=None):
+            assert commits == {"code-1": "a" * 40}  # The commit the question was written about.
+            return [CodeRepository("code-1", "shop", "https://github.com/me/shop", "a" * 40, {"db.py": code})]
+        dependencies["code"] = SimpleNamespace(load_repositories=load_repositories)
+    questions = [GradeQuestion(question_id=q.question_id, based_on=None, competency_id=q.competency_id, text=q.text,
+                               code="def save(): ..." if code and q.question_id == "q-api-1" else None) for q in state.questions]
+    deps = SimpleNamespace(model=model, privacy=SimpleNamespace(redact_text=same), **dependencies)
+    return asyncio.run(check_facts(state, questions, CTX, CoreSettings(), deps)), model
+
+
+# -- the fact checker -----------------------------------------------------------------------------
+
+def test_statement_is_settled_with_documentation():
+    [fact], model = run([("search_docs", {"keywords": "index overhead"})],
+                        [("report_fact_checks", {"checks": [check()]})], reference=Docs())
+    assert (fact.verdict, fact.turn_id, fact.claim) == ("incorrect", "u-q-db-1", WRONG)
+    assert fact.sources == [FactSource(kind="docs", title="postgresql · Indexes", url="https://www.postgresql.org/docs/17/indexes.html",
+                                       quote="This adds overhead to data manipulation operations")]
+    assert model.tools == ["search_docs", "report_fact_checks"]  # Only tools that can work here.
+    assert "Em không biết" not in model.seen[1].content  # Nothing to verify in "I don't know".
+
+
+@pytest.mark.parametrize(("bad", "problem"), [
+    ({"claim": "Index là cấu trúc B-tree"}, "copied verbatim from an answer"),
+    ({"question_id": "q-api-1"}, "copied verbatim from an answer"),
+    ({"evidence": [{"evidence_id": "e9", "quote": "adds overhead"}]}, "Unknown evidence_id"),
+    ({"evidence": [{"evidence_id": "e1", "quote": "indexes make every write faster"}]}, "not in e1"),
+    ({"explanation": "Writes get slower."}, "Vietnamese"),
+])
+def test_conclusions_without_real_evidence_are_rejected(bad, problem):
+    facts, model = run([("search_docs", {"keywords": "index"})], [("report_fact_checks", {"checks": [check(**bad)]})],
+                       [("report_fact_checks", {"checks": []})], reference=Docs())
+    assert facts == []
+    assert any(problem in m.content for m in model.seen if m.type == "tool")
+
+
+def test_evidence_that_does_not_prove_the_verdict_is_dropped():
+    assert run([("search_docs", {"keywords": "index"})], [("report_fact_checks", {"checks": [check()]})],
+               reference=Docs(), proven=False)[0] == []
+
+
+def test_a_script_that_prints_its_own_conclusion_is_not_evidence():
+    async def run_script(ctx, source):
+        return "Indexes slow down writes"
+
+    facts, model = run([("run_python", {"code": "print('Indexes slow down writes')"})],
+                       [("report_fact_checks", {"checks": [check(evidence=[{"evidence_id": "e1", "quote": "Indexes slow down writes"}])]})],
+                       [("report_fact_checks", {"checks": []})], coding_sandbox=SimpleNamespace(run_script=run_script))
+    assert facts == [] and any("text you wrote" in m.content for m in model.seen if m.type == "tool")
+
+
+def test_more_of_the_candidates_file_is_read_at_the_same_commit():
+    code = "import sqlite3\nconnection.execute('PRAGMA journal_mode=OFF')\n\ndef save():\n    connection.rollback()"
+    [fact], model = run(
+        [("report_fact_checks", {"checks": [check(
+            question_id="q-api-1", claim="gọi rollback thì database trở về trạng thái cũ",
+            evidence=[{"evidence_id": "e1", "quote": "2: connection.execute('PRAGMA journal_mode=OFF')"}])]})],
+        code_text=code)
+    assert fact.sources[0].url == f"https://github.com/me/shop/blob/{'a' * 40}/db.py#L2-L2"
+    # The file around the passage is there from the start, without the agent asking for it.
+    assert '"shown_lines": "4-6"' in model.seen[1].content and "2: connection.execute" in model.seen[1].content
+    assert "search_code" in model.tools and "search_docs" not in model.tools
+
+
+def test_general_documentation_cannot_confirm_an_answer_about_code():
+    confirmed = check(question_id="q-api-1", claim="gọi rollback thì database trở về trạng thái cũ", verdict="correct",
+                      evidence=[{"evidence_id": "e2", "quote": "This adds overhead to data manipulation operations"}])
+    facts, model = run([("search_docs", {"keywords": ["rollback", "restore"]})], [("report_fact_checks", {"checks": [confirmed]})],
+                       [("report_fact_checks", {"checks": []})], reference=Docs(), code_text="def save():\n    rollback()")
+    assert facts == [] and any("about specific code" in m.content for m in model.seen if m.type == "tool")
+
+
+def test_no_reference_answer_is_borrowed_for_a_question_about_code():
+    class Rag:
+        backend_name, asked = "fake", []
+
+        def retrieve_reference(self, question_text, **_):
+            self.asked.append(question_text)
+            return SimpleNamespace(method="vector_rag", matched_id="X", score=0.9, payload="answer to another question")
+
+        def retrieve_rubric(self, *_, **__):
+            return SimpleNamespace(method="insufficient_knowledge", matched_id=None, score=0, payload=None)
+
+    state = make_state({"q-db-1": ANSWERS["q-db-1"], "q-api-1": "Race condition là khi kết quả phụ thuộc thứ tự chạy."})
+    ref = SourceRef(source_id="code-1", version="1", chunk_id="K", quote="def")
+    state.chunks = [EvidenceChunk(ref=ref, text="def save(): ...")]
+    state.code_findings = {"K": CodeFinding(repository="r", path="p", start_line=1, end_line=3, competency_id="BACKEND_API",
+                                            observation="o", question_angle="a")}
+    next(q for q in state.questions if q.question_id == "q-api-1").source_refs.append(ref)
+    state.fact_checks, rag = [], Rag()
+    graders = {name: ScriptedGrader({}) for name in ("grader_technical", "grader_behavioral", "grader_critic")}
+    council = GradingCouncil(ScriptedModerator(), SimpleNamespace(timeout=30), models=graders, rubric_rag=rag)
+    asyncio.run(AssessmentService(SimpleNamespace(), SimpleNamespace(grader=council, privacy=SimpleNamespace(redact_text=same)))
+                .finish(state, CTX, Budget(max_tools=4, timeout=60)))
+    assert rag.asked == ["Database index là gì và vì sao nó quan trọng?"]
+
+
+def test_python_is_run_to_settle_a_statement():
+    async def run_script(ctx, source):
+        assert "sort" in source
+        return "None"
+
+    [fact], _ = run([("run_python", {"code": "print([2, 1].sort())"})],
+                    [("report_fact_checks", {"checks": [check(evidence=[{"evidence_id": "e1", "quote": "None"}])]})],
+                    coding_sandbox=SimpleNamespace(run_script=run_script))
+    assert fact.sources[0].kind == "run"
+
+
+def test_without_tools_or_after_a_failure_grading_goes_on():
+    assert run()[0] == []
+    assert run([("search_docs", {"keywords": "index"})], reference=Docs())[0] == []  # The model then breaks.
+
+
+# -- two graders first, the third where they differ ---------------------------------------------------
+
+FACT = FactCheck(question_id="q-db-1", turn_id="u-q-db-1", claim="Index là cấu trúc B-tree", verdict="incorrect",
+                 explanation="Tài liệu cho thấy điều ngược lại.", sources=[FactSource(kind="docs", title="t", quote="q")])
+
+
+def grade(technical, behavioral, critic, facts=()):
+    state = make_state({"q-db-1": "Index là cấu trúc B-tree lưu giá trị cột đã sắp xếp, giúp tìm nhanh hơn nhiều.",
+                        "q-api-1": "Race condition là khi kết quả phụ thuộc thứ tự xen kẽ của các luồng chạy song song."})
+    state.fact_checks = list(facts)
+    graders = dict(zip(("grader_technical", "grader_behavioral", "grader_critic"), (technical, behavioral, critic), strict=True))
+    council = GradingCouncil(ScriptedModerator(), SimpleNamespace(timeout=30), models=graders, rubric_version="council-rubric-v2",
+                             first_round=("grader_behavioral", "grader_critic"))
+    deps = SimpleNamespace(grader=council, privacy=SimpleNamespace(redact_text=same))
+    asyncio.run(AssessmentService(SimpleNamespace(), deps).finish(state, CTX, Budget(max_tools=4, timeout=60)))
+    return state.report
+
+
+def scores(report):
+    return {item.competency_id: (item.score, item.needs_human_review) for item in report.competencies if item.score}
+
+
+def test_third_grader_is_not_called_when_two_agree():
+    third = ScriptedGrader({})
+    report = grade(third, ScriptedGrader({"DATABASE": 4, "BACKEND_API": 2}), ScriptedGrader({"DATABASE": 4, "BACKEND_API": 2}))
+    assert scores(report) == {"DATABASE": (4, False), "BACKEND_API": (2, False)}
+    assert third.calls == []
+
+
+def test_third_grader_decides_only_the_disputed_competency():
+    third = ScriptedGrader({"DATABASE": 4})
+    report = grade(third, ScriptedGrader({"DATABASE": 3, "BACKEND_API": 2}), ScriptedGrader({"DATABASE": 4, "BACKEND_API": 2}))
+    assert scores(report) == {"DATABASE": (4, False), "BACKEND_API": (2, False)}
+    [(_, payload)] = third.calls
+    assert [item["question_id"] for item in payload["question_answers"]] == ["q-db-1"]
+    assert [item["competency_id"] for item in payload["competencies"]] == ["DATABASE"]
+
+
+def test_third_grader_replaces_one_that_failed():
+    third = ScriptedGrader({"DATABASE": 5, "BACKEND_API": 3})
+    failed = ScriptedGrader({}, fail=CoreError("MODEL_UNAVAILABLE", status=503, retryable=True))
+    report = grade(third, failed, ScriptedGrader({"DATABASE": 5, "BACKEND_API": 3}))
+    assert scores(report) == {"DATABASE": (5, False), "BACKEND_API": (3, False)}
+
+
+def test_proven_errors_reach_the_graders_and_cap_accuracy():
+    grader = ScriptedGrader({"DATABASE": 5, "BACKEND_API": 5})
+    report = grade(ScriptedGrader({}), grader, ScriptedGrader({"DATABASE": 5, "BACKEND_API": 5}), [FACT])
+    payload = {item["question_id"]: item for item in grader.calls[0][1]["question_answers"]}
+    assert payload["q-db-1"]["verified_facts"][0]["verdict"] == "incorrect"
+    assert "verified_facts" not in payload["q-api-1"]
+    assert {e.question_id: e.accuracy for e in report.question_evaluations if e.accuracy} == {"q-db-1": 3, "q-api-1": 5}
+    assert report.fact_checks == [FACT]
+
+
+# -- documentation and sandbox on PostgreSQL ------------------------------------------------------------
+
+def test_pages_are_cut_by_section_and_code_comments_are_not_headings():
+    page = "---\ntitle: Dependencies\n---\nIntro " + "x" * 90 + "\n\n## Use `Depends` { #use }\n\n```python\n# not a heading\n" + "y" * 90 + "\n```"
+    assert [title for title, _ in page_passages(page, "a.md")] == ["Dependencies", "Dependencies › Use Depends"]
+    rst = "=====\nTitle\n=====\n\nBody " + "x" * 90 + "\n\nPart\n----\n" + "y" * 90
+    assert [title for title, _ in page_passages(rst, "a.rst")] == ["Title", "Title › Part"]
+    html = "<head><title>no</title></head><div class='navheader'><div>skip me</div></div><h2>Locks</h2><p>" + "z" * 90 + "</p>"
+    assert list(page_passages(html, "a.html")) == [("Locks", "z" * 90)]
+
+
+def test_search_prefers_rare_terms_and_titles(memory_store):
+    def archive(pages):
+        buffer = io.BytesIO()
+        with zipfile.ZipFile(buffer, "w") as output:
+            for path, body in pages.items():
+                output.writestr(f"python-docs/{path}.txt", body)
+        return buffer.getvalue()
+
+    filler = "\n\nThis page describes many functions that return a value from a list. " * 2
+    docs = ReferenceDocs(memory_store.engine)
+    assert asyncio.run(docs.sources()) == []
+    pages = {f"library/page{n}": f"Page {n}\n======\n{filler}" for n in range(20)}
+    pages |= {"library/sqlite3": f"Transactions\n============\n\nWith journal_mode set to OFF, rollback is undefined.{filler}",
+              "faq/design": f"Why doesn't list.sort() return the sorted list?\n===============================================\n{filler}",
+              "whatsnew/3.15": f"New\n===\n\njournal_mode rollback{filler}"}
+    load(memory_store.engine, SOURCES["python"], archive(pages))
+    assert load(memory_store.engine, SOURCES["python"], archive(pages)) == 22  # Replaced, not added; other folders left out.
+    [first, *_] = asyncio.run(docs.search("journal_mode OFF rollback list"))
+    assert (first.title, first.url) == ("Transactions", "https://docs.python.org/3.15/library/sqlite3.html")
+    assert "undefined" in first.text
+    assert asyncio.run(docs.search("sort return list", "python", 1))[0].title.startswith("Why doesn't list.sort()")
+    assert asyncio.run(docs.search("rollback", "postgresql")) == asyncio.run(docs.search("the of and")) == []
+
+
+def test_script_runs_through_the_queue_and_leaves_nothing_behind(memory_store):
+    engine = memory_store.engine
+    with engine.begin() as db:
+        db.execute(text("INSERT INTO interview_sessions (id, owner_id, state) VALUES ('uc06-session', 'candidate-uc06', '{}')"))
+
+    def worker():
+        for _ in range(100):
+            with engine.begin() as db:
+                done = db.execute(text("UPDATE coding_submissions SET result = CAST(:r AS jsonb) WHERE mode = 'script'"),
+                                  {"r": json.dumps({"stdout": "None\n", "error": ""})}).rowcount
+            if done:
+                return
+            time.sleep(0.05)
+
+    thread = threading.Thread(target=worker)
+    thread.start()
+    printed = asyncio.run(PostgresCodingSandboxAdapter(engine).run_script(CTX, "print([2, 1].sort())"))
+    thread.join()
+    assert printed == "None\n"
+    with engine.connect() as db:
+        assert db.execute(text("SELECT count(*) FROM coding_submissions")).scalar() == 0

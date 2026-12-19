@@ -49,7 +49,8 @@ export function GradingCouncilPanel({
   return (
     <section className="space-y-3 text-[13px]" aria-label="Hội đồng chấm điểm">
       <p className="max-w-[75ch] leading-relaxed text-muted">
-        {council.graders.length} grader chấm độc lập, không thấy điểm của nhau. Năng lực lệch từ{' '}
+        Các grader chấm độc lập, không thấy điểm của nhau. Hai người chấm trước; người thứ ba chỉ
+        chấm năng lực mà hai người cho điểm khác nhau. Năng lực lệch từ{' '}
         {council.disagreement_threshold} điểm được mở một vòng giải trình; nếu vẫn lệch thì gắn cờ
         cần người xem xét. Điểm cuối là trung vị của các grader hợp lệ.
       </p>
@@ -114,7 +115,9 @@ export function GradingCouncilPanel({
                     if (!score) {
                       return (
                         <td key={id} className="px-3 py-2 text-center text-muted">
-                          loại
+                          {council.graders.find((g) => g.grader_id === id)?.status === 'ok'
+                            ? 'không cần'
+                            : 'loại'}
                         </td>
                       );
                     }

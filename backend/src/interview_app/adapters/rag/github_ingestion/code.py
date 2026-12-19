@@ -105,9 +105,9 @@ class GitHubCodeReader:
         self.repository = repository
         self.github = github or GitHubReadmeClient()
 
-    def _load(self, source_id: str, repo: GitHubRepo) -> CodeRepository | None:
+    def _load(self, source_id: str, repo: GitHubRepo, commit: str | None) -> CodeRepository | None:
         try:
-            commit = self.github.head_commit(repo)
+            commit = commit or self.github.head_commit(repo)
             data = self.github.download(
                 f'https://codeload.github.com/{quote(repo.owner)}/{quote(repo.name)}/zip/{commit}',
                 user_agent='interview-agent', limit=MAX_ARCHIVE_BYTES)
@@ -119,12 +119,14 @@ class GitHubCodeReader:
             return None
         if not files:
             return None
-        return CodeRepository(source_id=source_id.replace('readme-', 'code-', 1), name=repository_name(repo.url),
+        return CodeRepository(source_id=source_id, name=repository_name(repo.url),
                               url=repo.url, commit_sha=commit, files=files)
 
-    async def load_repositories(self, ctx, cv_id: str) -> list[CodeRepository]:
+    async def load_repositories(self, ctx, cv_id: str, commits: dict[str, str] | None = None) -> list[CodeRepository]:
         rows = await asyncio.to_thread(self.repository.list_repositories, ctx.owner_id, cv_id)
-        loaded = await asyncio.gather(*(asyncio.to_thread(self._load, source_id, parse_github_repo(url))
-                                        for source_id, url in rows[:MAX_REPOSITORIES]))
+        wanted = [(source_id.replace('readme-', 'code-', 1), parse_github_repo(url)) for source_id, url in rows]
+        wanted = [item for item in wanted if item[0] in commits] if commits else wanted[:MAX_REPOSITORIES]
+        loaded = await asyncio.gather(*(asyncio.to_thread(self._load, source_id, repo, (commits or {}).get(source_id))
+                                        for source_id, repo in wanted))
         # The name is how the agent refers to a repository, so a repeated one is left out.
         return list({item.name: item for item in reversed(loaded) if item}.values())[::-1]
