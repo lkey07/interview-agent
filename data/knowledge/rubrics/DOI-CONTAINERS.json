@@ -1,0 +1,31 @@
+{
+  "competency_id": "DOI-CONTAINERS",
+  "role": "DevOps Engineer",
+  "level": "intern",
+  "title": "Container and cloud fundamentals",
+  "description": "Write basic Dockerfiles, run containers locally and understand core cloud compute/storage concepts.",
+  "language": "en",
+  "rubric_version": "kb-rubric-v1",
+  "levels": {
+    "1": "The candidate cannot explain basic container concepts or provide a functional Dockerfile, showing no understanding of how cloud compute or storage works.",
+    "2": "The candidate struggles to write a valid Dockerfile and has significant gaps in understanding the difference between container images and running instances or cloud storage types.",
+    "3": "The candidate can write a simple Dockerfile and run containers locally, but lacks a clear understanding of cloud storage persistence or how to optimize container builds.",
+    "4": "The candidate writes clean, functional Dockerfiles and demonstrates a solid grasp of local container execution, cloud compute instances, and basic storage mounting.",
+    "5": "The candidate writes efficient, multi-stage Dockerfiles and articulates the trade-offs between different cloud storage options and compute services, verifying their work through logs or CLI commands."
+  },
+  "examples": {
+    "question": {
+      "question_id": "DOI-CONTAINERS-EN-002",
+      "text": "In a Dockerfile, why does the order of instructions (`COPY`, `RUN`) matter for build speed?"
+    },
+    "2": {
+      "answer": "The order matters because Docker executes commands sequentially from top to bottom to create the final image. If you put the commands in the wrong order, the container might fail to start or the application code won't be in the right directory. I usually just put the COPY command at the end to make sure everything is copied into the image last.",
+      "why": "The candidate fails to mention layer caching entirely and incorrectly attributes the importance of order to application runtime errors rather than build optimization."
+    },
+    "4": {
+      "answer": "Docker builds images in layers, and each instruction creates a new layer that gets cached. If you change a file or an instruction, Docker invalidates that layer and all subsequent layers, forcing them to rebuild. To speed this up, you should copy your dependency files and install packages before copying the rest of your source code, as the source code changes more frequently than the dependencies.",
+      "why": "The candidate correctly explains layer caching and the strategy for dependency installation, but does not explicitly mention multi-stage builds or advanced optimization techniques required for level 5."
+    }
+  },
+  "provenance": "drafted with gemini-3.1-flash-lite (scripts/draft_rubrics.py); reviewed 2026-12-13 with AI assistance (Claude) at the team's request"
+}

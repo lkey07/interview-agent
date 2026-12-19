@@ -1,0 +1,31 @@
+{
+  "competency_id": "DSI-EXPLORE",
+  "role": "Data Science",
+  "level": "intern",
+  "title": "Khám phá và diễn giải dữ liệu",
+  "description": "Kiểm tra dữ liệu thiếu, chọn thống kê mô tả và giải thích giới hạn của kết luận từ một tập dữ liệu.",
+  "language": "vi",
+  "rubric_version": "kb-rubric-v1",
+  "levels": {
+    "1": "Ứng viên không thực hiện được các bước khám phá dữ liệu cơ bản hoặc đưa ra các giải thích hoàn toàn sai lệch về dữ liệu.",
+    "2": "Ứng viên chỉ kiểm tra dữ liệu thiếu một cách hời hợt, chọn sai các thống kê mô tả cơ bản và không nhận diện được các giới hạn của kết luận.",
+    "3": "Ứng viên xác định được dữ liệu thiếu và chọn được thống kê mô tả phù hợp, nhưng giải thích về giới hạn của kết luận còn sơ sài hoặc thiếu tính logic.",
+    "4": "Ứng viên thực hiện kiểm tra dữ liệu thiếu, chọn thống kê mô tả chính xác và giải thích được các giới hạn cơ bản của kết luận dựa trên đặc điểm tập dữ liệu.",
+    "5": "Ứng viên thực hiện kiểm tra dữ liệu thiếu kỹ lưỡng, chọn thống kê mô tả tối ưu và phân tích sâu sắc các giới hạn của kết luận, bao gồm cả việc cân nhắc các yếu tố gây nhiễu hoặc sai lệch trong dữ liệu."
+  },
+  "examples": {
+    "question": {
+      "question_id": "DSI-EXPLORE-001-VI",
+      "text": "Khi dữ liệu thu nhập có một vài giá trị rất lớn, bạn sẽ chọn trung bình hay trung vị để mô tả mức thu nhập điển hình?"
+    },
+    "2": {
+      "answer": "Tôi sẽ chọn giá trị trung bình vì nó tính đến tất cả các con số trong tập dữ liệu, giúp đảm bảo tính đại diện cao nhất. Việc sử dụng trung vị sẽ làm mất đi thông tin của những người có thu nhập cao, khiến kết quả không phản ánh đúng thực tế của toàn bộ nhóm.",
+      "why": "Ứng viên chọn sai thống kê mô tả vì trung bình bị ảnh hưởng mạnh bởi các giá trị ngoại lai, cho thấy sự thiếu hiểu biết về đặc tính phân phối dữ liệu."
+    },
+    "4": {
+      "answer": "Trong trường hợp này, tôi sẽ chọn trung vị vì nó không bị ảnh hưởng bởi các giá trị cực lớn, giúp phản ánh mức thu nhập điển hình của đa số mọi người tốt hơn. Tuy nhiên, nếu mục tiêu là tính toán tổng thu nhập hoặc quy mô thị trường, tôi vẫn sẽ xem xét thêm giá trị trung bình để có cái nhìn toàn diện hơn.",
+      "why": "Ứng viên đã chọn đúng trung vị để xử lý giá trị ngoại lai và giải thích được trường hợp trung bình vẫn hữu ích, đáp ứng các tiêu chí của mức 4."
+    }
+  },
+  "provenance": "drafted with gemini-3.1-flash-lite (scripts/draft_rubrics.py); reviewed 2026-12-13 with AI assistance (Claude) at the team's request"
+}

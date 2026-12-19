@@ -1,0 +1,397 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/*
+ * Bản sáng: nền trắng, xanh navy (dùng để demo). Bản tối: than ngả navy.
+ * Chỉ dùng màu đặc, không gradient, không màu neon.
+ * Đổi màu cả ứng dụng chỉ cần sửa các biến ở đây.
+ */
+:root {
+  color-scheme: light;
+  --font-geist-sans:
+    var(--font-be-vietnam), ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI',
+    sans-serif;
+  --font-display:
+    var(--font-bricolage), var(--font-be-vietnam), ui-sans-serif, system-ui, sans-serif;
+  --font-geist-mono: 'Geist Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  --primary: #1e3a6e;
+  --primary-hover: #162c55;
+  --primary-foreground: #ffffff;
+  --primary-light: #dfe7f7;
+  --accent: #1e3a6e;
+  --accent-foreground: #ffffff;
+  --pop: #c2410c;
+  /* "ink" là khối nhấn: ở bản sáng là nền xanh rất nhạt, ở bản tối là xám đậm. */
+  --ink: #ffffff;
+  --ink-raised: #eef2f9;
+  --ink-line: #c2cddf;
+  --ink-foreground: #0a1122;
+  --ink-muted: #3d485e;
+  --background: #eaeef6;
+  --background-hover: #dfe5f0;
+  --surface: #ffffff;
+  --surface-hover: #f5f7fb;
+  --foreground: #0a1122;
+  --muted: #3d485e;
+  --border: #dce3ee;
+  --border-strong: #c2cddf;
+  --item-hover: #e8edf7;
+  --secondary: #dce3f0;
+  --secondary-hover: #cdd7ea;
+  --button-hover-surface: #f3f6fa;
+  --button-hover-page: #eef1f6;
+  --button-hover: var(--button-hover-page);
+  --success: #067647;
+  --success-bg: #e9f7f0;
+  --warning: #93450b;
+  --warning-bg: #fdf3e3;
+  --danger: #b42318;
+  --danger-hover: #912018;
+  --danger-bg: #fdeceb;
+  --error-text: #b42318;
+  --error-bg: #fdeceb;
+  --focus-ring: rgb(30 58 110 / 0.18);
+}
+
+.dark {
+  color-scheme: dark;
+  --primary: #9fb6e3;
+  --primary-hover: #bccdee;
+  --primary-foreground: #0b1428;
+  --primary-light: #1d2842;
+  --accent: #9fb6e3;
+  --accent-foreground: #0b1428;
+  --pop: #f08a63;
+  --ink: #19202f;
+  --ink-raised: #222a3c;
+  --ink-line: #313b52;
+  --ink-foreground: #e9edf5;
+  --ink-muted: #a5afc2;
+  --background: #0e1118;
+  --background-hover: #252b36;
+  --surface: #151a24;
+  --surface-hover: #1c212b;
+  --foreground: #e9edf5;
+  --muted: #9ca7ba;
+  --border: #20252f;
+  --border-strong: #2c333f;
+  --item-hover: #1f2531;
+  --secondary: #222834;
+  --secondary-hover: #2d3442;
+  --button-hover-surface: #1f2531;
+  --button-hover-page: #1f2531;
+  --button-hover: var(--button-hover-page);
+  --success: #6fd6a4;
+  --success-bg: #14291f;
+  --warning: #e9b266;
+  --warning-bg: #2f2414;
+  --danger: #f59a93;
+  --danger-hover: #f8b8b3;
+  --danger-bg: #331b1b;
+  --error-text: #f59a93;
+  --error-bg: #331b1b;
+  --focus-ring: rgb(159 182 227 / 0.25);
+}
+
+@layer base {
+  h1,
+  h2 {
+    font-family: var(--font-display);
+  }
+}
+
+body {
+  color: var(--foreground);
+  background-color: var(--background);
+  font-family: var(--font-geist-sans);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  font-size: 16px;
+  line-height: 1.55;
+}
+
+/* ---------- Khối dùng chung cho mọi trang ---------- */
+@layer components {
+  .ui-card {
+    @apply rounded-[1.75rem] border border-border-strong bg-surface shadow-soft;
+  }
+
+  /* Khối tối để tạo điểm nhấn; chữ phụ bên trong dùng text-ink-muted. */
+  .ui-ink {
+    @apply rounded-[2rem] border border-ink-line bg-ink text-ink-foreground;
+  }
+
+  .ui-btn {
+    @apply relative inline-flex min-h-11 cursor-pointer select-none items-center justify-center gap-2 overflow-hidden rounded-full px-5 py-2.5 text-sm font-semibold;
+    transition:
+      transform 0.18s ease,
+      background-color 0.18s ease,
+      border-color 0.18s ease,
+      box-shadow 0.18s ease,
+      opacity 0.18s ease;
+  }
+  .ui-btn:focus-visible {
+    outline: 2px solid var(--primary);
+    outline-offset: 3px;
+  }
+  .ui-btn:active:not(:disabled) {
+    transform: scale(0.975);
+  }
+  .ui-btn:disabled {
+    cursor: not-allowed;
+    opacity: 0.45;
+  }
+
+  .ui-btn-primary {
+    @apply bg-primary text-primary-foreground;
+  }
+  .ui-btn-primary:hover:not(:disabled) {
+    @apply bg-primary-hover;
+  }
+  .ui-btn-primary:disabled {
+    @apply bg-secondary text-muted;
+    opacity: 1;
+  }
+
+  .ui-btn-accent {
+    @apply bg-accent text-accent-foreground;
+  }
+  .ui-btn-accent:hover:not(:disabled) {
+    @apply bg-primary-hover;
+  }
+
+  .ui-btn-secondary {
+    @apply border border-border-strong bg-surface text-foreground;
+  }
+  .ui-btn-secondary:hover:not(:disabled) {
+    @apply bg-item-hover;
+  }
+
+  .ui-btn-ghost-ink {
+    @apply border border-ink-line text-ink-foreground;
+  }
+  .ui-btn-ghost-ink:hover:not(:disabled) {
+    @apply bg-ink-raised;
+  }
+
+  .ui-btn-danger {
+    @apply border border-danger bg-danger-bg text-danger;
+  }
+
+  .ui-field {
+    @apply w-full rounded-2xl border border-border-strong bg-surface px-4 py-3 text-sm text-foreground outline-none transition-colors;
+  }
+  .ui-field::placeholder {
+    color: var(--muted);
+  }
+  .ui-field:focus {
+    border-color: var(--primary);
+    box-shadow: 0 0 0 4px var(--focus-ring);
+  }
+
+  .ui-eyebrow {
+    @apply text-xs font-semibold uppercase tracking-[0.18em] text-primary;
+  }
+
+  .ui-chip {
+    @apply inline-flex items-center gap-1.5 rounded-full border border-border-strong bg-surface px-3 py-1.5 text-xs font-medium text-foreground;
+  }
+
+  .ui-icon-tile {
+    @apply flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-primary-light text-primary;
+  }
+}
+
+/* ---------- Nền và hiệu ứng ---------- */
+.app-backdrop {
+  background-color: var(--background);
+}
+
+.glass {
+  background-color: color-mix(in srgb, var(--surface) 84%, transparent);
+  -webkit-backdrop-filter: saturate(160%) blur(14px);
+  backdrop-filter: saturate(160%) blur(14px);
+}
+
+/* Cụm từ cần nhấn: chỉ đổi sang màu chính. */
+.ui-mark {
+  color: var(--primary);
+}
+
+/* fill-mode backwards: hết hiệu ứng thì không còn transform, dropdown không bị che. */
+.rise-in {
+  animation: rise-in 0.6s cubic-bezier(0.2, 0.7, 0.2, 1) backwards;
+}
+
+.pop-in {
+  animation: pop-in 0.45s cubic-bezier(0.2, 1.4, 0.4, 1) backwards;
+}
+
+.float-soft {
+  animation: float-soft 6s ease-in-out infinite;
+}
+
+/* Hiện dần khi cuộn tới. Trình duyệt chưa hỗ trợ thì nội dung hiện sẵn. */
+@supports (animation-timeline: view()) {
+  .reveal {
+    animation: rise-in linear both;
+    animation-timeline: view();
+    animation-range: entry 0% entry 55%;
+  }
+}
+
+.marquee {
+  overflow: hidden;
+}
+.marquee-track {
+  display: flex;
+  width: max-content;
+  animation: marquee 36s linear infinite;
+}
+.marquee:hover .marquee-track {
+  animation-play-state: paused;
+}
+
+.typing-dot {
+  animation: typing 1.2s ease-in-out infinite;
+}
+
+.progress-sweep {
+  animation: progress-sweep 1.4s ease-in-out infinite;
+}
+
+@keyframes rise-in {
+  from {
+    opacity: 0;
+    transform: translateY(18px);
+  }
+}
+@keyframes pop-in {
+  from {
+    opacity: 0;
+    transform: scale(0.82);
+  }
+}
+@keyframes float-soft {
+  50% {
+    transform: translateY(-8px);
+  }
+}
+@keyframes marquee {
+  to {
+    transform: translateX(-50%);
+  }
+}
+@keyframes typing {
+  0%,
+  60%,
+  100% {
+    opacity: 0.3;
+    transform: translateY(0);
+  }
+  30% {
+    opacity: 1;
+    transform: translateY(-4px);
+  }
+}
+@keyframes progress-sweep {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(300%);
+  }
+}
+
+/* ---------- Thanh cuộn 4px, ẩn khi đứng yên và hiện nhẹ khi rê hoặc cuộn. ---------- */
+* {
+  --scrollbar-thumb: transparent;
+}
+*:hover {
+  --scrollbar-thumb: color-mix(in srgb, var(--foreground) 16%, transparent);
+}
+.is-scrolling {
+  --scrollbar-thumb: color-mix(in srgb, var(--foreground) 28%, transparent);
+}
+::-webkit-scrollbar {
+  width: 4px;
+  height: 4px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: var(--scrollbar-thumb);
+  border-radius: 9999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: color-mix(in srgb, var(--foreground) 40%, transparent);
+}
+
+@supports not selector(::-webkit-scrollbar) {
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: transparent transparent;
+  }
+  *:hover {
+    scrollbar-color: color-mix(in srgb, var(--foreground) 18%, transparent) transparent;
+  }
+  .is-scrolling {
+    scrollbar-color: color-mix(in srgb, var(--foreground) 28%, transparent) transparent;
+  }
+}
+
+::selection {
+  background-color: var(--accent);
+  color: var(--accent-foreground);
+}
+
+/* Trang có SiteHeader đã có nút đổi giao diện trong header. */
+body:has([data-site-header]) [data-theme-floating] {
+  display: none;
+}
+
+/* ---------- Bản sáng: tách thẻ khỏi nền ---------- */
+html:not(.dark) .glass {
+  background-color: var(--surface);
+}
+
+/* Vạch màu chính đánh dấu khối cần chú ý: khung thông báo và bảng chọn phiên. */
+html:not(.dark) article.ui-card:has([data-notice-terms]),
+html:not(.dark) .ui-ink {
+  border-top: 4px solid var(--primary);
+}
+
+html:not(.dark) .ui-btn-secondary {
+  border-color: var(--border-strong);
+}
+
+html:not(.dark) [data-site-header] .bg-ink {
+  background-color: var(--primary);
+  color: var(--primary-foreground);
+}
+
+[data-notice-terms] {
+  background-color: var(--surface-hover);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  html {
+    scroll-behavior: smooth;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *:not(.animate-spin),
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-delay: 0ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+  .reveal {
+    animation: none !important;
+  }
+}

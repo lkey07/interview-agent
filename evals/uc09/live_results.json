@@ -1,0 +1,6 @@
+{
+  "timestamp": "2026-12-12T08:25:39.980617+00:00",
+  "use_case": "UC-09",
+  "status": "error",
+  "error": "ModuleNotFoundError: No module named 'langchain_google_genai'"
+}

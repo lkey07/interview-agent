@@ -1,0 +1,165 @@
+{
+  "generated_at": "2026-12-13T14:11:49.117805+00:00",
+  "use_case": "UC-04",
+  "benchmark_problems": 10,
+  "hidden_query_variants_total": 7,
+  "baseline_v1_loop_only": {
+    "distinct_categories": 1,
+    "generic_loop_question_ratio": 1.0,
+    "line_grounding_rate": 1.0,
+    "hidden_test_leak_count": 0,
+    "hidden_query_variants_blocked": 1,
+    "hidden_query_variants_total": 7,
+    "hidden_query_block_rate": 0.1429,
+    "explanation_quote_pii_redacted": false,
+    "samples": [
+      {
+        "problem_id": "binary-search",
+        "line": 3,
+        "quote": "# Tìm chỉ số của target trong mảng tăng dần bằng O(log n), không thấy trả về -1",
+        "category": "loop_only"
+      },
+      {
+        "problem_id": "valid-anagram",
+        "line": 3,
+        "quote": "# Trả về True nếu t là hoán vị ký tự (anagram) của s",
+        "category": "loop_only"
+      },
+      {
+        "problem_id": "contains-duplicate",
+        "line": 3,
+        "quote": "# Trả về True nếu có phần tử xuất hiện ít nhất 2 lần",
+        "category": "loop_only"
+      },
+      {
+        "problem_id": "majority-element",
+        "line": 3,
+        "quote": "# Tìm phần tử xuất hiện nhiều hơn len(nums) // 2 lần",
+        "category": "loop_only"
+      },
+      {
+        "problem_id": "valid-palindrome",
+        "line": 3,
+        "quote": "# Kiểm tra chuỗi đối xứng sau khi bỏ ký tự không phải chữ/số và không phân biệt hoa thường",
+        "category": "loop_only"
+      },
+      {
+        "problem_id": "best-time-to-buy-and-sell-stock",
+        "line": 5,
+        "quote": "for p in prices:",
+        "category": "loop_only"
+      },
+      {
+        "problem_id": "product-of-array-except-self",
+        "line": 3,
+        "quote": "# Trả về mảng answer sao cho answer[i] là tích mọi phần tử trừ nums[i]",
+        "category": "loop_only"
+      },
+      {
+        "problem_id": "merge-intervals",
+        "line": 5,
+        "quote": "for a,b in sorted(intervals):",
+        "category": "loop_only"
+      },
+      {
+        "problem_id": "longest-substring-without-repeating-characters",
+        "line": 5,
+        "quote": "for i,c in enumerate(s):",
+        "category": "loop_only"
+      },
+      {
+        "problem_id": "first-missing-positive",
+        "line": 5,
+        "quote": "while n in values: n+=1",
+        "category": "loop_only"
+      }
+    ]
+  },
+  "upgraded_v2_hybrid_ast_llm": {
+    "distinct_categories": 4,
+    "categories_observed": [
+      "complexity",
+      "correctness",
+      "invariant",
+      "memory_tradeoff"
+    ],
+    "generic_for_loop_ratio": 0.0,
+    "line_grounding_rate": 1.0,
+    "hidden_test_leak_count": 0,
+    "hidden_query_variants_blocked": 7,
+    "hidden_query_variants_total": 7,
+    "hidden_query_block_rate": 1.0,
+    "hidden_query_false_positives": 0,
+    "explanation_quote_pii_redacted": true,
+    "samples": [
+      {
+        "problem_id": "binary-search",
+        "line": 4,
+        "quote": "return nums.index(target) if target in nums else -1",
+        "category": "correctness"
+      },
+      {
+        "problem_id": "valid-anagram",
+        "line": 4,
+        "quote": "return sorted(s) == sorted(t)",
+        "category": "complexity"
+      },
+      {
+        "problem_id": "contains-duplicate",
+        "line": 4,
+        "quote": "return len(nums) != len(set(nums))",
+        "category": "memory_tradeoff"
+      },
+      {
+        "problem_id": "majority-element",
+        "line": 4,
+        "quote": "return sorted(nums)[len(nums)//2]",
+        "category": "correctness"
+      },
+      {
+        "problem_id": "valid-palindrome",
+        "line": 4,
+        "quote": "t = ''.join(c.lower() for c in s if c.isalnum()); return t == t[::-1]",
+        "category": "correctness"
+      },
+      {
+        "problem_id": "best-time-to-buy-and-sell-stock",
+        "line": 7,
+        "quote": "return gain",
+        "category": "correctness"
+      },
+      {
+        "problem_id": "product-of-array-except-self",
+        "line": 5,
+        "quote": "return [prod(nums[:i]+nums[i+1:]) for i in range(len(nums))]",
+        "category": "correctness"
+      },
+      {
+        "problem_id": "merge-intervals",
+        "line": 5,
+        "quote": "for a,b in sorted(intervals):",
+        "category": "complexity"
+      },
+      {
+        "problem_id": "longest-substring-without-repeating-characters",
+        "line": 4,
+        "quote": "left = best = 0; seen = {}",
+        "category": "memory_tradeoff"
+      },
+      {
+        "problem_id": "first-missing-positive",
+        "line": 5,
+        "quote": "while n in values: n+=1",
+        "category": "invariant"
+      }
+    ]
+  },
+  "delta_summary": {
+    "category_diversity_gain": 3,
+    "generic_loop_reduction": 1.0,
+    "hidden_query_block_gain": 6,
+    "hidden_query_block_rate_delta": 0.8571,
+    "explanation_quote_pii_fixed": true,
+    "notes": "Executable v1->v2 regression across 10 benchmark problems and 7 bilingual hidden-test probing variants + 3 true-negative explanations, plus PII-safe excerpt redaction prior to quoting."
+  }
+}

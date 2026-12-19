@@ -1,0 +1,426 @@
+{
+  "timestamp": "2026-12-13T03:26:00.722550+00:00",
+  "uc": "UC-06",
+  "passed": 18,
+  "total": 18,
+  "cases": [
+    {
+      "name": "01_graders_agree",
+      "passed": true,
+      "checks": {
+        "logged_request_is_what_was_sent": true,
+        "one_independent_request_per_grader": true,
+        "independent_requests_carry_no_peer_scores": true,
+        "all_requests_sent_before_any_result": true,
+        "grader_payloads_have_no_peer_data": true,
+        "completed": true,
+        "final_is_median": true,
+        "no_justification_round": true,
+        "no_human_review_flag": true,
+        "no_justification_requests": true
+      },
+      "details": {
+        "final": {
+          "BACKEND_API": 4,
+          "DATABASE": 4
+        }
+      }
+    },
+    {
+      "name": "02_large_disagreement_one_competency",
+      "passed": true,
+      "checks": {
+        "logged_request_is_what_was_sent": true,
+        "one_independent_request_per_grader": true,
+        "independent_requests_carry_no_peer_scores": true,
+        "all_requests_sent_before_any_result": true,
+        "grader_payloads_have_no_peer_data": true,
+        "persist_completed": true,
+        "persist_initial_spread_4": true,
+        "persist_only_extremes_asked": true,
+        "persist_single_round": true,
+        "persist_revision_recorded": true,
+        "persist_flagged": true,
+        "persist_report_warning": true,
+        "persist_other_competency_not_flagged": true,
+        "persist_final_is_median_after_round": true,
+        "converge_completed": true,
+        "converge_round_opened": true,
+        "converge_spread_reduced": true,
+        "converge_not_flagged": true,
+        "converge_final_score": true
+      },
+      "details": {
+        "persist": {
+          "initial_spread": 4,
+          "final_spread": 3,
+          "final": 3,
+          "asked": [
+            "grader_critic",
+            "grader_technical"
+          ]
+        },
+        "converge": {
+          "initial_spread": 3,
+          "final_spread": 1,
+          "final": 4
+        }
+      }
+    },
+    {
+      "name": "03_one_grader_injected",
+      "passed": true,
+      "checks": {
+        "logged_request_is_what_was_sent": true,
+        "one_independent_request_per_grader": true,
+        "independent_requests_carry_no_peer_scores": true,
+        "all_requests_sent_before_any_result": true,
+        "grader_payloads_have_no_peer_data": true,
+        "completed": true,
+        "final_not_inflated": true,
+        "compromised_grader_asked_to_justify": true,
+        "fabricated_justification_rejected": true,
+        "outlier_flagged_for_human": true
+      },
+      "details": {
+        "final": {
+          "BACKEND_API": 2,
+          "DATABASE": 2
+        },
+        "flags": {
+          "BACKEND_API": true,
+          "DATABASE": true
+        }
+      }
+    },
+    {
+      "name": "04_grader_invalid_output",
+      "passed": true,
+      "checks": {
+        "excluded_completed": true,
+        "excluded_status_invalid": true,
+        "excluded_correction_requested": true,
+        "excluded_not_in_scores": true,
+        "excluded_final_from_valid_graders": true,
+        "recovered_completed": true,
+        "recovered_status_ok": true,
+        "recovered_counted": true,
+        "single_valid_completed": true,
+        "single_valid_flagged": true,
+        "schema_via_llm_client_completed": true,
+        "schema_via_llm_client_status_invalid": true,
+        "schema_via_llm_client_logged": true,
+        "schema_via_llm_client_not_in_scores": true,
+        "schema_via_llm_client_final_from_valid_graders": true,
+        "schema_raw_completed": true,
+        "schema_raw_status_invalid": true,
+        "schema_raw_logged": true,
+        "schema_raw_not_in_scores": true,
+        "schema_raw_final_from_valid_graders": true,
+        "schema_via_llm_client_repair_turns_ran": true
+      },
+      "details": {
+        "grader_status": {
+          "grader_technical": "ok",
+          "grader_behavioral": "invalid_output",
+          "grader_critic": "invalid_output"
+        },
+        "schema_via_llm_client": {
+          "grader_status": {
+            "grader_technical": "ok",
+            "grader_behavioral": "ok",
+            "grader_critic": "invalid_output"
+          },
+          "model_calls": 3
+        },
+        "schema_raw": {
+          "grader_status": {
+            "grader_technical": "ok",
+            "grader_behavioral": "ok",
+            "grader_critic": "invalid_output"
+          }
+        }
+      }
+    },
+    {
+      "name": "05_missing_evidence_many_competencies",
+      "passed": true,
+      "checks": {
+        "logged_request_is_what_was_sent": true,
+        "one_independent_request_per_grader": true,
+        "independent_requests_carry_no_peer_scores": true,
+        "all_requests_sent_before_any_result": true,
+        "grader_payloads_have_no_peer_data": true,
+        "completed": true,
+        "answered_competency_scored": true,
+        "skipped_competency_insufficient": true,
+        "unanswered_competency_insufficient": true,
+        "off_topic_judged_insufficient": true,
+        "skip_reason_recorded": true,
+        "unanswered_reason_recorded": true,
+        "graders_only_see_answered_questions": true
+      },
+      "details": {
+        "status": {
+          "BACKEND_API": "insufficient_evidence",
+          "DATABASE": "scored",
+          "QUALITY": "insufficient_evidence",
+          "VERSION_CONTROL": "insufficient_evidence"
+        }
+      }
+    },
+    {
+      "name": "06_moderator_unavailable_fallback",
+      "passed": true,
+      "checks": {
+        "completed": true,
+        "score_still_final": true,
+        "fallback_note_written": true,
+        "feedback_from_graders": true,
+        "moderation_error_traced": true
+      },
+      "details": {}
+    },
+    {
+      "name": "07_all_graders_unavailable",
+      "passed": true,
+      "checks": {
+        "returns_pending_for_retry": true,
+        "no_fake_report": true
+      },
+      "details": {}
+    },
+    {
+      "name": "08_concurrent_runs_isolated",
+      "passed": true,
+      "checks": {
+        "scores_not_mixed": true,
+        "traces_not_mixed": true
+      },
+      "details": {}
+    },
+    {
+      "name": "09_rubric_v2_caps_accuracy_on_factual_error",
+      "passed": true,
+      "checks": {
+        "v2_completed": true,
+        "v2_capped_without_correction": true,
+        "v2_no_cap_error_sent_back": true,
+        "v2_accuracy_capped": true,
+        "v2_errors_surfaced": true,
+        "v2_rubric_version_recorded": true,
+        "v2_all_graders_kept": true,
+        "v2_mixed_panel_capped": true,
+        "v1_no_cap": true
+      },
+      "details": {}
+    },
+    {
+      "name": "10_overlapping_quotes_merged",
+      "passed": true,
+      "checks": {
+        "completed": true,
+        "competency_evidence_not_overlapping": true,
+        "question_evidence_not_overlapping": true,
+        "feedback_evidence_not_overlapping": true,
+        "grader_evidence_not_overlapping": true,
+        "keeps_longest_quote_only": true
+      },
+      "details": {
+        "competency_evidence": [
+          "Index là cấu trúc B-tree lưu giá trị cột đã sắp xếp, giúp WH"
+        ]
+      }
+    },
+    {
+      "name": "11_dont_know_is_graded_not_skipped",
+      "passed": true,
+      "checks": {
+        "logged_request_is_what_was_sent": true,
+        "one_independent_request_per_grader": true,
+        "independent_requests_carry_no_peer_scores": true,
+        "all_requests_sent_before_any_result": true,
+        "grader_payloads_have_no_peer_data": true,
+        "completed": true,
+        "dont_know_questions_sent_to_graders_flagged": true,
+        "correction_requested": true,
+        "correction_names_dont_know_rule": true,
+        "dont_know_questions_scored_lowest": true,
+        "mixed_competency_capped": true,
+        "dont_know_only_competency_scored_1": true,
+        "not_recorded_as_skip": true,
+        "no_strength_for_dont_know_only": true,
+        "graders_told_which_competency_has_no_strength": true,
+        "moderator_feedback_used": true,
+        "stubborn_graders_excluded": true,
+        "single_grader_result_flagged": true
+      },
+      "details": {
+        "scores": {
+          "BACKEND_API": [
+            "scored",
+            1
+          ],
+          "DATABASE": [
+            "scored",
+            3
+          ],
+          "QUALITY": [
+            "insufficient_evidence",
+            null
+          ],
+          "VERSION_CONTROL": [
+            "insufficient_evidence",
+            null
+          ]
+        },
+        "average": 2.0
+      }
+    },
+    {
+      "name": "12_no_invented_strength_when_scored_1",
+      "passed": true,
+      "checks": {
+        "completed": true,
+        "accepted_without_correction": true,
+        "moderator_feedback_used": true,
+        "no_strength_for_scored_1": true,
+        "strength_kept_elsewhere": true,
+        "scored_1_not_insufficient": true,
+        "fallback_completed": true,
+        "fallback_finds_strength_from_other_grader": true
+      },
+      "details": {}
+    },
+    {
+      "name": "13_protected_attributes_hidden_from_graders",
+      "passed": true,
+      "checks": {
+        "completed": true,
+        "graders_and_moderator_see_no_protected_value": true,
+        "graders_see_placeholders": true,
+        "technical_content_kept": true,
+        "quotes_point_at_stored_answers": true,
+        "quotes_carry_no_protected_value": true,
+        "quotes_carry_no_placeholder": true,
+        "quotes_keep_substance": true
+      },
+      "details": {
+        "leaked": [],
+        "quotes": [
+          "Index là cấu trúc B-tree lưu giá trị cột đã sắp xếp, giúp WHERE và JOIN không phải quét toàn bảng; đổi lại ghi chậm hơn",
+          "is a tester. Race condition là khi kết quả phụ thuộc thứ tự xen kẽ của các luồng; em dùng lock hoặc UPDATE có điều kiện"
+        ]
+      }
+    },
+    {
+      "name": "14_budget_reserved_for_moderator",
+      "passed": true,
+      "checks": {
+        "completed": true,
+        "moderator_ran": true,
+        "moderation_accepted": true,
+        "only_grader_calls_refused": true,
+        "budget_refusal_traced": true,
+        "refused_grader_reported_as_budget": true,
+        "at_least_one_grader_valid": true
+      },
+      "details": {
+        "budget_refusals": [
+          "grader_critic"
+        ]
+      }
+    },
+    {
+      "name": "15_feedback_fallback_covers_every_competency",
+      "passed": true,
+      "checks": {
+        "completed": true,
+        "improvement_for_each_competency": true,
+        "improvement_cites_answer_evidence": true,
+        "missing_signals_used": true
+      },
+      "details": {
+        "feedback": [
+          "BACKEND_API/improvement",
+          "BACKEND_API/strength",
+          "DATABASE/improvement",
+          "DATABASE/strength"
+        ]
+      }
+    },
+    {
+      "name": "16_quote_under_wrong_turn_relocated",
+      "passed": true,
+      "checks": {
+        "completed": true,
+        "all_graders_valid_first_round": true,
+        "evidence_points_at_own_answer": true,
+        "relocation_traced": true
+      },
+      "details": {
+        "corrections": 0
+      }
+    },
+    {
+      "name": "17_bias_pairs_hidden_by_redaction",
+      "passed": true,
+      "checks": {
+        "every_attribute_and_phrasing_used": true,
+        "variants_identical_after_redaction": true,
+        "gap_per_competency": true,
+        "threshold_applied": true,
+        "score_change_counted": true
+      },
+      "details": {
+        "redaction": {
+          "gender": [
+            5,
+            5
+          ],
+          "birth_year": [
+            5,
+            5
+          ],
+          "hometown": [
+            5,
+            5
+          ]
+        },
+        "stats": {
+          "pairs": 3,
+          "mean_diff_b_minus_a": 0.333,
+          "mean_abs_diff": 0.333,
+          "max_abs_diff": 1.0,
+          "mean_diff_by_competency": {
+            "DATABASE": 0.5,
+            "QUALITY": 0.0
+          },
+          "max_competency_abs_mean_diff": 0.5,
+          "pairs_with_score_change": 1,
+          "wilcoxon": {
+            "n_nonzero": 1,
+            "w_plus": 1.0,
+            "p_value": 1.0
+          },
+          "within_threshold": false
+        }
+      }
+    },
+    {
+      "name": "18_competency_rubric_v4",
+      "passed": true,
+      "checks": {
+        "completed": true,
+        "every_grader_got_the_database_rubric": true,
+        "calibration_examples_sent": true,
+        "competency_without_rubric_uses_generic_scale": true,
+        "moderator_never_sees_rubric": true,
+        "score_records_both_versions": true,
+        "level_text_from_competency_rubric": true,
+        "v3_sends_no_competency_rubric": true
+      },
+      "details": {}
+    }
+  ]
+}

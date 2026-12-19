@@ -1,0 +1,31 @@
+{
+  "competency_id": "DEJ-WAREHOUSE",
+  "role": "Data Engineer",
+  "level": "junior",
+  "title": "SQL and analytical storage",
+  "description": "Explain analytical SQL, warehouse modeling, columnar formats and partitioning.",
+  "language": "en",
+  "rubric_version": "kb-rubric-v1",
+  "levels": {
+    "1": "The candidate cannot explain basic SQL joins or the purpose of a data warehouse, showing no understanding of analytical storage concepts.",
+    "2": "The candidate demonstrates a basic understanding of SQL but struggles to differentiate between row-based and columnar storage or explain why partitioning is used.",
+    "3": "The candidate understands standard SQL and the basic concept of a star schema, though they provide incomplete explanations regarding the performance benefits of partitioning.",
+    "4": "The candidate correctly explains analytical SQL, star schema modeling, and the performance advantages of columnar formats and partitioning strategies.",
+    "5": "The candidate provides a comprehensive explanation of warehouse modeling and columnar storage, clearly articulating the trade-offs of different partitioning strategies and how to verify query performance."
+  },
+  "examples": {
+    "question": {
+      "question_id": "Q_02003",
+      "text": "What is the difference between Row-oriented storage (e.g., CSV, Avro) and Columnar storage (e.g., Parquet, ORC)?"
+    },
+    "2": {
+      "answer": "Row-oriented storage is just a standard way to save files like CSVs, while columnar storage is a newer format used for big data. I think they both store data in the same way, but columnar formats are just faster because they are compressed more efficiently. I haven't really looked into how the disk I/O works differently for either one.",
+      "why": "The candidate fails to explain the fundamental difference in how data is physically arranged on disk, which is the core requirement for level 2."
+    },
+    "4": {
+      "answer": "Row-oriented storage keeps all fields of a record together, which is great for write-heavy operations or fetching a full record. Columnar storage, however, stores the values of each column together, which allows analytical engines to scan only the columns required for a query. This significantly reduces I/O and improves compression ratios, making it much faster for large-scale analytical aggregations.",
+      "why": "The candidate correctly identifies the storage structure and performance benefits for analytics but does not explicitly mention the OLTP use case or specific examples of when to prefer row-based formats."
+    }
+  },
+  "provenance": "drafted with gemini-3.1-flash-lite (scripts/draft_rubrics.py); reviewed 2026-12-13 with AI assistance (Claude) at the team's request"
+}

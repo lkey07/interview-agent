@@ -1,0 +1,31 @@
+{
+  "competency_id": "QAM-FRAMEWORK",
+  "role": "QA Engineer",
+  "level": "middle",
+  "title": "Test automation architecture",
+  "description": "Design scalable test frameworks, fixtures, mocking/contract testing and eliminate test flakiness.",
+  "language": "en",
+  "rubric_version": "kb-rubric-v1",
+  "levels": {
+    "1": "The candidate demonstrates no understanding of test automation architecture, providing irrelevant or fundamentally incorrect approaches to framework design and flakiness management.",
+    "2": "The candidate suggests basic automation scripts but lacks knowledge of modular framework design, mocking, or strategies to identify and resolve test flakiness.",
+    "3": "The candidate describes a standard test framework structure and basic fixture usage, though they struggle to explain how to effectively implement mocking or systematically reduce flakiness.",
+    "4": "The candidate proposes a scalable framework architecture with clear separation of concerns, explains how to use mocks or contract testing to isolate dependencies, and identifies common causes of flakiness.",
+    "5": "The candidate designs a robust, maintainable framework while articulating trade-offs between different mocking or contract testing strategies and implementing automated verification techniques to proactively eliminate test flakiness."
+  },
+  "examples": {
+    "question": {
+      "question_id": "QAM-FRAMEWORK-EN-008",
+      "text": "How do you architect configuration, authentication state reuse, and secret handling in a test framework that must run across local dev, ephemeral PR, and staging environments?"
+    },
+    "2": {
+      "answer": "I usually store all my environment URLs and API keys in a config.json file inside the repository so that anyone on the team can easily run the tests. For authentication, I just have the test script perform a login action at the start of every single test case to ensure we have a fresh session. This keeps things simple and avoids any issues with expired tokens.",
+      "why": "The candidate fails to separate secrets from configuration and relies on inefficient login patterns, demonstrating a lack of knowledge regarding secure secret management and scalable state reuse."
+    },
+    "4": {
+      "answer": "I use environment-specific configuration files for non-sensitive data like base URLs, while injecting secrets at runtime via CI environment variables or a vault service to ensure they are never committed to version control. For authentication, I cache the session token in memory or a shared storage location to reuse it across tests in the same worker, which significantly speeds up execution. I also implement environment guards to prevent destructive tests from accidentally running against our production-like staging environment.",
+      "why": "The candidate correctly addresses secret management, environment profiles, and state reuse, but lacks the advanced discussion on trade-offs or proactive automated verification required for level 5."
+    }
+  },
+  "provenance": "drafted with gemini-3.1-flash-lite (scripts/draft_rubrics.py); reviewed 2026-12-13 with AI assistance (Claude) at the team's request"
+}

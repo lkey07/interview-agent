@@ -1,0 +1,31 @@
+{
+  "competency_id": "FSS-SCALE",
+  "role": "Fullstack Engineer",
+  "level": "senior",
+  "title": "Scalability, security and resilience",
+  "description": "Lead threat modeling, zero-downtime releases, edge caching and high-traffic bottleneck resolution.",
+  "language": "en",
+  "rubric_version": "kb-rubric-v1",
+  "levels": {
+    "1": "The candidate fails to address scalability, security, or resilience, providing answers that are off-topic or contain fundamental technical inaccuracies.",
+    "2": "The candidate shows major gaps in understanding, such as ignoring security vulnerabilities in high-traffic systems or failing to propose any strategy for zero-downtime deployments.",
+    "3": "The candidate identifies basic concepts like caching or threat modeling but lacks depth in how these components interact to ensure system resilience under load.",
+    "4": "The candidate demonstrates a clear understanding of architectural trade-offs, effectively explaining how to implement edge caching, secure endpoints, and blue-green deployment strategies.",
+    "5": "The candidate provides a comprehensive strategy that balances performance and security, justifying choices through quantitative reasoning and robust verification methods like load testing and automated security audits."
+  },
+  "examples": {
+    "question": {
+      "question_id": "FSS-SCALE-EN-004",
+      "text": "How do you conduct a practical threat model before launching a feature that accepts user-configured webhooks or external URL imports (SSRF risks)?"
+    },
+    "2": {
+      "answer": "I would start by reviewing the code to ensure we are validating the URL format before making any outbound requests. I would also implement a simple allowlist of trusted domains to prevent users from hitting internal services. However, I don't see a need to worry about DNS rebinding since our application handles standard HTTP calls correctly.",
+      "why": "The candidate correctly identifies allowlisting as a control but fails to recognize the threat of DNS rebinding, which is a critical component of SSRF protection."
+    },
+    "4": {
+      "answer": "I map out the data flow to identify trust boundaries where external input could trigger an internal request, specifically looking for SSRF vulnerabilities. I would implement an egress proxy to enforce strict IP allowlists, block access to private metadata ranges like 169.254.169.254, and ensure we follow redirects only after validating the destination. For webhooks, I would require HMAC signature verification to ensure the integrity of the data being sent to the client.",
+      "why": "The candidate covers the mapping of data flows and key controls like egress proxies and signature verification but fails to mention how they would verify these security measures through automated audits or testing."
+    }
+  },
+  "provenance": "drafted with gemini-3.1-flash-lite (scripts/draft_rubrics.py); reviewed 2026-12-13 with AI assistance (Claude) at the team's request"
+}

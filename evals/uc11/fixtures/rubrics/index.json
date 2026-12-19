@@ -1,0 +1,6 @@
+{
+  "rubric_version": "uc11-fixture-rubric-v1",
+  "how_to_apply": "Fixture rubric for the UC-11 eval only.",
+  "aliases": {"LEGACY_API": "be_junior_api"},
+  "competencies": ["be_junior_api"]
+}

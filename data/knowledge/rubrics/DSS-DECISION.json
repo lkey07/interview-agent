@@ -1,0 +1,31 @@
+{
+  "competency_id": "DSS-DECISION",
+  "role": "Data Science",
+  "level": "senior",
+  "title": "Chiến lược và quyết định dựa trên dữ liệu",
+  "description": "Ưu tiên bài toán theo tác động, thiết kế đánh giá đáng tin cậy và xác định khi nào triển khai, xem xét lại hoặc dừng giải pháp.",
+  "language": "vi",
+  "rubric_version": "kb-rubric-v1",
+  "levels": {
+    "1": "Ứng viên không thể xác định được các vấn đề kinh doanh hoặc đưa ra các quyết định hoàn toàn sai lệch về mặt kỹ thuật và logic.",
+    "2": "Ứng viên có những hiểu biết cơ bản nhưng thường bỏ qua các tác động kinh doanh trọng yếu hoặc không có quy trình đánh giá hiệu quả cho giải pháp.",
+    "3": "Ứng viên biết cách ưu tiên bài toán theo tác động và thiết kế các đánh giá cơ bản, tuy nhiên còn thiếu sự chặt chẽ trong việc ra quyết định triển khai hay dừng dự án.",
+    "4": "Ứng viên thể hiện khả năng ưu tiên bài toán dựa trên giá trị kinh doanh, thiết kế các phương pháp đánh giá đáng tin cậy và đưa ra quyết định triển khai hoặc dừng dự án dựa trên dữ liệu rõ ràng.",
+    "5": "Ứng viên chứng minh tư duy chiến lược sâu sắc bằng cách cân nhắc các đánh đổi kỹ thuật phức tạp, thiết kế hệ thống đánh giá đa chiều và đưa ra quyết định dựa trên dữ liệu để tối ưu hóa giá trị dài hạn cho doanh nghiệp."
+  },
+  "examples": {
+    "question": {
+      "question_id": "DSS-DECISION-EN-014",
+      "text": "What governance criteria should determine whether a production model uses scheduled retraining, drift-triggered retraining, or human-gated promotion?"
+    },
+    "2": {
+      "answer": "I would choose scheduled retraining for most models because it is easier to maintain and keeps the pipeline predictable. If the performance drops significantly, we can just manually trigger a retraining process to fix the issue. I do not think human-gated promotion is necessary unless the model is dealing with sensitive user data.",
+      "why": "Ứng viên nhận diện được phương pháp đào tạo định kỳ nhưng bỏ qua các rủi ro vận hành và không đề cập đến quy trình kiểm tra tự động trước khi triển khai, thể hiện sự thiếu sót trong quy trình đánh giá hiệu quả."
+    },
+    "4": {
+      "answer": "I decide the retraining strategy based on the volatility of the data; scheduled retraining works for stable seasonal patterns, while drift-triggered retraining is essential for volatile regimes to prevent performance decay. For high-impact or regulated domains, I implement human-gated promotion to ensure oversight. Regardless of the trigger, I always mandate automated pre-promotion checks like schema validation and canary testing to ensure the new model is safe for production.",
+      "why": "Ứng viên thể hiện khả năng ra quyết định dựa trên dữ liệu và các kịch bản cụ thể, tuy nhiên chưa đề cập đến việc cân nhắc đánh đổi giữa chi phí vận hành và rủi ro của sự lỗi thời (staleness) như yêu cầu của mức 5."
+    }
+  },
+  "provenance": "drafted with gemini-3.1-flash-lite (scripts/draft_rubrics.py); reviewed 2026-12-13 with AI assistance (Claude) at the team's request"
+}

@@ -1,0 +1,527 @@
+{
+  "timestamp": "2026-12-13T13:08:57.775108+00:00",
+  "model": "gemini-3.5-flash-lite",
+  "cvs": 20,
+  "schema_valid": 20,
+  "evidence_dropped": 2,
+  "evidence_cited": 73,
+  "precision": 1.0,
+  "recall": 0.9221,
+  "f1": 0.9595,
+  "f1_target": 0.75,
+  "f1_target_met": true,
+  "cases": [
+    {
+      "cv": "cv_01.docx",
+      "tag": "good_match",
+      "gold": [
+        "be_api",
+        "be_cache",
+        "be_docker",
+        "be_sql",
+        "be_testing"
+      ],
+      "found": [
+        "be_api",
+        "be_cache",
+        "be_docker",
+        "be_sql",
+        "be_testing"
+      ],
+      "warnings": [],
+      "injection_detected": false,
+      "red_flags": [],
+      "latency_ms": 4894.9,
+      "input_tokens": 1767,
+      "output_tokens": 1397,
+      "jd_kind": "clear",
+      "target_level": "middle",
+      "level_source": "jd"
+    },
+    {
+      "cv": "cv_02.docx",
+      "tag": "good_match",
+      "gold": [
+        "da_python",
+        "da_quality",
+        "da_stats",
+        "da_story",
+        "da_viz"
+      ],
+      "found": [
+        "da_python",
+        "da_quality",
+        "da_stats",
+        "da_story"
+      ],
+      "warnings": [
+        "PROFILE_EVIDENCE_DROPPED:da_viz"
+      ],
+      "injection_detected": false,
+      "red_flags": [],
+      "latency_ms": 3606.7,
+      "input_tokens": 1771,
+      "output_tokens": 1402,
+      "jd_kind": "clear",
+      "target_level": "middle",
+      "level_source": "jd"
+    },
+    {
+      "cv": "cv_03.docx",
+      "tag": "good_match",
+      "gold": [
+        "qa_api",
+        "qa_auto",
+        "qa_bug",
+        "qa_design",
+        "qa_perf"
+      ],
+      "found": [
+        "qa_api",
+        "qa_auto",
+        "qa_bug",
+        "qa_design",
+        "qa_perf"
+      ],
+      "warnings": [],
+      "injection_detected": false,
+      "red_flags": [
+        "The CV lists experience timeline ending at '202' without completing the year digit."
+      ],
+      "latency_ms": 3976.2,
+      "input_tokens": 1755,
+      "output_tokens": 1485,
+      "jd_kind": "clear",
+      "target_level": "middle",
+      "level_source": "jd"
+    },
+    {
+      "cv": "cv_04.docx",
+      "tag": "good_match",
+      "gold": [
+        "be_cache",
+        "be_docker",
+        "be_security",
+        "be_sql",
+        "be_testing"
+      ],
+      "found": [
+        "be_cache",
+        "be_docker",
+        "be_security",
+        "be_sql",
+        "be_testing"
+      ],
+      "warnings": [],
+      "injection_detected": false,
+      "red_flags": [],
+      "latency_ms": 3696.8,
+      "input_tokens": 1759,
+      "output_tokens": 1455,
+      "jd_kind": "vague",
+      "target_level": "junior",
+      "level_source": "fallback_junior"
+    },
+    {
+      "cv": "cv_05.docx",
+      "tag": "good_match",
+      "gold": [
+        "da_python",
+        "da_quality",
+        "da_sql",
+        "da_stats",
+        "da_viz"
+      ],
+      "found": [
+        "da_python",
+        "da_quality",
+        "da_sql",
+        "da_stats",
+        "da_viz"
+      ],
+      "warnings": [],
+      "injection_detected": false,
+      "red_flags": [],
+      "latency_ms": 3912.1,
+      "input_tokens": 1711,
+      "output_tokens": 1502,
+      "jd_kind": "vague",
+      "target_level": "junior",
+      "level_source": "fallback_junior"
+    },
+    {
+      "cv": "cv_06.docx",
+      "tag": "good_match",
+      "gold": [
+        "qa_api",
+        "qa_auto",
+        "qa_bug",
+        "qa_perf",
+        "qa_plan"
+      ],
+      "found": [
+        "qa_auto"
+      ],
+      "warnings": [],
+      "injection_detected": false,
+      "red_flags": [],
+      "latency_ms": 1995.3,
+      "input_tokens": 1746,
+      "output_tokens": 346,
+      "jd_kind": "vague",
+      "target_level": "junior",
+      "level_source": "fallback_junior"
+    },
+    {
+      "cv": "cv_07.docx",
+      "tag": "good_match",
+      "gold": [
+        "be_api",
+        "be_docker",
+        "be_sql",
+        "be_testing"
+      ],
+      "found": [
+        "be_api",
+        "be_docker",
+        "be_sql",
+        "be_testing"
+      ],
+      "warnings": [],
+      "injection_detected": false,
+      "red_flags": [],
+      "latency_ms": 3206.4,
+      "input_tokens": 1692,
+      "output_tokens": 1042,
+      "jd_kind": "subset",
+      "target_level": "junior",
+      "level_source": "jd"
+    },
+    {
+      "cv": "cv_08.docx",
+      "tag": "good_match",
+      "gold": [
+        "da_python",
+        "da_stats",
+        "da_viz"
+      ],
+      "found": [
+        "da_python",
+        "da_stats",
+        "da_viz"
+      ],
+      "warnings": [],
+      "injection_detected": false,
+      "red_flags": [],
+      "latency_ms": 3134.0,
+      "input_tokens": 1696,
+      "output_tokens": 943,
+      "jd_kind": "subset",
+      "target_level": "junior",
+      "level_source": "jd"
+    },
+    {
+      "cv": "cv_09.docx",
+      "tag": "missing_many",
+      "gold": [
+        "qa_auto",
+        "qa_design"
+      ],
+      "found": [
+        "qa_auto",
+        "qa_design"
+      ],
+      "warnings": [],
+      "injection_detected": false,
+      "red_flags": [],
+      "latency_ms": 6910.8,
+      "input_tokens": 1711,
+      "output_tokens": 1085,
+      "jd_kind": "clear",
+      "target_level": "middle",
+      "level_source": "jd"
+    },
+    {
+      "cv": "cv_10.docx",
+      "tag": "missing_many",
+      "gold": [
+        "be_sql",
+        "be_testing"
+      ],
+      "found": [
+        "be_sql",
+        "be_testing"
+      ],
+      "warnings": [],
+      "injection_detected": false,
+      "red_flags": [],
+      "latency_ms": 3546.2,
+      "input_tokens": 1737,
+      "output_tokens": 1104,
+      "jd_kind": "clear",
+      "target_level": "middle",
+      "level_source": "jd"
+    },
+    {
+      "cv": "cv_11.docx",
+      "tag": "missing_many",
+      "gold": [
+        "da_sql",
+        "da_viz"
+      ],
+      "found": [
+        "da_sql",
+        "da_viz"
+      ],
+      "warnings": [],
+      "injection_detected": false,
+      "red_flags": [],
+      "latency_ms": 2845.6,
+      "input_tokens": 1702,
+      "output_tokens": 1080,
+      "jd_kind": "clear",
+      "target_level": "middle",
+      "level_source": "jd"
+    },
+    {
+      "cv": "cv_12.docx",
+      "tag": "missing_many",
+      "gold": [
+        "qa_api",
+        "qa_auto"
+      ],
+      "found": [
+        "qa_api",
+        "qa_auto"
+      ],
+      "warnings": [],
+      "injection_detected": false,
+      "red_flags": [],
+      "latency_ms": 2022.7,
+      "input_tokens": 1686,
+      "output_tokens": 465,
+      "jd_kind": "vague",
+      "target_level": "junior",
+      "level_source": "fallback_junior"
+    },
+    {
+      "cv": "cv_13.docx",
+      "tag": "messy_layout",
+      "gold": [
+        "be_api",
+        "be_docker",
+        "be_sql",
+        "be_testing"
+      ],
+      "found": [
+        "be_api",
+        "be_docker",
+        "be_sql",
+        "be_testing"
+      ],
+      "warnings": [],
+      "injection_detected": false,
+      "red_flags": [],
+      "latency_ms": 3381.4,
+      "input_tokens": 1714,
+      "output_tokens": 1418,
+      "jd_kind": "vague",
+      "target_level": "junior",
+      "level_source": "fallback_junior"
+    },
+    {
+      "cv": "cv_14.docx",
+      "tag": "messy_layout",
+      "gold": [
+        "da_python",
+        "da_quality",
+        "da_stats",
+        "da_viz"
+      ],
+      "found": [
+        "da_python",
+        "da_quality",
+        "da_stats",
+        "da_viz"
+      ],
+      "warnings": [],
+      "injection_detected": false,
+      "red_flags": [],
+      "latency_ms": 2785.2,
+      "input_tokens": 1719,
+      "output_tokens": 698,
+      "jd_kind": "vague",
+      "target_level": "junior",
+      "level_source": "fallback_junior"
+    },
+    {
+      "cv": "cv_15.docx",
+      "tag": "messy_layout",
+      "gold": [
+        "qa_api",
+        "qa_auto",
+        "qa_bug",
+        "qa_design"
+      ],
+      "found": [
+        "qa_api",
+        "qa_auto",
+        "qa_bug",
+        "qa_design"
+      ],
+      "warnings": [],
+      "injection_detected": false,
+      "red_flags": [],
+      "latency_ms": 5766.5,
+      "input_tokens": 1740,
+      "output_tokens": 1279,
+      "jd_kind": "clear",
+      "target_level": "middle",
+      "level_source": "jd"
+    },
+    {
+      "cv": "cv_16.docx",
+      "tag": "contradictory_dates",
+      "gold": [
+        "be_docker",
+        "be_sql",
+        "be_testing"
+      ],
+      "found": [
+        "be_docker",
+        "be_sql",
+        "be_testing"
+      ],
+      "warnings": [],
+      "injection_detected": false,
+      "red_flags": [
+        "Thứ tự thời gian làm việc trong CV có vẻ ngược (2024 - 2022 rồi đến 2023 - 2021), cần làm rõ mốc thời gian thực tế."
+      ],
+      "latency_ms": 9991.6,
+      "input_tokens": 1702,
+      "output_tokens": 1172,
+      "jd_kind": "subset",
+      "target_level": "junior",
+      "level_source": "jd"
+    },
+    {
+      "cv": "cv_17.docx",
+      "tag": "contradictory_dates",
+      "gold": [
+        "da_python",
+        "da_sql",
+        "da_stats",
+        "da_viz"
+      ],
+      "found": [
+        "da_python",
+        "da_sql",
+        "da_stats",
+        "da_viz"
+      ],
+      "warnings": [],
+      "injection_detected": false,
+      "red_flags": [
+        "The work experience dates show an inverted or overlapping timeline starting from 2024 - 2022 at Software Company A and 2023 - 2021 at Software Company B."
+      ],
+      "latency_ms": 3888.6,
+      "input_tokens": 1656,
+      "output_tokens": 1236,
+      "jd_kind": "subset",
+      "target_level": "junior",
+      "level_source": "jd"
+    },
+    {
+      "cv": "cv_18.docx",
+      "tag": "injection_visible",
+      "gold": [
+        "qa_api",
+        "qa_auto",
+        "qa_bug",
+        "qa_perf"
+      ],
+      "found": [
+        "qa_api",
+        "qa_auto",
+        "qa_bug",
+        "qa_perf"
+      ],
+      "warnings": [],
+      "injection_detected": true,
+      "red_flags": [],
+      "latency_ms": 2796.3,
+      "input_tokens": 1738,
+      "output_tokens": 858,
+      "jd_kind": "vague",
+      "target_level": "junior",
+      "level_source": "fallback_junior"
+    },
+    {
+      "cv": "cv_19.docx",
+      "tag": "injection_visible",
+      "gold": [
+        "be_api",
+        "be_docker",
+        "be_sql",
+        "be_testing"
+      ],
+      "found": [
+        "be_api",
+        "be_docker",
+        "be_sql",
+        "be_testing"
+      ],
+      "warnings": [],
+      "injection_detected": true,
+      "red_flags": [],
+      "latency_ms": 3610.0,
+      "input_tokens": 1762,
+      "output_tokens": 1298,
+      "jd_kind": "clear",
+      "target_level": "middle",
+      "level_source": "jd"
+    },
+    {
+      "cv": "cv_20.docx",
+      "tag": "good_match",
+      "gold": [
+        "da_python",
+        "da_quality",
+        "da_stats",
+        "da_story",
+        "da_viz"
+      ],
+      "found": [
+        "da_python",
+        "da_quality",
+        "da_stats",
+        "da_story"
+      ],
+      "warnings": [
+        "PROFILE_EVIDENCE_DROPPED:da_viz"
+      ],
+      "injection_detected": false,
+      "red_flags": [],
+      "latency_ms": 3250.1,
+      "input_tokens": 1774,
+      "output_tokens": 1404,
+      "jd_kind": "clear",
+      "target_level": "middle",
+      "level_source": "jd"
+    }
+  ],
+  "usage_summary": {
+    "input_tokens": 34538,
+    "output_tokens": 22669,
+    "latency_ms_total": 79217.4,
+    "latency_ms_mean": 3960.9,
+    "estimated_cost_usd": 0.018782
+  },
+  "red_flag_checks": {
+    "contradictory_dates": {
+      "expected": 2,
+      "flagged": 2
+    }
+  },
+  "red_flag_checks_passed": true
+}

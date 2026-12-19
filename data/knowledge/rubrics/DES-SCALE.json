@@ -1,0 +1,31 @@
+{
+  "competency_id": "DES-SCALE",
+  "role": "Data Engineer",
+  "level": "senior",
+  "title": "Large-scale reliability and cost optimization",
+  "description": "Lead multi-terabyte pipeline optimization, disaster recovery, FinOps and cross-team standards.",
+  "language": "en",
+  "rubric_version": "kb-rubric-v1",
+  "levels": {
+    "1": "The candidate fails to demonstrate understanding of large-scale data processing, cost management, or disaster recovery, providing irrelevant or incorrect technical solutions.",
+    "2": "The candidate shows significant gaps in architectural knowledge, such as failing to account for data volume in pipeline design or neglecting basic cost-efficiency and recovery strategies.",
+    "3": "The candidate outlines basic approaches for scaling pipelines and cost monitoring, though they lack depth in disaster recovery planning and cross-team standard implementation.",
+    "4": "The candidate provides robust strategies for multi-terabyte pipeline optimization and cost-aware architecture, clearly explaining recovery procedures and the establishment of team-wide engineering standards.",
+    "5": "The candidate articulates advanced trade-offs between performance, cost, and reliability, demonstrating how to verify system resilience and drive organizational standards through rigorous metrics and proactive disaster recovery testing."
+  },
+  "examples": {
+    "question": {
+      "question_id": "DES-SCALE-EN-001",
+      "text": "What are the main cloud cost drivers in a modern data platform (compute, storage, egress, metadata operations), and how do you establish FinOps visibility?"
+    },
+    "2": {
+      "answer": "The main cost driver is definitely just the storage fees for our data lake. To manage costs, I usually just look at the monthly billing report from the cloud provider to see if the total is higher than expected.",
+      "why": "The candidate fails to account for compute and egress costs and lacks a structured approach to FinOps visibility like tagging or chargeback."
+    },
+    "4": {
+      "answer": "Primary cost drivers include warehouse compute credits, long-term storage snapshots, and cross-region data egress fees. I establish visibility by enforcing mandatory resource tagging at the pipeline level and building automated dashboards that attribute costs to specific business units. This allows us to set budget alerts and identify which teams are driving the highest consumption.",
+      "why": "The candidate covers compute, storage, egress, and visibility strategies well but misses the specific mention of metadata operations or API call costs."
+    }
+  },
+  "provenance": "drafted with gemini-3.1-flash-lite (scripts/draft_rubrics.py); reviewed 2026-12-13 with AI assistance (Claude) at the team's request"
+}

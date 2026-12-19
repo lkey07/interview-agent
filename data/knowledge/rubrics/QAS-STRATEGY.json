@@ -1,0 +1,31 @@
+{
+  "competency_id": "QAS-STRATEGY",
+  "role": "QA Engineer",
+  "level": "senior",
+  "title": "Organization-wide quality strategy",
+  "description": "Define shift-left quality models, test pyramid balance, quality metrics and release readiness policy.",
+  "language": "en",
+  "rubric_version": "kb-rubric-v1",
+  "levels": {
+    "1": "The candidate fails to define a quality strategy, showing no understanding of shift-left, test pyramids, or release metrics.",
+    "2": "The candidate mentions basic testing concepts but lacks a cohesive strategy, proposing unbalanced test pyramids or irrelevant metrics that do not support release readiness.",
+    "3": "The candidate describes a standard shift-left approach and basic test pyramid, though they struggle to connect these to specific organizational release readiness policies or actionable quality metrics.",
+    "4": "The candidate articulates a clear shift-left model and a balanced test pyramid, providing a logical framework for quality metrics and release gates that align with standard engineering practices.",
+    "5": "The candidate provides a comprehensive quality strategy that balances shift-left practices with risk-based testing, justifying their choice of metrics and release criteria through clear trade-offs and validation methods."
+  },
+  "examples": {
+    "question": {
+      "question_id": "QAS-STRATEGY-EN-008",
+      "text": "How would you design a quality strategy for a product integrating non-deterministic LLM or ML features alongside traditional deterministic backend services?"
+    },
+    "2": {
+      "answer": "For the backend services, I would focus on standard unit and integration testing to ensure API stability. For the LLM features, I would simply add more manual testers to verify the outputs and ensure they look correct before we push to production.",
+      "why": "The candidate correctly identifies standard testing for backend services but fails to implement a probabilistic evaluation framework, relying solely on manual testing which does not scale for non-deterministic features."
+    },
+    "4": {
+      "answer": "I would separate the testing strategy by treating the backend with standard contract and regression tests while implementing a golden dataset approach for the LLM components. We would use LLM-as-judge rubrics to score responses against safety guardrails and latency bounds, and then set specific regression thresholds for these scores. Post-deployment, I would implement A/B testing to compare model versions and use human-in-the-loop monitoring to catch drift.",
+      "why": "The candidate effectively covers the separation of deterministic and probabilistic testing and defines clear metrics, but they fail to discuss the trade-offs or validation methods for their chosen evaluation framework required for level 5."
+    }
+  },
+  "provenance": "drafted with gemini-3.1-flash-lite (scripts/draft_rubrics.py); reviewed 2026-12-13 with AI assistance (Claude) at the team's request"
+}

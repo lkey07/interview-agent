@@ -1,0 +1,31 @@
+{
+  "competency_id": "FES-ARCH",
+  "role": "Frontend Engineer",
+  "level": "senior",
+  "title": "Frontend architecture and design systems",
+  "description": "Architect micro-frontends or monorepos, design systems, rendering strategies and API contracts.",
+  "language": "en",
+  "rubric_version": "kb-rubric-v1",
+  "levels": {
+    "1": "The candidate fails to demonstrate understanding of frontend architecture, providing off-topic or fundamentally incorrect approaches to monorepos, rendering, or design systems.",
+    "2": "The candidate shows major gaps in architectural knowledge, such as proposing unsuitable rendering strategies or failing to account for basic scalability issues in design systems.",
+    "3": "The candidate provides a functional but incomplete architectural plan, covering basic requirements for API contracts and design systems while lacking depth in trade-off analysis or system integration.",
+    "4": "The candidate presents a cohesive architectural design, correctly evaluating rendering strategies and monorepo structures with clear reasoning and consideration for long-term maintainability.",
+    "5": "The candidate delivers a comprehensive architectural strategy, demonstrating deep expertise in micro-frontends and design systems while rigorously justifying trade-offs and verification methods for performance and scalability."
+  },
+  "examples": {
+    "question": {
+      "question_id": "FES-ARCH-EN-004",
+      "text": "Compare build-time package composition, runtime Module Federation, and vertical route-level splits (reverse proxy) for scaling multiple frontend teams."
+    },
+    "2": {
+      "answer": "I would suggest using build-time packages for everything because it is the most stable way to ensure all teams use the same version of libraries. Module Federation seems too complex for most projects and I don't see why you would ever need to use a reverse proxy for frontend routing when you can just handle it in the client-side router.",
+      "why": "The candidate fails to account for scalability issues by ignoring independent deployment benefits and incorrectly dismisses standard architectural patterns like route-level isolation."
+    },
+    "4": {
+      "answer": "Build-time composition is great for type safety and a single bundle, but it forces coupled deployments which slows down large teams. Module Federation allows for independent runtime deploys, though you have to be careful about dependency version skew. Vertical route-level splits provide the strongest isolation between teams, though they result in full-page reloads when navigating between different applications.",
+      "why": "The candidate correctly identifies the pros and cons of all three strategies but lacks the deep performance verification or advanced mitigation strategies for dependency skew required for a level 5."
+    }
+  },
+  "provenance": "drafted with gemini-3.1-flash-lite (scripts/draft_rubrics.py); reviewed 2026-12-13 with AI assistance (Claude) at the team's request"
+}

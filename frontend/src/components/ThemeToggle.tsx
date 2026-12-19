@@ -1,0 +1,51 @@
+'use client';
+
+import { useEffect, useState } from 'react';
+import { Moon, Sun } from 'lucide-react';
+
+type Props = {
+  variant?: 'floating' | 'inline';
+  className?: string;
+};
+
+export function ThemeToggle({ variant = 'inline', className = '' }: Props) {
+  const [dark, setDark] = useState(false);
+
+  // Có thể có nhiều nút cùng lúc, nên đọc trạng thái từ <html> thay vì giữ riêng.
+  useEffect(() => {
+    const root = document.documentElement;
+    const sync = () => setDark(root.classList.contains('dark'));
+    sync();
+    const observer = new MutationObserver(sync);
+    observer.observe(root, { attributes: true, attributeFilter: ['class'] });
+    return () => observer.disconnect();
+  }, []);
+
+  const toggle = () => {
+    const next = !document.documentElement.classList.contains('dark');
+    document.documentElement.classList.toggle('dark', next);
+    try {
+      localStorage.setItem('interview_agent_theme', next ? 'dark' : 'light');
+    } catch {}
+  };
+
+  const floating = variant === 'floating';
+  const Icon = dark ? Sun : Moon;
+
+  return (
+    <button
+      type="button"
+      onClick={toggle}
+      aria-label={dark ? 'Chuyển sang giao diện sáng' : 'Chuyển sang giao diện tối'}
+      title={dark ? 'Giao diện sáng' : 'Giao diện tối'}
+      data-theme-floating={floating ? '' : undefined}
+      className={`inline-flex items-center justify-center gap-2 rounded-full border border-border-strong bg-surface text-sm font-medium text-foreground transition-colors hover:bg-item-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${
+        floating ? 'fixed bottom-5 right-5 z-40 h-11 px-4 shadow-soft' : 'h-10 w-10 shrink-0'
+      } ${className}`}
+    >
+      {/* key đổi theo giao diện để biểu tượng mới bật ra có hiệu ứng. */}
+      <Icon key={dark ? 'sun' : 'moon'} className="pop-in h-4 w-4" aria-hidden="true" />
+      {floating && <span className="hidden sm:inline">{dark ? 'Sáng' : 'Tối'}</span>}
+    </button>
+  );
+}

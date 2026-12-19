@@ -1,0 +1,221 @@
+services:
+  db:
+    image: ankane/pgvector:v0.5.1
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-postgres}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-postgres}
+      POSTGRES_DB: ${POSTGRES_DB:-knowledge_base}
+    ports:
+      - "${POSTGRES_PORT:-5433}:5432"
+    networks:
+      - default
+      - sandbox_internal
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    restart: unless-stopped
+
+  coding-worker:
+    build:
+      context: .
+      dockerfile: sandbox/Dockerfile
+    environment:
+      JUDGE_DATABASE_URL: postgresql://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD:-postgres}@db:5432/${POSTGRES_DB:-knowledge_base}
+    depends_on:
+      db:
+        condition: service_healthy
+    networks:
+      - sandbox_internal
+    tmpfs:
+      - /tmp:size=96m,mode=1777
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    mem_limit: 512m
+    cpus: 1
+    pids_limit: 64
+    restart: unless-stopped
+
+  backend:
+    build: .
+    depends_on:
+      coding-worker:
+        condition: service_started
+      db:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD:-postgres}@db:5432/${POSTGRES_DB:-knowledge_base}
+      LLM_BASE_URL: ${LLM_BASE_URL:-}
+      LLM_API_KEY: ${LLM_API_KEY:-}
+      LLM_MODEL: ${LLM_MODEL:-}
+      LLM_INPUT_TOKENS: ${LLM_INPUT_TOKENS:-24000}
+      OBSERVABILITY_PREPARE_TOKEN_BUDGET: ${OBSERVABILITY_PREPARE_TOKEN_BUDGET:-32000}
+      OBSERVABILITY_ANSWER_TOKEN_BUDGET: ${OBSERVABILITY_ANSWER_TOKEN_BUDGET:-24000}
+      OBSERVABILITY_FINISH_TOKEN_BUDGET: ${OBSERVABILITY_FINISH_TOKEN_BUDGET:-60000}
+      LLM_FALLBACK_MODELS: ${LLM_FALLBACK_MODELS:-}
+      LLM_THINKING_LEVEL: ${LLM_THINKING_LEVEL:-low}
+      PREPARE_TIMEOUT_S: ${PREPARE_TIMEOUT_S:-240}
+      COMPACTOR_CONTEXT_BUDGET: ${COMPACTOR_CONTEXT_BUDGET:-32000}
+      COMPACTOR_TOKEN_THRESHOLD_RATIO: ${COMPACTOR_TOKEN_THRESHOLD_RATIO:-0.8}
+      COMPACTOR_MAX_UNCOMPACTED_TURNS: ${COMPACTOR_MAX_UNCOMPACTED_TURNS:-20}
+      COMPACTOR_KEEP_LAST_N_TURNS: ${COMPACTOR_KEEP_LAST_N_TURNS:-4}
+      INTERVIEW_EMBEDDING_BACKEND: ${INTERVIEW_EMBEDDING_BACKEND:-gemini}
+      GEMINI_EMBEDDING_API_KEY: ${GEMINI_EMBEDDING_API_KEY:-}
+      GEMINI_EMBEDDING_MODEL: ${GEMINI_EMBEDDING_MODEL:-gemini-embedding-001}
+      INTERVIEW_VECTOR_COLLECTION: ${INTERVIEW_VECTOR_COLLECTION:-interview_sources_gemini}
+      INTERVIEW_KNOWLEDGE_COLLECTION: ${INTERVIEW_KNOWLEDGE_COLLECTION:-interview_knowledge_v2}
+      # Private grading guidance, shared outside git; empty = graders run without reference answers.
+      INTERVIEW_QUESTION_GUIDANCE_PATH: ${INTERVIEW_QUESTION_GUIDANCE_PATH:-}
+      # Private question catalog (questions + frameworks), shared outside git; required.
+      INTERVIEW_QUESTION_CATALOG_DIR: ${INTERVIEW_QUESTION_CATALOG_DIR:-/app/private/catalog}
+      LOCAL_TOKEN_SECRET: ${LOCAL_TOKEN_SECRET:-}
+      ADMIN_EMAIL: ${ADMIN_EMAIL:-}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:-}
+      DEMO_TOKEN_SECRET: ${DEMO_TOKEN_SECRET:-}
+      GITHUB_TOKEN: ${GITHUB_TOKEN:-}
+      GRADING_MODE: ${GRADING_MODE:-council}
+      COUNCIL_RUBRIC_VERSION: ${COUNCIL_RUBRIC_VERSION:-council-rubric-v4}
+      COUNCIL_AGENT_MODELS: ${COUNCIL_AGENT_MODELS:-}
+      COUNCIL_REQUEST_TIMEOUT: ${COUNCIL_REQUEST_TIMEOUT:-90}
+      COUNCIL_THINKING_LEVEL: ${COUNCIL_THINKING_LEVEL:-low}
+      COUNCIL_MAX_REQUESTS: ${COUNCIL_MAX_REQUESTS:-24}
+      # Giọng nói (tuỳ chọn): browser (mặc định, nhẹ nhất cho deploy HTTPS), openai (local/custom) hoặc gemini.
+      SPEECH_BACKEND: ${SPEECH_BACKEND:-browser}
+      SPEECH_STT: ${SPEECH_STT:-}
+      SPEECH_TTS: ${SPEECH_TTS:-}
+      SPEECH_STT_URL: ${SPEECH_STT_URL:-http://stt:8000/v1}
+      SPEECH_TTS_URL: ${SPEECH_TTS_URL:-http://tts:8000/v1}
+      SPEECH_STT_MODEL: ${SPEECH_STT_MODEL:-}
+      SPEECH_TTS_MODEL: ${SPEECH_TTS_MODEL:-}
+      SPEECH_STT_LANGUAGES: ${SPEECH_STT_LANGUAGES:-vi}
+      SPEECH_TTS_LANGUAGES: ${SPEECH_TTS_LANGUAGES:-vi,en}
+      SPEECH_STT_EXTERNAL: ${SPEECH_STT_EXTERNAL:-}
+      SPEECH_TTS_EXTERNAL: ${SPEECH_TTS_EXTERNAL:-}
+      SPEECH_TTS_VOICE: ${SPEECH_TTS_VOICE:-Ngọc Huyền}
+      SPEECH_TTS_SAMPLE_RATE: ${SPEECH_TTS_SAMPLE_RATE:-}
+      SPEECH_TIMEOUT_S: ${SPEECH_TIMEOUT_S:-}
+      SPEECH_STT_API_KEY: ${SPEECH_STT_API_KEY:-${SPEECH_LOCAL_API_KEY:-}}
+      SPEECH_TTS_API_KEY: ${SPEECH_TTS_API_KEY:-${SPEECH_LOCAL_API_KEY:-}}
+      SPEECH_API_KEY: ${SPEECH_API_KEY:-}
+      GEMINI_STT_MODEL: ${GEMINI_STT_MODEL:-gemini-3.5-transcribe}
+      GEMINI_TTS_MODEL: ${GEMINI_TTS_MODEL:-gemini-3.8-flash-lite-tts}
+      GEMINI_TTS_VOICE: ${GEMINI_TTS_VOICE:-Kore}
+      MAIL_MAILER: ${MAIL_MAILER:-smtp}
+      MAIL_HOST: ${MAIL_HOST:-}
+      MAIL_PORT: ${MAIL_PORT:-587}
+      MAIL_USERNAME: ${MAIL_USERNAME:-}
+      MAIL_PASSWORD: ${MAIL_PASSWORD:-}
+      MAIL_ENCRYPTION: ${MAIL_ENCRYPTION:-tls}
+      MAIL_FROM_ADDRESS: ${MAIL_FROM_ADDRESS:-}
+      MAIL_FROM_NAME: ${MAIL_FROM_NAME:-Interview Agent}
+      PROMPT_GUARD_ENABLED: ${PROMPT_GUARD_ENABLED:-true}
+      PROMPT_GUARD_MODEL_ID: ${PROMPT_GUARD_MODEL_ID:-gravitee-io/Llama-Prompt-Guard-2-86M-onnx}
+      PROMPT_GUARD_ONNX_FILE: ${PROMPT_GUARD_ONNX_FILE:-model.onnx}
+      PROMPT_GUARD_THRESHOLD: ${PROMPT_GUARD_THRESHOLD:-0.88}
+      PROMPT_GUARD_CACHE_DIR: ${PROMPT_GUARD_CACHE_DIR:-/app/.cache/huggingface}
+      HF_TOKEN: ${HF_TOKEN:-}
+      # UC-11: empty = interview-kb runs inside the backend; set to http://interview-kb:8765/mcp
+      # (with the profile "mcp" below) to make the agents call the separate service over HTTP.
+      INTERVIEW_KB_URL: ${INTERVIEW_KB_URL:-}
+      INTERVIEW_KB_INTERVIEWER_TOKEN: ${INTERVIEW_KB_INTERVIEWER_TOKEN:-}
+      INTERVIEW_KB_GRADER_TOKEN: ${INTERVIEW_KB_GRADER_TOKEN:-}
+    ports:
+      - "${BACKEND_PORT:-8000}:8000"
+    volumes:
+      - ./backend/src:/app/backend/src
+      - ./private:/app/private:ro
+      - ./data/knowledge:/app/data/knowledge:ro
+      - ./skills:/app/skills:ro
+      - hf_cache:/app/.cache/huggingface
+    restart: unless-stopped
+
+  # UC-11: stand-alone interview-kb MCP server (Streamable HTTP at /mcp, bearer tokens with scopes),
+  # for external MCP clients and for INTERVIEW_KB_URL. Start with: docker compose --profile mcp up
+  interview-kb:
+    build: .
+    profiles: ["mcp"]
+    command: ["python", "-m", "interview_app.features.interview_kb", "--transport", "http",
+              "--host", "0.0.0.0", "--port", "8765"]
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD:-postgres}@db:5432/${POSTGRES_DB:-knowledge_base}
+      INTERVIEW_EMBEDDING_BACKEND: ${INTERVIEW_EMBEDDING_BACKEND:-gemini}
+      GEMINI_EMBEDDING_API_KEY: ${GEMINI_EMBEDDING_API_KEY:-}
+      GEMINI_EMBEDDING_MODEL: ${GEMINI_EMBEDDING_MODEL:-gemini-embedding-001}
+      LLM_BASE_URL: ${LLM_BASE_URL:-}
+      LLM_API_KEY: ${LLM_API_KEY:-}
+      INTERVIEW_KNOWLEDGE_COLLECTION: ${INTERVIEW_KNOWLEDGE_COLLECTION:-interview_knowledge_v2}
+      INTERVIEW_QUESTION_GUIDANCE_PATH: ${INTERVIEW_QUESTION_GUIDANCE_PATH:-}
+      INTERVIEW_QUESTION_CATALOG_DIR: ${INTERVIEW_QUESTION_CATALOG_DIR:-/app/private/catalog}
+      INTERVIEW_KB_INTERVIEWER_TOKEN: ${INTERVIEW_KB_INTERVIEWER_TOKEN:-}
+      INTERVIEW_KB_GRADER_TOKEN: ${INTERVIEW_KB_GRADER_TOKEN:-}
+      INTERVIEW_KB_EXTERNAL_TOKEN: ${INTERVIEW_KB_EXTERNAL_TOKEN:-}
+      INTERVIEW_KB_CONTRIBUTOR_TOKEN: ${INTERVIEW_KB_CONTRIBUTOR_TOKEN:-}
+      INTERVIEW_KB_ALLOWED_HOSTS: ${INTERVIEW_KB_ALLOWED_HOSTS:-}
+      INTERVIEW_KB_TRACE_PATH: /app/logs/interview_kb_traces.jsonl
+    ports:
+      - "${INTERVIEW_KB_PORT:-8765}:8765"
+    volumes:
+      - ./backend/src:/app/backend/src
+      - ./private:/app/private:ro
+      - ./data/knowledge:/app/data/knowledge:ro
+    restart: unless-stopped
+
+  frontend:
+    build: ./frontend
+    depends_on:
+      - backend
+    environment:
+      BACKEND_API_URL: http://backend:8000
+    ports:
+      - "${FRONTEND_PORT:-3000}:3000"
+    restart: unless-stopped
+
+  # Local speech models (optional). Internal network only, no published port; audio never leaves
+  # the deployment. First start downloads the models into the volumes.
+  #   STT (light, recommended): `docker compose --profile speech up -d` and SPEECH_STT=openai.
+  #   TTS (heavy, needs a strong CPU or a GPU): add `--profile tts` and SPEECH_TTS=openai;
+  #   otherwise the browser reads the questions.
+  stt:
+    profiles: ["speech"]
+    build: ./speech/stt
+    environment:
+      STT_API_KEY: ${SPEECH_LOCAL_API_KEY:-}
+      STT_THREADS: ${STT_THREADS:-4}
+      HF_TOKEN: ${HF_TOKEN:-}
+    cpus: ${STT_CPUS:-2}
+    mem_limit: ${STT_MEM_LIMIT:-2g}
+    volumes:
+      - stt_models:/models
+    restart: unless-stopped
+
+  tts:
+    profiles: ["tts"]
+    build: ./speech/tts
+    environment:
+      VIENEU_API_KEY: ${SPEECH_LOCAL_API_KEY:-}
+      # int8 needs a CPU with VNNI (most Intel 10th gen+ / AMD Zen 4); use fp32 otherwise.
+      VIENEU_PRECISION: ${VIENEU_PRECISION:-int8}
+      VIENEU_WATERMARK: ${VIENEU_WATERMARK:-1}
+      HF_TOKEN: ${HF_TOKEN:-}
+    # Keep CPU for the backend: reading competes with the interview's own model calls.
+    cpus: ${TTS_CPUS:-4}
+    volumes:
+      - tts_models:/models
+    restart: unless-stopped
+
+volumes:
+  pgdata:
+  hf_cache:
+  stt_models:
+  tts_models:
+
+networks:
+  sandbox_internal:
+    internal: true

@@ -1,0 +1,26 @@
+import { NextRequest, NextResponse } from 'next/server';
+import { backendUrl } from '@/lib/core-api';
+
+export async function GET(request: NextRequest) {
+  const token = request.cookies.get('ia_access_token')?.value;
+  if (!token) {
+    return NextResponse.json(
+      { code: 'UNAUTHORIZED', message: 'Bạn chưa đăng nhập.' },
+      { status: 401 },
+    );
+  }
+  try {
+    const response = await fetch(`${backendUrl}/api/v1/sessions`, {
+      method: 'GET',
+      headers: { Authorization: `Bearer ${token}` },
+      cache: 'no-store',
+    });
+    const data = await response.json();
+    return NextResponse.json(data, { status: response.status });
+  } catch {
+    return NextResponse.json(
+      { code: 'BACKEND_UNAVAILABLE', message: 'Backend chưa sẵn sàng.' },
+      { status: 503 },
+    );
+  }
+}

@@ -1,0 +1,31 @@
+{
+  "competency_id": "FEJ-QUALITY",
+  "role": "Frontend Engineer",
+  "level": "junior",
+  "title": "Responsive UI, accessibility and testing",
+  "description": "Ensure responsive layouts, WCAG accessibility basics and write component/integration tests.",
+  "language": "en",
+  "rubric_version": "kb-rubric-v1",
+  "levels": {
+    "1": "The candidate fails to address responsive design, ignores accessibility standards, and cannot explain how to test UI components.",
+    "2": "The candidate attempts basic layouts but struggles with mobile breakpoints, lacks knowledge of semantic HTML for accessibility, and has minimal experience with testing frameworks.",
+    "3": "The candidate implements basic responsive grids and uses semantic HTML, while demonstrating a fundamental understanding of unit testing for simple components.",
+    "4": "The candidate builds fluid, responsive interfaces using modern CSS, ensures keyboard navigability and semantic markup for WCAG basics, and writes effective component and integration tests for the main user flows.",
+    "5": "The candidate creates fully responsive, accessible layouts using ARIA roles where necessary and demonstrates a proactive approach to testing by covering edge cases and integration scenarios."
+  },
+  "examples": {
+    "question": {
+      "question_id": "FEJ-QUALITY-EN-001",
+      "text": "Why should clickable actions use a native `<button>` or `<a>` instead of a `<div onClick>`, and what extra work is required if a custom clickable element is unavoidable?"
+    },
+    "2": {
+      "answer": "Using a button or link is better because they are standard HTML elements that browsers know how to handle. If you use a div, you just need to add an onClick event listener to make it work like a button.",
+      "why": "The candidate correctly identifies that native elements have browser support, but fails to mention accessibility requirements like keyboard navigation or screen reader roles."
+    },
+    "4": {
+      "answer": "Native elements like buttons and links are preferred because they provide built-in focus management, keyboard support for Enter and Space keys, and correct semantics for screen readers. If you must use a div, you have to manually add a role attribute, set tabIndex to zero so it is focusable, and implement a keydown handler to trigger the action when the user presses Enter or Space.",
+      "why": "The candidate covers all the technical requirements for accessibility and keyboard handling but fails to mention the importance of the disabled attribute or state semantics."
+    }
+  },
+  "provenance": "drafted with gemini-3.1-flash-lite (scripts/draft_rubrics.py); reviewed 2026-12-13 with AI assistance (Claude) at the team's request"
+}

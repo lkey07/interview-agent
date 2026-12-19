@@ -1,0 +1,31 @@
+{
+  "competency_id": "FSI-BACKEND",
+  "role": "Fullstack Engineer",
+  "level": "intern",
+  "title": "Backend API and server basics",
+  "description": "Create simple HTTP endpoints, parse JSON payloads, validate inputs and handle basic errors.",
+  "language": "en",
+  "rubric_version": "kb-rubric-v1",
+  "levels": {
+    "1": "The candidate fails to implement basic HTTP endpoints or cannot parse incoming JSON payloads. They show no understanding of how to structure a backend request or handle simple input data.",
+    "2": "The candidate can create a basic endpoint but struggles with JSON parsing or input validation. They often overlook fundamental error handling, leading to unhandled exceptions or server crashes.",
+    "3": "The candidate successfully implements basic endpoints and parses JSON, but validation logic is incomplete or inconsistent. Error handling is present but limited to basic status codes without meaningful feedback.",
+    "4": "The candidate creates functional endpoints with robust JSON parsing and clear input validation rules. They consistently return appropriate HTTP status codes and provide helpful error messages for common failure scenarios.",
+    "5": "The candidate designs clean, secure endpoints with comprehensive input validation and structured error handling. They demonstrate an understanding of edge cases and explain their choices regarding API response patterns and data integrity."
+  },
+  "examples": {
+    "question": {
+      "question_id": "FSI-BACKEND-EN-009",
+      "text": "What can happen if an `async` route handler rejects a promise without a `try/catch` or async error wrapper, and how does centralized error middleware prevent hanging requests or leaked stack traces?"
+    },
+    "2": {
+      "answer": "If you don't use a try/catch block, the server might just crash because the error isn't caught properly. I know that centralized middleware is used to handle errors in one place, but I am not sure how it actually prevents the request from hanging.",
+      "why": "The candidate correctly identifies that unhandled rejections can crash the process but fails to explain the mechanism of centralized error middleware or how to properly forward errors."
+    },
+    "4": {
+      "answer": "If an async route rejects without a catch block, the request might hang indefinitely until the client times out because the framework doesn't know the request failed. To fix this, you should pass the error to the next function or use an async wrapper to catch the rejection and forward it to your centralized error middleware. This middleware then catches the error object, logs it, and sends a clean response with the correct status code instead of exposing the raw stack trace to the user.",
+      "why": "The candidate correctly explains the consequences of unhandled rejections and the role of middleware, but misses the level 5 requirement of discussing edge cases or the rationale behind specific API response patterns."
+    }
+  },
+  "provenance": "drafted with gemini-3.1-flash-lite (scripts/draft_rubrics.py); reviewed 2026-12-13 with AI assistance (Claude) at the team's request"
+}

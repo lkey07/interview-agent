@@ -1,0 +1,31 @@
+{
+  "competency_id": "QAJ-DESIGN",
+  "role": "QA Engineer",
+  "level": "junior",
+  "title": "Test case design and defect analysis",
+  "description": "Apply boundary value, equivalence partitioning, state transition testing and clear bug reporting.",
+  "language": "en",
+  "rubric_version": "kb-rubric-v1",
+  "levels": {
+    "1": "The candidate fails to apply basic testing techniques like boundary value analysis and provides vague or non-reproducible bug reports.",
+    "2": "The candidate attempts to use equivalence partitioning but misses critical edge cases and submits bug reports that lack necessary steps to reproduce or expected results.",
+    "3": "The candidate correctly identifies basic boundary values and equivalence classes, though they occasionally overlook complex state transitions and provide standard but sometimes incomplete bug reports.",
+    "4": "The candidate consistently applies boundary value analysis and equivalence partitioning to generate effective test cases while writing clear, structured bug reports that include all required reproduction details.",
+    "5": "The candidate demonstrates a strong grasp of test design techniques by identifying subtle state transitions and edge cases, and they produce comprehensive bug reports that include root cause analysis and clear impact assessments."
+  },
+  "examples": {
+    "question": {
+      "question_id": "QAJ-DESIGN-EN-008",
+      "text": "How do you design negative state-transition tests for concurrent or out-of-order events, such as a user canceling an order at the exact moment a fulfillment webhook arrives?"
+    },
+    "2": {
+      "answer": "I would test this by manually triggering the cancel button and the webhook at the same time to see if the database crashes. I would check if the order status changes correctly in the UI after both actions are sent.",
+      "why": "The candidate identifies the need for concurrent testing but fails to describe specific technical mechanisms like optimistic locking or handling conflict codes, focusing only on UI observation."
+    },
+    "4": {
+      "answer": "To test this, I would use a tool to fire the cancellation request and the fulfillment webhook simultaneously to simulate a race condition. I would verify that the system returns a 409 Conflict or handles the request idempotently so that the order state remains consistent. My goal is to ensure that the database doesn't end up in a corrupted state where the order is both canceled and fulfilled.",
+      "why": "The candidate correctly describes triggering concurrent requests and verifying atomic state handling, but they miss the requirement to explain how to verify the absence of corrupted records through deeper validation or impact assessment."
+    }
+  },
+  "provenance": "drafted with gemini-3.1-flash-lite (scripts/draft_rubrics.py); reviewed 2026-12-13 with AI assistance (Claude) at the team's request"
+}

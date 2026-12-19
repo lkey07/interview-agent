@@ -1,0 +1,31 @@
+{
+  "competency_id": "DOM-IAC",
+  "role": "DevOps Engineer",
+  "level": "middle",
+  "title": "Infrastructure as Code and automation",
+  "description": "Manage Terraform/Ansible modules, remote state, drift detection and repeatable environment provisioning.",
+  "language": "en",
+  "rubric_version": "kb-rubric-v1",
+  "levels": {
+    "1": "The candidate demonstrates no understanding of IaC concepts, fails to explain how to manage state, and cannot describe how to automate environment provisioning.",
+    "2": "The candidate shows a basic awareness of Terraform or Ansible but struggles to explain remote state management or how to prevent configuration drift in production environments.",
+    "3": "The candidate understands how to write basic Terraform modules and Ansible playbooks, though they lack a consistent strategy for managing remote state locks or verifying environment parity.",
+    "4": "The candidate effectively manages modular infrastructure code and remote state, utilizing version control and CI/CD pipelines to automate repeatable environment provisioning and detect configuration drift.",
+    "5": "The candidate designs robust, reusable IaC modules and implements automated drift detection, while clearly articulating the trade-offs between different state management strategies and environment isolation techniques."
+  },
+  "examples": {
+    "question": {
+      "question_id": "DOM-IAC-EN-007",
+      "text": "How does `terraform state mv` (or a declarative `moved` block) work when refactoring resources into a module, and what happens if you skip it?"
+    },
+    "2": {
+      "answer": "I know you use terraform state mv to move resources around in your files, but I usually just delete the resource from the code and let Terraform recreate it. It is easier than trying to track down the state file manually. I have not really used the moved blocks before.",
+      "why": "The candidate fails to recognize that skipping the move command causes unnecessary destruction and recreation of infrastructure, which aligns with the level 2 struggle to maintain environment stability."
+    },
+    "4": {
+      "answer": "Using a moved block or the state mv command updates the mapping in the state file so Terraform knows the existing resource now corresponds to the new address in your module. If you skip this step, Terraform will see the old resource as deleted and the new module resource as a brand new creation, leading to the destruction of your existing infrastructure. I prefer using moved blocks because they are declarative and tracked in version control, which makes the refactoring process much safer for the team.",
+      "why": "The candidate correctly explains the mapping mechanism and the consequences of skipping it, but does not discuss the advanced trade-offs or complex state isolation strategies required for a level 5 rating."
+    }
+  },
+  "provenance": "drafted with gemini-3.1-flash-lite (scripts/draft_rubrics.py); reviewed 2026-12-13 with AI assistance (Claude) at the team's request"
+}

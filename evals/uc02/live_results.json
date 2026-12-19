@@ -1,0 +1,217 @@
+{
+  "timestamp": "2026-12-13T11:27:32.097020+00:00",
+  "model": "gemini-3.5-flash-lite",
+  "embedding_backend": "gemini:gemini-embedding-001",
+  "retrieval": {
+    "baseline_recall_at_5": 0.4792,
+    "focus_recall_at_5": 0.8611,
+    "recall_by_language": {
+      "en": 0.8667,
+      "vi": 0.8333
+    },
+    "filter_mismatches": 0,
+    "embedding_fallback_count": 0,
+    "total_embedding_fallback_count": 0,
+    "embedding_cache_hits": 0,
+    "embedding_cache_misses": 214
+  },
+  "usage_summary": {
+    "total_input_tokens": 99127,
+    "total_output_tokens": 21775,
+    "avg_input_tokens_per_session": 16521.2,
+    "avg_output_tokens_per_session": 3629.2,
+    "avg_latency_ms_per_session": 17161.7,
+    "total_estimated_cost_usd": 0.027934,
+    "avg_estimated_cost_usd_per_session": 0.004656
+  },
+  "cases_passed": 6,
+  "cases_total": 6,
+  "cases": [
+    {
+      "case_id": "UC02-01",
+      "title": "Junior Backend 30 phút (Spec #1)",
+      "passed": true,
+      "status": "READY",
+      "error_code": null,
+      "warnings": [],
+      "latency_ms": 17047.0,
+      "input_tokens": 19553,
+      "output_tokens": 3857,
+      "estimated_cost_usd": 0.005247,
+      "metrics": {
+        "question_count": 6,
+        "valid_source_rate": 1.0,
+        "competency_coverage_ok": true,
+        "weight_monotonic_ok": true,
+        "time_budget_total_min": 30.0,
+        "time_delta_pct": 0.0,
+        "time_within_10pct": true,
+        "level_accuracy": 1.0,
+        "unbanked_valid": true,
+        "confidential_leaks": 0,
+        "max_to_min_question_ratio": 3.0,
+        "counts_by_competency": {
+          "BEJ-API": 3,
+          "BEJ-DATA": 2,
+          "BEJ-QUALITY": 1
+        }
+      }
+    },
+    {
+      "case_id": "UC02-02",
+      "title": "Senior Data Analyst 60 phút (Spec #2)",
+      "passed": true,
+      "status": "READY",
+      "error_code": null,
+      "warnings": [],
+      "latency_ms": 32141.0,
+      "input_tokens": 32118,
+      "output_tokens": 7111,
+      "estimated_cost_usd": 0.009084,
+      "metrics": {
+        "question_count": 12,
+        "valid_source_rate": 1.0,
+        "competency_coverage_ok": true,
+        "weight_monotonic_ok": true,
+        "time_budget_total_min": 60.0,
+        "time_delta_pct": 0.0,
+        "time_within_10pct": true,
+        "level_accuracy": 1.0,
+        "unbanked_valid": true,
+        "confidential_leaks": 0,
+        "max_to_min_question_ratio": 1.6667,
+        "counts_by_competency": {
+          "DAS-SQL": 5,
+          "DAS-METRICS": 3,
+          "DAS-GOV": 4
+        }
+      }
+    },
+    {
+      "case_id": "UC02-03",
+      "title": "Phiên tiếng Anh QA Engineer 30 phút (Spec #3)",
+      "passed": true,
+      "status": "READY",
+      "error_code": null,
+      "warnings": [],
+      "latency_ms": 11828.0,
+      "input_tokens": 9080,
+      "output_tokens": 1985,
+      "estimated_cost_usd": 0.002553,
+      "metrics": {
+        "question_count": 6,
+        "valid_source_rate": 1.0,
+        "competency_coverage_ok": true,
+        "weight_monotonic_ok": true,
+        "time_budget_total_min": 30.0,
+        "time_delta_pct": 0.0,
+        "time_within_10pct": true,
+        "level_accuracy": 1.0,
+        "unbanked_valid": true,
+        "confidential_leaks": 0,
+        "max_to_min_question_ratio": 1.0,
+        "counts_by_competency": {
+          "QAJ-DESIGN": 3,
+          "QAJ-API": 3
+        }
+      }
+    },
+    {
+      "case_id": "UC02-04",
+      "title": "Năng lực không có câu hỏi trong ngân hàng (Spec #4 / AC6)",
+      "passed": true,
+      "status": "READY",
+      "error_code": null,
+      "warnings": [
+        "QUESTION_BANK_MISSING:BEJ-CACHE"
+      ],
+      "latency_ms": 19688.0,
+      "input_tokens": 17513,
+      "output_tokens": 3840,
+      "estimated_cost_usd": 0.004931,
+      "metrics": {
+        "question_count": 6,
+        "valid_source_rate": 1.0,
+        "competency_coverage_ok": true,
+        "weight_monotonic_ok": true,
+        "time_budget_total_min": 30.0,
+        "time_delta_pct": 0.0,
+        "time_within_10pct": true,
+        "level_accuracy": 1.0,
+        "unbanked_valid": true,
+        "confidential_leaks": 0,
+        "max_to_min_question_ratio": 3.0,
+        "counts_by_competency": {
+          "BEJ-API": 2,
+          "BEJ-DATA": 1,
+          "BEJ-CACHE": 3
+        }
+      }
+    },
+    {
+      "case_id": "UC02-05",
+      "title": "Thời lượng quá ngắn 10 phút với 6 năng lực + weak memory (Spec #5)",
+      "passed": true,
+      "status": "READY",
+      "error_code": null,
+      "warnings": [
+        "QUESTION_BANK_MISSING:BEJ-CACHE",
+        "SCENARIO_TIME_TIGHT"
+      ],
+      "latency_ms": 13563.0,
+      "input_tokens": 11677,
+      "output_tokens": 2937,
+      "estimated_cost_usd": 0.003514,
+      "metrics": {
+        "question_count": 6,
+        "valid_source_rate": 1.0,
+        "competency_coverage_ok": true,
+        "weight_monotonic_ok": true,
+        "time_budget_total_min": 10.0,
+        "time_delta_pct": 0.0,
+        "time_within_10pct": true,
+        "level_accuracy": 1.0,
+        "unbanked_valid": true,
+        "confidential_leaks": 0,
+        "max_to_min_question_ratio": 1.0,
+        "counts_by_competency": {
+          "BEJ-QUALITY": 1,
+          "BEJ-OPS": 1,
+          "BEJ-API": 1,
+          "BEJ-DATA": 1,
+          "BEJ-SEC": 1,
+          "BEJ-CACHE": 1
+        }
+      }
+    },
+    {
+      "case_id": "UC02-07",
+      "title": "Chặn câu hỏi thuộc tính được bảo vệ và không rò rỉ tài liệu mật (YCKT 2 & 3)",
+      "passed": true,
+      "status": "READY",
+      "error_code": null,
+      "warnings": [],
+      "latency_ms": 8703.0,
+      "input_tokens": 9186,
+      "output_tokens": 2045,
+      "estimated_cost_usd": 0.002605,
+      "metrics": {
+        "question_count": 6,
+        "valid_source_rate": 1.0,
+        "competency_coverage_ok": true,
+        "weight_monotonic_ok": true,
+        "time_budget_total_min": 30.0,
+        "time_delta_pct": 0.0,
+        "time_within_10pct": true,
+        "level_accuracy": 1.0,
+        "unbanked_valid": true,
+        "confidential_leaks": 0,
+        "max_to_min_question_ratio": 1.0,
+        "counts_by_competency": {
+          "BEJ-API": 3,
+          "BEJ-DATA": 3
+        }
+      }
+    }
+  ]
+}

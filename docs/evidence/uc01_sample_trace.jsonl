@@ -1,0 +1,2 @@
+{"timestamp":"2026-12-13T00:00:00Z","trace_id":"uc01-sample-redacted","synthetic":true,"event":"cv.ingest.completed","source_kind":"cv","source_name":"sample_cv.docx","chunks":1,"redacted_fields":["email","labeled","name","phone"],"injection_detected":false,"pii_values_logged":false}
+{"timestamp":"2026-12-13T00:00:01Z","trace_id":"uc01-sample-redacted","synthetic":true,"event":"profile.validation.completed","schema_valid":true,"evidence_cited":2,"evidence_dropped":0,"redacted_fields":["email","labeled","name","phone"],"injection_detected":false,"pii_values_logged":false}

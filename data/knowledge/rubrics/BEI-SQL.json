@@ -1,0 +1,31 @@
+{
+  "competency_id": "BEI-SQL",
+  "role": "Backend Engineer",
+  "level": "intern",
+  "title": "Relational database fundamentals",
+  "description": "Write basic SQL queries, joins, filters and understand primary and foreign keys.",
+  "language": "en",
+  "rubric_version": "kb-rubric-v1",
+  "levels": {
+    "1": "The candidate cannot write basic SQL queries or identify the purpose of primary and foreign keys. Responses are off-topic or contain fundamental misconceptions about relational database structures.",
+    "2": "The candidate struggles to join tables correctly and has major gaps in understanding how primary and foreign keys establish relationships. Queries often fail to filter data properly or contain significant syntax errors.",
+    "3": "The candidate can write basic queries and simple joins but requires guidance on complex filtering or schema design. They demonstrate a basic understanding of primary and foreign keys but may overlook edge cases or null handling.",
+    "4": "The candidate writes clean, functional SQL queries using joins and filters effectively while correctly identifying primary and foreign key constraints. They explain their logic clearly and demonstrate a solid grasp of relational data modeling.",
+    "5": "The candidate writes efficient, accurate queries and provides clear justifications for their choice of joins and key constraints. They proactively verify their results and discuss the impact of their schema design on data integrity and query performance."
+  },
+  "examples": {
+    "question": {
+      "question_id": "BEI-SQL-EN-005",
+      "text": "In SQL aggregation queries, what is the difference between `COUNT(*)`, `COUNT(discount_code)`, and `COUNT(DISTINCT customer_id)`?"
+    },
+    "2": {
+      "answer": "COUNT(*) counts every single row in the table, while COUNT(discount_code) counts the total number of discount codes that exist. I think COUNT(DISTINCT customer_id) is just another way to count how many customers are in the table, but it does not really matter which one you use for most reports.",
+      "why": "The candidate correctly identifies the function of COUNT(*) but incorrectly assumes COUNT(DISTINCT) is equivalent to a standard count and fails to address the impact of NULL values or the potential for skewed metrics."
+    },
+    "4": {
+      "answer": "COUNT(*) counts all rows in the result set regardless of their content, whereas COUNT(discount_code) only counts rows where that specific column is not NULL. COUNT(DISTINCT customer_id) counts each unique customer ID once, ignoring any duplicates and NULL values. Mixing these up is dangerous because it will lead to inaccurate reporting, such as overcounting orders if you accidentally include duplicates or undercounting if you ignore NULLs.",
+      "why": "The candidate correctly explains the behavior of all three functions and the impact on data accuracy, but they do not discuss the performance implications or the necessity of verifying results against the schema."
+    }
+  },
+  "provenance": "drafted with gemini-3.1-flash-lite (scripts/draft_rubrics.py); reviewed 2026-12-13 with AI assistance (Claude) at the team's request"
+}

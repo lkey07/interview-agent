@@ -1,0 +1,31 @@
+{
+  "competency_id": "BEI-HTTP",
+  "role": "Backend Engineer",
+  "level": "intern",
+  "title": "HTTP and REST basics",
+  "description": "Explain HTTP methods, status codes, headers, request parsing and basic API routing.",
+  "language": "en",
+  "rubric_version": "kb-rubric-v1",
+  "levels": {
+    "1": "The candidate is unable to define basic HTTP methods or status codes and shows no understanding of how a client communicates with a server.",
+    "2": "The candidate identifies common HTTP methods and status codes but struggles to explain their appropriate usage or how request headers and parameters are parsed.",
+    "3": "The candidate correctly identifies standard HTTP methods, status codes, and basic routing concepts, though the explanation of header usage and request parsing is incomplete.",
+    "4": "The candidate demonstrates a clear understanding of HTTP methods, status codes, and routing, and explains how to parse request data and utilize headers effectively for standard API tasks.",
+    "5": "The candidate provides accurate, comprehensive explanations of HTTP fundamentals, including the trade-offs between different methods and how to verify API behavior through status codes and header inspection."
+  },
+  "examples": {
+    "question": {
+      "question_id": "BEI-HTTP-EN-008",
+      "text": "When handling a `POST` request with a JSON payload, how would you choose between returning `400 Bad Request`, `415 Unsupported Media Type`, and `422 Unprocessable Content`?"
+    },
+    "2": {
+      "answer": "I would use 400 Bad Request for any kind of error that happens when the client sends the data. I'm not really sure what 415 or 422 are for, but I usually just stick to 400 for everything that isn't a success.",
+      "why": "The candidate fails to distinguish between the specific error codes and incorrectly defaults to 400 for all client-side issues, demonstrating a lack of understanding of HTTP status code semantics."
+    },
+    "4": {
+      "answer": "I use 415 Unsupported Media Type if the client doesn't set the Content-Type header to application/json. I return 400 Bad Request if the JSON itself is malformed and cannot be parsed, and 422 Unprocessable Content if the JSON is valid but fails my internal business logic validation. This helps the client understand exactly why their request failed.",
+      "why": "The candidate correctly distinguishes between the three status codes based on the nature of the error, though they omit the note regarding the importance of consistency across the API."
+    }
+  },
+  "provenance": "drafted with gemini-3.1-flash-lite (scripts/draft_rubrics.py); reviewed 2026-12-13 with AI assistance (Claude) at the team's request"
+}

@@ -1,0 +1,31 @@
+{
+  "competency_id": "FEJ-COMPONENTS",
+  "role": "Frontend Engineer",
+  "level": "junior",
+  "title": "Component design and state",
+  "description": "Build reusable UI components, manage local/shared state, forms and client-side routing.",
+  "language": "en",
+  "rubric_version": "kb-rubric-v1",
+  "levels": {
+    "1": "The candidate fails to create functional components or manage state, showing no understanding of basic UI architecture or data flow.",
+    "2": "The candidate creates components but struggles with state management or form handling, often resulting in tightly coupled code or broken data synchronization.",
+    "3": "The candidate builds functional components and manages local state effectively, though they may struggle with complex shared state or routing edge cases.",
+    "4": "The candidate designs reusable components and implements clean state management patterns, demonstrating a solid understanding of form validation and client-side routing.",
+    "5": "The candidate demonstrates mastery of component composition and state lifting, clearly articulating the trade-offs between local and global state while ensuring robust form handling and routing."
+  },
+  "examples": {
+    "question": {
+      "question_id": "FEJ-COMPONENTS-EN-001",
+      "text": "What is the difference between a controlled and an uncontrolled form input, and when is each approach appropriate?"
+    },
+    "2": {
+      "answer": "A controlled input is one where you use the state to keep track of what the user types, and an uncontrolled input just uses the DOM to get the value. I think controlled inputs are always better because you can see the data in your component state at any time.",
+      "why": "The candidate correctly identifies the basic technical difference but fails to explain when each approach is appropriate, incorrectly claiming controlled inputs are always better."
+    },
+    "4": {
+      "answer": "Controlled inputs store their value in the component state and update via an onChange handler, which is great for instant validation or formatting as the user types. Uncontrolled inputs use refs to pull the value directly from the DOM when needed, which is useful for simpler forms or handling file inputs where state management might be overkill. You should generally prefer controlled components to keep your UI in sync with your application data.",
+      "why": "The candidate accurately describes both approaches and their use cases but misses the nuance of discussing the performance or architectural trade-offs between the two methods."
+    }
+  },
+  "provenance": "drafted with gemini-3.1-flash-lite (scripts/draft_rubrics.py); reviewed 2026-12-13 with AI assistance (Claude) at the team's request"
+}

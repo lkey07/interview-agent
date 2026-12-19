@@ -1,0 +1,950 @@
+from typing import Any, Literal
+
+from pydantic import BaseModel, ConfigDict, Field, model_validator
+
+
+class Contract(BaseModel):
+    model_config = ConfigDict(extra='forbid', str_strip_whitespace=True)
+
+
+class Principal(Contract):
+    owner_id: str = Field(min_length=1)
+    role: Literal['member', 'admin'] = 'member'
+
+
+class CallContext(Contract):
+    owner_id: str
+    session_id: str
+    run_id: str
+    operation_id: str
+    # Client-chosen id of the turn being processed; lets trace readers find a turn's events.
+    turn_id: str | None = None
+
+
+# 'readme': the README of a GitHub repository linked in the CV, at a pinned commit. It is the
+# candidate's own description of that project, so planning treats it as part of the CV side.
+SourceKind = Literal['cv', 'jd', 'readme']
+
+
+class SourceVersion(Contract):
+    source_id: str = Field(min_length=1)
+    version: str = Field(min_length=1)
+    kind: SourceKind
+
+
+class SourceScope(Contract):
+    sources: list[SourceVersion]
+
+
+class SourceRef(Contract):
+    source_id: str = Field(min_length=1)
+    version: str = Field(min_length=1)
+    chunk_id: str = Field(min_length=1)
+    quote: str = Field(min_length=1)
+
+
+class EvidenceChunk(Contract):
+    ref: SourceRef
+    text: str = Field(min_length=1)
+    # Where the chunk sits (e.g. repository and README section). Context only: quotes must come
+    # from text, so a citation never copies the label.
+    label: str | None = None
+    # A link to the exact passage (README lines at a pinned commit), shown with the citation.
+    url: str | None = None
+
+    def prompt_dump(self) -> dict:
+        """The chunk as a model sees it: no link, and no empty label."""
+        return self.model_dump(exclude_none=True, exclude={'url'})
+
+    @model_validator(mode='after')
+    def quote_exists(self):
+        if self.ref.quote not in self.text:
+            raise ValueError('quote absent from chunk')
+        return self
+
+
+class SourceDocument(Contract):
+    source: SourceVersion
+    chunks: list[EvidenceChunk]
+    complete: bool
+    redacted: bool
+    redacted_fields: list[str] = Field(default_factory=list)
+    injection_detected: bool = False
+
+
+class SourceBundle(Contract):
+    status: Literal['ready', 'pending', 'unavailable']
+    documents: list[SourceDocument] = Field(default_factory=list)
+    code: str | None = None
+    retryable: bool = False
+
+
+class ReadmeSelection(Contract):
+    """README chunks chosen for one session; empty when the CV links no usable repository."""
+    documents: list[SourceDocument] = Field(default_factory=list)
+    # competency_id -> chunk_ids whose text matched that competency's focus.
+    matches: dict[str, list[str]] = Field(default_factory=dict)
+
+
+Level =Literal['intern', 'junior', 'middle', 'senior']
+QuestionType = Literal['technical', 'behavioral', 'situational']
+
+
+class CompetencyDefinition(Contract):
+    competency_id: str
+    level: Level
+    description: str
+    title: str | None = None
+
+
+class CompetencyFramework(Contract):
+    version: str
+    competencies: list[CompetencyDefinition]
+
+
+class BankQuestion(Contract):
+    question_id: str
+    competency_id: str
+    level: Level
+    type: QuestionType = 'technical'
+    language: Literal['vi', 'en']
+    text: str
+    bank_version: str
+
+
+class Requirement(Contract):
+    competency_id: str
+    weight: float = Field(gt=0)
+    source_ref: SourceRef
+
+
+class ProfileEvidence(Contract):
+    competency_id: str
+    source_ref: SourceRef
+    strength: Literal['weak', 'strong'] = 'weak'
+
+
+class CompetencyProfile(Contract):
+    role: str
+    target_level: Level
+    required_competencies: list[Requirement] = Field(min_length=1)
+    evidence_in_cv: list[ProfileEvidence] = Field(default_factory=list)
+    gaps_to_probe: list[str] = Field(
+        default_factory=list,
+        description="Exact competency IDs from required_competencies, not free-text descriptions.",
+    )
+    red_flags: list[str] = Field(default_factory=list)
+    red_flag_refs: list[list[SourceRef]] = Field(default_factory=list)
+    # Set by the system from the CV screening done at ingestion, never by the model.
+    redacted_fields: list[str] = Field(default_factory=list)
+    injection_detected: bool = False
+
+
+class ProfileEvidenceDraft(ProfileEvidence):
+    strength: Literal['weak', 'strong']
+
+
+class CompetencyProfileDraft(CompetencyProfile):
+    evidence_in_cv: list[ProfileEvidenceDraft] = Field(default_factory=list)
+
+
+class SectionAllocation(Contract):
+    competency_id: str
+    question_count: int = Field(gt=0)
+    time_budget_min: float = Field(gt=0)
+    # How many of question_count are bank questions asked as written; the rest are personalized.
+    bank_question_count: int = Field(default=0, ge=0)
+
+
+class Question(Contract):
+    question_id: str
+    competency_id: str
+    type: QuestionType = 'technical'
+    source: str = Field(description=(
+        'Use "generated" for adapted/new wording; otherwise copy the exact question_id '
+        'of the supplied bank question whose text is used verbatim. Never use bank_version.'
+    ))
+    based_on: str | None = Field(default=None, description=(
+        'For source="generated", copy the supplied anchor question_id with the same '
+        'competency, type and assessment objective. Null for verbatim bank questions '
+        'or a competency explicitly listed in missing_competency_ids.'
+    ))
+    source_refs: list[SourceRef] = Field(default_factory=list)
+    text: str = Field(min_length=1, max_length=2000)
+
+    @property
+    def bank_question_id(self) -> str | None:
+        """The bank question this one is or is built on, if any."""
+        return self.based_on if self.source == 'generated' else self.source
+
+    @property
+    def personalized(self) -> bool:
+        """Grounded in a CV, JD or README passage; otherwise asked as the bank wrote it."""
+        return bool(self.source_refs)
+
+
+class Section(Contract):
+    competency_id: str
+    title: str | None = None
+    time_budget_min: float = Field(gt=0)
+    questions: list[Question] = Field(min_length=1)
+
+
+class Scenario(Contract):
+    role: str
+    level: Level
+    duration_min: int
+    sections: list[Section] = Field(min_length=1)
+    version: str = '1'
+    # 'bank_first': bank questions asked as written come first (in section order), then the
+    # personalized ones. Set by the application after validation; older scenarios keep 'by_section'.
+    question_order: Literal['by_section', 'bank_first'] = 'by_section'
+
+    @property
+    def questions(self):
+        ordered = [q for section in self.sections for q in section.questions]
+        if self.question_order == 'bank_first':
+            return [q for q in ordered if not q.personalized] + [q for q in ordered if q.personalized]
+        return ordered
+
+
+class OpeningTranslation(Contract):
+    question_id: str
+    text: str = Field(min_length=1, max_length=2000)
+
+
+class OpeningTranslations(Contract):
+    """Bank questions chosen to open the interview, translated into the session language."""
+    items: list[OpeningTranslation]
+
+
+class QuestionReview(Contract):
+    question_id: str
+    competency_ok: bool
+    level_ok: bool
+    anchor_ok: bool
+    evidence_ok: bool
+    protected_attribute_question: bool
+    gap_probe_ok: bool
+    duplicate_of: str | None
+    reason: str
+
+
+class ScenarioReview(Contract):
+    questions: list[QuestionReview]
+
+
+class SessionConfig(Contract):
+    cv_id: str = Field(min_length=1, max_length=200)
+    jd_id: str = Field(min_length=1, max_length=200)
+    role: str = Field(min_length=1, max_length=100)
+    level: Level
+    language: Literal['vi', 'en'] = 'vi'
+    duration_min: int = Field(default=20, ge=5, le=60)
+    # Accepted for older clients; the prepared scenario determines its own count.
+    question_count: int | None = Field(default=None, ge=1, le=12)
+    consent_ref: str = Field(min_length=1, max_length=200)
+
+
+class Turn(Contract):
+    turn_id: str
+    role: Literal['user', 'assistant']
+    question_id: str
+    text: str
+    # How a user turn relates to its question. clarification_request asks what the question
+    # means (not graded); skip asks to move on without answering (not graded); dont_know admits
+    # the candidate cannot answer (graded as the lowest score). Older turns only carry 'answer',
+    # so readers also apply the text detectors in interview_core.answers.
+    kind: Literal['answer', 'clarification_request', 'skip', 'dont_know'] = 'answer'
+    # 'voice': the candidate spoke and the browser transcribed it (the text may carry
+    # recognition errors). Assistant turns and older turns are 'text'.
+    input_mode: Literal['text', 'voice'] = 'text'
+
+
+class TurnInput(Contract):
+    answer: str = Field(max_length=12000)
+    client_turn_id: str = Field(min_length=1, max_length=128)
+    answer_to_question_id: str = Field(min_length=1, max_length=200)
+    expected_revision: int = Field(ge=0)
+    input_mode: Literal['text', 'voice'] = 'text'
+
+
+class ControlInput(Contract):
+    expected_revision: int = Field(ge=0)
+
+
+class StartInput(ControlInput):
+    scenario_digest: str | None = Field(default=None, pattern=r'^[0-9a-f]{64}$')
+
+
+class TurnDecision(Contract):
+    action: Literal['follow_up', 'next_question', 'next_section', 'clarify', 'end']
+    reason: str = Field(min_length=1, max_length=500)
+    utterance: str = Field(min_length=1, max_length=3000)
+    question_id: str | None = None
+    competency_id: str | None = None
+    referenced_answer_span: str | None = None
+    source_refs: list[SourceRef] = Field(default_factory=list)
+    # The model's reading of the latest candidate message; the application accepts dont_know
+    # or skip only when the text also carries an admission or skip phrase.
+    answer_kind: Literal['answer', 'dont_know', 'skip'] = 'answer'
+    # question_id/competency_id are optional here: the application always sets them from the
+    # scenario (the next question, or the current one for follow_up/clarify).
+
+
+class Evidence(Contract):
+    turn_id: str
+    quote: str = Field(min_length=1)
+
+
+class ClaimRequest(Contract):
+    claim: str = Field(min_length=1)
+    turn_id: str
+    query: str = Field(min_length=1)
+
+
+class ClaimProbe(Contract):
+    request: ClaimRequest | None = None
+
+
+class ClaimCheck(Contract):
+    claim: str
+    turn_id: str
+    status: Literal['supported', 'contradicted', 'insufficient_evidence']
+    evidence: list[SourceRef | Evidence] = Field(default_factory=list)
+    reason: str = Field(min_length=1)
+
+
+class GradeQuestion(Contract):
+    question_id: str
+    bank_question_id: str | None = Field(default=None, min_length=1)
+    based_on: str | None
+    competency_id: str
+    text: str
+    type: QuestionType = 'technical'
+    expected_signals: list[str] = Field(default_factory=list)
+
+
+class GradeRequest(Contract):
+    questions: list[GradeQuestion]
+    competency_ids: list[str]
+    transcript: list[Turn]
+    language: Literal['vi', 'en']
+    role: str = 'Software role'
+    level: Level = 'junior'
+    competency_descriptions: dict[str, str] = Field(default_factory=dict)
+    # Results of checking the candidate's self-reported claims against the CV/JD.
+    claim_checks: list[ClaimCheck] = Field(default_factory=list)
+
+
+class QuestionEvaluation(Contract):
+    question_id: str
+    competency_id: str
+    question_text: str
+    status: Literal['scored', 'insufficient_evidence', 'unavailable']
+    accuracy: int | None = Field(default=None, strict=True, ge=1, le=5)
+    completeness: int | None = Field(default=None, strict=True, ge=1, le=5)
+    explanation: int | None = Field(default=None, strict=True, ge=1, le=5)
+    comment: str | None = None
+    reason: Literal['skipped', 'not_answered', 'grading_unavailable'] | None = None
+    evidence: list[Evidence] = Field(default_factory=list)
+
+    @model_validator(mode='after')
+    def evaluation_consistency(self):
+        scores = (self.accuracy, self.completeness, self.explanation)
+        if self.status == 'scored' and (any(score is None for score in scores)
+                                        or not self.evidence or self.reason is not None):
+            raise ValueError('scored question requires dimension scores and answer evidence')
+        if self.status != 'scored' and (any(score is not None for score in scores)
+                                        or self.evidence or not self.reason):
+            raise ValueError('unscored question must explain missing evidence and have no score')
+        return self
+
+
+class CompetencyScore(Contract):
+    competency_id: str
+    status: Literal['scored', 'insufficient_evidence', 'unavailable']
+    score: int | None = Field(default=None, strict=True, ge=1, le=5)
+    evidence: list[Evidence] = Field(default_factory=list)
+    rubric_version: str | None = None
+    rubric_level_matched: str | None = None
+    confidence: float = Field(default=0, ge=0, le=1)
+    # Expected points the answers cover / leave out (UC-05 schema).
+    signals_found: list[str] = Field(default_factory=list)
+    signals_missing: list[str] = Field(default_factory=list)
+    # Set by the grading council when graders still disagree by >= 2 after justification.
+    needs_human_review: bool = False
+
+    @model_validator(mode='after')
+    def score_evidence(self):
+        if self.status == 'scored' and (self.score is None or not self.evidence or not self.rubric_version):
+            raise ValueError('scored requires score evidence version')
+        if self.status != 'scored' and self.score is not None:
+            raise ValueError('unscored must be null')
+        return self
+
+
+class PublicFeedbackItem(Contract):
+    competency_id: str
+    text: str
+    evidence: list[Evidence]
+    basis: Literal['answer_evidence', 'rubric_validated']
+    kind: Literal['strength', 'improvement'] = 'strength'
+
+
+class CouncilGraderInfo(Contract):
+    """One member of the grading council (UC-06)."""
+    grader_id: str
+    role: str
+    status: Literal['ok', 'invalid_output', 'unavailable']
+    error_code: str | None = None
+    corrections: int = Field(default=0, ge=0)
+    model: str | None = None
+
+
+class CouncilKeyPoint(Contract):
+    """An essential point of a question and whether the answer covers it (rubric v3)."""
+    question_id: str
+    point: str
+    coverage: Literal['covered', 'partial', 'missing']
+    quote: str | None = None
+
+
+class CouncilGraderScore(Contract):
+    """A grader's score for one competency, before and after the justification round."""
+    grader_id: str
+    initial_score: int | None = Field(default=None, strict=True, ge=1, le=5)
+    final_score: int | None = Field(default=None, strict=True, ge=1, le=5)
+    insufficient_evidence: bool = False
+    asked_to_justify: bool = False
+    revised: bool = False
+    rationale: str = ''
+    justification: str | None = None
+    evidence: list[Evidence] = Field(default_factory=list)
+    signals_found: list[str] = Field(default_factory=list)
+    signals_missing: list[str] = Field(default_factory=list)
+    # Factual errors or misconceptions the grader found (rubric v2 fact-check).
+    errors_found: list[str] = Field(default_factory=list)
+    confidence: float = Field(default=0, ge=0, le=1)
+    # How this grader judged key-point coverage per question, so a reviewer can audit completeness.
+    key_points: list[CouncilKeyPoint] = Field(default_factory=list)
+
+
+class CouncilCompetency(Contract):
+    competency_id: str
+    grader_scores: list[CouncilGraderScore]
+    initial_spread: int | None = Field(default=None, ge=0, le=4)
+    final_spread: int | None = Field(default=None, ge=0, le=4)
+    justification_round: bool = False
+    final_score: int | None = Field(default=None, strict=True, ge=1, le=5)
+    method: Literal['median', 'insufficient_evidence', 'no_valid_grader']
+    needs_human_review: bool = False
+    review_reasons: list[str] = Field(default_factory=list)
+    moderator_note: str = ''
+
+
+class CouncilAgentUsage(Contract):
+    agent_id: str
+    model_calls: int = Field(default=0, ge=0)
+    input_tokens: int = Field(default=0, ge=0)
+    output_tokens: int = Field(default=0, ge=0)
+    latency_ms: float = Field(default=0, ge=0)
+
+
+class CouncilTraceEntry(Contract):
+    """One message exchanged between council agents (coordination trace)."""
+    seq: int = Field(ge=0)
+    # 'budget': the shared request budget refused a call (see GradingCouncil._call).
+    round: Literal['independent', 'correction', 'justification', 'moderation', 'budget']
+    sender: str
+    recipient: str
+    # 'evidence_relocated': quotes moved to the answer turn that contains them (detail "moved=N of M").
+    kind: Literal['grade_request', 'grade_result', 'correction_request', 'justification_request',
+                  'justification_result', 'moderation_request', 'moderation_result', 'error',
+                  'evidence_relocated', 'request_budget_exceeded']
+    competency_ids: list[str] = Field(default_factory=list)
+    payload_digest: str = ''
+    # True when the payload carries another grader's score; must be False in the independent round.
+    contains_peer_scores: bool = False
+    status: Literal['ok', 'error'] = 'ok'
+    detail: str | None = None
+    elapsed_ms: float = Field(default=0, ge=0)
+
+
+class CouncilSummary(Contract):
+    council_version: str
+    rubric_version: str
+    graders: list[CouncilGraderInfo]
+    moderator_model: str | None = None
+    competencies: list[CouncilCompetency]
+    justification_rounds: int = Field(default=0, ge=0, le=1)
+    disagreement_threshold: int = 2
+    usage: list[CouncilAgentUsage] = Field(default_factory=list)
+    total_model_calls: int = Field(default=0, ge=0)
+    total_input_tokens: int = Field(default=0, ge=0)
+    total_output_tokens: int = Field(default=0, ge=0)
+    wall_time_ms: float = Field(default=0, ge=0)
+    trace: list[CouncilTraceEntry] = Field(default_factory=list)
+
+
+class GradingOutcome(Contract):
+    status: Literal['ready', 'pending', 'unavailable']
+    scores: list[CompetencyScore] = Field(default_factory=list)
+    question_evaluations: list[QuestionEvaluation] = Field(default_factory=list)
+    job_id: str | None = None
+    code: str | None = None
+    retryable: bool = False
+    public_feedback: list[PublicFeedbackItem] = Field(default_factory=list)
+    council: CouncilSummary | None = None
+
+    @model_validator(mode='after')
+    def pending_job(self):
+        if self.status == 'pending' and not self.job_id:
+            raise ValueError('pending requires job id')
+        return self
+
+
+class PublicScore(Contract):
+    competency_id: str
+    status: Literal['scored', 'insufficient_evidence', 'unavailable']
+    score: int | None
+    evidence: list[Evidence]
+    rubric_version: str | None = None
+    rubric_level_matched: str | None = None
+    confidence: float = Field(default=0.0, ge=0, le=1)
+    signals_found: list[str] = Field(default_factory=list)
+    signals_missing: list[str] = Field(default_factory=list)
+    needs_human_review: bool = False
+
+
+class FinalConclusion(Contract):
+    status: Literal['scored', 'insufficient_evidence', 'unavailable']
+    scored_count: int = Field(ge=0)
+    total_count: int = Field(ge=0)
+    insufficient_evidence_count: int = Field(ge=0)
+    unavailable_count: int = Field(ge=0)
+    average_score: float | None = Field(default=None, ge=1, le=5)
+    strength: PublicFeedbackItem | None = None
+    improvement: PublicFeedbackItem | None = None
+
+
+class FeedbackStrength(Contract):
+    point: str = Field(min_length=1, max_length=600)
+    evidence: Evidence
+
+
+class MissingSignalItem(Contract):
+    expected_signal: str = Field(min_length=1, max_length=400)
+    explanation: str = Field(min_length=1, max_length=600)
+
+
+class StarSampleAnswer(Contract):
+    situation: str = Field(min_length=1, max_length=600)
+    task: str = Field(min_length=1, max_length=600)
+    action: str = Field(min_length=1, max_length=1000)
+    result: str = Field(min_length=1, max_length=600)
+
+
+class QuestionFeedback(Contract):
+    question_id: str = Field(min_length=1)
+    competency_id: str = Field(min_length=1)
+    question_type: QuestionType = 'technical'
+    expected_signals: list[str] = Field(default_factory=list)
+    strengths: list[FeedbackStrength] = Field(default_factory=list)
+    missing_points: list[MissingSignalItem] = Field(default_factory=list)
+    sample_answer: str = Field(default='', max_length=3000)
+    star_sample_answer: StarSampleAnswer | None = None
+
+
+class ImprovementAction(Contract):
+    competency_id: str = Field(min_length=1)
+    goal: str = Field(min_length=1, max_length=400)
+    concrete_actions: list[str] = Field(default_factory=list)
+    practice_focus: str = Field(default='', max_length=400)
+
+
+class ImprovementPlan(Contract):
+    summary: str = Field(min_length=1, max_length=1200)
+    priority_competencies: list[str] = Field(default_factory=list)
+    action_items: list[ImprovementAction] = Field(default_factory=list)
+    next_session_focus: str = Field(default='', max_length=600)
+
+
+class PracticeFeedback(Contract):
+    skill_name: str = 'interview-feedback'
+    skill_version: str = '1.0.0'
+    question_feedbacks: list[QuestionFeedback] = Field(default_factory=list)
+    improvement_plan: ImprovementPlan
+
+
+class FeedbackRequest(Contract):
+    questions: list[GradeQuestion]
+    transcript: list[Turn]
+    scores: list[CompetencyScore]
+    question_evaluations: list[QuestionEvaluation]
+    language: Literal['vi', 'en']
+    role: str = 'Software role'
+    level: Level = 'junior'
+    competency_descriptions: dict[str, str] = Field(default_factory=dict)
+
+
+class FeedbackReport(Contract):
+    summary: str
+    competencies: list[PublicScore]
+    conclusion: FinalConclusion | None = None
+    question_evaluations: list[QuestionEvaluation] = Field(default_factory=list)
+    feedback: list[PublicFeedbackItem] = Field(default_factory=list)
+    practice_feedback: PracticeFeedback | None = None
+    warnings: list[str] = Field(default_factory=list)
+    council: CouncilSummary | None = None
+    # competency_id -> readable title, so the report never has to show raw IDs.
+    competency_titles: dict[str, str] = Field(default_factory=dict)
+    # Candidate turn IDs answered via speech recognition, so report UIs can mark ASR quotes.
+    spoken_turn_ids: list[str] = Field(default_factory=list)
+
+
+class MemorySessionRecord(Contract):
+    session_id: str = Field(min_length=1)
+    date: str = Field(min_length=1)
+    role: str = Field(min_length=1, max_length=100)
+    level: Level = 'junior'
+    scores: dict[str, int] = Field(default_factory=dict)
+    average_score: float | None = Field(default=None, ge=1, le=5)
+
+
+class CandidateMemory(Contract):
+    candidate_id: str = Field(min_length=1)
+    target_role: str = Field(default='', max_length=100)
+    target_level: Level = 'junior'
+    weak_competencies: list[str] = Field(default_factory=list)
+    sessions: list[MemorySessionRecord] = Field(default_factory=list)
+    improvement_plan: str = Field(default='', max_length=4000)
+    retention_days: int = Field(default=90, ge=1, le=365)
+    updated_at: str = Field(min_length=1)
+    expires_at: str = Field(min_length=1)
+
+
+class MemoryUpdateInput(Contract):
+    target_role: str | None = Field(default=None, max_length=100)
+    target_level: Level | None = None
+    weak_competencies: list[str] | None = None
+    improvement_plan: str | None = Field(default=None, max_length=4000)
+    retention_days: int | None = Field(default=None, ge=1, le=365)
+
+
+class CompetencyProgressPoint(Contract):
+    session_id: str
+    date: str
+    score: int
+
+
+class CompetencyProgressTrend(Contract):
+    competency_id: str
+    latest_score: int
+    previous_score: int | None = None
+    delta: int | None = None
+    average_score: float
+    is_weak: bool = False
+    history: list[CompetencyProgressPoint] = Field(default_factory=list)
+
+
+class ProgressDashboard(Contract):
+    candidate_id: str
+    target_role: str = ''
+    target_level: Level = 'junior'
+    total_sessions: int = 0
+    weak_competencies: list[str] = Field(default_factory=list)
+    first_average: float | None = None
+    latest_average: float | None = None
+    average_delta: float | None = None
+    sessions: list[MemorySessionRecord] = Field(default_factory=list)
+    competency_trends: list[CompetencyProgressTrend] = Field(default_factory=list)
+
+
+class CoveredCompetency(Contract):
+    competency_id: str = Field(..., min_length=1)
+    question_ids: list[str] = Field(default_factory=list)
+    coverage: str = Field(default='partial')
+    notes: str = Field(default='')
+
+
+class OpenItem(Contract):
+    question_id: str = Field(..., min_length=1)
+    follow_ups_used: int = Field(default=0, ge=0)
+    pending_point: str = Field(default='')
+
+
+class Constraints(Contract):
+    time_left_s: int = Field(default=3600, ge=0)
+    language: str = Field(default='vi')
+    candidate_notes: list[str] = Field(default_factory=list)
+
+
+class NextAction(Contract):
+    action: str = Field(..., min_length=1)
+    competency_id: str = Field(..., min_length=1)
+    goal: str = Field(..., min_length=1)
+
+
+class OpenRisk(Contract):
+    type: str = Field(..., min_length=1)
+    turn_id: int | str
+
+
+class CompactionMeta(Contract):
+    version: int = Field(default=1, ge=1)
+    compacted_up_to_turn: int = Field(default=0, ge=0)
+
+
+class SoftCheckpointSchema(Contract):
+    goal: str = Field(default='')
+    covered: list[CoveredCompetency] = Field(default_factory=list)
+    open_item: OpenItem | None = None
+    constraints: Constraints | None = None
+    next_action: NextAction | None = None
+    open_risks: list[OpenRisk] = Field(default_factory=list)
+    evidence_refs: list[str] = Field(default_factory=list)
+
+
+class CompactionCheckpoint(Contract):
+    meta: CompactionMeta = Field(default_factory=CompactionMeta)
+    goal: str = Field(default='')
+    covered: list[CoveredCompetency] = Field(default_factory=list)
+    open_item: OpenItem | None = None
+    constraints: Constraints | None = None
+    do_not_repeat: list[str] = Field(default_factory=list)
+    next_action: NextAction | None = None
+    open_risks: list[OpenRisk] = Field(default_factory=list)
+    evidence_refs: list[str] = Field(default_factory=list)
+
+
+def validate_checkpoint_5_sections(cp: CompactionCheckpoint) -> tuple[bool, list[str]]:
+    errors: list[str] = []
+    if not cp.goal or not cp.goal.strip():
+        errors.append("Missing section 1: 'goal' must be non-empty.")
+    if cp.covered is None or len(cp.covered) == 0:
+        errors.append("Missing section 2: 'covered' competencies must not be empty.")
+    if cp.open_item is None and not cp.covered:
+        errors.append("Missing section 3: 'open_item' must be provided when no competency is covered.")
+    if cp.constraints is None or not cp.constraints.language:
+        errors.append("Missing section 4: 'constraints' must include valid language and time_left_s.")
+    if (
+        cp.next_action is None
+        or not cp.next_action.action.strip()
+        or not cp.next_action.competency_id.strip()
+        or not cp.next_action.goal.strip()
+    ):
+        errors.append("Missing section 5: 'next_action' must include action, competency_id, and goal.")
+    return len(errors) == 0, errors
+
+
+class ApiLogEntry(Contract):
+    turn: int = 0
+    action: str = ''
+    kind: str = 'step'
+    name: str = ''
+    status: Literal['ok', 'error'] = 'ok'
+    duration_ms: float = 0.0
+    input_tokens: int = 0
+    output_tokens: int = 0
+    timestamp: str = ''
+
+
+class SessionState(Contract):
+    coding_paused: bool = False
+    coding_deadline: float | None = None
+    coding_paused_at: float | None = None
+    session_id: str
+    owner_id: str
+    config: SessionConfig
+    revision: int = 0
+    status: Literal['PREPARING', 'READY', 'ACTIVE', 'PAUSED', 'FINISHING', 'COMPLETED'] = 'PREPARING'
+    source_scope: SourceScope = Field(default_factory=lambda: SourceScope(sources=[]))
+    chunks: list[EvidenceChunk] = Field(default_factory=list)
+    profile: CompetencyProfile | None = None
+    scenario: Scenario | None = None
+    scenario_topics: dict[str, str] = Field(default_factory=dict)
+    approved_scenario_digest: str | None = None
+    transcript: list[Turn] = Field(default_factory=list)
+    claim_checks: list[ClaimCheck] = Field(default_factory=list)
+    question_index: int = -1
+    followup_count: int = 0
+    clarifications: int = 0
+    extra_prompts: int = 0
+    active_since: float | None = None
+    elapsed_seconds: float = 0
+    section_started_seconds: float = 0
+    pending_question: str | None = None
+    warnings: list[str] = Field(default_factory=list)
+    grading_job_id: str | None = None
+    grading_operation_id: str | None = None
+    report: FeedbackReport | None = None
+    last_decision: TurnDecision | None = None
+    checkpoint: CompactionCheckpoint | None = None
+    last_compacted_turn: int = 0
+    current_context_tokens: int = 0
+    previous_competency_id: str | None = None
+    api_call_count: int = 0
+    total_input_tokens: int = 0
+    total_output_tokens: int = 0
+    api_logs: list[ApiLogEntry] = Field(default_factory=list)
+    memory_weak_competencies: list[str] = Field(default_factory=list)
+
+    @property
+    def current_question(self):
+        if self.scenario and 0 <= self.question_index < len(self.scenario.questions):
+            return self.scenario.questions[self.question_index]
+        return None
+
+
+class ScenarioPreviewSection(Contract):
+    competency_id: str | None = None
+    topic: str
+    question_count: int
+
+
+class ScenarioPreview(Contract):
+    language: Literal["vi", "en"] = "vi"
+    scenario_digest: str
+    duration_min: int
+    sections: list[ScenarioPreviewSection]
+    focused_weak_competencies: list[str] = Field(default_factory=list)
+
+
+class ContextStatusView(Contract):
+    current_tokens: int = 0
+    max_tokens: int = 4000
+    utilization_pct: float = 0.0
+    is_compacted: bool = False
+    checkpoint_version: int = 0
+    compacted_turn: int = 0
+    covered_competencies: list[str] = Field(default_factory=list)
+    threshold_tokens: int = 0
+    uncompacted_turns: int = 0
+    max_uncompacted_turns: int = 20
+    keep_last_n_turns: int = 4
+    api_call_count: int = 0
+    total_input_tokens: int = 0
+    total_output_tokens: int = 0
+    checkpoint: CompactionCheckpoint | None = None
+    api_logs: list[ApiLogEntry] = Field(default_factory=list)
+
+
+class Citation(Contract):
+    kind: SourceKind
+    quote: str = Field(min_length=1)
+    label: str | None = None
+    url: str | None = None
+
+
+class SessionView(Contract):
+    coding_paused: bool = False
+    coding_remaining_seconds: float | None = None
+    session_id: str
+    revision: int
+    status: str
+    # Session language, so the client can pick speech recognition and voices for it.
+    language: Literal['vi', 'en'] = 'vi'
+    remaining_seconds: float
+    question_id: str | None
+    # Code of the bank question being asked as written; personalized questions show citations instead.
+    bank_question_id: str | None = None
+    utterance: str | None
+    progress: dict[str, int]
+    warnings: list[str]
+    action: str | None = None
+    reason: str | None = None
+    scenario_preview: ScenarioPreview | None = None
+    context_status: ContextStatusView | None = None
+    citations: list[Citation] = Field(default_factory=list)
+    transcript: list[Turn] = Field(default_factory=list)
+    blocked: bool = False
+    block_reason: str | None = None
+    block_message: str | None = None
+
+
+class SandboxRunRequest(Contract):
+    problem_id: str = Field(min_length=1, max_length=80)
+    source: str = Field(min_length=1, max_length=24000)
+    mode: Literal['run', 'submit'] = 'submit'
+    custom_cases: list[dict[str, Any]] | None = Field(default=None, max_length=8)
+    attempt_id: str | None = Field(default=None, max_length=64)
+
+
+class SandboxRunResult(Contract):
+    verdict: str = Field(min_length=1)
+    passed: int = Field(ge=0)
+    failed: int = Field(ge=0)
+    errors: int = Field(ge=0)
+    timeout: bool = False
+    stdout_truncated: bool = False
+    runtime_ms: float = Field(ge=0.0)
+    total: int | None = Field(default=None, ge=0)
+    error: str = ''
+
+    @classmethod
+    def from_raw(cls, raw: 'SandboxRunResult | dict[str, Any]') -> 'SandboxRunResult':
+        """Strip all hidden/private test fields and coerce to the UC-04 tool output contract."""
+        if isinstance(raw, cls):
+            return raw
+        if not isinstance(raw, dict):
+            raise ValueError('Sandbox result must be a dict or SandboxRunResult')
+        verdict = str(raw.get('verdict') or 'Judge Error').strip() or 'Judge Error'
+
+        def _non_neg_int(val: Any, default: int = 0) -> int:
+            if isinstance(val, int) and not isinstance(val, bool) and val >= 0:
+                return val
+            return default
+
+        passed = _non_neg_int(raw.get('passed'), 0)
+        total_raw = raw.get('total')
+        total = (
+            _non_neg_int(total_raw, 0)
+            if isinstance(total_raw, int) and not isinstance(total_raw, bool) and total_raw >= 0
+            else None
+        )
+        failed_raw = raw.get('failed')
+        if isinstance(failed_raw, int) and not isinstance(failed_raw, bool) and failed_raw >= 0:
+            failed = failed_raw
+        elif verdict == 'Judge Error':
+            failed = 0
+        elif total is not None:
+            failed = max(0, total - passed)
+        else:
+            failed = 0
+        errors_raw = raw.get('errors')
+        if isinstance(errors_raw, int) and not isinstance(errors_raw, bool) and errors_raw >= 0:
+            errors = errors_raw
+        else:
+            errors = 1 if verdict == 'Judge Error' else 0
+        runtime_raw = raw.get('runtime_ms', 0.0)
+        runtime_ms = (
+            round(float(runtime_raw), 2)
+            if isinstance(runtime_raw, (int, float))
+            and not isinstance(runtime_raw, bool)
+            and runtime_raw >= 0
+            else 0.0
+        )
+        # Only surface compile/system/public errors; never pass through raw hidden test details.
+        error_text = ''
+        if verdict in ('Compile Error', 'Judge Error', 'Invalid Testcase'):
+            error_text = str(raw.get('public_compile_error') or raw.get('error') or '')[:600]
+        elif isinstance(raw.get('failed_case'), dict) and raw['failed_case'].get('is_public') is True:
+            error_text = str(raw['failed_case'].get('error') or '')[:600]
+
+        return cls(
+            verdict=verdict,
+            passed=passed,
+            failed=failed,
+            errors=errors,
+            timeout=bool(raw.get('timeout') or verdict == 'Time Limit Exceeded'),
+            stdout_truncated=bool(raw.get('stdout_truncated') or verdict == 'Output Limit Exceeded'),
+            runtime_ms=runtime_ms,
+            total=total,
+            error=error_text,
+        )
+
+
+class CommandResult(Contract):
+    http_status: int = 200
+    body: dict

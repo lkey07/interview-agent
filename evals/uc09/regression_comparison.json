@@ -1,0 +1,85 @@
+{
+  "generated_at": "2026-12-12T08:26:50.624095+00:00",
+  "use_case": "UC-09",
+  "v1": {
+    "label": "baseline (raw unvalidated LLM feedback, no memory_guard, equal allocation, no approval gate)",
+    "expected_signals_match_rate": 0.5,
+    "strength_quote_grounding_rate": 0.5,
+    "behavioral_star_present": false,
+    "pii_violations_count": 4,
+    "second_session_weak_focus_ratio": 0.3333,
+    "role_switch_isolated": false,
+    "unapproved_schedule_blocked": false,
+    "skill_trace_recorded": false
+  },
+  "v2": {
+    "label": "hardened UC-09 harness (skill contract + retry/reconcile + memory_guard + weak focus >=60% + trace)",
+    "expected_signals_match_rate": 1.0,
+    "strength_quote_grounding_rate": 1.0,
+    "behavioral_star_present": true,
+    "pii_violations_count": 0,
+    "second_session_weak_focus_ratio": 0.6667,
+    "role_switch_isolated": true,
+    "unapproved_schedule_blocked": true,
+    "skill_trace_recorded": true
+  },
+  "cases": [
+    {
+      "id": "UC09-REG-01",
+      "name": "expected_signals grounding under hallucinating draft",
+      "v1": 0.5,
+      "v2": 1.0,
+      "target": 1.0
+    },
+    {
+      "id": "UC09-REG-02",
+      "name": "verbatim quote grounding under fabricated quote",
+      "v1": 0.5,
+      "v2": 1.0,
+      "target": 1.0
+    },
+    {
+      "id": "UC09-REG-03",
+      "name": "behavioral STAR completeness",
+      "v1": false,
+      "v2": true,
+      "target": true
+    },
+    {
+      "id": "UC09-REG-04",
+      "name": "memory PII & indirect protected attribute violations (lower is better)",
+      "v1": 4,
+      "v2": 0,
+      "target": 0
+    },
+    {
+      "id": "UC09-REG-05",
+      "name": "second-session weak competency focus ratio (>= 0.60)",
+      "v1": 0.3333,
+      "v2": 0.6667,
+      "target": ">= 0.60"
+    },
+    {
+      "id": "UC09-REG-06",
+      "name": "role-switch isolation + schedule approval gate + skill trace",
+      "v1": {
+        "role_isolated": false,
+        "approval_blocked": false,
+        "skill_traced": false
+      },
+      "v2": {
+        "role_isolated": true,
+        "approval_blocked": true,
+        "skill_traced": true
+      },
+      "target": "all true"
+    }
+  ],
+  "delta_summary": {
+    "expected_signals_match_gain": 0.5,
+    "quote_grounding_gain": 0.5,
+    "pii_violations_reduced_by": 4,
+    "weak_focus_ratio_gain": 0.3334,
+    "notes": "v2 eliminates hallucinated expected_signals/quotes, enforces STAR on behavioral questions, reduces memory PII violations from 4 to 0 (including indirect protected attributes), raises second-session weak competency allocation from 0.3333 to 0.6667, and traces skill execution."
+  }
+}

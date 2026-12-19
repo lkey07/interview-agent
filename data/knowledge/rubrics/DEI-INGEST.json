@@ -1,0 +1,31 @@
+{
+  "competency_id": "DEI-INGEST",
+  "role": "Data Engineer",
+  "level": "intern",
+  "title": "Basic data ingestion and ETL",
+  "description": "Read and transform CSV/JSON files with Python or SQL and load structured records reliably.",
+  "language": "en",
+  "rubric_version": "kb-rubric-v1",
+  "levels": {
+    "1": "The candidate is unable to read or process basic file formats and shows no understanding of data ingestion or transformation steps.",
+    "2": "The candidate attempts to read CSV or JSON files but struggles with basic parsing, data type handling, or loading records into a structured format.",
+    "3": "The candidate can read and transform simple files using Python or SQL but lacks consistency in handling edge cases or verifying the integrity of the loaded data.",
+    "4": "The candidate effectively reads and transforms CSV or JSON files, implementing clear logic for data mapping and ensuring records are correctly structured for the target destination.",
+    "5": "The candidate demonstrates robust ingestion practices by handling file parsing, applying necessary transformations, and validating data quality while explaining the trade-offs of their chosen approach."
+  },
+  "examples": {
+    "question": {
+      "question_id": "DEI-INGEST-EN-003",
+      "text": "Why should you specify UTF-8 encoding explicitly when opening CSV or JSON files in a Python ingestion script?"
+    },
+    "2": {
+      "answer": "You should specify the encoding so that Python knows how to read the file correctly. If you don't do this, the script might crash because it cannot read special characters like symbols or accents in the data.",
+      "why": "The candidate correctly identifies that it prevents crashes, but fails to mention that the issue stems from default OS-specific encodings causing decoding errors."
+    },
+    "4": {
+      "answer": "Explicitly setting the encoding to UTF-8 is important because different operating systems default to different encodings, which can lead to UnicodeDecodeError or corrupted characters when reading non-ASCII data. By forcing UTF-8, you ensure that the ingestion script behaves consistently across different environments regardless of the host machine settings.",
+      "why": "The candidate correctly explains the risk of OS-specific defaults and decoding errors, but misses the specific edge case of handling the Byte Order Mark (BOM) using utf-8-sig."
+    }
+  },
+  "provenance": "drafted with gemini-3.1-flash-lite (scripts/draft_rubrics.py); reviewed 2026-12-13 with AI assistance (Claude) at the team's request"
+}

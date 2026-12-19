@@ -1,0 +1,31 @@
+{
+  "competency_id": "DOM-K8S",
+  "role": "DevOps Engineer",
+  "level": "middle",
+  "title": "Kubernetes and delivery pipelines",
+  "description": "Operate Kubernetes workloads, probes, ingress, Helm/GitOps and progressive deployment strategies.",
+  "language": "en",
+  "rubric_version": "kb-rubric-v1",
+  "levels": {
+    "1": "The candidate demonstrates no understanding of Kubernetes primitives or CI/CD concepts, providing incorrect or irrelevant answers regarding workload management and deployment strategies.",
+    "2": "The candidate shows significant gaps in knowledge, such as confusing probe types or failing to explain how Helm or GitOps tools maintain cluster state, leading to unsafe deployment practices.",
+    "3": "The candidate understands basic Kubernetes objects like deployments and services, but struggles to explain the nuances of ingress configuration, health probes, or the mechanics of progressive delivery.",
+    "4": "The candidate effectively manages Kubernetes workloads and ingress, explains Helm chart templating clearly, and describes standard progressive deployment strategies like canary or blue-green releases.",
+    "5": "The candidate provides comprehensive solutions for complex Kubernetes environments, discussing trade-offs between GitOps tools, advanced ingress traffic management, and automated verification methods for progressive deployments."
+  },
+  "examples": {
+    "question": {
+      "question_id": "DOM-K8S-EN-007",
+      "text": "Compare Helm and Kustomize for managing Kubernetes manifests across environments. When would you choose one over the other?"
+    },
+    "2": {
+      "answer": "Helm is a package manager that lets you install applications using charts, which is great for sharing software. Kustomize is just a tool for editing YAML files without needing templates. I would choose Helm if I want to install something from the internet, but I do not really see why you would need both for managing different environments.",
+      "why": "The candidate correctly identifies the basic use cases for Helm and Kustomize but fails to explain the core mechanism of environment differentiation, such as overlays or templating."
+    },
+    "4": {
+      "answer": "Helm uses Go templates and packaged charts, which makes it ideal for distributing third-party applications and managing release versions within the cluster. Kustomize works by applying patches to plain YAML files through overlays, which is much cleaner for managing internal environment-specific configurations without the complexity of templating. I would choose Helm for external dependencies and Kustomize for our internal microservices where we need to maintain slight variations across dev, staging, and production.",
+      "why": "The candidate correctly compares the mechanics and use cases of both tools but misses the discussion on the trade-offs between the two approaches."
+    }
+  },
+  "provenance": "drafted with gemini-3.1-flash-lite (scripts/draft_rubrics.py); reviewed 2026-12-13 with AI assistance (Claude) at the team's request"
+}

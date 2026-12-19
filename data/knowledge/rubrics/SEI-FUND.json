@@ -1,0 +1,31 @@
+{
+  "competency_id": "SEI-FUND",
+  "role": "Software Engineer",
+  "level": "intern",
+  "title": "Lập trình và gỡ lỗi cơ bản",
+  "description": "Giải thích cấu trúc dữ liệu cơ bản, dự đoán hành vi của đoạn mã ngắn và tái hiện lỗi bằng đầu vào tối thiểu.",
+  "language": "vi",
+  "rubric_version": "kb-rubric-v1",
+  "levels": {
+    "1": "Ứng viên không giải thích được các cấu trúc dữ liệu cơ bản, không dự đoán được hành vi của đoạn mã và không thể xác định được nguyên nhân gây lỗi.",
+    "2": "Ứng viên có hiểu biết rời rạc về cấu trúc dữ liệu, thường dự đoán sai hành vi của mã và gặp khó khăn lớn trong việc cô lập lỗi với đầu vào tối thiểu.",
+    "3": "Ứng viên nắm được các cấu trúc dữ liệu cơ bản, dự đoán đúng hành vi của đoạn mã đơn giản và có thể tái hiện lỗi nhưng còn thiếu sự hệ thống trong việc xác định nguyên nhân.",
+    "4": "Ứng viên giải thích rõ ràng cấu trúc dữ liệu, dự đoán chính xác hành vi của đoạn mã và sử dụng phương pháp logic để tái hiện lỗi với đầu vào tối thiểu.",
+    "5": "Ứng viên phân tích sâu sắc cấu trúc dữ liệu, dự đoán chính xác hành vi của các đoạn mã phức tạp và thực hiện quy trình gỡ lỗi bài bản, có khả năng giải thích các đánh đổi hiệu năng cơ bản."
+  },
+  "examples": {
+    "question": {
+      "question_id": "SEI-FUND-001-VI",
+      "text": "Khi nào bạn sẽ dùng tập hợp thay cho danh sách để kiểm tra một phần tử đã xuất hiện chưa?"
+    },
+    "2": {
+      "answer": "Tôi nghĩ là mình nên dùng tập hợp khi muốn lưu trữ các phần tử không bị trùng lặp. Danh sách thì có thể chứa các phần tử giống nhau, nên nếu dùng tập hợp thì sẽ tiện hơn trong việc quản lý dữ liệu duy nhất.",
+      "why": "Ứng viên chỉ nêu được đặc điểm không trùng lặp của tập hợp mà bỏ qua hoàn toàn khía cạnh hiệu năng khi kiểm tra sự tồn tại của phần tử."
+    },
+    "4": {
+      "answer": "Tôi sẽ chọn tập hợp thay vì danh sách khi cần kiểm tra sự tồn tại của một phần tử nhiều lần trong tập dữ liệu lớn. Tập hợp sử dụng cấu trúc bảng băm nên việc tìm kiếm sẽ có độ phức tạp thời gian là O(1), trong khi danh sách phải duyệt qua từng phần tử với độ phức tạp O(n).",
+      "why": "Ứng viên giải thích chính xác lý do chọn tập hợp dựa trên hiệu năng nhưng chưa đề cập đến việc tập hợp không duy trì thứ tự phần tử như yêu cầu của thang điểm 5."
+    }
+  },
+  "provenance": "drafted with gemini-3.1-flash-lite (scripts/draft_rubrics.py); reviewed 2026-12-13 with AI assistance (Claude) at the team's request"
+}

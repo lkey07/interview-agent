@@ -1,0 +1,31 @@
+{
+  "competency_id": "FSI-WEB",
+  "role": "Fullstack Engineer",
+  "level": "intern",
+  "title": "Frontend and browser fundamentals",
+  "description": "Build basic HTML/CSS/JS views, handle DOM events and understand component state basics.",
+  "language": "en",
+  "rubric_version": "kb-rubric-v1",
+  "levels": {
+    "1": "The candidate fails to produce functional HTML, CSS, or JS and cannot describe basic DOM interactions or state management.",
+    "2": "The candidate produces broken or non-semantic HTML and struggles to implement basic event listeners or state updates, showing significant gaps in browser fundamentals.",
+    "3": "The candidate builds functional views with basic HTML/CSS and manages simple state, though they may struggle with event propagation or complex DOM manipulation.",
+    "4": "The candidate creates clean, semantic HTML/CSS and implements interactive components with clear state management, demonstrating a solid grasp of browser event handling.",
+    "5": "The candidate delivers well-structured, accessible code and explains the trade-offs of their state management approach, while demonstrating effective debugging techniques for DOM-related issues."
+  },
+  "examples": {
+    "question": {
+      "question_id": "FSI-WEB-EN-004",
+      "text": "Inside an HTML `<form>`, what issues can occur if you use a clickable `<div>` or a `<button>` without `type=\"button\"` for a secondary action like 'Cancel'?"
+    },
+    "2": {
+      "answer": "Using a div for a button is bad because it doesn't look like a button to the user. If you use a button tag, it will just submit the form even if you don't want it to, so you should probably just use a link instead.",
+      "why": "The candidate correctly identifies that a button inside a form triggers submission, but fails to explain the accessibility issues of a div and suggests an incorrect alternative."
+    },
+    "4": {
+      "answer": "A button inside a form defaults to type=\"submit\", so clicking a cancel button without specifying the type will trigger the form submission, which is usually not the intended behavior. Also, using a div is problematic because it is not focusable by keyboard and lacks the proper semantic role for screen readers, meaning users cannot activate it with the Enter or Space keys. To fix this, you should always explicitly set type=\"button\" on any button that isn't meant to submit the form.",
+      "why": "The candidate correctly identifies the form submission issue and the accessibility/keyboard concerns, but misses the specific recommendation to use the button element with the correct type attribute as the primary solution for accessibility."
+    }
+  },
+  "provenance": "drafted with gemini-3.1-flash-lite (scripts/draft_rubrics.py); reviewed 2026-12-13 with AI assistance (Claude) at the team's request"
+}

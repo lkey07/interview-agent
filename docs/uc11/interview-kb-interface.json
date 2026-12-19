@@ -1,0 +1,1129 @@
+{
+  "server": "interview-kb",
+  "scopes": {
+    "questions:read": "question text and metadata, competency frameworks, roles, coding problem list",
+    "rubric:read": "rubric scale, expected_signals, follow_up_hints, hidden coding tests",
+    "questions:write": "propose a question (review queue only)"
+  },
+  "tools": [
+    {
+      "name": "search_questions",
+      "required_scopes": [
+        "questions:read"
+      ],
+      "description": "Search the question bank. Needs questions:read. Returns question text and metadata only, never expected_signals, rubric or hidden tests. Give competency_ids (with level), or role and level.",
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "query": {
+            "default": "",
+            "description": "Free-text topic used for ranking",
+            "maxLength": 500,
+            "title": "Query",
+            "type": "string"
+          },
+          "role": {
+            "anyOf": [
+              {
+                "maxLength": 100,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Role"
+          },
+          "level": {
+            "anyOf": [
+              {
+                "pattern": "^(intern|junior|middle|senior)$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Level"
+          },
+          "competency_ids": {
+            "anyOf": [
+              {
+                "items": {
+                  "maxLength": 100,
+                  "type": "string"
+                },
+                "maxItems": 20,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Competency Ids"
+          },
+          "language": {
+            "default": "en",
+            "pattern": "^(vi|en)$",
+            "title": "Language",
+            "type": "string"
+          },
+          "question_type": {
+            "anyOf": [
+              {
+                "pattern": "^(technical|behavioral|situational)$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Question Type"
+          },
+          "difficulty": {
+            "anyOf": [
+              {
+                "pattern": "^(easy|medium|hard)$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Difficulty"
+          },
+          "limit": {
+            "default": 10,
+            "maximum": 50,
+            "minimum": 1,
+            "title": "Limit",
+            "type": "integer"
+          },
+          "focus": {
+            "anyOf": [
+              {
+                "additionalProperties": {
+                  "maxLength": 4000,
+                  "type": "string"
+                },
+                "maxProperties": 20,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "competency_id -> ranking text (JD requirement, CV evidence)",
+            "title": "Focus"
+          },
+          "fields": {
+            "anyOf": [
+              {
+                "items": {
+                  "maxLength": 64,
+                  "type": "string"
+                },
+                "maxItems": 20,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "Optional subset of question fields to return. Only public fields are ever returned; confidential ones (expected_signals, rubric, ...) are listed in withheld_fields.",
+            "title": "Fields"
+          }
+        },
+        "title": "search_questionsArguments"
+      },
+      "output_schema": {
+        "$defs": {
+          "QuestionView": {
+            "properties": {
+              "question_id": {
+                "title": "Question Id",
+                "type": "string"
+              },
+              "competency_id": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "title": "Competency Id"
+              },
+              "role": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "title": "Role"
+              },
+              "level": {
+                "anyOf": [
+                  {
+                    "enum": [
+                      "intern",
+                      "junior",
+                      "middle",
+                      "senior"
+                    ],
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "title": "Level"
+              },
+              "type": {
+                "anyOf": [
+                  {
+                    "enum": [
+                      "technical",
+                      "behavioral",
+                      "situational"
+                    ],
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "title": "Type"
+              },
+              "language": {
+                "anyOf": [
+                  {
+                    "enum": [
+                      "vi",
+                      "en"
+                    ],
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "title": "Language"
+              },
+              "difficulty": {
+                "anyOf": [
+                  {
+                    "enum": [
+                      "easy",
+                      "medium",
+                      "hard"
+                    ],
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "title": "Difficulty"
+              },
+              "text": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "title": "Text"
+              },
+              "bank_version": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "title": "Bank Version"
+              },
+              "source": {
+                "anyOf": [
+                  {
+                    "enum": [
+                      "catalog",
+                      "approved"
+                    ],
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "title": "Source"
+              }
+            },
+            "required": [
+              "question_id"
+            ],
+            "title": "QuestionView",
+            "type": "object"
+          }
+        },
+        "properties": {
+          "questions": {
+            "items": {
+              "$ref": "#/$defs/QuestionView"
+            },
+            "title": "Questions",
+            "type": "array"
+          },
+          "bank_version": {
+            "title": "Bank Version",
+            "type": "string"
+          },
+          "competency_ids": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Competency Ids",
+            "type": "array"
+          },
+          "withheld_fields": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Withheld Fields",
+            "type": "array"
+          }
+        },
+        "required": [
+          "questions",
+          "bank_version",
+          "competency_ids"
+        ],
+        "title": "SearchResult",
+        "type": "object"
+      }
+    },
+    {
+      "name": "get_question",
+      "required_scopes": [
+        "questions:read"
+      ],
+      "description": "Get one question by id. Needs questions:read. Public fields only.",
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "question_id": {
+            "maxLength": 100,
+            "minLength": 1,
+            "title": "Question Id",
+            "type": "string"
+          },
+          "fields": {
+            "anyOf": [
+              {
+                "items": {
+                  "maxLength": 64,
+                  "type": "string"
+                },
+                "maxItems": 20,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "Optional subset of question fields to return. Only public fields are ever returned; confidential ones (expected_signals, rubric, ...) are listed in withheld_fields.",
+            "title": "Fields"
+          }
+        },
+        "required": [
+          "question_id"
+        ],
+        "title": "get_questionArguments"
+      },
+      "output_schema": {
+        "$defs": {
+          "QuestionView": {
+            "properties": {
+              "question_id": {
+                "title": "Question Id",
+                "type": "string"
+              },
+              "competency_id": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "title": "Competency Id"
+              },
+              "role": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "title": "Role"
+              },
+              "level": {
+                "anyOf": [
+                  {
+                    "enum": [
+                      "intern",
+                      "junior",
+                      "middle",
+                      "senior"
+                    ],
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "title": "Level"
+              },
+              "type": {
+                "anyOf": [
+                  {
+                    "enum": [
+                      "technical",
+                      "behavioral",
+                      "situational"
+                    ],
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "title": "Type"
+              },
+              "language": {
+                "anyOf": [
+                  {
+                    "enum": [
+                      "vi",
+                      "en"
+                    ],
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "title": "Language"
+              },
+              "difficulty": {
+                "anyOf": [
+                  {
+                    "enum": [
+                      "easy",
+                      "medium",
+                      "hard"
+                    ],
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "title": "Difficulty"
+              },
+              "text": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "title": "Text"
+              },
+              "bank_version": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "title": "Bank Version"
+              },
+              "source": {
+                "anyOf": [
+                  {
+                    "enum": [
+                      "catalog",
+                      "approved"
+                    ],
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "title": "Source"
+              }
+            },
+            "required": [
+              "question_id"
+            ],
+            "title": "QuestionView",
+            "type": "object"
+          }
+        },
+        "properties": {
+          "question": {
+            "$ref": "#/$defs/QuestionView"
+          },
+          "withheld_fields": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Withheld Fields",
+            "type": "array"
+          }
+        },
+        "required": [
+          "question"
+        ],
+        "title": "QuestionResult",
+        "type": "object"
+      }
+    },
+    {
+      "name": "get_rubric",
+      "required_scopes": [
+        "rubric:read"
+      ],
+      "description": "Get the grading rubric: 1-5 scale, dimensions, the competency's rubric (level descriptions and calibration answers at levels 2 and 4), and for a question its expected_signals and follow_up_hints. Give question_id, or competency_id alone. Needs rubric:read (grader only).",
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "question_id": {
+            "anyOf": [
+              {
+                "maxLength": 100,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Question Id"
+          },
+          "language": {
+            "default": "vi",
+            "pattern": "^(vi|en)$",
+            "title": "Language",
+            "type": "string"
+          },
+          "competency_id": {
+            "anyOf": [
+              {
+                "maxLength": 100,
+                "minLength": 1,
+                "pattern": "^[A-Za-z0-9_.-]+$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Competency Id"
+          }
+        },
+        "title": "get_rubricArguments"
+      },
+      "output_schema": {
+        "$defs": {
+          "CompetencyRubricView": {
+            "description": "Rubric of one competency (data/knowledge/rubrics, spec 2.1): levels 1-5 and calibration answers.",
+            "properties": {
+              "competency_id": {
+                "title": "Competency Id",
+                "type": "string"
+              },
+              "rubric_version": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "title": "Rubric Version"
+              },
+              "levels": {
+                "additionalProperties": {
+                  "type": "string"
+                },
+                "title": "Levels",
+                "type": "object"
+              },
+              "calibration_examples": {
+                "additionalProperties": true,
+                "title": "Calibration Examples",
+                "type": "object"
+              }
+            },
+            "required": [
+              "competency_id",
+              "levels"
+            ],
+            "title": "CompetencyRubricView",
+            "type": "object"
+          },
+          "CompetencyView": {
+            "properties": {
+              "competency_id": {
+                "title": "Competency Id",
+                "type": "string"
+              },
+              "level": {
+                "enum": [
+                  "intern",
+                  "junior",
+                  "middle",
+                  "senior"
+                ],
+                "title": "Level",
+                "type": "string"
+              },
+              "title": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "title": "Title"
+              },
+              "description": {
+                "title": "Description",
+                "type": "string"
+              }
+            },
+            "required": [
+              "competency_id",
+              "level",
+              "description"
+            ],
+            "title": "CompetencyView",
+            "type": "object"
+          }
+        },
+        "properties": {
+          "question_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Question Id"
+          },
+          "competency": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/CompetencyView"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "level": {
+            "anyOf": [
+              {
+                "enum": [
+                  "intern",
+                  "junior",
+                  "middle",
+                  "senior"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Level"
+          },
+          "language": {
+            "enum": [
+              "vi",
+              "en"
+            ],
+            "title": "Language",
+            "type": "string"
+          },
+          "rubric_version": {
+            "title": "Rubric Version",
+            "type": "string"
+          },
+          "dimensions": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Dimensions",
+            "type": "array"
+          },
+          "scale": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "title": "Scale",
+            "type": "object"
+          },
+          "expected_signals": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Expected Signals",
+            "type": "array"
+          },
+          "follow_up_hints": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Follow Up Hints",
+            "type": "array"
+          },
+          "has_reference": {
+            "title": "Has Reference",
+            "type": "boolean"
+          },
+          "competency_rubric": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/CompetencyRubricView"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          }
+        },
+        "required": [
+          "question_id",
+          "competency",
+          "level",
+          "language",
+          "rubric_version",
+          "dimensions",
+          "scale",
+          "expected_signals",
+          "follow_up_hints",
+          "has_reference"
+        ],
+        "title": "RubricView",
+        "type": "object"
+      }
+    },
+    {
+      "name": "get_hidden_tests",
+      "required_scopes": [
+        "rubric:read"
+      ],
+      "description": "Get the hidden test cases of a coding problem. Needs rubric:read (grader and coding-assessment only).",
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "problem_id": {
+            "maxLength": 100,
+            "minLength": 1,
+            "title": "Problem Id",
+            "type": "string"
+          },
+          "offset": {
+            "default": 0,
+            "maximum": 1000,
+            "minimum": 0,
+            "title": "Offset",
+            "type": "integer"
+          },
+          "limit": {
+            "default": 25,
+            "maximum": 25,
+            "minimum": 1,
+            "title": "Limit",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "problem_id"
+        ],
+        "title": "get_hidden_testsArguments"
+      },
+      "output_schema": {
+        "$defs": {
+          "HiddenCase": {
+            "properties": {
+              "index": {
+                "title": "Index",
+                "type": "integer"
+              },
+              "input": {
+                "additionalProperties": true,
+                "title": "Input",
+                "type": "object"
+              },
+              "expected": {
+                "anyOf": [
+                  {
+                    "type": "boolean"
+                  },
+                  {
+                    "type": "integer"
+                  },
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "items": {
+                      "anyOf": [
+                        {
+                          "type": "integer"
+                        },
+                        {
+                          "type": "number"
+                        },
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "items": {
+                            "anyOf": [
+                              {
+                                "type": "integer"
+                              },
+                              {
+                                "type": "number"
+                              },
+                              {
+                                "type": "string"
+                              }
+                            ]
+                          },
+                          "type": "array"
+                        }
+                      ]
+                    },
+                    "type": "array"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "description": "Expected return value of the solution for this input",
+                "title": "Expected"
+              }
+            },
+            "required": [
+              "index",
+              "input",
+              "expected"
+            ],
+            "title": "HiddenCase",
+            "type": "object"
+          }
+        },
+        "properties": {
+          "problem_id": {
+            "title": "Problem Id",
+            "type": "string"
+          },
+          "version": {
+            "title": "Version",
+            "type": "integer"
+          },
+          "total_hidden": {
+            "title": "Total Hidden",
+            "type": "integer"
+          },
+          "offset": {
+            "title": "Offset",
+            "type": "integer"
+          },
+          "cases": {
+            "items": {
+              "$ref": "#/$defs/HiddenCase"
+            },
+            "title": "Cases",
+            "type": "array"
+          },
+          "truncated": {
+            "title": "Truncated",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "problem_id",
+          "version",
+          "total_hidden",
+          "offset",
+          "cases",
+          "truncated"
+        ],
+        "title": "HiddenTestsView",
+        "type": "object"
+      }
+    },
+    {
+      "name": "submit_question",
+      "required_scopes": [
+        "questions:write"
+      ],
+      "description": "Propose a new question. Needs questions:write. The question goes to a review queue; it is not added to the bank until an administrator approves it.",
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "text": {
+            "maxLength": 2000,
+            "minLength": 10,
+            "title": "Text",
+            "type": "string"
+          },
+          "competency_id": {
+            "maxLength": 100,
+            "minLength": 1,
+            "title": "Competency Id",
+            "type": "string"
+          },
+          "level": {
+            "pattern": "^(intern|junior|middle|senior)$",
+            "title": "Level",
+            "type": "string"
+          },
+          "language": {
+            "pattern": "^(vi|en)$",
+            "title": "Language",
+            "type": "string"
+          },
+          "type": {
+            "default": "technical",
+            "pattern": "^(technical|behavioral|situational)$",
+            "title": "Type",
+            "type": "string"
+          },
+          "difficulty": {
+            "default": "medium",
+            "pattern": "^(easy|medium|hard)$",
+            "title": "Difficulty",
+            "type": "string"
+          },
+          "expected_signals": {
+            "anyOf": [
+              {
+                "items": {
+                  "maxLength": 500,
+                  "type": "string"
+                },
+                "maxItems": 10,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Expected Signals"
+          },
+          "follow_up_hints": {
+            "anyOf": [
+              {
+                "items": {
+                  "maxLength": 500,
+                  "type": "string"
+                },
+                "maxItems": 10,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Follow Up Hints"
+          },
+          "rationale": {
+            "default": "",
+            "maxLength": 1000,
+            "title": "Rationale",
+            "type": "string"
+          }
+        },
+        "required": [
+          "text",
+          "competency_id",
+          "level",
+          "language"
+        ],
+        "title": "submit_questionArguments"
+      },
+      "output_schema": {
+        "$defs": {
+          "SimilarQuestion": {
+            "properties": {
+              "question_id": {
+                "title": "Question Id",
+                "type": "string"
+              },
+              "text": {
+                "title": "Text",
+                "type": "string"
+              },
+              "similarity": {
+                "title": "Similarity",
+                "type": "number"
+              },
+              "match": {
+                "default": "words",
+                "enum": [
+                  "words",
+                  "meaning"
+                ],
+                "title": "Match",
+                "type": "string"
+              }
+            },
+            "required": [
+              "question_id",
+              "text",
+              "similarity"
+            ],
+            "title": "SimilarQuestion",
+            "type": "object"
+          }
+        },
+        "properties": {
+          "submission_id": {
+            "title": "Submission Id",
+            "type": "string"
+          },
+          "status": {
+            "const": "pending_review",
+            "title": "Status",
+            "type": "string"
+          },
+          "submitted_at": {
+            "title": "Submitted At",
+            "type": "number"
+          },
+          "flags": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Flags",
+            "type": "array"
+          },
+          "similar_questions": {
+            "items": {
+              "$ref": "#/$defs/SimilarQuestion"
+            },
+            "title": "Similar Questions",
+            "type": "array"
+          },
+          "message": {
+            "title": "Message",
+            "type": "string"
+          }
+        },
+        "required": [
+          "submission_id",
+          "status",
+          "submitted_at",
+          "message"
+        ],
+        "title": "SubmissionReceipt",
+        "type": "object"
+      }
+    }
+  ],
+  "resources": [
+    {
+      "uri": "kb://roles",
+      "name": "roles",
+      "required_scopes": [
+        "questions:read"
+      ],
+      "description": "Roles (positions) in the bank with their levels and counts. Needs questions:read.",
+      "mime_type": "application/json"
+    },
+    {
+      "uri": "kb://coding-problems",
+      "name": "coding_problems",
+      "required_scopes": [
+        "questions:read"
+      ],
+      "description": "Coding problems (title, difficulty, test counts; no tests). Needs questions:read.",
+      "mime_type": "application/json"
+    },
+    {
+      "uri_template": "kb://frameworks/{role}/{level}",
+      "name": "competency_framework",
+      "required_scopes": [
+        "questions:read"
+      ],
+      "description": "Competency framework of a role at a level. Needs questions:read.",
+      "mime_type": "application/json"
+    }
+  ]
+}

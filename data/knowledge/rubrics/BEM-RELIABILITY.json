@@ -1,0 +1,31 @@
+{
+  "competency_id": "BEM-RELIABILITY",
+  "role": "Backend Engineer",
+  "level": "middle",
+  "title": "Reliability and observability",
+  "description": "Implement timeouts, retries, rate limiting, structured logging, metrics and tracing.",
+  "language": "en",
+  "rubric_version": "kb-rubric-v1",
+  "levels": {
+    "1": "The candidate fails to demonstrate understanding of reliability or observability concepts and provides irrelevant or incorrect solutions for system stability.",
+    "2": "The candidate shows significant gaps in knowledge, such as ignoring failure modes or failing to implement basic logging and metrics, resulting in a system that is difficult to monitor or debug.",
+    "3": "The candidate correctly identifies the need for basic mechanisms like timeouts and logs but lacks depth in configuring retries or understanding the impact of rate limiting on system performance.",
+    "4": "The candidate demonstrates a solid grasp of reliability patterns, including implementing structured logging, distributed tracing, and appropriate retry strategies with backoff, while explaining how these ensure system health.",
+    "5": "The candidate provides comprehensive solutions that account for complex trade-offs, such as the impact of retry storms or observability overhead, and describes robust verification methods like chaos testing or alerting strategies."
+  },
+  "examples": {
+    "question": {
+      "question_id": "BEM-RELIABILITY-EN-004",
+      "text": "How do exponential backoff and jitter prevent synchronized retry spikes, and which HTTP status codes should a client avoid retrying?"
+    },
+    "2": {
+      "answer": "Exponential backoff just means waiting longer between each retry attempt to give the server more time to recover. You should generally retry any error that isn't a 200 OK, because any failure could be temporary and you don't want to lose data.",
+      "why": "The candidate fails to mention jitter, ignores the risk of retry storms, and incorrectly suggests retrying all non-200 status codes, which demonstrates a significant gap in reliability knowledge."
+    },
+    "4": {
+      "answer": "Exponential backoff increases the wait time between retries to reduce load, while jitter adds randomness to these intervals so that many clients don't hit the server at the exact same time. You should avoid retrying client-side errors like 400, 401, 403, or 404 because they won't succeed on subsequent attempts, whereas transient errors like 429 or 503 are appropriate to retry if the operation is idempotent.",
+      "why": "The candidate correctly explains backoff and jitter and identifies the correct status codes to avoid, but misses the deeper discussion on the trade-offs of retry storms or the necessity of chaos testing."
+    }
+  },
+  "provenance": "drafted with gemini-3.1-flash-lite (scripts/draft_rubrics.py); reviewed 2026-12-13 with AI assistance (Claude) at the team's request"
+}

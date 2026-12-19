@@ -1,0 +1,31 @@
+{
+  "competency_id": "BEJ-API",
+  "role": "Backend Engineer",
+  "level": "junior",
+  "title": null,
+  "description": "Thiết kế và sử dụng HTTP API: định tuyến, kiểm tra đầu vào, mã trạng thái, xác thực và phân quyền cơ bản.",
+  "language": "vi",
+  "rubric_version": "kb-rubric-v1",
+  "levels": {
+    "1": "Ứng viên không thể định nghĩa các khái niệm cơ bản về HTTP API hoặc đưa ra các câu trả lời sai lệch hoàn toàn về định tuyến và mã trạng thái.",
+    "2": "Ứng viên hiểu sơ lược về HTTP nhưng gặp lỗi nghiêm trọng khi thiết kế định tuyến hoặc không biết cách xử lý kiểm tra đầu vào và mã trạng thái cơ bản.",
+    "3": "Ứng viên thiết kế được API cơ bản, sử dụng đúng các mã trạng thái thông dụng và thực hiện kiểm tra đầu vào, nhưng còn thiếu sót về phân quyền hoặc cấu trúc định tuyến.",
+    "4": "Ứng viên thiết kế API tuân thủ chuẩn RESTful, thực hiện kiểm tra đầu vào chặt chẽ, sử dụng mã trạng thái chính xác và nắm vững cơ chế xác thực cơ bản.",
+    "5": "Ứng viên thiết kế API logic, bảo mật tốt với xác thực và phân quyền, đồng thời giải thích rõ ràng các đánh đổi về thiết kế định tuyến và cách kiểm chứng tính đúng đắn của dữ liệu."
+  },
+  "examples": {
+    "question": {
+      "question_id": "BEJ-API-002",
+      "text": "Bạn phân biệt GET, POST, PUT và PATCH khi thiết kế một REST API ra sao?"
+    },
+    "2": {
+      "answer": "Theo em thì GET dùng để lấy dữ liệu còn POST dùng để gửi dữ liệu lên server. Còn PUT và PATCH thì em thấy chúng giống nhau vì đều dùng để cập nhật thông tin, nên em thường dùng cái nào cũng được tùy vào sở thích.",
+      "why": "Ứng viên không phân biệt được sự khác biệt giữa PUT và PATCH, dẫn đến việc thiết kế API sai lệch về mặt ngữ nghĩa và không hiểu về tính idempotent."
+    },
+    "4": {
+      "answer": "GET được dùng để truy xuất dữ liệu mà không làm thay đổi trạng thái hệ thống. POST dùng để tạo mới tài nguyên, trong khi PUT dùng để thay thế hoàn toàn một tài nguyên hiện có và PATCH dùng để cập nhật một phần dữ liệu. Cả GET, PUT và PATCH đều có tính chất idempotent, giúp đảm bảo an toàn khi thực hiện nhiều lần cùng một yêu cầu.",
+      "why": "Ứng viên trả lời chính xác các khái niệm cơ bản và tính idempotent, tuy nhiên chưa giải thích sâu về các đánh đổi thiết kế hoặc các trường hợp biên cụ thể như cấp độ 5 yêu cầu."
+    }
+  },
+  "provenance": "drafted with gemini-3.1-flash-lite (scripts/draft_rubrics.py); reviewed 2026-12-13 with AI assistance (Claude) at the team's request"
+}

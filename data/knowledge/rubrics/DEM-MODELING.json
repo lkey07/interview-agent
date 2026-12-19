@@ -1,0 +1,31 @@
+{
+  "competency_id": "DEM-MODELING",
+  "role": "Data Engineer",
+  "level": "middle",
+  "title": "Dimensional modeling and lakehouse storage",
+  "description": "Design star schemas, SCDs, partitioning, clustering and Parquet/Iceberg/Delta storage layouts.",
+  "language": "en",
+  "rubric_version": "kb-rubric-v1",
+  "levels": {
+    "1": "The candidate fails to identify basic star schema components or demonstrates a fundamental misunderstanding of storage formats and partitioning strategies.",
+    "2": "The candidate identifies basic star schema concepts but struggles to explain SCD types or provides incorrect partitioning strategies that would lead to performance bottlenecks.",
+    "3": "The candidate correctly designs simple star schemas and identifies appropriate storage formats like Parquet, though they provide limited justification for partitioning or clustering choices.",
+    "4": "The candidate designs efficient star schemas with appropriate SCD handling and explains how partitioning and clustering in formats like Delta or Iceberg optimize query performance.",
+    "5": "The candidate demonstrates deep expertise by balancing storage layout trade-offs, such as file sizing versus metadata overhead, and validates designs through clear reasoning on query patterns and table evolution."
+  },
+  "examples": {
+    "question": {
+      "question_id": "DEM-MODELING-EN-010",
+      "text": "Compare Copy-on-Write (CoW) versus Merge-on-Read (MoR) in lakehouse tables when designing a pipeline with heavy streaming upserts and frequent BI reads."
+    },
+    "2": {
+      "answer": "Copy-on-Write is generally better for performance because it rewrites the whole file, ensuring that BI tools always read the most current data without extra processing. Merge-on-Read is slower for reads because it has to merge data at runtime, so I would avoid it for any production pipeline that requires fast reporting.",
+      "why": "The candidate correctly identifies how CoW works but makes a major incorrect claim by suggesting MoR should be avoided for production, failing to recognize its necessity for streaming upserts."
+    },
+    "4": {
+      "answer": "For heavy streaming upserts, Merge-on-Read is the superior choice because it minimizes write amplification by writing small delta files instead of rewriting entire Parquet files. Copy-on-Write would cause significant latency in a streaming context due to the constant file rewrites. I would implement MoR and schedule asynchronous compaction jobs to merge those delta files into the base files to maintain optimal BI read performance.",
+      "why": "The candidate correctly explains the trade-offs between CoW and MoR and identifies the correct strategy for streaming, but misses the level 5 requirement of discussing the specific trade-offs of file sizing versus metadata overhead during compaction."
+    }
+  },
+  "provenance": "drafted with gemini-3.1-flash-lite (scripts/draft_rubrics.py); reviewed 2026-12-13 with AI assistance (Claude) at the team's request"
+}

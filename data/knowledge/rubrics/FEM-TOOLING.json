@@ -1,0 +1,31 @@
+{
+  "competency_id": "FEM-TOOLING",
+  "role": "Frontend Engineer",
+  "level": "middle",
+  "title": "Build tooling, testing and SSR",
+  "description": "Configure bundlers, E2E/unit test suites, SSR/hydration workflows and error monitoring.",
+  "language": "en",
+  "rubric_version": "kb-rubric-v1",
+  "levels": {
+    "1": "The candidate fails to demonstrate understanding of bundler configuration, testing strategies, or SSR hydration, providing incorrect or irrelevant technical approaches.",
+    "2": "The candidate has significant gaps in knowledge, such as being unable to explain basic bundler settings or failing to identify why hydration errors occur in SSR workflows.",
+    "3": "The candidate explains fundamental concepts like basic Webpack/Vite configuration and unit testing, though they struggle to articulate how to debug hydration mismatches or optimize build performance.",
+    "4": "The candidate demonstrates a solid grasp of configuring modern bundlers, implementing E2E tests with tools like Playwright or Cypress, and managing SSR hydration cycles effectively.",
+    "5": "The candidate provides comprehensive solutions including advanced build optimizations, robust error monitoring strategies, and clear trade-offs between different SSR hydration patterns and testing architectures."
+  },
+  "examples": {
+    "question": {
+      "question_id": "FEM-TOOLING-EN-008",
+      "text": "When configuring bundler chunk splitting (`manualChunks` or `splitChunks`), what are the trade-offs between one giant vendor chunk, per-package chunks, and balanced shared chunks?"
+    },
+    "2": {
+      "answer": "I usually just put everything into one big vendor chunk because it is the easiest way to manage dependencies and ensures the browser only has to download one file. I don't really see a reason to split them up into smaller chunks as that just adds unnecessary complexity to the build configuration.",
+      "why": "The candidate fails to identify the negative impact of cache invalidation on a single vendor chunk and ignores the performance benefits of granular splitting, demonstrating a significant gap in knowledge."
+    },
+    "4": {
+      "answer": "Using one giant vendor chunk is bad because any small dependency update invalidates the entire cache for the user. Conversely, creating per-package chunks creates too many small files, which hurts performance due to HTTP overhead. I prefer balanced shared chunks where I group stable core frameworks separately from my volatile application code to optimize long-term caching.",
+      "why": "The candidate correctly explains the trade-offs regarding cache invalidation, HTTP overhead, and logical grouping, but lacks the advanced insight into specific compression trade-offs or complex dependency graph analysis required for level 5."
+    }
+  },
+  "provenance": "drafted with gemini-3.1-flash-lite (scripts/draft_rubrics.py); reviewed 2026-12-13 with AI assistance (Claude) at the team's request"
+}

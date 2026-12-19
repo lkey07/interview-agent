@@ -1,0 +1,31 @@
+{
+  "competency_id": "QAS-LEADERSHIP",
+  "role": "QA Engineer",
+  "level": "senior",
+  "title": "Quality engineering leadership",
+  "description": "Drive quality culture across squads, mentor QA engineers and evaluate build-vs-buy QA tooling.",
+  "language": "en",
+  "rubric_version": "kb-rubric-v1",
+  "levels": {
+    "1": "The candidate fails to demonstrate any involvement in quality culture, mentoring, or tool evaluation, showing no understanding of how to influence team quality practices.",
+    "2": "The candidate shows limited awareness of quality culture and mentoring, often providing superficial advice or failing to consider the long-term maintenance costs of build-vs-buy tool decisions.",
+    "3": "The candidate understands the basics of fostering quality culture and mentoring junior staff, though their approach to tool evaluation lacks a structured analysis of ROI or integration trade-offs.",
+    "4": "The candidate actively promotes quality culture across squads and provides structured mentorship, while evaluating tools by weighing technical debt against build-versus-buy implementation timelines.",
+    "5": "The candidate drives a comprehensive quality culture by aligning squad goals with business outcomes, mentors engineers to lead their own initiatives, and performs rigorous cost-benefit analyses to justify complex toolchain decisions."
+  },
+  "examples": {
+    "question": {
+      "question_id": "QAS-LEADERSHIP-EN-001",
+      "text": "What technical, operational, and total-cost-of-ownership criteria do you evaluate when making build-vs-buy decisions for QA tooling such as device farms or test reporting platforms?"
+    },
+    "2": {
+      "answer": "I usually prefer building our own tools because it gives us full control over the features we need without paying recurring licensing fees. I look at whether our current team has the bandwidth to write the code and how quickly we can get a basic version running. We don't really worry about long-term maintenance costs since the code is internal and free to manage.",
+      "why": "This answer demonstrates a lack of understanding regarding long-term maintenance costs and total cost of ownership, which is a hallmark of level 2."
+    },
+    "4": {
+      "answer": "When deciding between building or buying, I evaluate the total cost of ownership by comparing licensing fees against the engineering hours required to build and maintain an internal solution. I prioritize how well the tool integrates with our existing CI/CD pipeline and observability stack, while also assessing vendor lock-in risks and security compliance requirements. I also consider whether our team has the specific skill set to support the tool long-term, as building a custom wrapper often creates significant technical debt.",
+      "why": "The answer covers TCO, integration, security, and team skill sets, but it misses the deeper alignment with business outcomes and strategic ROI justification required for level 5."
+    }
+  },
+  "provenance": "drafted with gemini-3.1-flash-lite (scripts/draft_rubrics.py); reviewed 2026-12-13 with AI assistance (Claude) at the team's request"
+}

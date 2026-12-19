@@ -1,0 +1,31 @@
+{
+  "competency_id": "BES-SCALE",
+  "role": "Backend Engineer",
+  "level": "senior",
+  "title": "High-scale resilience and capacity",
+  "description": "Design sharding, backpressure, multi-region failover, zero-downtime migrations and capacity planning.",
+  "language": "en",
+  "rubric_version": "kb-rubric-v1",
+  "levels": {
+    "1": "The candidate fails to address core concepts of distributed systems or provides solutions that are fundamentally incompatible with high-scale requirements.",
+    "2": "The candidate demonstrates awareness of basic concepts but lacks the depth to handle complex scenarios like multi-region failover or zero-downtime migrations, often proposing brittle or non-scalable architectures.",
+    "3": "The candidate provides functional designs for sharding and backpressure but lacks detailed strategies for capacity planning or handling edge cases in multi-region failover scenarios.",
+    "4": "The candidate proposes robust, scalable architectures for sharding and migration, clearly articulating how to implement backpressure and failover mechanisms while considering basic operational trade-offs.",
+    "5": "The candidate provides comprehensive, production-ready designs that balance complex trade-offs between consistency and availability, including rigorous verification strategies for capacity planning and zero-downtime migrations."
+  },
+  "examples": {
+    "question": {
+      "question_id": "BES-SCALE-EN-006",
+      "text": "How does consistent hashing with virtual nodes minimize key redistribution and skew when cluster nodes scale up or fail?"
+    },
+    "2": {
+      "answer": "Consistent hashing uses a hash ring to map keys to nodes, which ensures that when a node fails, only the keys assigned to that specific node need to be rehashed. By adding virtual nodes, we can just assign more slots to the new server to make sure it gets more traffic. This approach prevents the entire system from needing a full reshuffle whenever the cluster size changes.",
+      "why": "The candidate correctly identifies that only a subset of keys is remapped, but fails to explain how virtual nodes specifically address load skew or heterogeneous capacity, demonstrating a superficial understanding."
+    },
+    "4": {
+      "answer": "Consistent hashing maps both keys and nodes onto a circular hash ring, so when a node is added or removed, only the keys between that node and its immediate neighbor are remapped, minimizing data movement to roughly 1/N. Virtual nodes further improve this by mapping a single physical node to multiple points on the ring, which prevents hot spots and allows us to balance load more effectively across nodes of different hardware capacities. This ensures that the keyspace is distributed uniformly even if the physical node count is relatively small.",
+      "why": "The candidate covers the key redistribution mechanics and the role of virtual nodes in balancing load, but misses the deeper discussion on operational trade-offs or rigorous verification strategies required for a level 5 rating."
+    }
+  },
+  "provenance": "drafted with gemini-3.1-flash-lite (scripts/draft_rubrics.py); reviewed 2026-12-13 with AI assistance (Claude) at the team's request"
+}

@@ -1,0 +1,31 @@
+{
+  "competency_id": "FES-SECURITY",
+  "role": "Frontend Engineer",
+  "level": "senior",
+  "title": "Client security, reliability and observability",
+  "description": "Prevent XSS/CSRF, enforce CSP, design resilience, RUM telemetry and graceful degradation.",
+  "language": "en",
+  "rubric_version": "kb-rubric-v1",
+  "levels": {
+    "1": "The candidate fails to identify basic security threats like XSS or CSRF and shows no understanding of observability or error handling in frontend applications.",
+    "2": "The candidate mentions basic security concepts but lacks practical implementation details, such as how to enforce CSP or handle graceful degradation during service outages.",
+    "3": "The candidate correctly identifies standard security measures like sanitization and basic telemetry, though they struggle to explain the trade-offs of different observability tools or resilience patterns.",
+    "4": "The candidate demonstrates a solid grasp of securing frontend applications through CSP and secure storage, and explains how to implement RUM telemetry and circuit breakers to ensure system reliability.",
+    "5": "The candidate provides expert-level insights into frontend security, such as mitigating complex injection vectors and designing robust error boundaries, while detailing how to verify system health through comprehensive telemetry and proactive resilience strategies."
+  },
+  "examples": {
+    "question": {
+      "question_id": "FES-SECURITY-EN-002",
+      "text": "Compare storing authentication tokens in `localStorage` versus `HttpOnly; Secure; SameSite` cookies—how does each shift your XSS and CSRF exposure?"
+    },
+    "2": {
+      "answer": "I usually store tokens in localStorage because it is easier to access with JavaScript for API calls. I know cookies can be safer, but I am not really sure how the security flags work or how to prevent CSRF attacks if I switch to them.",
+      "why": "The candidate identifies localStorage as a storage method but fails to explain the security implications of XSS exposure or the mechanics of CSRF protection, which aligns with the level 2 rubric."
+    },
+    "4": {
+      "answer": "Storing tokens in localStorage makes them vulnerable to any malicious script running on the page, so an XSS attack effectively grants full access to the user's session. Using HttpOnly, Secure, and SameSite cookies mitigates XSS by preventing JavaScript from reading the token, but this shifts the risk to CSRF, which requires implementing additional defenses like anti-CSRF tokens or strict origin checks. This approach is generally preferred for sensitive applications to reduce the impact of potential script injection.",
+      "why": "The candidate correctly analyzes the trade-offs between XSS and CSRF for both storage methods, though they stop short of discussing advanced mitigation strategies like specific CSP headers or complex cross-origin scenarios required for level 5."
+    }
+  },
+  "provenance": "drafted with gemini-3.1-flash-lite (scripts/draft_rubrics.py); reviewed 2026-12-13 with AI assistance (Claude) at the team's request"
+}

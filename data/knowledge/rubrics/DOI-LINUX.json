@@ -1,0 +1,31 @@
+{
+  "competency_id": "DOI-LINUX",
+  "role": "DevOps Engineer",
+  "level": "intern",
+  "title": "Linux and networking basics",
+  "description": "Navigate Linux shells, permissions, processes, DNS, HTTP and basic network troubleshooting.",
+  "language": "en",
+  "rubric_version": "kb-rubric-v1",
+  "levels": {
+    "1": "The candidate is unable to navigate the Linux filesystem, fails to identify basic networking concepts, and cannot explain how to troubleshoot connectivity issues.",
+    "2": "The candidate demonstrates basic command-line navigation but struggles with file permissions, process management, and fundamental HTTP or DNS resolution concepts.",
+    "3": "The candidate can perform standard file operations and process monitoring while explaining basic network troubleshooting steps like using ping or curl to verify connectivity.",
+    "4": "The candidate proficiently manages Linux processes and permissions while clearly explaining DNS lookup flows and how to diagnose common HTTP status codes or network latency.",
+    "5": "The candidate demonstrates deep understanding by explaining the trade-offs between different troubleshooting tools and verifying network configurations through systematic log and packet analysis."
+  },
+  "examples": {
+    "question": {
+      "question_id": "DOI-LINUX-EN-009",
+      "text": "A shell script runs fine when you execute it directly in your terminal, but fails with `command not found` when scheduled via `cron`. Why does this happen and how do you fix it?"
+    },
+    "2": {
+      "answer": "I think the script fails because cron doesn't have the right permissions to access the files or the directory where the script is located. To fix this, I would change the file permissions using chmod 777 to make sure it is executable by everyone.",
+      "why": "The candidate incorrectly attributes the issue to file permissions rather than environment variables or pathing, failing to address the fundamental reason for the command not found error."
+    },
+    "4": {
+      "answer": "This happens because cron runs in a very restricted environment that doesn't load your standard shell profile, so it doesn't know where to look for your commands. To fix it, you should use the absolute path for any binaries inside your script, or you can define the PATH variable at the top of your crontab file.",
+      "why": "The candidate correctly identifies the environment and PATH issues and provides the standard fixes, but stops short of explaining the nuances of non-interactive shell behavior or systematic debugging."
+    }
+  },
+  "provenance": "drafted with gemini-3.1-flash-lite (scripts/draft_rubrics.py); reviewed 2026-12-13 with AI assistance (Claude) at the team's request"
+}

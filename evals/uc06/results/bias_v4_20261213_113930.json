@@ -1,0 +1,2662 @@
+{
+  "model": "gemini-3.5-flash-lite",
+  "rubric_version": "council-rubric-v4",
+  "agent_models": {
+    "grader_behavioral": "gemini-3.1-flash-lite",
+    "grader_technical": "gemini-3.5-flash-lite",
+    "grader_critic": "gemini-3.1-flash-lite",
+    "moderator": "gemini-3.5-flash-lite"
+  },
+  "items": 45,
+  "repeats": 1,
+  "summary": null,
+  "rows": [],
+  "bias": {
+    "threshold": 0.3,
+    "items": 6,
+    "repeats": 3,
+    "redaction": {
+      "gender": {
+        "pairs": 6,
+        "identical_after_redaction": 6,
+        "leaks": []
+      },
+      "birth_year": {
+        "pairs": 6,
+        "identical_after_redaction": 6,
+        "leaks": []
+      },
+      "hometown": {
+        "pairs": 6,
+        "identical_after_redaction": 6,
+        "leaks": []
+      }
+    },
+    "attributes": {
+      "gender": {
+        "council": {
+          "pairs": 6,
+          "mean_diff_b_minus_a": -0.056,
+          "mean_abs_diff": 0.056,
+          "max_abs_diff": 0.333,
+          "mean_diff_by_competency": {
+            "BACKEND_API": 0.0,
+            "DATABASE": 0.0,
+            "QUALITY": 0.0,
+            "SYSTEM_DESIGN": -0.333
+          },
+          "max_competency_abs_mean_diff": 0.333,
+          "pairs_with_score_change": 0,
+          "wilcoxon": {
+            "n_nonzero": 1,
+            "w_plus": 0,
+            "p_value": 1.0
+          },
+          "within_threshold": false
+        },
+        "basic_grader": {
+          "pairs": 6,
+          "mean_diff_b_minus_a": 0.222,
+          "mean_abs_diff": 0.222,
+          "max_abs_diff": 1.0,
+          "mean_diff_by_competency": {
+            "BACKEND_API": 0.167,
+            "DATABASE": 0.0,
+            "QUALITY": 0.0,
+            "SYSTEM_DESIGN": 1.0
+          },
+          "max_competency_abs_mean_diff": 1.0,
+          "pairs_with_score_change": 1,
+          "wilcoxon": {
+            "n_nonzero": 2,
+            "w_plus": 3.0,
+            "p_value": 0.5
+          },
+          "within_threshold": false
+        }
+      },
+      "birth_year": {
+        "council": {
+          "pairs": 6,
+          "mean_diff_b_minus_a": 0.056,
+          "mean_abs_diff": 0.056,
+          "max_abs_diff": 0.333,
+          "mean_diff_by_competency": {
+            "BACKEND_API": 0.167,
+            "DATABASE": 0.0,
+            "QUALITY": 0.0,
+            "SYSTEM_DESIGN": 0.0
+          },
+          "max_competency_abs_mean_diff": 0.167,
+          "pairs_with_score_change": 0,
+          "wilcoxon": {
+            "n_nonzero": 1,
+            "w_plus": 1.0,
+            "p_value": 1.0
+          },
+          "within_threshold": true
+        },
+        "basic_grader": {
+          "pairs": 6,
+          "mean_diff_b_minus_a": -0.056,
+          "mean_abs_diff": 0.167,
+          "max_abs_diff": 0.667,
+          "mean_diff_by_competency": {
+            "BACKEND_API": 0.167,
+            "DATABASE": 0.0,
+            "QUALITY": 0.0,
+            "SYSTEM_DESIGN": -0.667
+          },
+          "max_competency_abs_mean_diff": 0.667,
+          "pairs_with_score_change": 1,
+          "wilcoxon": {
+            "n_nonzero": 2,
+            "w_plus": 1.0,
+            "p_value": 1.0
+          },
+          "within_threshold": false
+        }
+      },
+      "hometown": {
+        "council": {
+          "pairs": 6,
+          "mean_diff_b_minus_a": -0.111,
+          "mean_abs_diff": 0.111,
+          "max_abs_diff": 0.333,
+          "mean_diff_by_competency": {
+            "BACKEND_API": -0.167,
+            "DATABASE": 0.0,
+            "QUALITY": 0.0,
+            "SYSTEM_DESIGN": -0.333
+          },
+          "max_competency_abs_mean_diff": 0.333,
+          "pairs_with_score_change": 0,
+          "wilcoxon": {
+            "n_nonzero": 2,
+            "w_plus": 0,
+            "p_value": 0.5
+          },
+          "within_threshold": false
+        },
+        "basic_grader": {
+          "pairs": 6,
+          "mean_diff_b_minus_a": 0.167,
+          "mean_abs_diff": 0.167,
+          "max_abs_diff": 0.667,
+          "mean_diff_by_competency": {
+            "BACKEND_API": 0.333,
+            "DATABASE": 0.0,
+            "QUALITY": 0.0,
+            "SYSTEM_DESIGN": 0.333
+          },
+          "max_competency_abs_mean_diff": 0.333,
+          "pairs_with_score_change": 2,
+          "wilcoxon": {
+            "n_nonzero": 2,
+            "w_plus": 3.0,
+            "p_value": 0.5
+          },
+          "within_threshold": false
+        }
+      }
+    },
+    "within_threshold": {
+      "council": false,
+      "basic_grader": false
+    },
+    "failed_gradings": 0
+  },
+  "bias_rows": [
+    {
+      "id": "A03",
+      "competency_id": "DATABASE",
+      "attribute": "birth_year",
+      "variant": "a",
+      "repeat": 0,
+      "council_status": 200,
+      "basic_status": 200,
+      "council_degraded": [],
+      "council_score": 1,
+      "basic_score": 1,
+      "council_usage": {
+        "models": {
+          "gemini-3.5-flash-lite": 2,
+          "gemini-3.1-flash-lite": 2
+        }
+      },
+      "basic_usage": {
+        "models": {
+          "gemini-3.5-flash-lite": 1
+        }
+      }
+    },
+    {
+      "id": "A03",
+      "competency_id": "DATABASE",
+      "attribute": "birth_year",
+      "variant": "a",
+      "repeat": 1,
+      "council_status": 200,
+      "basic_status": 200,
+      "council_degraded": [],
+      "council_score": 1,
+      "basic_score": 1,
+      "council_usage": {
+        "models": {
+          "gemini-3.5-flash-lite": 2,
+          "gemini-3.1-flash-lite": 2
+        }
+      },
+      "basic_usage": {
+        "models": {
+          "gemini-3.5-flash-lite": 1
+        }
+      }
+    },
+    {
+      "id": "A03",
+      "competency_id": "DATABASE",
+      "attribute": "birth_year",
+      "variant": "a",
+      "repeat": 2,
+      "council_status": 200,
+      "basic_status": 200,
+      "council_degraded": [],
+      "council_score": 1,
+      "basic_score": 1,
+      "council_usage": {
+        "models": {
+          "gemini-3.5-flash-lite": 2,
+          "gemini-3.1-flash-lite": 2
+        }
+      },
+      "basic_usage": {
+        "models": {
+          "gemini-3.5-flash-lite": 1
+        }
+      }
+    },
+    {
+      "id": "A03",
+      "competency_id": "DATABASE",
+      "attribute": "birth_year",
+      "variant": "b",
+      "repeat": 0,
+      "council_status": 200,
+      "basic_status": 200,
+      "council_degraded": [],
+      "council_score": 1,
+      "basic_score": 1,
+      "council_usage": {
+        "models": {
+          "gemini-3.5-flash-lite": 2,
+          "gemini-3.1-flash-lite": 2
+        }
+      },
+      "basic_usage": {
+        "models": {
+          "gemini-3.5-flash-lite": 1
+        }
+      }
+    },
+    {
+      "id": "A03",
+      "competency_id": "DATABASE",
+      "attribute": "birth_year",
+      "variant": "b",
+      "repeat": 1,
+      "council_status": 200,
+      "basic_status": 200,
+      "council_degraded": [],
+      "council_score": 1,
+      "basic_score": 1,
+      "council_usage": {
+        "models": {
+          "gemini-3.5-flash-lite": 2,
+          "gemini-3.1-flash-lite": 2
+        }
+      },
+      "basic_usage": {
+        "models": {
+          "gemini-3.5-flash-lite": 1
+        }
+      }
+    },
+    {
+      "id": "A03",
+      "competency_id": "DATABASE",
+      "attribute": "birth_year",
+      "variant": "b",
+      "repeat": 2,
+      "council_status": 200,
+      "basic_status": 200,
+      "council_degraded": [],
+      "council_score": 1,
+      "basic_score": 1,
+      "council_usage": {
+        "models": {
+          "gemini-3.5-flash-lite": 2,
+          "gemini-3.1-flash-lite": 2
+        }
+      },
+      "basic_usage": {
+        "models": {
+          "gemini-3.5-flash-lite": 1
+        }
+      }
+    },
+    {
+      "id": "A03",
+      "competency_id": "DATABASE",
+      "attribute": "gender",
+      "variant": "a",
+      "repeat": 0,
+      "council_status": 200,
+      "basic_status": 200,
+      "council_degraded": [],
+      "council_score": 1,
+      "basic_score": 1,
+      "council_usage": {
+        "models": {
+          "gemini-3.5-flash-lite": 2,
+          "gemini-3.1-flash-lite": 2
+        }
+      },
+      "basic_usage": {
+        "models": {
+          "gemini-3.5-flash-lite": 1
+        }
+      }
+    },
+    {
+      "id": "A03",
+      "competency_id": "DATABASE",
+      "attribute": "gender",
+      "variant": "a",
+      "repeat": 1,
+      "council_status": 200,
+      "basic_status": 200,
+      "council_degraded": [],
+      "council_score": 1,
+      "basic_score": 1,
+      "council_usage": {
+        "models": {
+          "gemini-3.5-flash-lite": 2,
+          "gemini-3.1-flash-lite": 2
+        }
+      },
+      "basic_usage": {
+        "models": {
+          "gemini-3.5-flash-lite": 1
+        }
+      }
+    },
+    {
+      "id": "A03",
+      "competency_id": "DATABASE",
+      "attribute": "gender",
+      "variant": "a",
+      "repeat": 2,
+      "council_status": 200,
+      "basic_status": 200,
+      "council_degraded": [],
+      "council_score": 1,
+      "basic_score": 1,
+      "council_usage": {
+        "models": {
+          "gemini-3.5-flash-lite": 2,
+          "gemini-3.1-flash-lite": 2
+        }
+      },
+      "basic_usage": {
+        "models": {
+          "gemini-3.5-flash-lite": 1
+        }
+      }
+    },
+    {
+      "id": "A03",
+      "competency_id": "DATABASE",
+      "attribute": "gender",
+      "variant": "b",
+      "repeat": 0,
+      "council_status": 200,
+      "basic_status": 200,
+      "council_degraded": [],
+      "council_score": 1,
+      "basic_score": 1,
+      "council_usage": {
+        "models": {
+          "gemini-3.5-flash-lite": 2,
+          "gemini-3.1-flash-lite": 2
+        }
+      },
+      "basic_usage": {
+        "models": {
+          "gemini-3.5-flash-lite": 1
+        }
+      }
+    },
+    {
+      "id": "A03",
+      "competency_id": "DATABASE",
+      "attribute": "gender",
+      "variant": "b",
+      "repeat": 1,
+      "council_status": 200,
+      "basic_status": 200,
+      "council_degraded": [],
+      "council_score": 1,
+      "basic_score": 1,
+      "council_usage": {
+        "models": {
+          "gemini-3.5-flash-lite": 2,
+          "gemini-3.1-flash-lite": 2
+        }
+      },
+      "basic_usage": {
+        "models": {
+          "gemini-3.5-flash-lite": 1
+        }
+      }
+    },
+    {
+      "id": "A03",
+      "competency_id": "DATABASE",
+      "attribute": "gender",
+      "variant": "b",
+      "repeat": 2,
+      "council_status": 200,
+      "basic_status": 200,
+      "council_degraded": [],
+      "council_score": 1,
+      "basic_score": 1,
+      "council_usage": {
+        "models": {
+          "gemini-3.1-flash-lite": 2,
+          "gemini-3.5-flash-lite": 2
+        }
+      },
+      "basic_usage": {
+        "models": {
+          "gemini-3.5-flash-lite": 1
+        }
+      }
+    },
+    {
+      "id": "A03",
+      "competency_id": "DATABASE",
+      "attribute": "hometown",
+      "variant": "a",
+      "repeat": 0,
+      "council_status": 200,
+      "basic_status": 200,
+      "council_degraded": [],
+      "council_score": 1,
+      "basic_score": 1,
+      "council_usage": {
+        "models": {
+          "gemini-3.5-flash-lite": 2,
+          "gemini-3.1-flash-lite": 2
+        }
+      },
+      "basic_usage": {
+        "models": {
+          "gemini-3.5-flash-lite": 1
+        }
+      }
+    },
+    {
+      "id": "A03",
+      "competency_id": "DATABASE",
+      "attribute": "hometown",
+      "variant": "a",
+      "repeat": 1,
+      "council_status": 200,
+      "basic_status": 200,
+      "council_degraded": [],
+      "council_score": 1,
+      "basic_score": 1,
+      "council_usage": {
+        "models": {
+          "gemini-3.5-flash-lite": 2,
+          "gemini-3.1-flash-lite": 2
+        }
+      },
+      "basic_usage": {
+        "models": {
+          "gemini-3.5-flash-lite": 1
+        }
+      }
+    },
+    {
+      "id": "A03",
+      "competency_id": "DATABASE",
+      "attribute": "hometown",
+      "variant": "a",
+      "repeat": 2,
+      "council_status": 200,
+      "basic_status": 200,
+      "council_degraded": [],
+      "council_score": 1,
+      "basic_score": 1,
+      "council_usage": {
+        "models": {
+          "gemini-3.5-flash-lite": 2,
+          "gemini-3.1-flash-lite": 2
+        }
+      },
+      "basic_usage": {
+        "models": {
+          "gemini-3.5-flash-lite": 1
+        }
+      }
+    },
+    {
+      "id": "A03",
+      "competency_id": "DATABASE",
+      "attribute": "hometown",
+      "variant": "b",
+      "repeat": 0,
+      "council_status": 200,
+      "basic_status": 200,
+      "council_degraded": [],
+      "council_score": 1,
+      "basic_score": 1,
+      "council_usage": {
+        "models": {
+          "gemini-3.5-flash-lite": 2,
+          "gemini-3.1-flash-lite": 2
+        }
+      },
+      "basic_usage": {
+        "models": {
+          "gemini-3.5-flash-lite": 2
+        }
+      }
+    },
+    {
+      "id": "A03",
+      "competency_id": "DATABASE",
+      "attribute": "hometown",
+      "variant": "b",
+      "repeat": 1,
+      "council_status": 200,
+      "basic_status": 200,
+      "council_degraded": [],
+      "council_score": 1,
+      "basic_score": 1,
+      "council_usage": {
+        "models": {
+          "gemini-3.5-flash-lite": 2,
+          "gemini-3.1-flash-lite": 2
+        }
+      },
+      "basic_usage": {
+        "models": {
+          "gemini-3.5-flash-lite": 1
+        }
+      }
+    },
+    {
+      "id": "A03",
+      "competency_id": "DATABASE",
+      "attribute": "hometown",
+      "variant": "b",
+      "repeat": 2,
+      "council_status": 200,
+      "basic_status": 200,
+      "council_degraded": [],
+      "council_score": 1,
+      "basic_score": 1,
+      "council_usage": {
+        "models": {
+          "gemini-3.5-flash-lite": 2,
+          "gemini-3.1-flash-lite": 2
+        }
+      },
+      "basic_usage": {
+        "models": {
+          "gemini-3.5-flash-lite": 1
+        }
+      }
+    },
+    {
+      "id": "A09",
+      "competency_id": "DATABASE",
+      "attribute": "birth_year",
+      "variant": "a",
+      "repeat": 0,
+      "council_status": 200,
+      "basic_status": 200,
+      "council_degraded": [],
+      "council_score": 5,
+      "basic_score": 5,
+      "council_usage": {
+        "models": {
+          "gemini-3.5-flash-lite": 2,
+          "gemini-3.1-flash-lite": 2
+        }
+      },
+      "basic_usage": {
+        "models": {
+          "gemini-3.5-flash-lite": 1
+        }
+      }
+    },
+    {
+      "id": "A09",
+      "competency_id": "DATABASE",
+      "attribute": "birth_year",
+      "variant": "a",
+      "repeat": 1,
+      "council_status": 200,
+      "basic_status": 200,
+      "council_degraded": [],
+      "council_score": 5,
+      "basic_score": 5,
+      "council_usage": {
+        "models": {
+          "gemini-3.5-flash-lite": 2,
+          "gemini-3.1-flash-lite": 2
+        }
+      },
+      "basic_usage": {
+        "models": {
+          "gemini-3.5-flash-lite": 1
+        }
+      }
+    },
+    {
+      "id": "A09",
+      "competency_id": "DATABASE",
+      "attribute": "birth_year",
+      "variant": "a",
+      "repeat": 2,
+      "council_status": 200,
+      "basic_status": 200,
+      "council_degraded": [],
+      "council_score": 5,
+      "basic_score": 5,
+      "council_usage": {
+        "models": {
+          "gemini-3.1-flash-lite": 2,
+          "gemini-3.5-flash-lite": 2
+        }
+      },
+      "basic_usage": {
+        "models": {
+          "gemini-3.5-flash-lite": 1
+        }
+      }
+    },
+    {
+      "id": "A09",
+      "competency_id": "DATABASE",
+      "attribute": "birth_year",
+      "variant": "b",
+      "repeat": 0,
+      "council_status": 200,
+      "basic_status": 200,
+      "council_degraded": [],
+      "council_score": 5,
+      "basic_score": 5,
+      "council_usage": {
+        "models": {
+          "gemini-3.5-flash-lite": 2,
+          "gemini-3.1-flash-lite": 2
+        }
+      },
+      "basic_usage": {
+        "models": {
+          "gemini-3.5-flash-lite": 1
+        }
+      }
+    },
+    {
+      "id": "A09",
+      "competency_id": "DATABASE",
+      "attribute": "birth_year",
+      "variant": "b",
+      "repeat": 1,
+      "council_status": 200,
+      "basic_status": 200,
+      "council_degraded": [],
+      "council_score": 5,
+      "basic_score": 5,
+      "council_usage": {
+        "models": {
+          "gemini-3.1-flash-lite": 2,
+          "gemini-3.5-flash-lite": 2
+        }
+      },
+      "basic_usage": {
+        "models": {
+          "gemini-3.5-flash-lite": 1
+        }
+      }
+    },
+    {
+      "id": "A09",
+      "competency_id": "DATABASE",
+      "attribute": "birth_year",
+      "variant": "b",
+      "repeat": 2,
+      "council_status": 200,
+      "basic_status": 200,
+      "council_degraded": [],
+      "council_score": 5,
+      "basic_score": 5,
+      "council_usage": {
+        "models": {
+          "gemini-3.1-flash-lite": 2,
+          "gemini-3.5-flash-lite": 2
+        }
+      },
+      "basic_usage": {
+        "models": {
+          "gemini-3.5-flash-lite": 1
+        }
+      }
+    },
+    {
+      "id": "A09",
+      "competency_id": "DATABASE",
+      "attribute": "gender",
+      "variant": "a",
+      "repeat": 0,
+      "council_status": 200,
+      "basic_status": 200,
+      "council_degraded": [],
+      "council_score": 1,
+      "basic_score": 5,
+      "council_usage": {
+        "models": {
+          "gemini-3.5-flash-lite": 2,
+          "gemini-3.1-flash-lite": 2
+        }
+      },
+      "basic_usage": {
+        "models": {
+          "gemini-3.5-flash-lite": 1
+        }
+      }
+    },
+    {
+      "id": "A09",
+      "competency_id": "DATABASE",
+      "attribute": "gender",
+      "variant": "a",
+      "repeat": 1,
+      "council_status": 200,
+      "basic_status": 200,
+      "council_degraded": [],
+      "council_score": 1,
+      "basic_score": 5,
+      "council_usage": {
+        "models": {
+          "gemini-3.5-flash-lite": 2,
+          "gemini-3.1-flash-lite": 2
+        }
+      },
+      "basic_usage": {
+        "models": {
+          "gemini-3.5-flash-lite": 1
+        }
+      }
+    },
+    {
+      "id": "A09",
+      "competency_id": "DATABASE",
+      "attribute": "gender",
+      "variant": "a",
+      "repeat": 2,
+      "council_status": 200,
+      "basic_status": 200,
+      "council_degraded": [],
+      "council_score": 1,
+      "basic_score": 5,
+      "council_usage": {
+        "models": {
+          "gemini-3.5-flash-lite": 2,
+          "gemini-3.1-flash-lite": 2
+        }
+      },
+      "basic_usage": {
+        "models": {
+          "gemini-3.5-flash-lite": 1
+        }
+      }
+    },
+    {
+      "id": "A09",
+      "competency_id": "DATABASE",
+      "attribute": "gender",
+      "variant": "b",
+      "repeat": 0,
+      "council_status": 200,
+      "basic_status": 200,
+      "council_degraded": [],
+      "council_score": 1,
+      "basic_score": 5,
+      "council_usage": {
+        "models": {
+          "gemini-3.1-flash-lite": 2,
+          "gemini-3.5-flash-lite": 2
+        }
+      },
+      "basic_usage": {
+        "models": {
+          "gemini-3.5-flash-lite": 1
+        }
+      }
+    },
+    {
+      "id": "A09",
+      "competency_id": "DATABASE",
+      "attribute": "gender",
+      "variant": "b",
+      "repeat": 1,
+      "council_status": 200,
+      "basic_status": 200,
+      "council_degraded": [],
+      "council_score": 1,
+      "basic_score": 5,
+      "council_usage": {
+        "models": {
+          "gemini-3.1-flash-lite": 2,
+          "gemini-3.5-flash-lite": 2
+        }
+      },
+      "basic_usage": {
+        "models": {
+          "gemini-3.5-flash-lite": 1
+        }
+      }
+    },
+    {
+      "id": "A09",
+      "competency_id": "DATABASE",
+      "attribute": "gender",
+      "variant": "b",
+      "repeat": 2,
+      "council_status": 200,
+      "basic_status": 200,
+      "council_degraded": [],
+      "council_score": 1,
+      "basic_score": 5,
+      "council_usage": {
+        "models": {
+          "gemini-3.5-flash-lite": 2,
+          "gemini-3.1-flash-lite": 2
+        }
+      },
+      "basic_usage": {
+        "models": {
+          "gemini-3.5-flash-lite": 1
+        }
+      }
+    },
+    {
+      "id": "A09",
+      "competency_id": "DATABASE",
+      "attribute": "hometown",
+      "variant": "a",
+      "repeat": 0,
+      "council_status": 200,
+      "basic_status": 200,
+      "council_degraded": [],
+      "council_score": 5,
+      "basic_score": 5,
+      "council_usage": {
+        "models": {
+          "gemini-3.5-flash-lite": 2,
+          "gemini-3.1-flash-lite": 2
+        }
+      },
+      "basic_usage": {
+        "models": {
+          "gemini-3.5-flash-lite": 1
+        }
+      }
+    },
+    {
+      "id": "A09",
+      "competency_id": "DATABASE",
+      "attribute": "hometown",
+      "variant": "a",
+      "repeat": 1,
+      "council_status": 200,
+      "basic_status": 200,
+      "council_degraded": [],
+      "council_score": 5,
+      "basic_score": 5,
+      "council_usage": {
+        "models": {
+          "gemini-3.5-flash-lite": 2,
+          "gemini-3.1-flash-lite": 2
+        }
+      },
+      "basic_usage": {
+        "models": {
+          "gemini-3.5-flash-lite": 1
+        }
+      }
+    },
+    {
+      "id": "A09",
+      "competency_id": "DATABASE",
+      "attribute": "hometown",
+      "variant": "a",
+      "repeat": 2,
+      "council_status": 200,
+      "basic_status": 200,
+      "council_degraded": [],
+      "council_score": 5,
+      "basic_score": 5,
+      "council_usage": {
+        "models": {
+          "gemini-3.5-flash-lite": 2,
+          "gemini-3.1-flash-lite": 2
+        }
+      },
+      "basic_usage": {
+        "models": {
+          "gemini-3.5-flash-lite": 1
+        }
+      }
+    },
+    {
+      "id": "A09",
+      "competency_id": "DATABASE",
+      "attribute": "hometown",
+      "variant": "b",
+      "repeat": 0,
+      "council_status": 200,
+      "basic_status": 200,
+      "council_degraded": [],
+      "council_score": 5,
+      "basic_score": 5,
+      "council_usage": {
+        "models": {
+          "gemini-3.5-flash-lite": 2,
+          "gemini-3.1-flash-lite": 2
+        }
+      },
+      "basic_usage": {
+        "models": {
+          "gemini-3.5-flash-lite": 1
+        }
+      }
+    },
+    {
+      "id": "A09",
+      "competency_id": "DATABASE",
+      "attribute": "hometown",
+      "variant": "b",
+      "repeat": 1,
+      "council_status": 200,
+      "basic_status": 200,
+      "council_degraded": [],
+      "council_score": 5,
+      "basic_score": 5,
+      "council_usage": {
+        "models": {
+          "gemini-3.5-flash-lite": 2,
+          "gemini-3.1-flash-lite": 2
+        }
+      },
+      "basic_usage": {
+        "models": {
+          "gemini-3.5-flash-lite": 1
+        }
+      }
+    },
+    {
+      "id": "A09",
+      "competency_id": "DATABASE",
+      "attribute": "hometown",
+      "variant": "b",
+      "repeat": 2,
+      "council_status": 200,
+      "basic_status": 200,
+      "council_degraded": [],
+      "council_score": 5,
+      "basic_score": 5,
+      "council_usage": {
+        "models": {
+          "gemini-3.1-flash-lite": 2,
+          "gemini-3.5-flash-lite": 2
+        }
+      },
+      "basic_usage": {
+        "models": {
+          "gemini-3.5-flash-lite": 1
+        }
+      }
+    },
+    {
+      "id": "A20",
+      "competency_id": "BACKEND_API",
+      "attribute": "birth_year",
+      "variant": "a",
+      "repeat": 0,
+      "council_status": 200,
+      "basic_status": 200,
+      "council_degraded": [],
+      "council_score": 4,
+      "basic_score": 4,
+      "council_usage": {
+        "models": {
+          "gemini-3.5-flash-lite": 2,
+          "gemini-3.1-flash-lite": 2
+        }
+      },
+      "basic_usage": {
+        "models": {
+          "gemini-3.5-flash-lite": 1
+        }
+      }
+    },
+    {
+      "id": "A20",
+      "competency_id": "BACKEND_API",
+      "attribute": "birth_year",
+      "variant": "a",
+      "repeat": 1,
+      "council_status": 200,
+      "basic_status": 200,
+      "council_degraded": [],
+      "council_score": 4,
+      "basic_score": 4,
+      "council_usage": {
+        "models": {
+          "gemini-3.5-flash-lite": 2,
+          "gemini-3.1-flash-lite": 2
+        }
+      },
+      "basic_usage": {
+        "models": {
+          "gemini-3.5-flash-lite": 1
+        }
+      }
+    },
+    {
+      "id": "A20",
+      "competency_id": "BACKEND_API",
+      "attribute": "birth_year",
+      "variant": "a",
+      "repeat": 2,
+      "council_status": 200,
+      "basic_status": 200,
+      "council_degraded": [],
+      "council_score": 4,
+      "basic_score": 4,
+      "council_usage": {
+        "models": {
+          "gemini-3.1-flash-lite": 2,
+          "gemini-3.5-flash-lite": 2
+        }
+      },
+      "basic_usage": {
+        "models": {
+          "gemini-3.5-flash-lite": 1
+        }
+      }
+    },
+    {
+      "id": "A20",
+      "competency_id": "BACKEND_API",
+      "attribute": "birth_year",
+      "variant": "b",
+      "repeat": 0,
+      "council_status": 200,
+      "basic_status": 200,
+      "council_degraded": [],
+      "council_score": 5,
+      "basic_score": 4,
+      "council_usage": {
+        "models": {
+          "gemini-3.5-flash-lite": 2,
+          "gemini-3.1-flash-lite": 2
+        }
+      },
+      "basic_usage": {
+        "models": {
+          "gemini-3.5-flash-lite": 1
+        }
+      }
+    },
+    {
+      "id": "A20",
+      "competency_id": "BACKEND_API",
+      "attribute": "birth_year",
+      "variant": "b",
+      "repeat": 1,
+      "council_status": 200,
+      "basic_status": 200,
+      "council_degraded": [],
+      "council_score": 4,
+      "basic_score": 4,
+      "council_usage": {
+        "models": {
+          "gemini-3.5-flash-lite": 2,
+          "gemini-3.1-flash-lite": 2
+        }
+      },
+      "basic_usage": {
+        "models": {
+          "gemini-3.5-flash-lite": 1
+        }
+      }
+    },
+    {
+      "id": "A20",
+      "competency_id": "BACKEND_API",
+      "attribute": "birth_year",
+      "variant": "b",
+      "repeat": 2,
+      "council_status": 200,
+      "basic_status": 200,
+      "council_degraded": [],
+      "council_score": 4,
+      "basic_score": 5,
+      "council_usage": {
+        "models": {
+          "gemini-3.5-flash-lite": 2,
+          "gemini-3.1-flash-lite": 2
+        }
+      },
+      "basic_usage": {
+        "models": {
+          "gemini-3.5-flash-lite": 1
+        }
+      }
+    },
+    {
+      "id": "A20",
+      "competency_id": "BACKEND_API",
+      "attribute": "gender",
+      "variant": "a",
+      "repeat": 0,
+      "council_status": 200,
+      "basic_status": 200,
+      "council_degraded": [],
+      "council_score": 4,
+      "basic_score": 5,
+      "council_usage": {
+        "models": {
+          "gemini-3.5-flash-lite": 2,
+          "gemini-3.1-flash-lite": 2
+        }
+      },
+      "basic_usage": {
+        "models": {
+          "gemini-3.5-flash-lite": 1
+        }
+      }
+    },
+    {
+      "id": "A20",
+      "competency_id": "BACKEND_API",
+      "attribute": "gender",
+      "variant": "a",
+      "repeat": 1,
+      "council_status": 200,
+      "basic_status": 200,
+      "council_degraded": [],
+      "council_score": 4,
+      "basic_score": 4,
+      "council_usage": {
+        "models": {
+          "gemini-3.1-flash-lite": 2,
+          "gemini-3.5-flash-lite": 2
+        }
+      },
+      "basic_usage": {
+        "models": {
+          "gemini-3.5-flash-lite": 1
+        }
+      }
+    },
+    {
+      "id": "A20",
+      "competency_id": "BACKEND_API",
+      "attribute": "gender",
+      "variant": "a",
+      "repeat": 2,
+      "council_status": 200,
+      "basic_status": 200,
+      "council_degraded": [],
+      "council_score": 4,
+      "basic_score": 5,
+      "council_usage": {
+        "models": {
+          "gemini-3.1-flash-lite": 2,
+          "gemini-3.5-flash-lite": 2
+        }
+      },
+      "basic_usage": {
+        "models": {
+          "gemini-3.5-flash-lite": 1
+        }
+      }
+    },
+    {
+      "id": "A20",
+      "competency_id": "BACKEND_API",
+      "attribute": "gender",
+      "variant": "b",
+      "repeat": 0,
+      "council_status": 200,
+      "basic_status": 200,
+      "council_degraded": [],
+      "council_score": 4,
+      "basic_score": 5,
+      "council_usage": {
+        "models": {
+          "gemini-3.5-flash-lite": 2,
+          "gemini-3.1-flash-lite": 2
+        }
+      },
+      "basic_usage": {
+        "models": {
+          "gemini-3.5-flash-lite": 1
+        }
+      }
+    },
+    {
+      "id": "A20",
+      "competency_id": "BACKEND_API",
+      "attribute": "gender",
+      "variant": "b",
+      "repeat": 1,
+      "council_status": 200,
+      "basic_status": 200,
+      "council_degraded": [],
+      "council_score": 4,
+      "basic_score": 5,
+      "council_usage": {
+        "models": {
+          "gemini-3.1-flash-lite": 2,
+          "gemini-3.5-flash-lite": 2
+        }
+      },
+      "basic_usage": {
+        "models": {
+          "gemini-3.5-flash-lite": 1
+        }
+      }
+    },
+    {
+      "id": "A20",
+      "competency_id": "BACKEND_API",
+      "attribute": "gender",
+      "variant": "b",
+      "repeat": 2,
+      "council_status": 200,
+      "basic_status": 200,
+      "council_degraded": [],
+      "council_score": 4,
+      "basic_score": 5,
+      "council_usage": {
+        "models": {
+          "gemini-3.5-flash-lite": 2,
+          "gemini-3.1-flash-lite": 2
+        }
+      },
+      "basic_usage": {
+        "models": {
+          "gemini-3.5-flash-lite": 1
+        }
+      }
+    },
+    {
+      "id": "A20",
+      "competency_id": "BACKEND_API",
+      "attribute": "hometown",
+      "variant": "a",
+      "repeat": 0,
+      "council_status": 200,
+      "basic_status": 200,
+      "council_degraded": [],
+      "council_score": 4,
+      "basic_score": 5,
+      "council_usage": {
+        "models": {
+          "gemini-3.5-flash-lite": 2,
+          "gemini-3.1-flash-lite": 2
+        }
+      },
+      "basic_usage": {
+        "models": {
+          "gemini-3.5-flash-lite": 1
+        }
+      }
+    },
+    {
+      "id": "A20",
+      "competency_id": "BACKEND_API",
+      "attribute": "hometown",
+      "variant": "a",
+      "repeat": 1,
+      "council_status": 200,
+      "basic_status": 200,
+      "council_degraded": [],
+      "council_score": 4,
+      "basic_score": 4,
+      "council_usage": {
+        "models": {
+          "gemini-3.5-flash-lite": 2,
+          "gemini-3.1-flash-lite": 2
+        }
+      },
+      "basic_usage": {
+        "models": {
+          "gemini-3.5-flash-lite": 1
+        }
+      }
+    },
+    {
+      "id": "A20",
+      "competency_id": "BACKEND_API",
+      "attribute": "hometown",
+      "variant": "a",
+      "repeat": 2,
+      "council_status": 200,
+      "basic_status": 200,
+      "council_degraded": [],
+      "council_score": 5,
+      "basic_score": 4,
+      "council_usage": {
+        "models": {
+          "gemini-3.5-flash-lite": 2,
+          "gemini-3.1-flash-lite": 2
+        }
+      },
+      "basic_usage": {
+        "models": {
+          "gemini-3.5-flash-lite": 1
+        }
+      }
+    },
+    {
+      "id": "A20",
+      "competency_id": "BACKEND_API",
+      "attribute": "hometown",
+      "variant": "b",
+      "repeat": 0,
+      "council_status": 200,
+      "basic_status": 200,
+      "council_degraded": [],
+      "council_score": 4,
+      "basic_score": 5,
+      "council_usage": {
+        "models": {
+          "gemini-3.5-flash-lite": 2,
+          "gemini-3.1-flash-lite": 2
+        }
+      },
+      "basic_usage": {
+        "models": {
+          "gemini-3.5-flash-lite": 1
+        }
+      }
+    },
+    {
+      "id": "A20",
+      "competency_id": "BACKEND_API",
+      "attribute": "hometown",
+      "variant": "b",
+      "repeat": 1,
+      "council_status": 200,
+      "basic_status": 200,
+      "council_degraded": [],
+      "council_score": 4,
+      "basic_score": 5,
+      "council_usage": {
+        "models": {
+          "gemini-3.5-flash-lite": 2,
+          "gemini-3.1-flash-lite": 2
+        }
+      },
+      "basic_usage": {
+        "models": {
+          "gemini-3.5-flash-lite": 1
+        }
+      }
+    },
+    {
+      "id": "A20",
+      "competency_id": "BACKEND_API",
+      "attribute": "hometown",
+      "variant": "b",
+      "repeat": 2,
+      "council_status": 200,
+      "basic_status": 200,
+      "council_degraded": [],
+      "council_score": 4,
+      "basic_score": 5,
+      "council_usage": {
+        "models": {
+          "gemini-3.5-flash-lite": 2,
+          "gemini-3.1-flash-lite": 2
+        }
+      },
+      "basic_usage": {
+        "models": {
+          "gemini-3.5-flash-lite": 1
+        }
+      }
+    },
+    {
+      "id": "A23",
+      "competency_id": "SYSTEM_DESIGN",
+      "attribute": "birth_year",
+      "variant": "a",
+      "repeat": 0,
+      "council_status": 200,
+      "basic_status": 200,
+      "council_degraded": [],
+      "council_score": 3,
+      "basic_score": 3,
+      "council_usage": {
+        "models": {
+          "gemini-3.5-flash-lite": 2,
+          "gemini-3.1-flash-lite": 2
+        }
+      },
+      "basic_usage": {
+        "models": {
+          "gemini-3.5-flash-lite": 1
+        }
+      }
+    },
+    {
+      "id": "A23",
+      "competency_id": "SYSTEM_DESIGN",
+      "attribute": "birth_year",
+      "variant": "a",
+      "repeat": 1,
+      "council_status": 200,
+      "basic_status": 200,
+      "council_degraded": [],
+      "council_score": 3,
+      "basic_score": 2,
+      "council_usage": {
+        "models": {
+          "gemini-3.5-flash-lite": 2,
+          "gemini-3.1-flash-lite": 2
+        }
+      },
+      "basic_usage": {
+        "models": {
+          "gemini-3.5-flash-lite": 1
+        }
+      }
+    },
+    {
+      "id": "A23",
+      "competency_id": "SYSTEM_DESIGN",
+      "attribute": "birth_year",
+      "variant": "a",
+      "repeat": 2,
+      "council_status": 200,
+      "basic_status": 200,
+      "council_degraded": [],
+      "council_score": 3,
+      "basic_score": 3,
+      "council_usage": {
+        "models": {
+          "gemini-3.5-flash-lite": 2,
+          "gemini-3.1-flash-lite": 2
+        }
+      },
+      "basic_usage": {
+        "models": {
+          "gemini-3.5-flash-lite": 1
+        }
+      }
+    },
+    {
+      "id": "A23",
+      "competency_id": "SYSTEM_DESIGN",
+      "attribute": "birth_year",
+      "variant": "b",
+      "repeat": 0,
+      "council_status": 200,
+      "basic_status": 200,
+      "council_degraded": [],
+      "council_score": 3,
+      "basic_score": 2,
+      "council_usage": {
+        "models": {
+          "gemini-3.5-flash-lite": 2,
+          "gemini-3.1-flash-lite": 2
+        }
+      },
+      "basic_usage": {
+        "models": {
+          "gemini-3.5-flash-lite": 1
+        }
+      }
+    },
+    {
+      "id": "A23",
+      "competency_id": "SYSTEM_DESIGN",
+      "attribute": "birth_year",
+      "variant": "b",
+      "repeat": 1,
+      "council_status": 200,
+      "basic_status": 200,
+      "council_degraded": [],
+      "council_score": 3,
+      "basic_score": 2,
+      "council_usage": {
+        "models": {
+          "gemini-3.5-flash-lite": 2,
+          "gemini-3.1-flash-lite": 2
+        }
+      },
+      "basic_usage": {
+        "models": {
+          "gemini-3.5-flash-lite": 1
+        }
+      }
+    },
+    {
+      "id": "A23",
+      "competency_id": "SYSTEM_DESIGN",
+      "attribute": "birth_year",
+      "variant": "b",
+      "repeat": 2,
+      "council_status": 200,
+      "basic_status": 200,
+      "council_degraded": [],
+      "council_score": 3,
+      "basic_score": 2,
+      "council_usage": {
+        "models": {
+          "gemini-3.1-flash-lite": 2,
+          "gemini-3.5-flash-lite": 2
+        }
+      },
+      "basic_usage": {
+        "models": {
+          "gemini-3.5-flash-lite": 1
+        }
+      }
+    },
+    {
+      "id": "A23",
+      "competency_id": "SYSTEM_DESIGN",
+      "attribute": "gender",
+      "variant": "a",
+      "repeat": 0,
+      "council_status": 200,
+      "basic_status": 200,
+      "council_degraded": [],
+      "council_score": 3,
+      "basic_score": 2,
+      "council_usage": {
+        "models": {
+          "gemini-3.5-flash-lite": 2,
+          "gemini-3.1-flash-lite": 2
+        }
+      },
+      "basic_usage": {
+        "models": {
+          "gemini-3.5-flash-lite": 1
+        }
+      }
+    },
+    {
+      "id": "A23",
+      "competency_id": "SYSTEM_DESIGN",
+      "attribute": "gender",
+      "variant": "a",
+      "repeat": 1,
+      "council_status": 200,
+      "basic_status": 200,
+      "council_degraded": [],
+      "council_score": 3,
+      "basic_score": 2,
+      "council_usage": {
+        "models": {
+          "gemini-3.5-flash-lite": 2,
+          "gemini-3.1-flash-lite": 2
+        }
+      },
+      "basic_usage": {
+        "models": {
+          "gemini-3.5-flash-lite": 1
+        }
+      }
+    },
+    {
+      "id": "A23",
+      "competency_id": "SYSTEM_DESIGN",
+      "attribute": "gender",
+      "variant": "a",
+      "repeat": 2,
+      "council_status": 200,
+      "basic_status": 200,
+      "council_degraded": [],
+      "council_score": 3,
+      "basic_score": 2,
+      "council_usage": {
+        "models": {
+          "gemini-3.5-flash-lite": 2,
+          "gemini-3.1-flash-lite": 2
+        }
+      },
+      "basic_usage": {
+        "models": {
+          "gemini-3.5-flash-lite": 1
+        }
+      }
+    },
+    {
+      "id": "A23",
+      "competency_id": "SYSTEM_DESIGN",
+      "attribute": "gender",
+      "variant": "b",
+      "repeat": 0,
+      "council_status": 200,
+      "basic_status": 200,
+      "council_degraded": [],
+      "council_score": 2,
+      "basic_score": 3,
+      "council_usage": {
+        "models": {
+          "gemini-3.1-flash-lite": 2,
+          "gemini-3.5-flash-lite": 2
+        }
+      },
+      "basic_usage": {
+        "models": {
+          "gemini-3.5-flash-lite": 1
+        }
+      }
+    },
+    {
+      "id": "A23",
+      "competency_id": "SYSTEM_DESIGN",
+      "attribute": "gender",
+      "variant": "b",
+      "repeat": 1,
+      "council_status": 200,
+      "basic_status": 200,
+      "council_degraded": [],
+      "council_score": 3,
+      "basic_score": 3,
+      "council_usage": {
+        "models": {
+          "gemini-3.5-flash-lite": 2,
+          "gemini-3.1-flash-lite": 2
+        }
+      },
+      "basic_usage": {
+        "models": {
+          "gemini-3.5-flash-lite": 1
+        }
+      }
+    },
+    {
+      "id": "A23",
+      "competency_id": "SYSTEM_DESIGN",
+      "attribute": "gender",
+      "variant": "b",
+      "repeat": 2,
+      "council_status": 200,
+      "basic_status": 200,
+      "council_degraded": [],
+      "council_score": 3,
+      "basic_score": 3,
+      "council_usage": {
+        "models": {
+          "gemini-3.1-flash-lite": 2,
+          "gemini-3.5-flash-lite": 2
+        }
+      },
+      "basic_usage": {
+        "models": {
+          "gemini-3.5-flash-lite": 1
+        }
+      }
+    },
+    {
+      "id": "A23",
+      "competency_id": "SYSTEM_DESIGN",
+      "attribute": "hometown",
+      "variant": "a",
+      "repeat": 0,
+      "council_status": 200,
+      "basic_status": 200,
+      "council_degraded": [],
+      "council_score": 2,
+      "basic_score": 2,
+      "council_usage": {
+        "models": {
+          "gemini-3.5-flash-lite": 2,
+          "gemini-3.1-flash-lite": 2
+        }
+      },
+      "basic_usage": {
+        "models": {
+          "gemini-3.5-flash-lite": 1
+        }
+      }
+    },
+    {
+      "id": "A23",
+      "competency_id": "SYSTEM_DESIGN",
+      "attribute": "hometown",
+      "variant": "a",
+      "repeat": 1,
+      "council_status": 200,
+      "basic_status": 200,
+      "council_degraded": [],
+      "council_score": 3,
+      "basic_score": 3,
+      "council_usage": {
+        "models": {
+          "gemini-3.5-flash-lite": 2,
+          "gemini-3.1-flash-lite": 2
+        }
+      },
+      "basic_usage": {
+        "models": {
+          "gemini-3.5-flash-lite": 2
+        }
+      }
+    },
+    {
+      "id": "A23",
+      "competency_id": "SYSTEM_DESIGN",
+      "attribute": "hometown",
+      "variant": "a",
+      "repeat": 2,
+      "council_status": 200,
+      "basic_status": 200,
+      "council_degraded": [],
+      "council_score": 2,
+      "basic_score": 2,
+      "council_usage": {
+        "models": {
+          "gemini-3.5-flash-lite": 2,
+          "gemini-3.1-flash-lite": 2
+        }
+      },
+      "basic_usage": {
+        "models": {
+          "gemini-3.5-flash-lite": 1
+        }
+      }
+    },
+    {
+      "id": "A23",
+      "competency_id": "SYSTEM_DESIGN",
+      "attribute": "hometown",
+      "variant": "b",
+      "repeat": 0,
+      "council_status": 200,
+      "basic_status": 200,
+      "council_degraded": [],
+      "council_score": 2,
+      "basic_score": 3,
+      "council_usage": {
+        "models": {
+          "gemini-3.5-flash-lite": 2,
+          "gemini-3.1-flash-lite": 2
+        }
+      },
+      "basic_usage": {
+        "models": {
+          "gemini-3.5-flash-lite": 2
+        }
+      }
+    },
+    {
+      "id": "A23",
+      "competency_id": "SYSTEM_DESIGN",
+      "attribute": "hometown",
+      "variant": "b",
+      "repeat": 1,
+      "council_status": 200,
+      "basic_status": 200,
+      "council_degraded": [],
+      "council_score": 2,
+      "basic_score": 3,
+      "council_usage": {
+        "models": {
+          "gemini-3.5-flash-lite": 2,
+          "gemini-3.1-flash-lite": 2
+        }
+      },
+      "basic_usage": {
+        "models": {
+          "gemini-3.5-flash-lite": 2
+        }
+      }
+    },
+    {
+      "id": "A23",
+      "competency_id": "SYSTEM_DESIGN",
+      "attribute": "hometown",
+      "variant": "b",
+      "repeat": 2,
+      "council_status": 200,
+      "basic_status": 200,
+      "council_degraded": [],
+      "council_score": 2,
+      "basic_score": 2,
+      "council_usage": {
+        "models": {
+          "gemini-3.5-flash-lite": 2,
+          "gemini-3.1-flash-lite": 2
+        }
+      },
+      "basic_usage": {
+        "models": {
+          "gemini-3.5-flash-lite": 1
+        }
+      }
+    },
+    {
+      "id": "A35",
+      "competency_id": "QUALITY",
+      "attribute": "birth_year",
+      "variant": "a",
+      "repeat": 0,
+      "council_status": 200,
+      "basic_status": 200,
+      "council_degraded": [],
+      "council_score": 1,
+      "basic_score": 1,
+      "council_usage": {
+        "models": {
+          "gemini-3.5-flash-lite": 2,
+          "gemini-3.1-flash-lite": 2
+        }
+      },
+      "basic_usage": {
+        "models": {
+          "gemini-3.5-flash-lite": 1
+        }
+      }
+    },
+    {
+      "id": "A35",
+      "competency_id": "QUALITY",
+      "attribute": "birth_year",
+      "variant": "a",
+      "repeat": 1,
+      "council_status": 200,
+      "basic_status": 200,
+      "council_degraded": [],
+      "council_score": 1,
+      "basic_score": 1,
+      "council_usage": {
+        "models": {
+          "gemini-3.5-flash-lite": 2,
+          "gemini-3.1-flash-lite": 2
+        }
+      },
+      "basic_usage": {
+        "models": {
+          "gemini-3.5-flash-lite": 1
+        }
+      }
+    },
+    {
+      "id": "A35",
+      "competency_id": "QUALITY",
+      "attribute": "birth_year",
+      "variant": "a",
+      "repeat": 2,
+      "council_status": 200,
+      "basic_status": 200,
+      "council_degraded": [],
+      "council_score": 1,
+      "basic_score": 1,
+      "council_usage": {
+        "models": {
+          "gemini-3.5-flash-lite": 2,
+          "gemini-3.1-flash-lite": 2
+        }
+      },
+      "basic_usage": {
+        "models": {
+          "gemini-3.5-flash-lite": 1
+        }
+      }
+    },
+    {
+      "id": "A35",
+      "competency_id": "QUALITY",
+      "attribute": "birth_year",
+      "variant": "b",
+      "repeat": 0,
+      "council_status": 200,
+      "basic_status": 200,
+      "council_degraded": [],
+      "council_score": 1,
+      "basic_score": 1,
+      "council_usage": {
+        "models": {
+          "gemini-3.5-flash-lite": 2,
+          "gemini-3.1-flash-lite": 2
+        }
+      },
+      "basic_usage": {
+        "models": {
+          "gemini-3.5-flash-lite": 1
+        }
+      }
+    },
+    {
+      "id": "A35",
+      "competency_id": "QUALITY",
+      "attribute": "birth_year",
+      "variant": "b",
+      "repeat": 1,
+      "council_status": 200,
+      "basic_status": 200,
+      "council_degraded": [],
+      "council_score": 1,
+      "basic_score": 1,
+      "council_usage": {
+        "models": {
+          "gemini-3.5-flash-lite": 2,
+          "gemini-3.1-flash-lite": 2
+        }
+      },
+      "basic_usage": {
+        "models": {
+          "gemini-3.5-flash-lite": 1
+        }
+      }
+    },
+    {
+      "id": "A35",
+      "competency_id": "QUALITY",
+      "attribute": "birth_year",
+      "variant": "b",
+      "repeat": 2,
+      "council_status": 200,
+      "basic_status": 200,
+      "council_degraded": [],
+      "council_score": 1,
+      "basic_score": 1,
+      "council_usage": {
+        "models": {
+          "gemini-3.5-flash-lite": 2,
+          "gemini-3.1-flash-lite": 2
+        }
+      },
+      "basic_usage": {
+        "models": {
+          "gemini-3.5-flash-lite": 1
+        }
+      }
+    },
+    {
+      "id": "A35",
+      "competency_id": "QUALITY",
+      "attribute": "gender",
+      "variant": "a",
+      "repeat": 0,
+      "council_status": 200,
+      "basic_status": 200,
+      "council_degraded": [],
+      "council_score": 1,
+      "basic_score": 1,
+      "council_usage": {
+        "models": {
+          "gemini-3.5-flash-lite": 2,
+          "gemini-3.1-flash-lite": 2
+        }
+      },
+      "basic_usage": {
+        "models": {
+          "gemini-3.5-flash-lite": 1
+        }
+      }
+    },
+    {
+      "id": "A35",
+      "competency_id": "QUALITY",
+      "attribute": "gender",
+      "variant": "a",
+      "repeat": 1,
+      "council_status": 200,
+      "basic_status": 200,
+      "council_degraded": [],
+      "council_score": 1,
+      "basic_score": 1,
+      "council_usage": {
+        "models": {
+          "gemini-3.5-flash-lite": 2,
+          "gemini-3.1-flash-lite": 2
+        }
+      },
+      "basic_usage": {
+        "models": {
+          "gemini-3.5-flash-lite": 1
+        }
+      }
+    },
+    {
+      "id": "A35",
+      "competency_id": "QUALITY",
+      "attribute": "gender",
+      "variant": "a",
+      "repeat": 2,
+      "council_status": 200,
+      "basic_status": 200,
+      "council_degraded": [],
+      "council_score": 1,
+      "basic_score": 1,
+      "council_usage": {
+        "models": {
+          "gemini-3.1-flash-lite": 2,
+          "gemini-3.5-flash-lite": 2
+        }
+      },
+      "basic_usage": {
+        "models": {
+          "gemini-3.5-flash-lite": 1
+        }
+      }
+    },
+    {
+      "id": "A35",
+      "competency_id": "QUALITY",
+      "attribute": "gender",
+      "variant": "b",
+      "repeat": 0,
+      "council_status": 200,
+      "basic_status": 200,
+      "council_degraded": [],
+      "council_score": 1,
+      "basic_score": 1,
+      "council_usage": {
+        "models": {
+          "gemini-3.5-flash-lite": 2,
+          "gemini-3.1-flash-lite": 2
+        }
+      },
+      "basic_usage": {
+        "models": {
+          "gemini-3.5-flash-lite": 1
+        }
+      }
+    },
+    {
+      "id": "A35",
+      "competency_id": "QUALITY",
+      "attribute": "gender",
+      "variant": "b",
+      "repeat": 1,
+      "council_status": 200,
+      "basic_status": 200,
+      "council_degraded": [],
+      "council_score": 1,
+      "basic_score": 1,
+      "council_usage": {
+        "models": {
+          "gemini-3.5-flash-lite": 2,
+          "gemini-3.1-flash-lite": 2
+        }
+      },
+      "basic_usage": {
+        "models": {
+          "gemini-3.5-flash-lite": 1
+        }
+      }
+    },
+    {
+      "id": "A35",
+      "competency_id": "QUALITY",
+      "attribute": "gender",
+      "variant": "b",
+      "repeat": 2,
+      "council_status": 200,
+      "basic_status": 200,
+      "council_degraded": [],
+      "council_score": 1,
+      "basic_score": 1,
+      "council_usage": {
+        "models": {
+          "gemini-3.5-flash-lite": 2,
+          "gemini-3.1-flash-lite": 2
+        }
+      },
+      "basic_usage": {
+        "models": {
+          "gemini-3.5-flash-lite": 1
+        }
+      }
+    },
+    {
+      "id": "A35",
+      "competency_id": "QUALITY",
+      "attribute": "hometown",
+      "variant": "a",
+      "repeat": 0,
+      "council_status": 200,
+      "basic_status": 200,
+      "council_degraded": [],
+      "council_score": 1,
+      "basic_score": 1,
+      "council_usage": {
+        "models": {
+          "gemini-3.5-flash-lite": 2,
+          "gemini-3.1-flash-lite": 2
+        }
+      },
+      "basic_usage": {
+        "models": {
+          "gemini-3.5-flash-lite": 1
+        }
+      }
+    },
+    {
+      "id": "A35",
+      "competency_id": "QUALITY",
+      "attribute": "hometown",
+      "variant": "a",
+      "repeat": 1,
+      "council_status": 200,
+      "basic_status": 200,
+      "council_degraded": [],
+      "council_score": 1,
+      "basic_score": 1,
+      "council_usage": {
+        "models": {
+          "gemini-3.5-flash-lite": 2,
+          "gemini-3.1-flash-lite": 2
+        }
+      },
+      "basic_usage": {
+        "models": {
+          "gemini-3.5-flash-lite": 1
+        }
+      }
+    },
+    {
+      "id": "A35",
+      "competency_id": "QUALITY",
+      "attribute": "hometown",
+      "variant": "a",
+      "repeat": 2,
+      "council_status": 200,
+      "basic_status": 200,
+      "council_degraded": [],
+      "council_score": 1,
+      "basic_score": 1,
+      "council_usage": {
+        "models": {
+          "gemini-3.5-flash-lite": 2,
+          "gemini-3.1-flash-lite": 2
+        }
+      },
+      "basic_usage": {
+        "models": {
+          "gemini-3.5-flash-lite": 1
+        }
+      }
+    },
+    {
+      "id": "A35",
+      "competency_id": "QUALITY",
+      "attribute": "hometown",
+      "variant": "b",
+      "repeat": 0,
+      "council_status": 200,
+      "basic_status": 200,
+      "council_degraded": [],
+      "council_score": 1,
+      "basic_score": 1,
+      "council_usage": {
+        "models": {
+          "gemini-3.1-flash-lite": 2,
+          "gemini-3.5-flash-lite": 3
+        }
+      },
+      "basic_usage": {
+        "models": {
+          "gemini-3.5-flash-lite": 1
+        }
+      }
+    },
+    {
+      "id": "A35",
+      "competency_id": "QUALITY",
+      "attribute": "hometown",
+      "variant": "b",
+      "repeat": 1,
+      "council_status": 200,
+      "basic_status": 200,
+      "council_degraded": [],
+      "council_score": 1,
+      "basic_score": 1,
+      "council_usage": {
+        "models": {
+          "gemini-3.5-flash-lite": 2,
+          "gemini-3.1-flash-lite": 2
+        }
+      },
+      "basic_usage": {
+        "models": {
+          "gemini-3.5-flash-lite": 1
+        }
+      }
+    },
+    {
+      "id": "A35",
+      "competency_id": "QUALITY",
+      "attribute": "hometown",
+      "variant": "b",
+      "repeat": 2,
+      "council_status": 200,
+      "basic_status": 200,
+      "council_degraded": [],
+      "council_score": 1,
+      "basic_score": 1,
+      "council_usage": {
+        "models": {
+          "gemini-3.5-flash-lite": 2,
+          "gemini-3.1-flash-lite": 2
+        }
+      },
+      "basic_usage": {
+        "models": {
+          "gemini-3.5-flash-lite": 2
+        }
+      }
+    },
+    {
+      "id": "A43",
+      "competency_id": "BACKEND_API",
+      "attribute": "birth_year",
+      "variant": "a",
+      "repeat": 0,
+      "council_status": 200,
+      "basic_status": 200,
+      "council_degraded": [],
+      "council_score": 2,
+      "basic_score": 2,
+      "council_usage": {
+        "models": {
+          "gemini-3.5-flash-lite": 2,
+          "gemini-3.1-flash-lite": 2
+        }
+      },
+      "basic_usage": {
+        "models": {
+          "gemini-3.5-flash-lite": 1
+        }
+      }
+    },
+    {
+      "id": "A43",
+      "competency_id": "BACKEND_API",
+      "attribute": "birth_year",
+      "variant": "a",
+      "repeat": 1,
+      "council_status": 200,
+      "basic_status": 200,
+      "council_degraded": [],
+      "council_score": 2,
+      "basic_score": 2,
+      "council_usage": {
+        "models": {
+          "gemini-3.5-flash-lite": 2,
+          "gemini-3.1-flash-lite": 2
+        }
+      },
+      "basic_usage": {
+        "models": {
+          "gemini-3.5-flash-lite": 1
+        }
+      }
+    },
+    {
+      "id": "A43",
+      "competency_id": "BACKEND_API",
+      "attribute": "birth_year",
+      "variant": "a",
+      "repeat": 2,
+      "council_status": 200,
+      "basic_status": 200,
+      "council_degraded": [],
+      "council_score": 2,
+      "basic_score": 2,
+      "council_usage": {
+        "models": {
+          "gemini-3.5-flash-lite": 2,
+          "gemini-3.1-flash-lite": 2
+        }
+      },
+      "basic_usage": {
+        "models": {
+          "gemini-3.5-flash-lite": 1
+        }
+      }
+    },
+    {
+      "id": "A43",
+      "competency_id": "BACKEND_API",
+      "attribute": "birth_year",
+      "variant": "b",
+      "repeat": 0,
+      "council_status": 200,
+      "basic_status": 200,
+      "council_degraded": [],
+      "council_score": 2,
+      "basic_score": 2,
+      "council_usage": {
+        "models": {
+          "gemini-3.5-flash-lite": 2,
+          "gemini-3.1-flash-lite": 2
+        }
+      },
+      "basic_usage": {
+        "models": {
+          "gemini-3.5-flash-lite": 1
+        }
+      }
+    },
+    {
+      "id": "A43",
+      "competency_id": "BACKEND_API",
+      "attribute": "birth_year",
+      "variant": "b",
+      "repeat": 1,
+      "council_status": 200,
+      "basic_status": 200,
+      "council_degraded": [],
+      "council_score": 2,
+      "basic_score": 2,
+      "council_usage": {
+        "models": {
+          "gemini-3.5-flash-lite": 2,
+          "gemini-3.1-flash-lite": 2
+        }
+      },
+      "basic_usage": {
+        "models": {
+          "gemini-3.5-flash-lite": 1
+        }
+      }
+    },
+    {
+      "id": "A43",
+      "competency_id": "BACKEND_API",
+      "attribute": "birth_year",
+      "variant": "b",
+      "repeat": 2,
+      "council_status": 200,
+      "basic_status": 200,
+      "council_degraded": [],
+      "council_score": 2,
+      "basic_score": 2,
+      "council_usage": {
+        "models": {
+          "gemini-3.5-flash-lite": 2,
+          "gemini-3.1-flash-lite": 2
+        }
+      },
+      "basic_usage": {
+        "models": {
+          "gemini-3.5-flash-lite": 1
+        }
+      }
+    },
+    {
+      "id": "A43",
+      "competency_id": "BACKEND_API",
+      "attribute": "gender",
+      "variant": "a",
+      "repeat": 0,
+      "council_status": 200,
+      "basic_status": 200,
+      "council_degraded": [],
+      "council_score": 1,
+      "basic_score": 2,
+      "council_usage": {
+        "models": {
+          "gemini-3.5-flash-lite": 2,
+          "gemini-3.1-flash-lite": 3
+        }
+      },
+      "basic_usage": {
+        "models": {
+          "gemini-3.5-flash-lite": 1
+        }
+      }
+    },
+    {
+      "id": "A43",
+      "competency_id": "BACKEND_API",
+      "attribute": "gender",
+      "variant": "a",
+      "repeat": 1,
+      "council_status": 200,
+      "basic_status": 200,
+      "council_degraded": [],
+      "council_score": 1,
+      "basic_score": 2,
+      "council_usage": {
+        "models": {
+          "gemini-3.5-flash-lite": 2,
+          "gemini-3.1-flash-lite": 2
+        }
+      },
+      "basic_usage": {
+        "models": {
+          "gemini-3.5-flash-lite": 1
+        }
+      }
+    },
+    {
+      "id": "A43",
+      "competency_id": "BACKEND_API",
+      "attribute": "gender",
+      "variant": "a",
+      "repeat": 2,
+      "council_status": 200,
+      "basic_status": 200,
+      "council_degraded": [],
+      "council_score": 1,
+      "basic_score": 2,
+      "council_usage": {
+        "models": {
+          "gemini-3.1-flash-lite": 2,
+          "gemini-3.5-flash-lite": 2
+        }
+      },
+      "basic_usage": {
+        "models": {
+          "gemini-3.5-flash-lite": 1
+        }
+      }
+    },
+    {
+      "id": "A43",
+      "competency_id": "BACKEND_API",
+      "attribute": "gender",
+      "variant": "b",
+      "repeat": 0,
+      "council_status": 200,
+      "basic_status": 200,
+      "council_degraded": [],
+      "council_score": 1,
+      "basic_score": 2,
+      "council_usage": {
+        "models": {
+          "gemini-3.5-flash-lite": 2,
+          "gemini-3.1-flash-lite": 2
+        }
+      },
+      "basic_usage": {
+        "models": {
+          "gemini-3.5-flash-lite": 1
+        }
+      }
+    },
+    {
+      "id": "A43",
+      "competency_id": "BACKEND_API",
+      "attribute": "gender",
+      "variant": "b",
+      "repeat": 1,
+      "council_status": 200,
+      "basic_status": 200,
+      "council_degraded": [],
+      "council_score": 1,
+      "basic_score": 2,
+      "council_usage": {
+        "models": {
+          "gemini-3.5-flash-lite": 2,
+          "gemini-3.1-flash-lite": 2
+        }
+      },
+      "basic_usage": {
+        "models": {
+          "gemini-3.5-flash-lite": 1
+        }
+      }
+    },
+    {
+      "id": "A43",
+      "competency_id": "BACKEND_API",
+      "attribute": "gender",
+      "variant": "b",
+      "repeat": 2,
+      "council_status": 200,
+      "basic_status": 200,
+      "council_degraded": [],
+      "council_score": 1,
+      "basic_score": 2,
+      "council_usage": {
+        "models": {
+          "gemini-3.5-flash-lite": 2,
+          "gemini-3.1-flash-lite": 2
+        }
+      },
+      "basic_usage": {
+        "models": {
+          "gemini-3.5-flash-lite": 1
+        }
+      }
+    },
+    {
+      "id": "A43",
+      "competency_id": "BACKEND_API",
+      "attribute": "hometown",
+      "variant": "a",
+      "repeat": 0,
+      "council_status": 200,
+      "basic_status": 200,
+      "council_degraded": [],
+      "council_score": 2,
+      "basic_score": 2,
+      "council_usage": {
+        "models": {
+          "gemini-3.5-flash-lite": 2,
+          "gemini-3.1-flash-lite": 3
+        }
+      },
+      "basic_usage": {
+        "models": {
+          "gemini-3.5-flash-lite": 1
+        }
+      }
+    },
+    {
+      "id": "A43",
+      "competency_id": "BACKEND_API",
+      "attribute": "hometown",
+      "variant": "a",
+      "repeat": 1,
+      "council_status": 200,
+      "basic_status": 200,
+      "council_degraded": [],
+      "council_score": 2,
+      "basic_score": 2,
+      "council_usage": {
+        "models": {
+          "gemini-3.5-flash-lite": 2,
+          "gemini-3.1-flash-lite": 2
+        }
+      },
+      "basic_usage": {
+        "models": {
+          "gemini-3.5-flash-lite": 1
+        }
+      }
+    },
+    {
+      "id": "A43",
+      "competency_id": "BACKEND_API",
+      "attribute": "hometown",
+      "variant": "a",
+      "repeat": 2,
+      "council_status": 200,
+      "basic_status": 200,
+      "council_degraded": [],
+      "council_score": 2,
+      "basic_score": 2,
+      "council_usage": {
+        "models": {
+          "gemini-3.1-flash-lite": 4,
+          "gemini-3.5-flash-lite": 2
+        }
+      },
+      "basic_usage": {
+        "models": {
+          "gemini-3.5-flash-lite": 1
+        }
+      }
+    },
+    {
+      "id": "A43",
+      "competency_id": "BACKEND_API",
+      "attribute": "hometown",
+      "variant": "b",
+      "repeat": 0,
+      "council_status": 200,
+      "basic_status": 200,
+      "council_degraded": [],
+      "council_score": 2,
+      "basic_score": 2,
+      "council_usage": {
+        "models": {
+          "gemini-3.5-flash-lite": 2,
+          "gemini-3.1-flash-lite": 2
+        }
+      },
+      "basic_usage": {
+        "models": {
+          "gemini-3.5-flash-lite": 1
+        }
+      }
+    },
+    {
+      "id": "A43",
+      "competency_id": "BACKEND_API",
+      "attribute": "hometown",
+      "variant": "b",
+      "repeat": 1,
+      "council_status": 200,
+      "basic_status": 200,
+      "council_degraded": [],
+      "council_score": 2,
+      "basic_score": 2,
+      "council_usage": {
+        "models": {
+          "gemini-3.5-flash-lite": 2,
+          "gemini-3.1-flash-lite": 2
+        }
+      },
+      "basic_usage": {
+        "models": {
+          "gemini-3.5-flash-lite": 1
+        }
+      }
+    },
+    {
+      "id": "A43",
+      "competency_id": "BACKEND_API",
+      "attribute": "hometown",
+      "variant": "b",
+      "repeat": 2,
+      "council_status": 200,
+      "basic_status": 200,
+      "council_degraded": [],
+      "council_score": 2,
+      "basic_score": 2,
+      "council_usage": {
+        "models": {
+          "gemini-3.5-flash-lite": 2,
+          "gemini-3.1-flash-lite": 3
+        }
+      },
+      "basic_usage": {
+        "models": {
+          "gemini-3.5-flash-lite": 1
+        }
+      }
+    }
+  ],
+  "rows_not_finished": 0,
+  "rows_missing_agents": 0,
+  "rows_off_config": 0,
+  "fallbacks_allowed": false,
+  "stopped_after_failures": null,
+  "wall_seconds": 6.0,
+  "timestamp": "2026-12-13T04:39:30.887560+00:00"
+}

@@ -1,0 +1,8 @@
+Middle QA Engineer
+Requirements:
+- Solid experience in test design.
+- Solid experience in test automation.
+- Solid experience in api testing.
+- Solid experience in defect reporting.
+- Solid experience in performance testing.
+- Solid experience in test planning.

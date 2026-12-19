@@ -1,0 +1,431 @@
+"""Long-term memory privacy guard, retention utilities, and progress calculations."""
+
+from __future__ import annotations
+
+import re
+from datetime import UTC, datetime
+from typing import Any
+
+from .contracts import (
+    CandidateMemory,
+    CompetencyProgressPoint,
+    CompetencyProgressTrend,
+    MemorySessionRecord,
+    ProgressDashboard,
+)
+from .errors import CoreError
+
+DEFAULT_RETENTION_DAYS = 90
+WEAK_SCORE_THRESHOLD = 3
+
+ALLOWED_MEMORY_TOP_KEYS = frozenset({
+    'candidate_id',
+    'target_role',
+    'target_level',
+    'weak_competencies',
+    'sessions',
+    'improvement_plan',
+    'retention_days',
+    'updated_at',
+    'expires_at',
+})
+
+ALLOWED_SESSION_KEYS = frozenset({
+    'session_id',
+    'date',
+    'role',
+    'level',
+    'scores',
+    'average_score',
+})
+
+FORBIDDEN_PII_KEY_TOKENS = (
+    'name',
+    'ho_ten',
+    'full_name',
+    'email',
+    'phone',
+    'sdt',
+    'mobile',
+    'address',
+    'dia_chi',
+    'dob',
+    'birth',
+    'age',
+    'tuoi',
+    'gender',
+    'gioi_tinh',
+    'hometown',
+    'que_quan',
+    'religion',
+    'ton_giao',
+    'ethnicity',
+    'dan_toc',
+    'marital',
+    'hon_nhan',
+    'photo',
+    'avatar',
+    'cccd',
+    'cmnd',
+    'passport',
+    'cv_text',
+    'raw_cv',
+    'resume',
+    'transcript',
+)
+
+_EMAIL = re.compile(r'[\w.+-]+@[\w-]+(?:\.[\w-]+)+')
+_PHONE_INTL = re.compile(r'(?<![\w+])\+\d{1,3}[\s.\-]?\(?\d{1,4}\)?(?:[\s.\-]?\d{2,4}){2,4}(?!\d)')
+_PHONE_VN = re.compile(r'(?<![\w.])0\d{2,3}(?:[\s.\-]?\d{3,4}){2}(?!\d)')
+_ID_LABELED = re.compile(
+    r'(?:cccd|cmnd|cmt|căn cước(?: công dân)?|chứng minh(?: nhân dân)?|passport|hộ chiếu|id number)'
+    r'[^\n\d]{0,20}\d[\d\s.\-]{7,14}\d',
+    re.IGNORECASE,
+)
+_PROFILE_URL = re.compile(
+    r'(?:https?://)?(?:www\.)?'
+    r'(?:linkedin\.com/in/|facebook\.com/|fb\.com/|zalo\.me/|t\.me/|instagram\.com/|twitter\.com/|x\.com/)[\w\-.%/]*',
+    re.IGNORECASE,
+)
+_SURNAMES = (
+    r'Nguyễn|Trần|Lê|Phạm|Hoàng|Huỳnh|Phan|Vũ|Võ|Đặng|Bùi|Đỗ|Hồ|Ngô|Dương|Lý|Đinh|'
+    r'Trương|Đoàn|Trịnh|Lưu|Quách|Lương|Tạ|Phùng|Mạc|Triệu|Vương|Kiều|Tăng|Lâm|Hà|Mai|Cao|Thái|Châu|Tô|Hứa'
+)
+_SELF_NAME = re.compile(
+    r'\b(?:họ\s*(?:và\s*)?tên|tên\s*(?:tôi|em|mình|đầy\s*đủ)\s*(?:là)?|tôi\s+tên\s*(?:là)?|'
+    r'em\s+tên\s*(?:là)?|mình\s+tên\s*(?:là)?|full\s*name|my\s*name\s*is)\s*[:\-–]?\s*[^\n,.;!?]{2,60}',
+    re.IGNORECASE,
+)
+_SELF_SURNAME = re.compile(
+    rf'\b(?:em|tôi|mình|cháu|con)\s+là\s+(?:{_SURNAMES})\s+[A-ZÀ-Ỹ][^\W\d_]+(?:\s+[A-ZÀ-Ỹ][^\W\d_]+){{0,3}}\b',
+    re.IGNORECASE,
+)
+_DOB_OR_AGE = re.compile(
+    r'\b(?:ngày\s*sinh|sinh\s*ngày|sinh\s*năm|năm\s*sinh|date\s*of\s*birth|dob|birthday|born\s*(?:in|on))'
+    r'\s*[:\-–]?\s*(?:\d{1,2}[/\-.]\d{1,2}[/\-.]\d{2,4}|\d{4})\b'
+    r'|\b(?:\d{1,2}\s*(?:tuổi|years?\s*old)|tuổi\s*[:\-–]\s*\d{1,2}|age\s*[:\-–]?\s*\d{1,2})\b',
+    re.IGNORECASE,
+)
+_GENDER = re.compile(
+    r'\b(?:giới\s*tính|gender|sex)\s*[:\-–]\s*[^\n,.;!?]{1,25}'
+    r'|\b(?:tôi|em|mình)\s+là\s+(?:nam|nữ|phụ\s*nữ|đàn\s*ông)\b'
+    r'|\bI\s+am\s+(?:a\s+)?(?:male|female|man|woman)\b',
+    re.IGNORECASE,
+)
+_MARITAL = re.compile(
+    r'\b(?:tình\s*trạng\s*hôn\s*nhân|marital\s*status)\s*[:\-–]\s*[^\n,.;!?]{1,30}'
+    r'|\b(?:đã\s*kết\s*hôn|độc\s*thân|ly\s*hôn|đang\s*mang\s*thai|mới\s*sinh\s*con|có\s*\d+\s*con|'
+    r'(?:đang\s+)?nghỉ\s*(?:thai\s*sản|sinh)|(?:mẹ|bố)\s*đơn\s*thân|mẹ\s*bỉm(?:\s*sữa)?|'
+    r'married|divorced|pregnant|(?:maternity|paternity|parental)\s+leave)\b',
+    re.IGNORECASE,
+)
+_ETHNIC_GROUPS = (
+    r"Kinh|Tày|Thái|Mường|Khmer|Khơ\s?me|Hoa|Nùng|H['’]?\s?Mông|Mông|Dao|Gia\s?Rai|Ê\s?Đê|Ba\s?Na|"
+    r'Chăm|Sán\s?Dìu|Sán\s?Chay|Xơ\s?Đăng|Cơ\s?Ho|Hrê|Raglai|Thổ|Giáy|Hmong'
+)
+_ADDRESS_HOMETOWN = re.compile(
+    r'\b(?:địa\s*chỉ(?:\s*thường\s*trú|\s*liên\s*hệ)?|quê\s*quán|quê\s*(?:tôi|em|mình)?\s*ở|'
+    r'nơi\s*ở(?:\s*hiện\s*tại)?|sống\s*tại|address|hometown)\s*[:\-–]?\s*[^\n.;!?]{2,80}'
+    r'|\b(?:em|tôi|mình)\s+là\s+người\s+[A-ZÀ-Ỹ][^\n,.;!?]{1,40}',
+    re.IGNORECASE,
+)
+_RELIGION_ETHNICITY = re.compile(
+    r'\b(?:tôn\s*giáo|dân\s*tộc|theo\s*đạo|religion|ethnicity)\s*[:\-–]?\s*[^\n,.;!?]{1,40}'
+    rf'|\b(?:Phật\s*tử|Công\s*giáo|Tin\s*Lành|Hồi\s*giáo|đạo\s*(?:Phật|Thiên\s*Chúa|Công\s*giáo|Tin\s*Lành|Hồi)|'
+    rf'người\s+(?:{_ETHNIC_GROUPS}))\b',
+    re.IGNORECASE,
+)
+
+_PII_PATTERNS: tuple[tuple[str, re.Pattern[str]], ...] = (
+    ('email', _EMAIL),
+    ('phone', _PHONE_INTL),
+    ('phone', _PHONE_VN),
+    ('id_number', _ID_LABELED),
+    ('profile_url', _PROFILE_URL),
+    ('name', _SELF_NAME),
+    ('name', _SELF_SURNAME),
+    ('dob_or_age', _DOB_OR_AGE),
+    ('gender', _GENDER),
+    ('marital_status', _MARITAL),
+    ('religion_or_ethnicity', _RELIGION_ETHNICITY),
+    ('address_or_hometown', _ADDRESS_HOMETOWN),
+)
+
+_CV_EXPLICIT_HEADER = re.compile(r'\b(?:curriculum\s+vitae|sơ\s+yếu\s+lý\s+lịch)\b', re.IGNORECASE)
+_CV_SECTION_HEADERS = (
+    re.compile(r'^(?:#{1,3}\s*)?(?:học\s+vấn|education)\b', re.IGNORECASE | re.MULTILINE),
+    re.compile(r'^(?:#{1,3}\s*)?(?:kinh\s+nghiệm(?:\s+làm\s+việc)?|work\s+experience|experience)\b', re.IGNORECASE | re.MULTILINE),
+    re.compile(r'^(?:#{1,3}\s*)?(?:kỹ\s+năng|skills)\b', re.IGNORECASE | re.MULTILINE),
+    re.compile(r'^(?:#{1,3}\s*)?(?:dự\s+án|projects)\b', re.IGNORECASE | re.MULTILINE),
+    re.compile(r'^(?:#{1,3}\s*)?(?:chứng\s+chỉ|certifications?)\b', re.IGNORECASE | re.MULTILINE),
+    re.compile(r'^(?:#{1,3}\s*)?(?:mục\s+tiêu\s+nghề\s+nghiệp|career\s+objective|summary)\b', re.IGNORECASE | re.MULTILINE),
+)
+
+_OPAQUE_OR_TIME_KEYS = frozenset({'candidate_id', 'session_id', 'date', 'updated_at', 'expires_at'})
+
+
+def iso_from_timestamp(ts: float) -> str:
+    return datetime.fromtimestamp(ts, tz=UTC).isoformat()
+
+
+def parse_iso_timestamp(value: str) -> float:
+    normalized = value.strip()
+    if normalized.endswith('Z'):
+        normalized = normalized[:-1] + '+00:00'
+    dt = datetime.fromisoformat(normalized)
+    if dt.tzinfo is None:
+        dt = dt.replace(tzinfo=UTC)
+    return dt.timestamp()
+
+
+def is_memory_expired(memory: CandidateMemory, now_ts: float) -> bool:
+    try:
+        return parse_iso_timestamp(memory.expires_at) <= now_ts
+    except (ValueError, TypeError):
+        return False
+
+
+def looks_like_raw_cv(text: str) -> bool:
+    if not text or len(text) < 80:
+        return False
+    if _CV_EXPLICIT_HEADER.search(text):
+        return True
+    lines = text.splitlines()
+    if len(lines) < 4:
+        return False
+    matched_sections = sum(1 for pattern in _CV_SECTION_HEADERS if pattern.search(text))
+    return matched_sections >= 3
+
+
+def sanitize_memory_text(text: str) -> tuple[str, list[str]]:
+    """Strip raw CV blocks and PII/protected attributes from memory strings."""
+    if not text:
+        return '', []
+    categories: set[str] = set()
+    cleaned = text
+    if looks_like_raw_cv(cleaned):
+        categories.add('raw_cv')
+        return '', ['raw_cv']
+    for category, pattern in _PII_PATTERNS:
+        if pattern.search(cleaned):
+            categories.add(category)
+            cleaned = pattern.sub('[REDACTED]', cleaned)
+    cleaned = re.sub(r'[ \t]{2,}', ' ', cleaned)
+    cleaned = re.sub(r'\n{3,}', '\n\n', cleaned).strip()
+    return cleaned, sorted(categories)
+
+
+def sanitize_memory(memory: CandidateMemory) -> tuple[CandidateMemory, list[str]]:
+    """Return a PII-free copy of CandidateMemory and all redacted category names."""
+    all_categories: set[str] = set()
+
+    clean_role, role_cats = sanitize_memory_text(memory.target_role)
+    all_categories.update(role_cats)
+    if '[REDACTED]' in clean_role:
+        clean_role = clean_role.replace('[REDACTED]', '').strip(' ,;-')
+
+    clean_weak: list[str] = []
+    seen_weak: set[str] = set()
+    for item in memory.weak_competencies:
+        cleaned_item, item_cats = sanitize_memory_text(item)
+        all_categories.update(item_cats)
+        if not cleaned_item or '[REDACTED]' in cleaned_item or cleaned_item in seen_weak:
+            continue
+        seen_weak.add(cleaned_item)
+        clean_weak.append(cleaned_item)
+
+    clean_plan, plan_cats = sanitize_memory_text(memory.improvement_plan)
+    all_categories.update(plan_cats)
+    if len(clean_plan) > 4000:
+        clean_plan = clean_plan[:4000].rstrip()
+
+    clean_sessions: list[MemorySessionRecord] = []
+    for session in memory.sessions:
+        session_role, s_cats = sanitize_memory_text(session.role)
+        all_categories.update(s_cats)
+        if '[REDACTED]' in session_role or not session_role:
+            session_role = clean_role or 'Software role'
+        clean_scores: dict[str, int] = {}
+        for comp_id, score in session.scores.items():
+            clean_cid, c_cats = sanitize_memory_text(comp_id)
+            all_categories.update(c_cats)
+            if clean_cid and '[REDACTED]' not in clean_cid:
+                clean_scores[clean_cid] = score
+        clean_sessions.append(
+            session.model_copy(update={'role': session_role, 'scores': clean_scores})
+        )
+
+    cleaned = memory.model_copy(update={
+        'target_role': clean_role,
+        'weak_competencies': clean_weak,
+        'improvement_plan': clean_plan,
+        'sessions': clean_sessions,
+    })
+    return cleaned, sorted(all_categories)
+
+
+def _scan_string_for_pii(value: str, path: str, violations: list[str]) -> None:
+    if looks_like_raw_cv(value):
+        violations.append(f'{path}:raw_cv')
+    for category, pattern in _PII_PATTERNS:
+        if pattern.search(value):
+            violations.append(f'{path}:{category}')
+
+
+def audit_memory_pii(payload: CandidateMemory | dict[str, Any]) -> list[str]:
+    """Verify long-term memory contains no extra PII keys, protected attributes, or raw CV text."""
+    data = payload.model_dump(mode='json') if isinstance(payload, CandidateMemory) else dict(payload)
+    violations: list[str] = []
+
+    for key in data:
+        if key not in ALLOWED_MEMORY_TOP_KEYS:
+            violations.append(f'unexpected_key:{key}')
+            lowered = str(key).strip().casefold()
+            if any(token in lowered for token in FORBIDDEN_PII_KEY_TOKENS):
+                violations.append(f'forbidden_pii_key:{key}')
+
+    for idx, session in enumerate(data.get('sessions') or []):
+        if not isinstance(session, dict):
+            violations.append(f'sessions[{idx}]:invalid_type')
+            continue
+        for key in session:
+            if key not in ALLOWED_SESSION_KEYS:
+                violations.append(f'sessions[{idx}].unexpected_key:{key}')
+                lowered = str(key).strip().casefold()
+                if any(token in lowered for token in FORBIDDEN_PII_KEY_TOKENS):
+                    violations.append(f'sessions[{idx}].forbidden_pii_key:{key}')
+
+    def walk(node: Any, path: str, key_name: str = '') -> None:
+        if isinstance(node, str):
+            if key_name in _OPAQUE_OR_TIME_KEYS:
+                return
+            _scan_string_for_pii(node, path, violations)
+        elif isinstance(node, list):
+            for idx, item in enumerate(node):
+                walk(item, f'{path}[{idx}]', key_name)
+        elif isinstance(node, dict):
+            for k, v in node.items():
+                walk(v, f'{path}.{k}' if path else str(k), str(k))
+
+    walk(data, '')
+    return sorted(set(violations))
+
+
+def merge_session_into_memory(
+    existing: CandidateMemory | None,
+    *,
+    candidate_id: str,
+    session: MemorySessionRecord,
+    improvement_plan_text: str,
+    now_ts: float,
+    weak_threshold: int = WEAK_SCORE_THRESHOLD,
+    default_retention_days: int = DEFAULT_RETENTION_DAYS,
+) -> CandidateMemory:
+    """Merge a completed session into long-term candidate memory cleanly and without PII."""
+    retention_days = existing.retention_days if existing else default_retention_days
+    existing_sessions = list(existing.sessions) if existing else []
+    merged_sessions: list[MemorySessionRecord] = [
+        item for item in existing_sessions if item.session_id != session.session_id
+    ]
+    merged_sessions.append(session)
+    merged_sessions.sort(key=lambda item: item.date)
+
+    role_changed = bool(
+        existing
+        and existing.target_role
+        and existing.target_role.strip().casefold() != session.role.strip().casefold()
+    )
+
+    weak_set: set[str] = (
+        set() if (existing is None or role_changed) else set(existing.weak_competencies)
+    )
+    for competency_id, score in session.scores.items():
+        if score <= weak_threshold:
+            weak_set.add(competency_id)
+        else:
+            weak_set.discard(competency_id)
+
+    sorted_weak = sorted(
+        weak_set,
+        key=lambda cid: (session.scores.get(cid, weak_threshold), cid),
+    )
+
+    clean_plan = improvement_plan_text.strip()
+    if not clean_plan and existing and not role_changed:
+        clean_plan = existing.improvement_plan
+
+    draft = CandidateMemory(
+        candidate_id=candidate_id,
+        target_role=session.role,
+        target_level=session.level,
+        weak_competencies=sorted_weak,
+        sessions=merged_sessions,
+        improvement_plan=clean_plan,
+        retention_days=retention_days,
+        updated_at=iso_from_timestamp(now_ts),
+        expires_at=iso_from_timestamp(now_ts + retention_days * 86400),
+    )
+    cleaned, _ = sanitize_memory(draft)
+    violations = audit_memory_pii(cleaned)
+    if violations:
+        raise CoreError('MEMORY_PII_DETECTED', status=422, detail={'violations': violations})
+    return cleaned
+
+
+def build_progress_dashboard(
+    memory: CandidateMemory | None,
+    candidate_id: str,
+) -> ProgressDashboard:
+    """Aggregate multi-session competency trends directly from long-term memory."""
+    if memory is None:
+        return ProgressDashboard(candidate_id=candidate_id)
+
+    ordered_sessions = sorted(memory.sessions, key=lambda item: item.date)
+    averages = [item.average_score for item in ordered_sessions if item.average_score is not None]
+    first_avg = round(averages[0], 2) if averages else None
+    latest_avg = round(averages[-1], 2) if averages else None
+    avg_delta = round(latest_avg - first_avg, 2) if (first_avg is not None and latest_avg is not None and len(averages) >= 2) else None
+
+    history_by_comp: dict[str, list[CompetencyProgressPoint]] = {}
+    for session in ordered_sessions:
+        for competency_id, score in session.scores.items():
+            history_by_comp.setdefault(competency_id, []).append(
+                CompetencyProgressPoint(
+                    session_id=session.session_id,
+                    date=session.date,
+                    score=score,
+                )
+            )
+
+    weak_set = set(memory.weak_competencies)
+    trends: list[CompetencyProgressTrend] = []
+    for competency_id in sorted(history_by_comp):
+        points = history_by_comp[competency_id]
+        latest = points[-1].score
+        previous = points[-2].score if len(points) >= 2 else None
+        delta = (latest - previous) if previous is not None else None
+        avg = round(sum(point.score for point in points) / len(points), 2)
+        trends.append(
+            CompetencyProgressTrend(
+                competency_id=competency_id,
+                latest_score=latest,
+                previous_score=previous,
+                delta=delta,
+                average_score=avg,
+                is_weak=competency_id in weak_set,
+                history=points,
+            )
+        )
+
+    return ProgressDashboard(
+        candidate_id=candidate_id,
+        target_role=memory.target_role,
+        target_level=memory.target_level,
+        total_sessions=len(ordered_sessions),
+        weak_competencies=list(memory.weak_competencies),
+        first_average=first_avg,
+        latest_average=latest_avg,
+        average_delta=avg_delta,
+        sessions=ordered_sessions,
+        competency_trends=trends,
+    )

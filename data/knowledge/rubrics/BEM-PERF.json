@@ -1,0 +1,31 @@
+{
+  "competency_id": "BEM-PERF",
+  "role": "Backend Engineer",
+  "level": "middle",
+  "title": "Performance and data optimization",
+  "description": "Optimize SQL query plans, indexing, caching strategies and connection pooling.",
+  "language": "en",
+  "rubric_version": "kb-rubric-v1",
+  "levels": {
+    "1": "The candidate demonstrates no understanding of database performance, indexing, or caching, and provides incorrect or irrelevant solutions to optimization problems.",
+    "2": "The candidate shows major gaps in knowledge, such as failing to identify basic N+1 query issues or misconfiguring connection pools, leading to significant performance bottlenecks.",
+    "3": "The candidate correctly identifies basic indexing strategies and caching needs but lacks depth in analyzing query execution plans or explaining the trade-offs of different caching invalidation patterns.",
+    "4": "The candidate effectively optimizes SQL queries using execution plans, implements appropriate indexing, and explains how to configure connection pools and caching layers to handle typical traffic loads.",
+    "5": "The candidate provides comprehensive optimization strategies, including advanced indexing, multi-level caching, and connection pool tuning, while clearly articulating the trade-offs and verification methods used to validate performance improvements."
+  },
+  "examples": {
+    "question": {
+      "question_id": "BEM-PERF-EN-002",
+      "text": "Explain the cache-aside pattern and describe when you rely on explicit cache invalidation versus time-to-live (TTL) expiration."
+    },
+    "2": {
+      "answer": "In the cache-aside pattern, the application checks the cache for data and if it is not there, it fetches it from the database and saves it back to the cache. I usually prefer using TTL expiration because it is much simpler to implement than trying to manually delete keys from the cache. I don't really use explicit invalidation because it is too complex to manage across different services.",
+      "why": "The candidate correctly identifies the basic read flow but fails to explain the write-side logic and incorrectly dismisses explicit invalidation, which is a major knowledge gap."
+    },
+    "4": {
+      "answer": "Cache-aside means the application code is responsible for reading from the cache, fetching from the database on a miss, and updating the cache accordingly. When writing data, we update the database and then invalidate the cache entry to ensure consistency. I rely on explicit invalidation for critical data like user permissions where stale data is unacceptable, while I use TTL as a safety net to prevent memory bloat and handle cases where an invalidation event might have been missed.",
+      "why": "The candidate correctly explains the cache-aside pattern and the distinction between TTL and invalidation, but fails to mention how they would verify or measure the performance improvements resulting from these strategies."
+    }
+  },
+  "provenance": "drafted with gemini-3.1-flash-lite (scripts/draft_rubrics.py); reviewed 2026-12-13 with AI assistance (Claude) at the team's request"
+}

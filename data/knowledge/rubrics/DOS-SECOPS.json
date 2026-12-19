@@ -1,0 +1,31 @@
+{
+  "competency_id": "DOS-SECOPS",
+  "role": "DevOps Engineer",
+  "level": "senior",
+  "title": "DevSecOps and compliance governance",
+  "description": "Implement zero-trust IAM, secrets management, supply-chain security and audit compliance.",
+  "language": "en",
+  "rubric_version": "kb-rubric-v1",
+  "levels": {
+    "1": "The candidate demonstrates no understanding of zero-trust, secrets management, or supply-chain security, providing answers that are either off-topic or fundamentally incorrect.",
+    "2": "The candidate shows a superficial grasp of security concepts but fails to address critical areas like secret rotation or supply-chain integrity, often suggesting insecure practices.",
+    "3": "The candidate understands the basics of IAM and secrets management but lacks depth in implementing automated compliance or end-to-end supply-chain security.",
+    "4": "The candidate demonstrates a solid understanding of zero-trust architectures and secure CI/CD pipelines, clearly explaining how to integrate secret management and audit logging.",
+    "5": "The candidate provides comprehensive strategies for zero-trust and supply-chain governance, expertly discussing trade-offs between security overhead and developer velocity while detailing automated verification methods."
+  },
+  "examples": {
+    "question": {
+      "question_id": "DOS-SECOPS-EN-006",
+      "text": "Compare Kubernetes native `Secret` objects with external secret managers (such as HashiCorp Vault or cloud Secrets Manager with External Secrets Operator)."
+    },
+    "2": {
+      "answer": "Kubernetes Secrets are the standard way to handle sensitive data, and since they are encrypted by default, they are usually sufficient for most production environments. I don't really see a need for external tools like Vault unless you have a very large team, because native secrets are easy to manage directly in your YAML files.",
+      "why": "The candidate incorrectly claims native secrets are encrypted by default and fails to recognize the security risks of storing secrets in version control or the lack of rotation features."
+    },
+    "4": {
+      "answer": "Native Kubernetes Secrets are essentially just base64-encoded strings, so they aren't truly secure unless you enable etcd encryption at rest and strictly limit RBAC access. External secret managers like Vault are superior because they provide centralized auditing, secret rotation, and dynamic secrets that native objects simply cannot offer. Using the External Secrets Operator allows us to sync these managed secrets into the cluster while maintaining a single source of truth for all sensitive credentials.",
+      "why": "The candidate correctly identifies the limitations of native secrets and the benefits of external managers, though they do not discuss the trade-offs between security overhead and developer velocity."
+    }
+  },
+  "provenance": "drafted with gemini-3.1-flash-lite (scripts/draft_rubrics.py); reviewed 2026-12-13 with AI assistance (Claude) at the team's request"
+}

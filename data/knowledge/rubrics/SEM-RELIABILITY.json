@@ -1,0 +1,31 @@
+{
+  "competency_id": "SEM-RELIABILITY",
+  "role": "Software Engineer",
+  "level": "middle",
+  "title": "Độ tin cậy của dịch vụ",
+  "description": "Thiết kế thay đổi có thể vận hành, phân tích lỗi giữa các thành phần và chọn cơ chế giảm rủi ro dựa trên số liệu.",
+  "language": "vi",
+  "rubric_version": "kb-rubric-v1",
+  "levels": {
+    "1": "Ứng viên không thể đề xuất phương án thiết kế có tính vận hành hoặc không có khái niệm về việc phân tích lỗi và giảm thiểu rủi ro.",
+    "2": "Ứng viên có hiểu biết sơ lược nhưng gặp sai sót nghiêm trọng trong việc xác định điểm lỗi đơn lẻ hoặc đề xuất các cơ chế giảm rủi ro không phù hợp với hệ thống.",
+    "3": "Ứng viên thiết kế được hệ thống cơ bản, xác định được các lỗi phổ biến và áp dụng các cơ chế giảm rủi ro tiêu chuẩn như retry hoặc timeout nhưng thiếu sự phân tích sâu về tác động.",
+    "4": "Ứng viên thiết kế hệ thống có tính vận hành cao, phân tích được các lỗi giữa các thành phần và lựa chọn cơ chế giảm rủi ro như circuit breaker hoặc bulkhead dựa trên số liệu thực tế.",
+    "5": "Ứng viên thiết kế hệ thống bền bỉ với khả năng tự phục hồi, phân tích lỗi đa tầng chuyên sâu và biện luận rõ ràng về sự đánh đổi giữa các cơ chế giảm rủi ro dựa trên dữ liệu đo lường hiệu năng."
+  },
+  "examples": {
+    "question": {
+      "question_id": "SEM-RELIABILITY-EN-019",
+      "text": "Using the write-through or cache-aside pattern, how can two concurrent read-miss and write operations leave stale data in Redis indefinitely, and what patterns prevent or bound that inconsistency?"
+    },
+    "2": {
+      "answer": "If a read operation misses the cache and fetches data from the database, it might write that old data back to the cache after a concurrent update has already finished. This happens because the read and write operations are not synchronized, so the cache ends up holding the old value. To fix this, you should just make sure to delete the cache key whenever you update the database.",
+      "why": "Ứng viên xác định đúng cơ chế gây ra dữ liệu cũ (race condition), nhưng đề xuất giải pháp xóa cache đơn giản là chưa đủ để giải quyết triệt để vấn đề đồng thời và bỏ qua các cơ chế bảo vệ nâng cao."
+    },
+    "4": {
+      "answer": "The inconsistency occurs when a read-miss fetches an old value from the DB, and then a concurrent write updates the DB and invalidates the cache; the reader then completes its write, putting the stale value back into Redis permanently. To prevent this, you can implement a delayed double-delete strategy or use a lease mechanism where the reader must acquire a token to write back to the cache. Alternatively, using cache versioning with monotonic sequence numbers ensures that an older write operation cannot overwrite a newer value in the cache.",
+      "why": "Ứng viên giải thích chính xác luồng dữ liệu lỗi và đưa ra các giải pháp kỹ thuật tốt (double-delete, lease, versioning), nhưng thiếu phần biện luận về sự đánh đổi giữa các phương án này như yêu cầu của mức 5."
+    }
+  },
+  "provenance": "drafted with gemini-3.1-flash-lite (scripts/draft_rubrics.py); reviewed 2026-12-13 with AI assistance (Claude) at the team's request"
+}

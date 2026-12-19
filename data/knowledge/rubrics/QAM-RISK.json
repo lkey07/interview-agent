@@ -1,0 +1,31 @@
+{
+  "competency_id": "QAM-RISK",
+  "role": "QA Engineer",
+  "level": "middle",
+  "title": "Risk-based QA and release quality",
+  "description": "Prioritize regression scope by risk, analyze escaped defects and manage release quality gates.",
+  "language": "en",
+  "rubric_version": "kb-rubric-v1",
+  "levels": {
+    "1": "The candidate fails to identify any risk-based testing strategy and demonstrates no understanding of release quality gates or defect analysis processes.",
+    "2": "The candidate suggests basic testing without prioritization and lacks a structured approach to analyzing escaped defects or defining release criteria.",
+    "3": "The candidate explains fundamental risk-based prioritization and basic quality gates, though they struggle to connect defect analysis to long-term process improvements.",
+    "4": "The candidate effectively prioritizes regression scope using risk assessment, defines clear quality gates, and performs root cause analysis on escaped defects to prevent recurrence.",
+    "5": "The candidate demonstrates a proactive approach by quantifying risks to optimize regression suites, utilizes data-driven defect analysis to refine release criteria, and balances velocity with rigorous quality standards."
+  },
+  "examples": {
+    "question": {
+      "question_id": "QAM-RISK-EN-001",
+      "text": "How do you apply risk-based testing to decide which areas of an application receive deep manual and automated regression versus light sanity checks?"
+    },
+    "2": {
+      "answer": "I usually just try to test everything equally to ensure we don't miss any bugs. I run the full automated regression suite on every build and do manual testing on the new features that were just developed. If we have extra time, I might look at older parts of the system, but I don't really have a specific process for prioritizing one area over another.",
+      "why": "The candidate fails to use any risk-based prioritization, treating all features as equal and lacking a structured approach to defining regression scope."
+    },
+    "4": {
+      "answer": "I prioritize testing by evaluating the business impact of features and the likelihood of failure based on recent code changes and historical bug data. For high-risk areas, I allocate deep exploratory testing and comprehensive automated coverage, while low-risk or stable modules only get a quick smoke test to verify basic functionality. This helps us focus our manual effort where it matters most while keeping the CI pipeline efficient.",
+      "why": "The candidate correctly identifies the core risk factors and maps them to testing depth, though they do not mention quantifying these risks or using data to optimize the suite further as required for level 5."
+    }
+  },
+  "provenance": "drafted with gemini-3.1-flash-lite (scripts/draft_rubrics.py); reviewed 2026-12-13 with AI assistance (Claude) at the team's request"
+}

@@ -1,0 +1,31 @@
+{
+  "competency_id": "FEI-WEB",
+  "role": "Frontend Engineer",
+  "level": "intern",
+  "title": "Web fundamentals",
+  "description": "Explain browser behavior, HTML, CSS, JavaScript and basic accessibility.",
+  "language": "en",
+  "rubric_version": "kb-rubric-v1",
+  "levels": {
+    "1": "The candidate fails to explain basic browser rendering, HTML structure, or JavaScript execution, showing no understanding of web fundamentals.",
+    "2": "The candidate demonstrates significant gaps in knowledge, such as confusing core HTML tags or failing to explain how CSS and JavaScript interact with the DOM.",
+    "3": "The candidate correctly identifies basic concepts like the box model, script placement, and semantic HTML, though explanations lack depth or consistent accuracy.",
+    "4": "The candidate provides clear, accurate explanations of browser rendering, semantic HTML, CSS layout, and basic JavaScript, demonstrating a solid grasp of how these components work together.",
+    "5": "The candidate offers comprehensive, accurate explanations including trade-offs between different CSS layout methods and how to verify accessibility, showing a strong foundation for an intern."
+  },
+  "examples": {
+    "question": {
+      "question_id": "Q_02146",
+      "text": "Explain the difference between `position: relative`, `position: absolute`, `position: fixed`, and `position: sticky`."
+    },
+    "2": {
+      "answer": "Relative positioning moves an element based on where it was supposed to be, while absolute positioning just puts it anywhere on the screen regardless of other elements. Fixed positioning is similar to absolute but it makes the element stay on top of everything else. I am not really sure what sticky does, I think it just makes things stay in place when you click them.",
+      "why": "The candidate incorrectly describes absolute positioning as being anywhere on the screen and fails to explain the behavior of sticky, demonstrating significant gaps in understanding CSS layout."
+    },
+    "4": {
+      "answer": "Relative positioning shifts an element from its normal flow without affecting its neighbors, while absolute positioning removes it from the flow to be positioned relative to its nearest positioned ancestor. Fixed positioning also removes the element from the flow but keeps it locked to the viewport so it stays visible while scrolling. Sticky positioning acts like relative until the element hits a specific scroll threshold, at which point it behaves like fixed within its parent container.",
+      "why": "The candidate accurately explains all four positioning types and their relationship to the document flow, meeting the criteria for level 4 by providing a clear and correct technical explanation."
+    }
+  },
+  "provenance": "drafted with gemini-3.1-flash-lite (scripts/draft_rubrics.py); reviewed 2026-12-13 with AI assistance (Claude) at the team's request"
+}

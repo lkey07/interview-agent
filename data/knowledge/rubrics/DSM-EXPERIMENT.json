@@ -1,0 +1,31 @@
+{
+  "competency_id": "DSM-EXPERIMENT",
+  "role": "Data Science",
+  "level": "middle",
+  "title": "Thiết kế và phân tích thực nghiệm",
+  "description": "Chuyển câu hỏi kinh doanh thành giả thuyết, thiết kế thí nghiệm và kiểm tra sai lệch trước khi diễn giải kết quả.",
+  "language": "vi",
+  "rubric_version": "kb-rubric-v1",
+  "levels": {
+    "1": "Ứng viên không thể chuyển đổi câu hỏi kinh doanh thành giả thuyết hoặc không có kiến thức cơ bản về thiết kế thí nghiệm.",
+    "2": "Ứng viên đề xuất được giả thuyết đơn giản nhưng thiết kế thí nghiệm còn thiếu sót nghiêm trọng về mặt thống kê hoặc bỏ qua các yếu tố gây nhiễu.",
+    "3": "Ứng viên thiết kế được thí nghiệm cơ bản và hiểu cách kiểm định giả thuyết, nhưng giải thích về việc kiểm soát sai lệch hoặc diễn giải kết quả còn sơ sài.",
+    "4": "Ứng viên chuyển đổi tốt yêu cầu kinh doanh thành giả thuyết, thiết kế thí nghiệm chặt chẽ và biết cách kiểm soát các sai lệch phổ biến để đưa ra kết luận hợp lý.",
+    "5": "Ứng viên thiết kế thí nghiệm tối ưu với sự cân nhắc kỹ lưỡng về các đánh đổi kỹ thuật, đồng thời chủ động kiểm chứng sai lệch và diễn giải kết quả một cách chuyên sâu, có tính thực tiễn cao."
+  },
+  "examples": {
+    "question": {
+      "question_id": "DSM-EXPERIMENT-003-VI",
+      "text": "Trong thí nghiệm A/B, mức cải thiện có ý nghĩa thống kê nhưng rất nhỏ. Bạn đánh giá ý nghĩa thực tiễn dựa trên điều gì?"
+    },
+    "2": {
+      "answer": "Khi thấy mức cải thiện có ý nghĩa thống kê, tôi sẽ tin tưởng vào kết quả đó vì nó đã được kiểm chứng qua các công thức toán học. Tôi chỉ cần nhìn vào giá trị p-value nhỏ hơn 0.05 là đủ để quyết định triển khai tính năng mới cho toàn bộ người dùng.",
+      "why": "Ứng viên chỉ tập trung vào p-value mà bỏ qua các yếu tố quan trọng như độ lớn hiệu ứng hay chi phí thực hiện, cho thấy sự thiếu sót nghiêm trọng về mặt tư duy thực nghiệm."
+    },
+    "4": {
+      "answer": "Tôi sẽ xem xét độ lớn hiệu ứng để biết mức cải thiện này có thực sự tạo ra tác động đáng kể hay chỉ là do cỡ mẫu quá lớn. Sau đó, tôi sẽ so sánh mức cải thiện này với chi phí triển khai và ngưỡng cải thiện tối thiểu mà sản phẩm mong đợi để đảm bảo tính hiệu quả về mặt kinh doanh. Ngoài ra, tôi cũng kiểm tra khoảng tin cậy để đánh giá độ ổn định của kết quả này trong tương lai.",
+      "why": "Ứng viên đã nêu được độ lớn hiệu ứng, chi phí và mức cải thiện tối thiểu, nhưng chưa đề cập đến việc cân nhắc các đánh đổi kỹ thuật hoặc các rủi ro tiềm ẩn khác như yêu cầu ở mức 5."
+    }
+  },
+  "provenance": "drafted with gemini-3.1-flash-lite (scripts/draft_rubrics.py); reviewed 2026-12-13 with AI assistance (Claude) at the team's request"
+}

@@ -1,0 +1,31 @@
+{
+  "competency_id": "FSS-LEADERSHIP",
+  "role": "Fullstack Engineer",
+  "level": "senior",
+  "title": "Technical leadership and product trade-offs",
+  "description": "Align engineering architecture with product goals, mentor teams and drive cross-stack standards.",
+  "language": "en",
+  "rubric_version": "kb-rubric-v1",
+  "levels": {
+    "1": "The candidate fails to connect technical architecture to product requirements and shows no evidence of mentoring or establishing cross-stack standards.",
+    "2": "The candidate proposes architectures that are misaligned with product goals and lacks a clear strategy for mentoring or standardizing engineering practices.",
+    "3": "The candidate suggests basic architectural choices that align with product goals but provides limited insight into how these decisions impact cross-stack standards or team mentorship.",
+    "4": "The candidate articulates a clear architectural vision that supports product goals, demonstrates a structured approach to mentoring, and defines consistent standards across the stack.",
+    "5": "The candidate proactively aligns complex architectural trade-offs with long-term product strategy, demonstrates a proven methodology for elevating team performance through mentorship, and enforces rigorous cross-stack standards with measurable verification."
+  },
+  "examples": {
+    "question": {
+      "question_id": "FSS-LEADERSHIP-EN-004",
+      "text": "When rolling out cross-stack standards—such as OpenAPI contract checks, accessibility linting, and bundle-size budgets—how do you enforce them automatically in CI without slowing daily iteration?"
+    },
+    "2": {
+      "answer": "I would add these checks to the CI pipeline so that every pull request is scanned before it can be merged. To keep things fast, I would just run them all at the end of the build process so they don't block the initial unit tests.",
+      "why": "The candidate correctly identifies CI as the place for enforcement but fails to address the risk of blocking iteration or the need for incremental adoption strategies like warning modes."
+    },
+    "4": {
+      "answer": "I implement these standards by integrating them directly into the CI pipeline as non-blocking warnings initially, which allows teams to adapt without breaking their current workflows. Once the baseline is established, I transition the checks to strict gates for new code while grandfathering in legacy debt to ensure we maintain velocity. This approach provides developers with immediate, actionable feedback in the PR comments, helping them resolve issues like accessibility violations or bundle-size regressions before they reach production.",
+      "why": "The candidate demonstrates a structured approach to incremental enforcement and actionable feedback but fails to mention how they would implement measurable verification or long-term monitoring of these standards."
+    }
+  },
+  "provenance": "drafted with gemini-3.1-flash-lite (scripts/draft_rubrics.py); reviewed 2026-12-13 with AI assistance (Claude) at the team's request"
+}

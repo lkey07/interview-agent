@@ -1,0 +1,31 @@
+{
+  "competency_id": "QAJ-API",
+  "role": "QA Engineer",
+  "level": "junior",
+  "title": "API, database and integration testing",
+  "description": "Validate REST endpoints, status codes, schema contracts and verify state via SQL queries.",
+  "language": "en",
+  "rubric_version": "kb-rubric-v1",
+  "levels": {
+    "1": "The candidate cannot identify basic HTTP methods or status codes and fails to understand how to interact with a database or API documentation.",
+    "2": "The candidate recognizes basic REST concepts but struggles to construct valid requests, misinterprets status codes, and cannot write simple SQL queries to verify data persistence.",
+    "3": "The candidate can perform basic API testing and verify successful responses, though they require guidance to validate complex schema contracts or perform multi-step database verification.",
+    "4": "The candidate independently validates REST endpoints and schema contracts while effectively using SQL queries to verify state changes, demonstrating a solid grasp of API and database integration.",
+    "5": "The candidate demonstrates a comprehensive understanding of API testing, including edge-case handling and schema validation, and proactively uses SQL to verify data integrity across complex system integrations."
+  },
+  "examples": {
+    "question": {
+      "question_id": "QAJ-API-EN-003",
+      "text": "After calling a POST or DELETE API endpoint, how do you use SQL queries to verify that database state and related foreign-key tables updated properly?"
+    },
+    "2": {
+      "answer": "I would check the database by running a simple select star query on the main table to see if the record is there. If it is a delete, I just check if the row is gone. I am not very familiar with joining tables to check foreign keys, so I usually just look at the main table.",
+      "why": "The candidate fails to use targeted queries or joins to verify foreign-key integrity, which is a core requirement for level 2."
+    },
+    "4": {
+      "answer": "After the API call, I use the unique ID from the response to run a SELECT query on the primary table to verify the column values and timestamps match the request. I then perform a JOIN with the related child tables to ensure that the foreign-key associations are correct and that no orphaned rows remain. For deletions, I verify that the record is either removed or that the soft-delete flag is correctly set to true.",
+      "why": "The candidate demonstrates independent verification using joins and specific checks but does not explicitly mention verifying data integrity across complex system integrations or edge-case handling."
+    }
+  },
+  "provenance": "drafted with gemini-3.1-flash-lite (scripts/draft_rubrics.py); reviewed 2026-12-13 with AI assistance (Claude) at the team's request"
+}

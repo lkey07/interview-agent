@@ -1,0 +1,31 @@
+{
+  "competency_id": "AES-SAFETY",
+  "role": "AI Engineer",
+  "level": "senior",
+  "title": "An toàn và quản trị AI",
+  "description": "Quản lý dữ liệu nhạy cảm, chống prompt injection, kiểm soát truy cập, audit và chính sách vận hành mô hình.",
+  "language": "vi",
+  "rubric_version": "kb-rubric-v1",
+  "levels": {
+    "1": "Ứng viên không có kiến thức về bảo mật AI, bỏ qua các rủi ro về dữ liệu nhạy cảm hoặc không nhận diện được các mối đe dọa như prompt injection.",
+    "2": "Ứng viên có hiểu biết sơ lược nhưng thiếu khả năng áp dụng các biện pháp phòng vệ, thường mắc sai lầm nghiêm trọng trong việc kiểm soát truy cập hoặc bảo mật dữ liệu.",
+    "3": "Ứng viên nắm vững các khái niệm cơ bản về bảo mật AI, biết cách triển khai các bộ lọc prompt injection và quản lý quyền truy cập cơ bản nhưng chưa có tư duy hệ thống về audit.",
+    "4": "Ứng viên trình bày được quy trình bảo mật toàn diện từ quản lý dữ liệu đến kiểm soát mô hình, biết cách thiết lập cơ chế audit và các chính sách vận hành an toàn cho hệ thống AI.",
+    "5": "Ứng viên thể hiện tư duy chuyên sâu về an toàn AI, có khả năng phân tích đánh đổi giữa hiệu suất và bảo mật, đồng thời đề xuất được các chiến lược phòng thủ chủ động và quy trình kiểm định nghiêm ngặt cho mô hình."
+  },
+  "examples": {
+    "question": {
+      "question_id": "AES-SAFETY-003",
+      "text": "Bạn thiết kế lưu vết và quy trình đánh giá rủi ro cho thay đổi prompt hoặc model trong môi trường doanh nghiệp ra sao?"
+    },
+    "2": {
+      "answer": "Tôi thường lưu lại các phiên bản prompt trong file cấu hình để dễ dàng theo dõi. Khi có thay đổi, tôi sẽ kiểm tra thủ công xem kết quả đầu ra có bị lỗi gì không trước khi triển khai lên môi trường chính thức.",
+      "why": "Ứng viên chỉ đề cập đến việc lưu vết đơn giản và kiểm tra thủ công mà thiếu hoàn toàn quy trình đánh giá rủi ro, kiểm soát quyền truy cập và cơ chế rollback theo yêu cầu."
+    },
+    "4": {
+      "answer": "Tôi thiết lập hệ thống quản lý phiên bản cho cả model và prompt thông qua Git, kết hợp với metadata để theo dõi ai đã thực hiện thay đổi và khi nào. Trước khi release, chúng tôi chạy bộ dữ liệu đánh giá tự động để so sánh kết quả với baseline, nếu không đạt ngưỡng an toàn thì hệ thống sẽ chặn triển khai và yêu cầu phê duyệt từ quản lý. Ngoài ra, chúng tôi luôn duy trì quy trình rollback tự động về phiên bản cũ nhất nếu phát hiện bất thường trong quá trình vận hành.",
+      "why": "Ứng viên đã trình bày đầy đủ các thành phần như ID phiên bản, dữ liệu đánh giá, ngưỡng release và cơ chế rollback, nhưng chưa đề cập đến việc phân tích đánh đổi giữa hiệu suất và bảo mật hoặc các chiến lược phòng thủ chủ động."
+    }
+  },
+  "provenance": "drafted with gemini-3.1-flash-lite (scripts/draft_rubrics.py); reviewed 2026-12-13 with AI assistance (Claude) at the team's request"
+}

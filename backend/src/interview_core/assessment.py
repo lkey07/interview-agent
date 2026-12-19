@@ -1,0 +1,377 @@
+import hashlib
+import json
+import statistics
+
+from .answers import (answers_question, dont_know_only_competencies, feedback_coverage_ok, is_skip_turn,
+                      optional_strength_ids)
+from .contracts import (CompetencyScore, FeedbackReport, FeedbackRequest, FinalConclusion, GradeQuestion,
+                        GradeRequest, GradingOutcome, MemorySessionRecord, PublicScore, QuestionEvaluation)
+from .errors import CoreError
+from .llm import external
+from .memory_guard import iso_from_timestamp, merge_session_into_memory
+from .privacy import Redactor
+from .telemetry import trace_tool
+
+
+def _unique_phrases(items) -> list[str]:
+    seen, out = set(), []
+    for raw in items:
+        text = ' '.join(str(raw).split())[:300]
+        key = text.casefold()
+        if text and key not in seen:
+            seen.add(key)
+            out.append(text)
+    return out
+
+
+def pick_council_signals(item, *, max_distance: int = 1) -> tuple[list[str], list[str]]:
+    """Choose competency signals aligned with the council's final score without repeating wordings.
+
+    Prefers the closest grader within ``max_distance`` that reported explicit signals; if none did,
+    derives covered/missing signals from the closest grader's rubric-v3/v4 ``key_points``, and only
+    falls back to a more distant grader's explicit signals as a last resort.
+    """
+    if item.final_score is None:
+        return [], []
+    ranked = sorted(
+        (s for s in item.grader_scores if s.final_score is not None),
+        key=lambda s: abs(s.final_score - item.final_score),
+    )
+    for score in ranked:
+        if abs(score.final_score - item.final_score) <= max_distance and (
+            score.signals_found or score.signals_missing
+        ):
+            return list(score.signals_found), list(score.signals_missing)
+    for score in ranked:
+        if score.key_points:
+            found = _unique_phrases(kp.point for kp in score.key_points if kp.coverage == 'covered')
+            missing = _unique_phrases(kp.point for kp in score.key_points if kp.coverage == 'missing')
+            if found or missing:
+                return found[:8], missing[:8]
+    for score in ranked:
+        if score.signals_found or score.signals_missing:
+            return list(score.signals_found), list(score.signals_missing)
+    return [], []
+
+
+def backfill_competency_signals(competencies, council):
+    """Fill missing top-level signals and confidence on saved reports from stored council data."""
+    if not council or not getattr(council, 'competencies', None):
+        return competencies
+    by_cid = {item.competency_id: item for item in council.competencies}
+    updated = []
+    for score in competencies:
+        if score.status == 'scored':
+            council_item = by_cid.get(score.competency_id)
+            if council_item is not None:
+                patch = {}
+                if not score.signals_found and not score.signals_missing:
+                    found, missing = pick_council_signals(council_item)
+                    if found or missing:
+                        patch['signals_found'] = found
+                        patch['signals_missing'] = missing
+                if score.confidence == 0:
+                    confs = [s.confidence for s in council_item.grader_scores if s.final_score is not None]
+                    if confs:
+                        agreement = 1 - (council_item.final_spread or 0) / 4
+                        patch['confidence'] = round(statistics.fmean(confs) * agreement, 2)
+                if patch:
+                    score = score.model_copy(update=patch)
+        updated.append(score)
+    return updated
+
+
+def grading_id(state):
+    snapshot = dict(session=state.session_id, scenario=state.scenario.model_dump(),
+                    transcript=[t.model_dump() for t in state.transcript])
+    return hashlib.sha256(json.dumps(snapshot, sort_keys=True, ensure_ascii=False).encode()).hexdigest()
+
+
+def build_final_conclusion(competencies, feedback):
+    """Build a conclusion from validated scores and answer-backed feedback."""
+    scored = sorted(
+        (item for item in competencies if item.status == 'scored' and item.score is not None),
+        key=lambda item: item.competency_id,
+    )
+    unavailable_count = sum(item.status == 'unavailable' for item in competencies)
+    insufficient_count = sum(item.status == 'insufficient_evidence' for item in competencies)
+    status = ('scored' if scored else
+              'unavailable' if unavailable_count else 'insufficient_evidence')
+    strongest = max(scored, key=lambda item: item.score) if scored else None
+    priority = min(scored, key=lambda item: item.score) if scored else None
+    strength = next((item for item in feedback if strongest is not None
+                     and item.competency_id == strongest.competency_id
+                     and item.kind == 'strength'), None)
+    improvement = next((item for item in feedback if priority is not None
+                        and item.competency_id == priority.competency_id
+                        and item.kind == 'improvement'), None)
+    return FinalConclusion(
+        status=status,
+        scored_count=len(scored),
+        total_count=len(competencies),
+        insufficient_evidence_count=insufficient_count,
+        unavailable_count=unavailable_count,
+        average_score=round(sum(item.score for item in scored) / len(scored), 1) if scored else None,
+        strength=strength,
+        improvement=improvement,
+    )
+
+
+def final_conclusion(conclusion, language):
+    """Keep the existing text summary for older report consumers."""
+    if conclusion.status == 'unavailable':
+        return ('Chưa thể đưa ra kết luận cuối phiên vì grader không khả dụng.'
+                if language == 'vi' else
+                'A final conclusion is unavailable because grading is unavailable.')
+    if conclusion.status == 'insufficient_evidence':
+        return ('Chưa đủ dữ liệu để kết luận vì chưa có câu trả lời được chấm.'
+                if language == 'vi' else
+                'There is insufficient evidence for a final conclusion because no answer was scored.')
+
+    average = f'{conclusion.average_score:.1f}'
+    displayed_average = average.replace('.', ',') if language == 'vi' else average
+    unscored = conclusion.total_count - conclusion.scored_count
+    if language == 'vi':
+        parts = [f'Đã chấm {conclusion.scored_count}/{conclusion.total_count} năng lực; '
+                 f'điểm trung bình trên các năng lực này là {displayed_average}/5.']
+        if unscored:
+            parts.append(f'{unscored} năng lực còn lại chưa đủ dữ liệu hoặc chưa thể chấm.')
+    else:
+        parts = [f'Scored {conclusion.scored_count}/{conclusion.total_count} competencies; '
+                 f'the average across scored competencies is {displayed_average}/5.']
+        if unscored:
+            noun = 'competency' if unscored == 1 else 'competencies'
+            verb = 'lacks' if unscored == 1 else 'lack'
+            parts.append(f'The remaining {unscored} {noun} {verb} sufficient evidence or grading.')
+    if conclusion.strength:
+        parts.append(('Điểm làm tốt: ' if language == 'vi' else 'Strength: ')
+                     + conclusion.strength.text)
+    if conclusion.improvement:
+        parts.append(('Ưu tiên cải thiện: ' if language == 'vi' else 'Priority for improvement: ')
+                     + conclusion.improvement.text)
+    return ' '.join(parts)
+
+
+def validate_grades(outcome, request, answered_ids, answered_question_ids, no_strength_ids=frozenset()):
+    ids = [s.competency_id for s in outcome.scores]
+    if len(ids) != len(set(ids)) or set(ids) != answered_ids:
+        raise CoreError('INVALID_GRADING_COVERAGE', status=502)
+    canonical = {t.turn_id: t for t in request.transcript
+                 if answers_question(t) and t.text.strip()}
+    question_competencies = {q.question_id: q.competency_id for q in request.questions}
+    evaluations = outcome.question_evaluations
+    evaluation_ids = [item.question_id for item in evaluations]
+    if len(evaluation_ids) != len(set(evaluation_ids)) or set(evaluation_ids) != set(question_competencies):
+        raise CoreError('INVALID_QUESTION_GRADING_COVERAGE', status=502)
+    for item in evaluations:
+        if question_competencies.get(item.question_id) != item.competency_id:
+            raise CoreError('INVALID_QUESTION_GRADING_COVERAGE', status=502)
+        if item.status == 'scored' and item.question_id not in answered_question_ids:
+            raise CoreError('INVALID_QUESTION_GRADING_EVIDENCE', status=502)
+        if item.status != 'scored' and item.question_id in answered_question_ids:
+            raise CoreError('INVALID_QUESTION_GRADING_EVIDENCE', status=502)
+        for evidence in item.evidence:
+            turn = canonical.get(evidence.turn_id)
+            if (not turn or evidence.quote not in turn.text
+                    or turn.question_id != item.question_id):
+                raise CoreError('INVALID_QUESTION_GRADING_EVIDENCE', status=502)
+    for score in outcome.scores:
+        for evidence in score.evidence:
+            turn = canonical.get(evidence.turn_id)
+            if not turn or evidence.quote not in turn.text or question_competencies.get(turn.question_id) != score.competency_id:
+                raise CoreError('INVALID_GRADING_EVIDENCE', status=502)
+    feedback_keys = [(item.competency_id, item.kind) for item in outcome.public_feedback]
+    lowest = optional_strength_ids((s.competency_id, s.score) for s in outcome.scores)
+    if not feedback_coverage_ok(feedback_keys, answered_ids, no_strength_ids=no_strength_ids,
+                                optional_strength_ids=lowest):
+        raise CoreError('INVALID_PUBLIC_FEEDBACK', status=502)
+    for item in outcome.public_feedback:
+        if item.competency_id not in answered_ids or not item.evidence:
+            raise CoreError('INVALID_PUBLIC_FEEDBACK', status=502)
+        for e in item.evidence:
+            turn = canonical.get(e.turn_id)
+            if not turn or e.quote not in turn.text or question_competencies.get(turn.question_id) != item.competency_id:
+                raise CoreError('INVALID_PUBLIC_FEEDBACK', status=502)
+
+
+class AssessmentService:
+    def __init__(self, settings, dependencies):
+        self.settings, self.d = settings, dependencies
+
+    async def finish(self, state, ctx, budget):
+        redactor = Redactor(self.d.privacy)
+        questions = [GradeQuestion(question_id=q.question_id,
+            bank_question_id=q.based_on if q.source == 'generated' else q.source, based_on=q.based_on,
+            competency_id=q.competency_id, text=q.text, type=q.type) for q in state.scenario.questions]
+        competencies = {q.competency_id for q in questions}
+        request = GradeRequest(questions=questions, competency_ids=sorted(competencies),
+                               transcript=state.transcript, language=state.config.language,
+                               role=state.config.role, level=state.config.level,
+                               competency_descriptions=state.scenario_topics,
+                               claim_checks=state.claim_checks)
+        request = GradeRequest.model_validate(await redactor.structure(request.model_dump()))
+        mapping = {q.question_id: q.competency_id for q in questions}
+        answers_by_question = {
+            question_id: [t for t in request.transcript
+                          if answers_question(t) and t.question_id == question_id
+                          and t.text.strip() and not is_skip_turn(t)]
+            for question_id in mapping
+        }
+        answered_question_ids = {qid for qid, turns in answers_by_question.items() if turns}
+        answered_ids = {mapping[qid] for qid in answered_question_ids}
+        ctx = ctx.model_copy(update={'operation_id': state.grading_operation_id})
+        if not self.d.grader:
+            outcome = GradingOutcome(status='unavailable')
+        else:
+            budget.tool_execution()
+            try:
+                tool = 'get_grading_result' if state.grading_job_id else 'grade_interview'
+                async with trace_tool(tool, session_id=ctx.session_id, run_id=ctx.run_id,
+                                      sink=getattr(self.d, 'trace', None)):
+                    if state.grading_job_id:
+                        raw = await external(self.d.grader.get_result(ctx, state.grading_job_id), budget)
+                    else:
+                        raw = await external(self.d.grader.grade(ctx, request), budget)
+                outcome = GradingOutcome.model_validate(raw)
+                if state.grading_job_id and outcome.job_id and state.grading_job_id != outcome.job_id:
+                    raise CoreError('GRADING_JOB_MISMATCH', status=502)
+                outcome = GradingOutcome.model_validate(await redactor.structure(outcome.model_dump()))
+            except CoreError as exc:
+                if not exc.retryable:
+                    raise
+                state.warnings = ['GRADING_PENDING']
+                return 202
+            if outcome.status == 'pending':
+                state.grading_job_id = outcome.job_id
+                state.warnings = ['GRADING_PENDING']
+                return 202
+            if outcome.status == 'unavailable' and outcome.retryable:
+                state.warnings = ['GRADING_PENDING']
+                return 202
+        if outcome.status == 'ready':
+            validate_grades(outcome, request, answered_ids, answered_question_ids,
+                            dont_know_only_competencies(answers_by_question, mapping))
+            scores = {s.competency_id: s for s in outcome.scores}
+        else:
+            scores = {cid: CompetencyScore(competency_id=cid, status='unavailable') for cid in answered_ids}
+        for cid in competencies - answered_ids:
+            scores[cid] = CompetencyScore(competency_id=cid, status='insufficient_evidence')
+        public = [PublicScore(competency_id=s.competency_id, status=s.status, score=s.score,
+                    evidence=s.evidence, rubric_version=s.rubric_version,
+                    rubric_level_matched=s.rubric_level_matched, confidence=s.confidence,
+                    signals_found=s.signals_found, signals_missing=s.signals_missing,
+                    needs_human_review=s.needs_human_review) for _, s in sorted(scores.items())]
+        question_evaluations = {item.question_id: item for item in outcome.question_evaluations}
+        for question in questions:
+            if question.question_id in question_evaluations:
+                continue
+            user_turns = [t for t in request.transcript
+                          if answers_question(t)
+                          and t.question_id == question.question_id and t.text.strip()]
+            skipped = bool(user_turns) and all(is_skip_turn(t) for t in user_turns)
+            unavailable_answer = (outcome.status != 'ready'
+                                  and question.question_id in answered_question_ids)
+            reason = ('grading_unavailable' if unavailable_answer
+                      else 'skipped' if skipped else 'not_answered')
+            if state.config.language == 'vi':
+                comment = ('Chưa thể chấm câu trả lời do grader hiện không khả dụng.'
+                           if unavailable_answer else
+                           'Câu trả lời đã được bỏ qua.' if skipped else
+                           'Chưa có câu trả lời để đánh giá.')
+            else:
+                comment = ('Grading is unavailable for this answer.' if unavailable_answer else
+                           'The question was skipped.' if skipped else
+                           'No answer was recorded for evaluation.')
+            question_evaluations[question.question_id] = QuestionEvaluation(
+                question_id=question.question_id, competency_id=question.competency_id,
+                question_text=question.text,
+                status='unavailable' if unavailable_answer else 'insufficient_evidence',
+                reason=reason,
+                comment=comment,
+            )
+        warnings = ['GRADING_UNAVAILABLE'] if outcome.status != 'ready' and answered_ids else []
+        if any(item.needs_human_review for item in public):
+            warnings.append('NEEDS_HUMAN_REVIEW')
+        feedback = outcome.public_feedback if outcome.status == 'ready' else []
+        practice_feedback = None
+        feedback_port = getattr(self.d, 'feedback', None)
+        if outcome.status == 'ready' and feedback_port is not None and answered_question_ids:
+            feedback_req = FeedbackRequest(
+                questions=questions,
+                transcript=request.transcript,
+                scores=list(scores.values()),
+                question_evaluations=[question_evaluations[q.question_id] for q in questions],
+                language=state.config.language,
+                role=state.config.role,
+                level=state.config.level,
+                competency_descriptions=state.scenario_topics,
+            )
+            try:
+                practice_feedback = await external(
+                    feedback_port.generate_feedback(ctx, feedback_req), budget,
+                )
+            except Exception:
+                warnings.append('PRACTICE_FEEDBACK_UNAVAILABLE')
+
+        conclusion = build_final_conclusion(public, feedback)
+        spoken_turn_ids = [
+            turn.turn_id for turn in state.transcript
+            if turn.role == 'user' and turn.input_mode == 'voice'
+        ]
+        report = FeedbackReport(summary=final_conclusion(conclusion, state.config.language),
+            conclusion=conclusion,
+            competencies=public,
+            question_evaluations=[question_evaluations[q.question_id] for q in questions],
+            feedback=feedback, practice_feedback=practice_feedback, warnings=warnings, council=outcome.council,
+            competency_titles=dict(state.scenario_topics),
+            spoken_turn_ids=spoken_turn_ids)
+        state.report = FeedbackReport.model_validate(await redactor.structure(report.model_dump()))
+
+        memory_port = getattr(self.d, 'memory', None)
+        if outcome.status == 'ready' and memory_port is not None:
+            scored_map = {
+                item.competency_id: item.score
+                for item in state.report.competencies
+                if item.status == 'scored' and item.score is not None
+            }
+            if scored_map:
+                now_ts = self.d.clock.now()
+                session_rec = MemorySessionRecord(
+                    session_id=state.session_id,
+                    date=iso_from_timestamp(now_ts),
+                    role=state.config.role,
+                    level=state.config.level,
+                    scores=scored_map,
+                    average_score=state.report.conclusion.average_score if state.report.conclusion else None,
+                )
+                plan_parts: list[str] = []
+                if state.report.practice_feedback is not None:
+                    ip = state.report.practice_feedback.improvement_plan
+                    if ip.summary:
+                        plan_parts.append(ip.summary)
+                    if ip.next_session_focus:
+                        plan_parts.append(f'Trọng tâm phiên sau: {ip.next_session_focus}')
+                    for act in ip.action_items:
+                        if act.concrete_actions:
+                            plan_parts.append(f"{act.competency_id}: {'; '.join(act.concrete_actions)}")
+                elif state.report.conclusion and state.report.conclusion.improvement:
+                    plan_parts.append(state.report.conclusion.improvement.text)
+                plan_text = '\n'.join(plan_parts)
+                try:
+                    async with trace_tool('memory_read', session_id=ctx.session_id, run_id=ctx.run_id, sink=self.d.trace):
+                        existing_mem = await external(memory_port.memory_read(state.owner_id), budget)
+                    updated_mem = merge_session_into_memory(
+                        existing_mem,
+                        candidate_id=state.owner_id,
+                        session=session_rec,
+                        improvement_plan_text=plan_text,
+                        now_ts=now_ts,
+                    )
+                    async with trace_tool('memory_write', session_id=ctx.session_id, run_id=ctx.run_id, sink=self.d.trace):
+                        await external(memory_port.memory_write(state.owner_id, updated_mem), budget)
+                except Exception:
+                    warnings.append('MEMORY_WRITE_FAILED')
+                    state.report = state.report.model_copy(update={'warnings': warnings})
+
+        state.status, state.warnings = 'COMPLETED', warnings
+        return 200

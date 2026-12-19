@@ -1,0 +1,31 @@
+{
+  "competency_id": "FSM-API",
+  "role": "Fullstack Engineer",
+  "level": "middle",
+  "title": "End-to-end API and UI integration",
+  "description": "Design consistent frontend-backend contracts, auth flows, pagination and optimistic UI updates.",
+  "language": "en",
+  "rubric_version": "kb-rubric-v1",
+  "levels": {
+    "1": "The candidate fails to define API contracts or UI integration strategies, showing no understanding of authentication or data flow. Responses are irrelevant or fundamentally incorrect regarding how the frontend consumes backend resources.",
+    "2": "The candidate suggests basic API structures but lacks awareness of authentication security or pagination strategies. There are significant gaps in understanding how to manage optimistic UI updates or handle error states effectively.",
+    "3": "The candidate provides functional API contracts and basic authentication flows, though explanations for pagination and optimistic UI are superficial. They demonstrate a standard approach to integration but struggle to justify architectural trade-offs.",
+    "4": "The candidate designs consistent API contracts and implements secure authentication flows while addressing pagination and optimistic UI updates correctly. They clearly explain the integration logic and demonstrate how to handle common edge cases in a production environment.",
+    "5": "The candidate provides robust, scalable API designs and explains advanced trade-offs between optimistic UI patterns and data consistency. They articulate clear verification strategies for authentication and performance, demonstrating a deep understanding of end-to-end system reliability."
+  },
+  "examples": {
+    "question": {
+      "question_id": "FSM-API-EN-008",
+      "text": "Compare REST, GraphQL, and end-to-end typed RPC (like tRPC) for an internal analytics product with complex dashboard views. What trade-offs in caching, authorization, and schema evolution matter most?"
+    },
+    "2": {
+      "answer": "For an internal dashboard, I would just use REST because it is the standard and everyone knows how to use it. I don't really worry about caching or complex schemas since it is internal, so we can just fetch everything we need in one big endpoint to keep it simple. GraphQL and tRPC seem like overkill for a simple internal tool and just add unnecessary complexity to the project.",
+      "why": "The candidate fails to address the core trade-offs of the requested technologies and dismisses critical architectural concerns like caching and schema evolution with an oversimplified 'fetch everything' approach."
+    },
+    "4": {
+      "answer": "I would lean towards tRPC if we are in a monorepo because the end-to-end type safety significantly speeds up development for complex dashboard views where data structures change frequently. REST is great if we need standard HTTP caching, but it often leads to over-fetching in analytics, whereas GraphQL solves the over-fetching problem but introduces risks like N+1 queries and makes standard caching harder. For authorization, all three can handle it, but I prefer centralizing it in the backend logic regardless of the transport layer to ensure consistency.",
+      "why": "The candidate correctly compares the three technologies across caching, schema evolution, and performance, though they miss the deeper discussion on mitigating specific GraphQL security risks like depth-limiting or query cost analysis."
+    }
+  },
+  "provenance": "drafted with gemini-3.1-flash-lite (scripts/draft_rubrics.py); reviewed 2026-12-13 with AI assistance (Claude) at the team's request"
+}

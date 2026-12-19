@@ -1,0 +1,31 @@
+{
+  "competency_id": "QAS-INFRA",
+  "role": "QA Engineer",
+  "level": "senior",
+  "title": "Test infrastructure and distributed quality",
+  "description": "Architect ephemeral test environments, synthetic monitoring, chaos/contract testing and CI speed.",
+  "language": "en",
+  "rubric_version": "kb-rubric-v1",
+  "levels": {
+    "1": "The candidate demonstrates no understanding of infrastructure-as-code or test environment orchestration and fails to address CI/CD pipeline optimization or monitoring.",
+    "2": "The candidate mentions basic CI tools but struggles to explain how to manage ephemeral environments or implement contract testing, showing significant gaps in distributed quality strategies.",
+    "3": "The candidate describes standard CI/CD practices and basic monitoring setups but lacks depth in architecting scalable ephemeral environments or integrating chaos engineering principles.",
+    "4": "The candidate explains how to build ephemeral environments using container orchestration and describes effective contract testing and synthetic monitoring strategies to ensure system reliability.",
+    "5": "The candidate provides a comprehensive architectural approach to test infrastructure, balancing CI speed with robust chaos engineering and automated contract testing while justifying trade-offs in observability and resource efficiency."
+  },
+  "examples": {
+    "question": {
+      "question_id": "QAS-INFRA-EN-001",
+      "text": "Compare ephemeral per-pull-request test environments with a shared staging environment across isolation, infrastructure cost, and operational complexity."
+    },
+    "2": {
+      "answer": "I usually stick to a shared staging environment because it is much cheaper and easier to manage than setting up individual environments for every pull request. Ephemeral environments seem like overkill for most teams since they require too much maintenance and complex container orchestration that we do not really need. We just use a single staging server where everyone deploys their code to test it before merging.",
+      "why": "The candidate fails to acknowledge the isolation benefits of ephemeral environments and incorrectly dismisses them as unnecessary, showing a significant gap in distributed quality strategy."
+    },
+    "4": {
+      "answer": "Ephemeral environments provide excellent isolation by ensuring no cross-PR interference, though they do increase infrastructure costs and require robust orchestration to manage startup times. In contrast, a shared staging environment is more cost-effective but often leads to data collisions and blocking when multiple developers test simultaneously. To balance this, I prefer a hybrid approach where we deploy lightweight ephemeral application pods that connect to a stable, shared set of stubbed dependencies to keep costs down while maintaining test reliability.",
+      "why": "The candidate correctly contrasts the two approaches and suggests a hybrid model, but misses the deeper discussion on observability trade-offs or resource efficiency optimization required for level 5."
+    }
+  },
+  "provenance": "drafted with gemini-3.1-flash-lite (scripts/draft_rubrics.py); reviewed 2026-12-13 with AI assistance (Claude) at the team's request"
+}

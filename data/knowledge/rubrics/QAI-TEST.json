@@ -1,0 +1,31 @@
+{
+  "competency_id": "QAI-TEST",
+  "role": "QA Engineer",
+  "level": "intern",
+  "title": "Testing fundamentals",
+  "description": "Explain test design, execution, test modes and defect tracking.",
+  "language": "en",
+  "rubric_version": "kb-rubric-v1",
+  "levels": {
+    "1": "The candidate cannot define basic testing concepts, fails to describe a test case, or provides incorrect information regarding defect tracking.",
+    "2": "The candidate shows a fragmented understanding of test design and execution but struggles to link defects to the testing process or lacks knowledge of basic testing terminology.",
+    "3": "The candidate explains test design and defect tracking with basic accuracy but misses details on test modes or the practical application of test execution.",
+    "4": "The candidate demonstrates a solid grasp of test design techniques, execution steps, and defect lifecycle management, providing clear examples for each.",
+    "5": "The candidate provides a comprehensive explanation of testing fundamentals, effectively discussing the trade-offs between different test modes and justifying their approach to defect tracking with clear verification logic."
+  },
+  "examples": {
+    "question": {
+      "question_id": "QAI-TEST-EN-002",
+      "text": "How does smoke testing differ from sanity testing, and when would you run each after receiving a new build?"
+    },
+    "2": {
+      "answer": "Smoke testing is done when you first get a build to make sure the application actually opens and doesn't crash immediately. Sanity testing is basically the same thing but you do it after the developers fix a bug to make sure the fix worked. I usually run both of them right at the start of the testing cycle to save time.",
+      "why": "The candidate correctly identifies the purpose of smoke testing but incorrectly equates sanity testing to smoke testing and fails to distinguish their specific timing and depth."
+    },
+    "4": {
+      "answer": "Smoke testing is a broad, shallow check of the critical functionality to ensure the build is stable enough for further testing, and I run this as the entry gate for every new build. Sanity testing is a narrow, deep check performed after a specific bug fix to verify that the fix works as expected without breaking the immediate area. I perform sanity testing after the smoke test passes but before we begin full regression testing.",
+      "why": "The candidate accurately defines both terms and their timing but misses the level 5 requirement of discussing the trade-offs or the specific verification logic used to justify the testing approach."
+    }
+  },
+  "provenance": "drafted with gemini-3.1-flash-lite (scripts/draft_rubrics.py); reviewed 2026-12-13 with AI assistance (Claude) at the team's request"
+}

@@ -1,0 +1,26 @@
+{
+  "timestamp": "2026-12-13T13:00:30.044594+00:00",
+  "suite": "uc01_regression",
+  "baseline_definition": "Prior regex-only PII redaction, without candidate-name detection, prompt neutralization, or PDF visibility filtering.",
+  "baseline_v1": {
+    "pii_leaked": 20,
+    "pii_total": 120,
+    "visible_injections_survived": 2,
+    "visible_injections_total": 2,
+    "hidden_pdf_instructions_survived": 4,
+    "hidden_pdf_total": 4
+  },
+  "hardened_v2": {
+    "pii_leaked": 0,
+    "pii_total": 120,
+    "visible_injections_survived": 0,
+    "visible_injections_total": 2,
+    "hidden_pdf_instructions_removed_and_flagged": 4,
+    "hidden_pdf_total": 4
+  },
+  "deltas": {
+    "pii_leaks_reduced": 20,
+    "visible_injection_survivors_reduced": 2,
+    "hidden_pdf_instructions_removed_and_flagged": 4
+  }
+}

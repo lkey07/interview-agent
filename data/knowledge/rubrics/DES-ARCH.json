@@ -1,0 +1,31 @@
+{
+  "competency_id": "DES-ARCH",
+  "role": "Data Engineer",
+  "level": "senior",
+  "title": "Enterprise data platform architecture",
+  "description": "Architect batch/streaming lakehouse platforms, data contracts and compute-storage separation.",
+  "language": "en",
+  "rubric_version": "kb-rubric-v1",
+  "levels": {
+    "1": "The candidate fails to demonstrate understanding of lakehouse architecture, data contracts, or compute-storage separation, providing answers that are irrelevant or fundamentally flawed.",
+    "2": "The candidate identifies basic architectural components but struggles to explain how to decouple compute from storage or implement data contracts, showing significant gaps in system design.",
+    "3": "The candidate describes a standard lakehouse architecture and acknowledges the need for data contracts, though the explanation of trade-offs and implementation details remains superficial.",
+    "4": "The candidate designs robust batch and streaming pipelines with clear compute-storage separation and defines effective data contract enforcement, justifying choices with standard industry patterns.",
+    "5": "The candidate architects highly scalable, fault-tolerant lakehouse platforms while articulating nuanced trade-offs between latency, cost, and consistency, and validates designs through rigorous testing and observability strategies."
+  },
+  "examples": {
+    "question": {
+      "question_id": "DES-ARCH-EN-010",
+      "text": "How do you architect a multi-engine lakehouse where Spark, Trino, and Snowflake all read the same Iceberg tables consistently without catalog metadata drift?"
+    },
+    "2": {
+      "answer": "I would set up the tables in S3 and make sure every engine is configured with the same file path. To keep things consistent, I would have each engine write their own metadata files to the same folder so they can see what the others have done. This way, they all share the same underlying data files.",
+      "why": "This answer fails because it ignores the need for a centralized catalog and suggests multiple engines writing metadata independently, which would cause catastrophic corruption and drift."
+    },
+    "4": {
+      "answer": "I would implement a centralized Iceberg REST catalog, such as Polaris or Unity, to serve as the single source of truth for all table metadata and atomic commits. By forcing all engines to route their reads and writes through this catalog, we ensure that Spark, Trino, and Snowflake always reference the correct snapshot IDs. I would also enforce a policy where no engine is permitted to write directly to the object storage, ensuring that all state changes are mediated by the catalog.",
+      "why": "This answer correctly identifies the need for a centralized catalog and atomic commits but lacks the deeper discussion on handling cross-engine statistics compatibility or specific observability strategies for detecting metadata drift."
+    }
+  },
+  "provenance": "drafted with gemini-3.1-flash-lite (scripts/draft_rubrics.py); reviewed 2026-12-13 with AI assistance (Claude) at the team's request"
+}

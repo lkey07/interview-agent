@@ -1,0 +1,654 @@
+import Link from 'next/link';
+import type { ReactNode } from 'react';
+import { ChevronDown, Mic } from 'lucide-react';
+import { GradingCouncilPanel } from '@/components/interview/GradingCouncilPanel';
+import { PracticeSchedulerCard } from '@/components/memory/PracticeSchedulerCard';
+import type { CoreReport, QuestionFeedback } from '@/types/interview';
+
+type Competency = CoreReport['competencies'][number];
+type QuestionEvaluation = CoreReport['question_evaluations'][number];
+type Quote = { turn_id: string; quote: string };
+
+// Same scale as the grading rubric; used when an older report carries no rubric_level_matched.
+const RUBRIC_LEVELS: Record<number, string> = {
+  1: 'Thiếu hoặc sai cơ bản',
+  2: 'Yếu: thiếu nhiều ý hoặc có lỗi lớn',
+  3: 'Cơ bản đúng nhưng chưa đủ ý hoặc giải thích còn ít',
+  4: 'Đúng, gần đủ ý, lập luận rõ',
+  5: 'Chính xác, đủ ý cho cấp mục tiêu và giải thích tốt',
+};
+
+const WARNING_TEXT: Record<string, string> = {
+  PARTIAL_PUBLIC_FEEDBACK: 'Một số nhận xét chưa có đủ dẫn chứng để hiển thị.',
+  PARTIAL_GRADING: 'Điểm chỉ tính các câu có dẫn chứng đã được xác minh.',
+  GRADING_UNAVAILABLE: 'Chưa có điểm phỏng vấn được xác minh.',
+  GRADING_PENDING: 'Phần chấm điểm đang được xử lý.',
+  NEEDS_HUMAN_REVIEW: 'Một số năng lực các grader chưa thống nhất, cần người xem xét.',
+  PRACTICE_FEEDBACK_UNAVAILABLE: 'Chưa tạo được phản hồi chi tiết và kế hoạch cải thiện.',
+  MEMORY_WRITE_FAILED: 'Chưa lưu được kết quả vào tiến bộ của bạn.',
+};
+
+const SECTION_SUMMARY =
+  'flex min-h-12 cursor-pointer list-none items-center gap-3 rounded-2xl px-4 py-3 transition-colors hover:bg-item-hover focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary [&::-webkit-details-marker]:hidden';
+
+function scoreTone(score: number | null | undefined) {
+  if (score === null || score === undefined) return 'text-muted';
+  if (score >= 4) return 'text-success';
+  if (score >= 3) return 'text-warning';
+  return 'text-danger';
+}
+
+function badgeTone(score: number | null | undefined) {
+  if (score === null || score === undefined) return 'border-border-strong bg-secondary text-muted';
+  if (score >= 4) return 'border-success bg-success-bg text-success';
+  if (score >= 3) return 'border-warning bg-warning-bg text-warning';
+  return 'border-danger bg-danger-bg text-danger';
+}
+
+function formatAverage(value: number) {
+  return value.toLocaleString('vi-VN', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+}
+
+function Quotes({
+  items,
+  spokenTurnIds,
+}: {
+  items: Quote[];
+  spokenTurnIds?: ReadonlySet<string>;
+}) {
+  if (items.length === 0) return null;
+  return (
+    <ul className="mt-1.5 space-y-1">
+      {items.map((item, index) => (
+        <li
+          key={`${item.turn_id}-${index}`}
+          className="border-l-2 border-border-strong pl-3 text-[13px] italic leading-relaxed text-muted [overflow-wrap:anywhere]"
+        >
+          “{item.quote}”
+          {spokenTurnIds?.has(item.turn_id) && (
+            <span
+              className="ml-1.5 inline-flex items-center gap-1 rounded-md bg-secondary px-1.5 py-0.5 align-baseline text-[11px] font-medium not-italic text-muted"
+              title="Trích từ câu trả lời bằng giọng nói (chép tự động)"
+            >
+              <Mic className="h-3 w-3 shrink-0" aria-hidden="true" />
+              giọng nói
+            </span>
+          )}
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+function Label({ children, tone = 'text-muted' }: { children: ReactNode; tone?: string }) {
+  return <p className={`text-xs font-semibold uppercase tracking-wide ${tone}`}>{children}</p>;
+}
+
+function Stat({ label, value, tone }: { label: string; value: string; tone?: string }) {
+  return (
+    <div className="min-w-0 rounded-xl border border-border-strong px-3.5 py-3">
+      <dt className="text-xs text-muted">{label}</dt>
+      <dd className={`mt-0.5 text-xl font-semibold tabular-nums ${tone ?? ''}`}>{value}</dd>
+    </div>
+  );
+}
+
+function QuestionBlock({
+  evaluation,
+  practice,
+  shownQuotes,
+  spokenTurnIds,
+}: {
+  evaluation: QuestionEvaluation;
+  practice?: QuestionFeedback;
+  /** Quotes already shown above (competency feedback), not repeated here. */
+  shownQuotes: Set<string>;
+  spokenTurnIds: ReadonlySet<string>;
+}) {
+  const scored =
+    evaluation.status === 'scored' &&
+    evaluation.accuracy !== null &&
+    evaluation.completeness !== null &&
+    evaluation.explanation !== null;
+  const strengthQuotes = new Set((practice?.strengths ?? []).map((s) => s.evidence.quote));
+  const otherQuotes = evaluation.evidence.filter(
+    (e) => !strengthQuotes.has(e.quote) && !shownQuotes.has(e.quote),
+  );
+  const star = practice?.star_sample_answer;
+
+  return (
+    <li className="py-3 first:pt-1 last:pb-1">
+      <p className="font-medium leading-relaxed [overflow-wrap:anywhere]">
+        {evaluation.question_text}
+      </p>
+      {scored ? (
+        <>
+          <p className="mt-1.5 flex flex-wrap gap-x-3 gap-y-1 text-[13px] text-muted">
+            {(
+              [
+                ['Chính xác', evaluation.accuracy],
+                ['Đủ ý', evaluation.completeness],
+                ['Giải thích', evaluation.explanation],
+              ] as const
+            ).map(([label, value]) => (
+              <span key={label}>
+                {label} <span className={`font-semibold ${scoreTone(value)}`}>{value}/5</span>
+              </span>
+            ))}
+          </p>
+          {evaluation.comment && (
+            <p className="mt-1.5 text-sm leading-relaxed">{evaluation.comment}</p>
+          )}
+        </>
+      ) : (
+        <p className="mt-1.5 text-[13px] text-muted">
+          {evaluation.status === 'unavailable'
+            ? (evaluation.comment ?? 'Chưa thể đánh giá câu trả lời này.')
+            : evaluation.reason === 'skipped'
+              ? 'Chưa đủ dữ liệu: bạn đã bỏ qua câu hỏi.'
+              : 'Chưa đủ dữ liệu: không có câu trả lời được lưu.'}
+        </p>
+      )}
+
+      {practice && (practice.strengths.length > 0 || practice.missing_points.length > 0) && (
+        <div className="mt-2.5 grid gap-3 sm:grid-cols-2">
+          {practice.strengths.length > 0 && (
+            <div className="min-w-0">
+              <Label tone="text-success">Làm tốt</Label>
+              <ul className="mt-1 space-y-2 text-[13px] leading-relaxed">
+                {practice.strengths.map((s, index) => (
+                  <li key={index}>
+                    {s.point}
+                    <Quotes items={[s.evidence]} spokenTurnIds={spokenTurnIds} />
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+          {practice.missing_points.length > 0 && (
+            <div className="min-w-0">
+              <Label tone="text-warning">Còn thiếu</Label>
+              <ul className="mt-1 space-y-2 text-[13px] leading-relaxed">
+                {practice.missing_points.map((point, index) => (
+                  <li key={index}>
+                    <span className="font-medium">{point.expected_signal}</span>
+                    <span className="block text-muted">{point.explanation}</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+        </div>
+      )}
+
+      {otherQuotes.length > 0 && (
+        <div className="mt-2.5">
+          <Label>Trích từ câu trả lời</Label>
+          <Quotes items={otherQuotes} spokenTurnIds={spokenTurnIds} />
+        </div>
+      )}
+
+      {(star || practice?.sample_answer) && (
+        <details className="group/sample mt-2.5 text-[13px]">
+          <summary className="inline-flex min-h-8 cursor-pointer list-none items-center gap-1 rounded text-primary underline underline-offset-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary [&::-webkit-details-marker]:hidden">
+            {star ? 'Câu trả lời mẫu (khung STAR)' : 'Câu trả lời mẫu'}
+            <ChevronDown
+              className="h-4 w-4 shrink-0 transition-transform group-open/sample:rotate-180"
+              aria-hidden="true"
+            />
+          </summary>
+          {star ? (
+            <dl className="mt-2 grid gap-2 rounded-xl bg-secondary p-3 leading-relaxed [overflow-wrap:anywhere] sm:grid-cols-2">
+              {(
+                [
+                  ['Bối cảnh', star.situation],
+                  ['Nhiệm vụ', star.task],
+                  ['Hành động', star.action],
+                  ['Kết quả', star.result],
+                ] as const
+              ).map(([label, text]) => (
+                <div key={label}>
+                  <dt className="font-semibold">{label}</dt>
+                  <dd className="mt-0.5 text-muted">{text}</dd>
+                </div>
+              ))}
+            </dl>
+          ) : (
+            <p className="mt-2 whitespace-pre-wrap rounded-xl bg-secondary p-3 leading-relaxed text-muted">
+              {practice?.sample_answer}
+            </p>
+          )}
+        </details>
+      )}
+    </li>
+  );
+}
+
+function CompetencyCard({
+  competency,
+  title,
+  report,
+  spokenTurnIds,
+}: {
+  competency: Competency;
+  title: string;
+  report: CoreReport;
+  spokenTurnIds: ReadonlySet<string>;
+}) {
+  const cid = competency.competency_id;
+  const feedback = report.feedback.filter((item) => item.competency_id === cid);
+  const strength = feedback.find((item) => item.kind === 'strength');
+  const improvement = feedback.find((item) => item.kind === 'improvement');
+  const questions = report.question_evaluations.filter((item) => item.competency_id === cid);
+  const practice = new Map(
+    (report.practice_feedback?.question_feedbacks ?? []).map((item) => [item.question_id, item]),
+  );
+  const found = competency.signals_found ?? [];
+  const missing = competency.signals_missing ?? [];
+  // Quotes already shown under a strength or improvement are not repeated.
+  const shown = new Set(feedback.flatMap((item) => item.evidence.map((e) => e.quote)));
+  const otherEvidence = competency.evidence.filter((e) => !shown.has(e.quote));
+  const level =
+    competency.rubric_level_matched && competency.score !== null
+      ? competency.rubric_level_matched
+      : competency.score !== null
+        ? RUBRIC_LEVELS[competency.score]
+        : competency.status === 'unavailable'
+          ? 'Chưa thể chấm'
+          : 'Chưa đủ dữ liệu để chấm';
+
+  return (
+    <li>
+      <details className="group/comp rounded-2xl border border-border-strong">
+        <summary className={SECTION_SUMMARY}>
+          <span
+            className={`inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border text-base font-semibold tabular-nums ${badgeTone(competency.score)}`}
+          >
+            {competency.score ?? '—'}
+          </span>
+          <span className="min-w-0 flex-1">
+            <span className="block font-semibold leading-snug [overflow-wrap:anywhere]">
+              {title}
+            </span>
+            <span className="block text-[13px] text-muted">{level}</span>
+            {competency.needs_human_review && (
+              <span className="block text-xs font-medium text-warning sm:hidden">
+                Cần người xem xét
+              </span>
+            )}
+          </span>
+          {competency.needs_human_review && (
+            <span className="hidden shrink-0 rounded-md bg-warning-bg px-2 py-0.5 text-xs font-medium text-warning sm:inline">
+              Cần người xem xét
+            </span>
+          )}
+          <ChevronDown
+            className="h-4 w-4 shrink-0 text-muted transition-transform duration-200 group-open/comp:rotate-180"
+            aria-hidden="true"
+          />
+        </summary>
+
+        <div className="space-y-4 border-t border-border-strong px-4 pb-4 pt-3 text-sm">
+          {competency.needs_human_review && (
+            <p className="rounded-lg bg-warning-bg px-3 py-2 text-[13px] text-warning">
+              Các grader vẫn lệch nhiều sau vòng giải trình, điểm này cần người xem xét.
+            </p>
+          )}
+
+          {(strength || improvement) && (
+            <div className="grid gap-3 sm:grid-cols-2">
+              {strength && (
+                <div className="min-w-0">
+                  <Label tone="text-success">Điểm làm tốt</Label>
+                  <p className="mt-1 leading-relaxed">{strength.text}</p>
+                  <Quotes items={strength.evidence} spokenTurnIds={spokenTurnIds} />
+                </div>
+              )}
+              {improvement && (
+                <div className="min-w-0">
+                  <Label tone="text-warning">Cần cải thiện</Label>
+                  <p className="mt-1 leading-relaxed">{improvement.text}</p>
+                  <Quotes items={improvement.evidence} spokenTurnIds={spokenTurnIds} />
+                </div>
+              )}
+            </div>
+          )}
+
+          {(found.length > 0 || missing.length > 0) && (
+            <div className="grid gap-3 sm:grid-cols-2">
+              {found.length > 0 && (
+                <div className="min-w-0">
+                  <Label>Ý đã nêu</Label>
+                  <ul className="mt-1 list-disc space-y-0.5 pl-5 text-[13px] leading-relaxed">
+                    {found.map((signal, index) => (
+                      <li key={index}>{signal}</li>
+                    ))}
+                  </ul>
+                </div>
+              )}
+              {missing.length > 0 && (
+                <div className="min-w-0">
+                  <Label>Ý còn thiếu</Label>
+                  <ul className="mt-1 list-disc space-y-0.5 pl-5 text-[13px] leading-relaxed">
+                    {missing.map((signal, index) => (
+                      <li key={index}>{signal}</li>
+                    ))}
+                  </ul>
+                </div>
+              )}
+            </div>
+          )}
+
+          {otherEvidence.length > 0 && (
+            <div>
+              <Label>Dẫn chứng khác</Label>
+              <Quotes items={otherEvidence} spokenTurnIds={spokenTurnIds} />
+            </div>
+          )}
+
+          {questions.length > 0 && (
+            <div>
+              <Label>Câu hỏi ({questions.length})</Label>
+              <ul className="mt-1 divide-y divide-border-strong">
+                {questions.map((item) => (
+                  <QuestionBlock
+                    key={item.question_id}
+                    evaluation={item}
+                    practice={practice.get(item.question_id)}
+                    shownQuotes={shown}
+                    spokenTurnIds={spokenTurnIds}
+                  />
+                ))}
+              </ul>
+            </div>
+          )}
+        </div>
+      </details>
+    </li>
+  );
+}
+
+export function InterviewReport({
+  report,
+  sessionId,
+  codingPassed,
+  codingTotal,
+}: {
+  report: CoreReport;
+  sessionId: string;
+  codingPassed: number;
+  codingTotal: number;
+}) {
+  const titles = report.competency_titles ?? {};
+  const titleOf = (cid: string) => titles[cid] || cid;
+  const conclusion = report.conclusion;
+  const plan = report.practice_feedback?.improvement_plan;
+  const warnings = [...new Set(report.warnings)].map((code) => WARNING_TEXT[code] ?? code);
+  const coding = report.coding ?? [];
+  const spokenTurnIds = new Set(report.spoken_turn_ids ?? []);
+
+  return (
+    <section className="space-y-4 break-words" aria-label="Báo cáo phiên">
+      <h2 className="text-lg font-semibold">Kết quả tổng hợp</h2>
+
+      {/* Overview */}
+      <section className="ui-card rise-in space-y-4 p-4 sm:p-5" aria-labelledby="report-overview">
+        <h3 id="report-overview" className="text-base font-semibold">
+          Tổng quan
+        </h3>
+        <dl
+          className={`grid gap-3 ${report.coding ? 'grid-cols-2 sm:grid-cols-3' : 'grid-cols-2'}`}
+        >
+          <Stat
+            label="Điểm phỏng vấn"
+            value={
+              conclusion?.average_score != null
+                ? `${formatAverage(conclusion.average_score)}/5`
+                : 'Chưa có'
+            }
+            tone={scoreTone(conclusion?.average_score)}
+          />
+          <Stat
+            label="Năng lực đã chấm"
+            value={conclusion ? `${conclusion.scored_count}/${conclusion.total_count}` : '—'}
+          />
+          {report.coding && (
+            <Stat
+              label="Lập trình"
+              value={
+                codingTotal > 0
+                  ? `${Math.round((codingPassed * 100) / codingTotal)}% · ${codingPassed}/${codingTotal}`
+                  : 'Chưa có'
+              }
+            />
+          )}
+        </dl>
+
+        {conclusion ? (
+          (conclusion.strength || conclusion.improvement) && (
+            <div className="grid gap-3 text-sm sm:grid-cols-2">
+              {conclusion.strength && (
+                <div className="min-w-0 rounded-xl bg-success-bg px-3.5 py-3">
+                  <Label tone="text-success">
+                    Điểm mạnh nhất · {titleOf(conclusion.strength.competency_id)}
+                  </Label>
+                  <p className="mt-1 leading-relaxed">{conclusion.strength.text}</p>
+                </div>
+              )}
+              {conclusion.improvement && (
+                <div className="min-w-0 rounded-xl bg-warning-bg px-3.5 py-3">
+                  <Label tone="text-warning">
+                    Ưu tiên cải thiện · {titleOf(conclusion.improvement.competency_id)}
+                  </Label>
+                  <p className="mt-1 leading-relaxed">{conclusion.improvement.text}</p>
+                </div>
+              )}
+            </div>
+          )
+        ) : (
+          <p className="text-sm leading-relaxed text-muted">{report.summary}</p>
+        )}
+
+        {conclusion?.insufficient_evidence_count ||
+        conclusion?.unavailable_count ||
+        warnings.length ? (
+          <ul className="space-y-1 text-[13px] leading-relaxed text-muted">
+            {conclusion && conclusion.insufficient_evidence_count > 0 && (
+              <li>{conclusion.insufficient_evidence_count} năng lực chưa đủ dữ liệu để chấm.</li>
+            )}
+            {conclusion && conclusion.unavailable_count > 0 && (
+              <li>
+                {conclusion.unavailable_count} năng lực chưa thể chấm vì grader không khả dụng.
+              </li>
+            )}
+            {warnings.map((text) => (
+              <li key={text} className="text-warning">
+                {text}
+              </li>
+            ))}
+          </ul>
+        ) : null}
+      </section>
+
+      {/* One card per competency: score, feedback, signals and its questions together */}
+      {report.competencies.length > 0 && (
+        <section className="ui-card rise-in p-4 sm:p-5" aria-labelledby="report-competencies">
+          <h3 id="report-competencies" className="text-base font-semibold">
+            Kết quả theo năng lực
+          </h3>
+          <p className="mt-1 text-[13px] text-muted">
+            Bấm vào từng năng lực để xem nhận xét, dẫn chứng và đánh giá từng câu hỏi.
+          </p>
+          <ul className="mt-3 space-y-2">
+            {report.competencies.map((item) => (
+              <CompetencyCard
+                key={item.competency_id}
+                competency={item}
+                title={titleOf(item.competency_id)}
+                report={report}
+                spokenTurnIds={spokenTurnIds}
+              />
+            ))}
+          </ul>
+        </section>
+      )}
+
+      {/* Improvement plan */}
+      {plan && (
+        <section className="ui-card rise-in space-y-3 p-4 sm:p-5" aria-labelledby="report-plan">
+          <div className="flex flex-wrap items-baseline justify-between gap-2">
+            <h3 id="report-plan" className="text-base font-semibold">
+              Kế hoạch cải thiện
+            </h3>
+            <Link
+              href="/memory"
+              className="inline-flex min-h-9 items-center rounded text-[13px] text-primary underline underline-offset-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+            >
+              Xem tiến bộ & bộ nhớ →
+            </Link>
+          </div>
+          <p className="text-sm leading-relaxed">{plan.summary}</p>
+          {plan.next_session_focus && (
+            <p className="text-sm leading-relaxed">
+              <span className="font-semibold">Trọng tâm phiên sau:</span> {plan.next_session_focus}
+            </p>
+          )}
+          {plan.priority_competencies.length > 0 && (
+            <div className="flex flex-wrap gap-1.5">
+              {plan.priority_competencies.map((cid) => (
+                <span
+                  key={cid}
+                  className="rounded-md bg-warning-bg px-2 py-0.5 text-xs font-medium text-warning [overflow-wrap:anywhere]"
+                >
+                  {titleOf(cid)}
+                </span>
+              ))}
+            </div>
+          )}
+          {plan.action_items.length > 0 && (
+            <ol className="space-y-3 border-t border-border-strong pt-3 text-sm">
+              {plan.action_items.map((act) => (
+                <li key={act.competency_id} className="[overflow-wrap:anywhere]">
+                  <p className="font-semibold">{titleOf(act.competency_id)}</p>
+                  <p className="leading-relaxed">{act.goal}</p>
+                  {act.concrete_actions.length > 0 && (
+                    <ul className="mt-1 list-disc space-y-0.5 pl-5 text-[13px] leading-relaxed text-muted">
+                      {act.concrete_actions.map((step, index) => (
+                        <li key={index}>{step}</li>
+                      ))}
+                    </ul>
+                  )}
+                  {act.practice_focus && (
+                    <p className="mt-1 text-[13px] text-muted">Luyện tập: {act.practice_focus}</p>
+                  )}
+                </li>
+              ))}
+            </ol>
+          )}
+          <PracticeSchedulerCard
+            defaultCollapsed
+            sessionId={sessionId}
+            targetRole=""
+            weakCompetencies={plan.priority_competencies}
+            improvementPlan={[
+              plan.summary,
+              plan.next_session_focus ? `Trọng tâm phiên sau: ${plan.next_session_focus}` : '',
+              ...plan.action_items.map((act) =>
+                act.concrete_actions.length > 0
+                  ? `${titleOf(act.competency_id)}: ${act.concrete_actions.join('; ')}`
+                  : `${titleOf(act.competency_id)}: ${act.goal}`,
+              ),
+            ]
+              .filter(Boolean)
+              .join('\n')}
+          />
+          <p className="text-xs text-muted">
+            Tạo bởi skill {report.practice_feedback?.skill_name}{' '}
+            {report.practice_feedback?.skill_version}
+          </p>
+        </section>
+      )}
+
+      {/* Coding */}
+      {report.coding && (
+        <section className="ui-card rise-in p-4 sm:p-5" aria-labelledby="report-coding">
+          <h3 id="report-coding" className="text-base font-semibold">
+            Phần lập trình
+          </h3>
+          {coding.length === 0 ? (
+            <p className="mt-2 text-sm text-muted">Không có bài lập trình trong phiên này.</p>
+          ) : (
+            <ul className="mt-2 divide-y divide-border-strong text-sm">
+              {coding.map((item) => (
+                <li key={item.problem_id ?? item.title} className="min-w-0 py-3">
+                  <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+                    <h4 className="min-w-0 font-semibold [overflow-wrap:anywhere]">{item.title}</h4>
+                    <span className="text-[13px] text-muted">
+                      {item.system_error
+                        ? 'Lỗi hệ thống · Miễn tính điểm'
+                        : (item.submitted === false ? 'Chưa nộp · ' : '') +
+                          `${item.tests_passed}/${item.tests_total ?? item.tests_passed} testcase đạt`}
+                      {item.runtime_ms != null && ` · ${Math.round(item.runtime_ms)} ms`}
+                    </span>
+                  </div>
+                  {item.review?.answer ? (
+                    <details className="group/review mt-1">
+                      <summary className="inline-flex min-h-9 cursor-pointer list-none items-center gap-1.5 rounded text-[13px] text-primary underline underline-offset-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary [&::-webkit-details-marker]:hidden">
+                        Xem giải thích và nhận xét
+                        <ChevronDown
+                          className="h-4 w-4 shrink-0 transition-transform group-open/review:rotate-180"
+                          aria-hidden="true"
+                        />
+                      </summary>
+                      <div className="mt-2 space-y-2 break-words rounded-xl bg-secondary p-3 text-[13px] leading-relaxed">
+                        <pre className="overflow-x-auto whitespace-pre-wrap font-mono text-[13px] leading-6 text-muted [overflow-wrap:anywhere]">
+                          Dòng {item.review.line} · {item.review.quote}
+                        </pre>
+                        <p>{item.review.quality}</p>
+                        <p className="font-semibold">{item.review.question}</p>
+                        <p className="whitespace-pre-wrap">{item.review.answer}</p>
+                        {item.review.feedback && (
+                          <div className="border-t border-border-strong pt-2">
+                            <p className="font-semibold">Nhận xét phần giải thích</p>
+                            <p className="mt-1 whitespace-pre-line">{item.review.feedback}</p>
+                          </div>
+                        )}
+                      </div>
+                    </details>
+                  ) : item.review ? (
+                    <p className="mt-1 text-[13px] text-muted">Chưa gửi phần giải thích.</p>
+                  ) : null}
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+      )}
+
+      {/* Grading council: kept for transparency, collapsed by default */}
+      {report.council && (
+        <details className="group/council ui-card rise-in">
+          <summary className={SECTION_SUMMARY}>
+            <span className="min-w-0 flex-1">
+              <span className="block text-base font-semibold">Chi tiết chấm điểm của hội đồng</span>
+              <span className="block text-[13px] text-muted">
+                Điểm của từng grader, độ lệch, giải trình và ghi chú moderator
+              </span>
+            </span>
+            <ChevronDown
+              className="h-4 w-4 shrink-0 text-muted transition-transform duration-200 group-open/council:rotate-180"
+              aria-hidden="true"
+            />
+          </summary>
+          <div className="px-4 pb-4 sm:px-5">
+            <GradingCouncilPanel
+              council={report.council}
+              titles={titles}
+              spokenTurnIds={spokenTurnIds}
+            />
+          </div>
+        </details>
+      )}
+    </section>
+  );
+}

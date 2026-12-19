@@ -1,0 +1,31 @@
+{
+  "competency_id": "AEI-GENAI",
+  "role": "AI Engineer",
+  "level": "intern",
+  "title": "Ứng dụng GenAI",
+  "description": "Giải thích cách kết hợp truy xuất với sinh câu trả lời và kiểm tra câu trả lời dựa trên tài liệu.",
+  "language": "vi",
+  "rubric_version": "kb-rubric-v1",
+  "levels": {
+    "1": "Ứng viên không nắm được khái niệm RAG hoặc đưa ra các giải thích sai lệch hoàn toàn về cách kết hợp truy xuất và sinh câu trả lời.",
+    "2": "Ứng viên có hiểu biết sơ lược về RAG nhưng mắc lỗi nghiêm trọng trong việc kết nối giữa truy xuất tài liệu và mô hình ngôn ngữ, hoặc không biết cách kiểm tra tính chính xác.",
+    "3": "Ứng viên giải thích được quy trình RAG cơ bản bao gồm truy xuất và sinh, nhưng còn thiếu sót trong việc mô tả cách kiểm tra câu trả lời dựa trên tài liệu gốc.",
+    "4": "Ứng viên trình bày rõ ràng quy trình RAG, nêu được các bước truy xuất, đưa ngữ cảnh vào prompt và cách đối chiếu câu trả lời với tài liệu để đảm bảo tính xác thực.",
+    "5": "Ứng viên giải thích tường tận quy trình RAG, phân tích được các đánh đổi về độ chính xác và độ trễ, đồng thời đề xuất được phương pháp kiểm tra câu trả lời dựa trên tài liệu một cách logic và chặt chẽ."
+  },
+  "examples": {
+    "question": {
+      "question_id": "AEI-GENAI-001",
+      "text": "Trong một trợ lý trả lời từ tài liệu, truy xuất và mô hình sinh đảm nhiệm những việc gì?"
+    },
+    "2": {
+      "answer": "Truy xuất là bước tìm kiếm các từ khóa trong tài liệu để lấy ra thông tin cần thiết. Sau đó, mô hình ngôn ngữ sẽ tự động sử dụng kiến thức đã được huấn luyện sẵn của nó để viết ra câu trả lời cho người dùng dựa trên những gì đã tìm được.",
+      "why": "Ứng viên hiểu đúng về vai trò của truy xuất nhưng mắc lỗi nghiêm trọng khi cho rằng mô hình sinh sử dụng kiến thức huấn luyện sẵn thay vì sử dụng ngữ cảnh được cung cấp để tạo câu trả lời."
+    },
+    "4": {
+      "answer": "Hệ thống sẽ thực hiện truy xuất để tìm các đoạn văn bản liên quan nhất từ kho dữ liệu dựa trên câu hỏi của người dùng. Sau đó, các đoạn văn bản này được đưa vào prompt để mô hình ngôn ngữ đọc và tổng hợp thành câu trả lời cuối cùng, đồng thời có thể trích dẫn nguồn từ tài liệu gốc.",
+      "why": "Ứng viên trình bày đầy đủ quy trình truy xuất và sinh, đưa ngữ cảnh vào prompt và dẫn nguồn, nhưng chưa đề cập đến phương pháp kiểm tra tính xác thực của câu trả lời so với tài liệu."
+    }
+  },
+  "provenance": "drafted with gemini-3.1-flash-lite (scripts/draft_rubrics.py); reviewed 2026-12-13 with AI assistance (Claude) at the team's request"
+}

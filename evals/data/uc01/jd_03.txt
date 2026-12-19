@@ -1,0 +1,6 @@
+Junior Backend Engineer
+Requirements:
+- Solid experience in rest api design.
+- Solid experience in sql and indexing.
+- Solid experience in automated testing.
+- Solid experience in containers and deployment.

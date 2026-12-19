@@ -1,0 +1,31 @@
+{
+  "competency_id": "DOS-ARCH",
+  "role": "DevOps Engineer",
+  "level": "senior",
+  "title": "Cloud platform and multi-region architecture",
+  "description": "Design resilient multi-AZ/multi-region cloud topologies, VPC networking and platform abstractions.",
+  "language": "en",
+  "rubric_version": "kb-rubric-v1",
+  "levels": {
+    "1": "The candidate fails to demonstrate understanding of VPC networking or cloud-native resilience, providing incorrect or irrelevant architectural patterns.",
+    "2": "The candidate shows a basic awareness of cloud components but struggles to explain multi-region failover strategies or VPC peering, leading to significant gaps in system availability.",
+    "3": "The candidate correctly outlines standard multi-AZ deployments and basic VPC structures, though they lack depth in handling complex cross-region traffic routing or state synchronization.",
+    "4": "The candidate designs robust multi-region architectures with clear VPC networking, effectively balancing latency and availability while using appropriate platform abstractions.",
+    "5": "The candidate provides expert-level designs that account for regional failure modes, complex global traffic management, and cost-optimized platform abstractions, while detailing rigorous verification methods like chaos engineering or automated health checks."
+  },
+  "examples": {
+    "question": {
+      "question_id": "DOS-ARCH-EN-007",
+      "text": "When designing a multi-tenant Kubernetes platform shared by several product squads, how do you balance blast-radius isolation, noisy-neighbor protection, and cost efficiency?"
+    },
+    "2": {
+      "answer": "I would put all the squads into a single large cluster to maximize resource utilization and reduce overhead. To keep them separate, I would just assign each squad their own namespace and rely on the default Kubernetes networking to handle traffic. If a team needs more resources, they can just request more from the cluster administrator.",
+      "why": "The candidate fails to address essential security and stability mechanisms like NetworkPolicies or ResourceQuotas, leading to significant risks regarding noisy neighbors and blast radius."
+    },
+    "4": {
+      "answer": "I would implement a multi-tenant model using namespaces combined with strict RBAC, NetworkPolicies, and ResourceQuotas to prevent resource exhaustion and unauthorized access. For critical workloads, I would use dedicated node pools with taints and tolerations to ensure physical isolation, while using PriorityClasses to manage scheduling during contention. If the compliance requirements for a specific squad were too high, I would provision a separate cluster to ensure the blast radius is strictly contained.",
+      "why": "The candidate correctly identifies the core technical controls for isolation and resource management but stops short of discussing advanced verification methods like chaos engineering or automated health checks required for level 5."
+    }
+  },
+  "provenance": "drafted with gemini-3.1-flash-lite (scripts/draft_rubrics.py); reviewed 2026-12-13 with AI assistance (Claude) at the team's request"
+}

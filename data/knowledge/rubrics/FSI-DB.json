@@ -1,0 +1,31 @@
+{
+  "competency_id": "FSI-DB",
+  "role": "Fullstack Engineer",
+  "level": "intern",
+  "title": "Database and workflow fundamentals",
+  "description": "Perform basic CRUD SQL queries, use Git workflows and trace simple client-server bugs.",
+  "language": "en",
+  "rubric_version": "kb-rubric-v1",
+  "levels": {
+    "1": "The candidate cannot construct basic SQL queries, fails to explain Git branching, and is unable to identify where a client-server error might originate.",
+    "2": "The candidate struggles with SQL joins, has significant confusion regarding Git merge conflicts, and cannot articulate how to use browser tools to trace network requests.",
+    "3": "The candidate writes functional CRUD queries, performs basic Git commits and pushes, and can identify if a bug is likely in the frontend or backend.",
+    "4": "The candidate writes efficient SQL queries with proper filtering, manages Git feature branches effectively, and demonstrates a clear process for debugging API response errors.",
+    "5": "The candidate writes optimized SQL queries, maintains clean Git history through rebasing or squash commits, and proactively verifies client-server communication using logs and network inspection tools."
+  },
+  "examples": {
+    "question": {
+      "question_id": "FSI-DB-EN-007",
+      "text": "When placing an order requires both inserting an `orders` row and decrementing `products.stock`, why should both statements run inside a database transaction?"
+    },
+    "2": {
+      "answer": "You should use a transaction so that if the server crashes in the middle of the two updates, you do not end up with data that is only half finished. It keeps the database consistent by making sure both things happen together. I am not sure if it has anything to do with other people buying things at the same time, though.",
+      "why": "The candidate correctly identifies atomicity to prevent partial data updates but fails to address the critical aspect of concurrency control or row locking."
+    },
+    "4": {
+      "answer": "Using a transaction ensures atomicity, meaning that if the stock decrement fails for any reason, the order insertion is rolled back so you do not have an order without a corresponding inventory change. It also allows you to use row-level locking to prevent race conditions where two users try to buy the last item simultaneously. This ensures that the stock count never drops below zero and the database remains in a valid state.",
+      "why": "The candidate correctly explains atomicity and concurrency control but fails to mention the need for proactive verification or logging of the transaction outcome required for level 5."
+    }
+  },
+  "provenance": "drafted with gemini-3.1-flash-lite (scripts/draft_rubrics.py); reviewed 2026-12-13 with AI assistance (Claude) at the team's request"
+}

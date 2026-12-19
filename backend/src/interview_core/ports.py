@@ -1,0 +1,116 @@
+from typing import Any, AsyncContextManager, Protocol, TypeVar
+
+from langchain_core.messages import BaseMessage
+from pydantic import BaseModel
+
+from .contracts import (CallContext, CandidateMemory, CommandResult, CompetencyFramework, EvidenceChunk,
+                        FeedbackRequest, GradeRequest, GradingOutcome, PracticeFeedback, Principal,
+                        ReadmeSelection, SandboxRunRequest, SandboxRunResult, SessionState,
+                        SourceBundle, SourceScope, BankQuestion, QuestionType)
+from .prompt_guard import PromptGuardResult
+
+T = TypeVar('T', bound=BaseModel)
+
+
+class SourcePort(Protocol):
+    async def load_sources(self, ctx: CallContext, cv_id: str, jd_id: str) -> SourceBundle: ...
+
+
+class ReadmePort(Protocol):
+    # Choose the few README chunks worth asking about, for the GitHub repositories linked in
+    # the session's CV. focus: competency_id -> search text (see KnowledgePort.search_questions).
+    async def select_readme(self, ctx: CallContext, cv_id: str,
+                            focus: dict[str, str]) -> ReadmeSelection: ...
+
+
+class ProfileSearchPort(Protocol):
+    async def search(self, ctx: CallContext, scope: SourceScope, query: str, limit: int) -> list[EvidenceChunk]: ...
+
+
+class KnowledgePort(Protocol):
+    async def get_competencies(self, ctx: CallContext, role: str, level: str) -> CompetencyFramework: ...
+    async def search_questions(self, ctx: CallContext, competency_ids: list[str], level: str,
+                               language: str, limit: int, *, difficulty: str | None = None,
+                               question_type: QuestionType | None = None,
+                               focus: dict[str, str] | None = None) -> list[BankQuestion]: ...
+    # focus: competency_id -> search text built from the JD requirement and CV evidence, so that
+    # semantic banks return questions about this job rather than the role in general.
+
+
+class GradingPort(Protocol):
+    async def grade(self, ctx: CallContext, request: GradeRequest) -> GradingOutcome: ...
+    async def get_result(self, ctx: CallContext, job_id: str) -> GradingOutcome: ...
+
+
+class MemoryPort(Protocol):
+    async def memory_read(self, owner_id: str) -> CandidateMemory | None: ...
+    async def memory_write(self, owner_id: str, memory: CandidateMemory) -> CandidateMemory: ...
+    async def memory_delete(self, owner_id: str) -> bool: ...
+    async def purge_expired(self, now_ts: float | None = None) -> int: ...
+
+
+class FeedbackPort(Protocol):
+    async def generate_feedback(self, ctx: CallContext, request: FeedbackRequest) -> PracticeFeedback: ...
+
+
+class CodingSandboxPort(Protocol):
+    async def run_code_in_sandbox(
+        self, ctx: CallContext, request: SandboxRunRequest
+    ) -> SandboxRunResult: ...
+
+
+class PrivacyPort(Protocol):
+    async def check_consent(self, principal: Principal, consent_ref: str) -> bool: ...
+    async def redact_text(self, text: str) -> str: ...
+
+
+class PromptGuardPort(Protocol):
+    async def check(self, text: str) -> PromptGuardResult: ...
+
+
+class IdentityProvider(Protocol):
+    async def resolve(self, bearer_token: str) -> Principal: ...
+
+
+class Clock(Protocol):
+    def now(self) -> float: ...
+
+
+class ModelPort(Protocol):
+    async def structured(self, messages: list[BaseMessage], schema: type[T], budget) -> T: ...
+    async def count_tokens(self, messages: list[BaseMessage]) -> int: ...
+
+
+class ToolCallingModelPort(ModelPort, Protocol):
+    async def invoke_tools(self, messages: list[BaseMessage], tools: list[Any], budget) -> BaseMessage: ...
+
+
+class ContextPort(Protocol):
+    async def build(self, state: SessionState, ctx: CallContext, budget) -> list[BaseMessage]: ...
+
+
+class TraceSink(Protocol):
+    async def emit(self, event) -> None: ...
+
+
+class TraceReader(Protocol):
+    """Optional capability of a turn-trace sink: read back one turn's display events by cursor.
+
+    A sink that stores events should also offer ``async delete_owner(owner_id)``, called when
+    the account is deleted.
+    """
+    async def read(self, owner_id: str, session_id: str, turn_id: str, after: int, limit: int) -> list: ...
+
+
+class SessionOperation(Protocol):
+    cached_result: CommandResult | None
+    state: SessionState | None
+    operation_id: str
+    base_revision: int
+    async def commit(self, state: SessionState, result: CommandResult) -> None: ...
+
+
+class SessionStore(Protocol):
+    async def get_owned(self, session_id: str, owner_id: str) -> SessionState: ...
+    def operation(self, owner_id: str, session_id: str | None, action: str, key: str,
+                  fingerprint: str, expected_revision: int | None) -> AsyncContextManager[SessionOperation]: ...

@@ -1,0 +1,31 @@
+{
+  "competency_id": "BES-SECURITY",
+  "role": "Backend Engineer",
+  "level": "senior",
+  "title": "Security, governance and engineering leadership",
+  "description": "Enforce authN/authZ architecture, data protection, threat modeling and cross-team technical standards.",
+  "language": "en",
+  "rubric_version": "kb-rubric-v1",
+  "levels": {
+    "1": "The candidate demonstrates no understanding of security principles, failing to address authentication, authorization, or data protection requirements.",
+    "2": "The candidate shows significant gaps in security knowledge, such as proposing insecure authentication flows or ignoring data encryption, and lacks awareness of threat modeling.",
+    "3": "The candidate correctly identifies basic authentication and authorization patterns but lacks depth in threat modeling or fails to account for cross-team security standards.",
+    "4": "The candidate provides robust solutions for authentication and authorization, demonstrates a clear understanding of data protection, and effectively performs threat modeling to identify potential risks.",
+    "5": "The candidate demonstrates mastery by designing secure architectures with deep consideration for trade-offs, proactively identifying complex threat vectors, and establishing security-first engineering standards across teams."
+  },
+  "examples": {
+    "question": {
+      "question_id": "BES-SECURITY-EN-004",
+      "text": "In an OAuth 2.0 / OIDC microservices platform, how do you balance stateless short-lived access tokens, refresh token rotation, and near-immediate revocation when an account is compromised?"
+    },
+    "2": {
+      "answer": "I would use long-lived access tokens to reduce the load on the authentication server and ensure that services don't have to call back to the central server every time. If an account is compromised, we can just delete the user record in the database, which will effectively stop them from logging in again.",
+      "why": "The candidate fails to address the security risks of long-lived tokens and ignores the necessity of token revocation mechanisms, demonstrating a significant gap in security knowledge."
+    },
+    "4": {
+      "answer": "I recommend keeping access tokens very short-lived, around five to ten minutes, to ensure stateless verification at the microservice level. For refresh tokens, I would implement rotation with reuse detection, so if a stolen token is replayed, the system invalidates the entire chain. To handle immediate revocation, we can propagate a blacklist of compromised user IDs via a message bus to all services to deny requests before the access token naturally expires.",
+      "why": "The candidate correctly identifies the core mechanisms of token rotation and short-lived access tokens but misses the nuance of balancing the latency of distributed revocation lists versus the security trade-offs of token TTLs."
+    }
+  },
+  "provenance": "drafted with gemini-3.1-flash-lite (scripts/draft_rubrics.py); reviewed 2026-12-13 with AI assistance (Claude) at the team's request"
+}

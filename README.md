@@ -1,0 +1,109 @@
+# Interview Agent
+
+An AI platform for practising technical interviews. Upload a CV and a job description, go through a multi-turn interview in **English or Vietnamese**, solve coding problems in an isolated sandbox, and get a graded report in which every score is backed by quotes from your own answers.
+
+![Python](https://img.shields.io/badge/Python-3.12%2B-3776AB?logo=python&logoColor=white)
+![FastAPI](https://img.shields.io/badge/FastAPI-009688?logo=fastapi&logoColor=white)
+![LangGraph](https://img.shields.io/badge/LangGraph-1.x-1C3C3C)
+![Next.js](https://img.shields.io/badge/Next.js-16-000000?logo=next.js&logoColor=white)
+![PostgreSQL](https://img.shields.io/badge/PostgreSQL-pgvector-336791?logo=postgresql&logoColor=white)
+![Docker](https://img.shields.io/badge/Docker-Compose-2496ED?logo=docker&logoColor=white)
+
+## Features
+
+- **Personalised interview plan:** matches the CV (and linked GitHub READMEs) against the job description, then picks questions from a 1,187-question bank covering 9 roles and 4 levels.
+- **Adaptive interview:** asks follow-ups on short or vague answers, checks claims against the CV, and supports pause and resume. Optional voice input and output.
+- **Coding sandbox:** runs code in WASI Python inside a container with no internet access, scores it on public and hidden tests, then asks about specific lines of the solution.
+- **Grading council:** three independent graders (technical, behavioural, critic) score in parallel. A moderator reconciles them and flags large disagreements for human review.
+- **Progress tracking:** editable long-term memory, per-skill progress charts, and a practice schedule exported as `.ics`.
+- **Guardrails and observability:** PII redaction before LLM calls, prompt-injection detection, and an admin dashboard for traces, tokens, cost and latency.
+
+## Architecture
+
+```mermaid
+flowchart LR
+    UI[Next.js web app] --> API[FastAPI + LangGraph]
+    API --> LLM[Gemini or OpenAI-compatible LLM]
+    API --> KB[interview-kb MCP server]
+    API --> DB[(PostgreSQL + pgvector)]
+    KB --> DB
+    DB <-->|job queue| SB[Isolated coding worker]
+```
+
+- **Separated privileges:** the interviewer never sees expected answers, rubrics or hidden tests. The question bank sits behind an MCP server with scoped tokens and an audit log.
+- **Ports and adapters:** `interview_core` holds the agent workflow and contracts; `interview_app` holds the API, storage, retrieval and grading adapters.
+
+## Evaluation
+
+Measured on fictional CVs, answers and personas. Suites and results are in [`evals/`](evals/).
+
+| Area | Result |
+|---|---|
+| PII redaction | 120 of 120 values removed across 20 CVs |
+| Question retrieval | Recall@5 of 0.96 offline, 0.86 with live Gemini embeddings |
+| Grading accuracy | Mean absolute error of 0.13–0.16 on a 1–5 scale (45 reference answers, 2 runs) |
+| Question bank access control | 6 of 6 unauthorised calls blocked, 5 of 5 injection attempts resisted |
+
+## Getting started
+
+You need Docker with Compose v2, Python 3 and a [Gemini API key](https://aistudio.google.com/).
+
+**1. Configure.** Run `cp .env.example .env`, then set:
+
+```dotenv
+LLM_API_KEY=<your key>
+GEMINI_EMBEDDING_API_KEY=<your key>
+LOCAL_TOKEN_SECRET=<long random string>
+ADMIN_PASSWORD=<your password>
+INTERVIEW_QUESTION_GUIDANCE_PATH=/app/private/question_guidance.json
+```
+
+**2. Build the runtime question catalog.** The app reads it from `private/`, which is not committed. Save the script below as `build_catalog.py` in the repository root and run `python build_catalog.py`.
+
+<details>
+<summary><code>build_catalog.py</code></summary>
+
+```python
+import json, pathlib
+src, out = pathlib.Path("data/knowledge"), pathlib.Path("private/catalog")
+out.mkdir(parents=True, exist_ok=True)
+load = lambda name: json.loads((src / name).read_text(encoding="utf-8"))
+dump = lambda path, data: path.write_text(json.dumps(data, ensure_ascii=False), encoding="utf-8")
+bank = load("question_bank.json")
+dump(out / "catalog_frameworks.json", load("competency_frameworks.json"))
+dump(out / "catalog_questions.json", [
+    {**{k: v for k, v in q.items() if k not in ("expected_signals", "follow_up_hints")},
+     "bank_version": bank["version"], "origin_id": q["question_id"]} for q in bank["questions"]])
+dump(out.parent / "question_guidance.json", {
+    q["question_id"]: {k: q[k] for k in ("expected_signals", "follow_up_hints")} for q in bank["questions"]})
+```
+
+</details>
+
+**3. Start.**
+
+```bash
+docker compose up -d --build
+```
+
+Open <http://localhost:3000> and sign in with `ADMIN_EMAIL` and `ADMIN_PASSWORD`. Registering new accounts also needs the `MAIL_*` SMTP settings. All options are described in [`.env.example`](.env.example).
+
+## Tests
+
+```bash
+pip install -e "./backend[test,gemini,rag]"
+python -m pytest backend/tests
+python evals/run_evals.py --suite all
+```
+
+## Project structure
+
+```text
+backend/    Agent core, API, retrieval, grading and MCP server
+frontend/   Next.js web app
+sandbox/    Isolated worker that runs submitted code
+skills/     Instructions for each agent skill
+data/       Question bank, competency frameworks and rubrics
+evals/      Evaluation suites and results
+docs/       Design notes (in Vietnamese)
+```

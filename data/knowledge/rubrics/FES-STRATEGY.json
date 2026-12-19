@@ -1,0 +1,31 @@
+{
+  "competency_id": "FES-STRATEGY",
+  "role": "Frontend Engineer",
+  "level": "senior",
+  "title": "Technical leadership and platform evolution",
+  "description": "Lead framework migrations, accessibility governance, performance budgets and cross-team standards.",
+  "language": "en",
+  "rubric_version": "kb-rubric-v1",
+  "levels": {
+    "1": "The candidate fails to address technical leadership or platform evolution, offering no strategy for migrations, accessibility, or performance.",
+    "2": "The candidate identifies basic technical needs but lacks a cohesive plan for cross-team standards, showing significant gaps in managing accessibility or performance budgets.",
+    "3": "The candidate outlines a standard approach for framework migrations and performance monitoring, though they struggle to articulate how to enforce governance or scale these practices across multiple teams.",
+    "4": "The candidate proposes clear, actionable strategies for platform evolution, demonstrating how to balance performance budgets with accessibility requirements while establishing effective cross-team technical standards.",
+    "5": "The candidate provides a comprehensive, scalable strategy for complex migrations and governance, justifying their architectural decisions through rigorous trade-off analysis and concrete verification methods for performance and accessibility."
+  },
+  "examples": {
+    "question": {
+      "question_id": "FES-STRATEGY-EN-003",
+      "text": "What parts of WCAG accessibility compliance can be automated in linting and CI, and where must engineering teams still rely on manual keyboard and screen-reader reviews?"
+    },
+    "2": {
+      "answer": "We can use linting tools like eslint-plugin-jsx-a11y to catch simple errors like missing alt tags or bad contrast ratios during the build process. However, I believe that most accessibility issues are subjective and really require a designer to look at the page to ensure it feels accessible for everyone.",
+      "why": "The candidate correctly identifies linting for basic checks but fails to mention automated CI testing or the critical necessity of keyboard and screen-reader testing for functional navigation."
+    },
+    "4": {
+      "answer": "I would integrate axe-core into our CI pipeline to catch structural issues like invalid ARIA roles, heading hierarchy, and contrast violations automatically. While this covers about a third of common issues, manual testing remains essential for verifying focus management, complex keyboard interactions, and ensuring the screen-reader experience makes logical sense for the user flow. We would need to establish a manual audit process for these dynamic components since automated tools cannot interpret the intent of a custom UI pattern.",
+      "why": "The candidate correctly identifies the scope of automation and manual testing but misses the requirement to explain the trade-offs or the specific verification methods for performance budgets mentioned in the rubric."
+    }
+  },
+  "provenance": "drafted with gemini-3.1-flash-lite (scripts/draft_rubrics.py); reviewed 2026-12-13 with AI assistance (Claude) at the team's request"
+}

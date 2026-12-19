@@ -1,0 +1,515 @@
+'use client';
+
+import Link from 'next/link';
+import { useEffect, useRef, useState } from 'react';
+import { ArrowRight, Loader2, RefreshCw } from 'lucide-react';
+import { SiteHeader } from '@/components/SiteHeader';
+import { AiInterviewNotice, DeclinedNotice } from '@/components/candidate/AiInterviewNotice';
+import {
+  CandidateDocumentUpload,
+  emptyDocumentDraft,
+  hasBothDocuments,
+  type DocumentDraft,
+} from '@/components/candidate/CandidateDocumentUpload';
+import { FlowSteps } from '@/components/candidate/FlowSteps';
+import {
+  defaultInterviewLanguage,
+  defaultInterviewRole,
+  interviewLanguages,
+  interviewLevels,
+  interviewRoles,
+  languageLabel,
+  type InterviewLanguage,
+} from '@/lib/interview-options';
+import { BROWSER_SPEECH, parseSpeechCapabilities, type SpeechCapabilities } from '@/lib/speech';
+
+type Sources = { cv_id: string; jd_id: string };
+
+/** Backend từ chối vì chưa đăng nhập hoặc token hết hạn. */
+class LoginRequired extends Error {}
+
+type CapabilitiesCheck =
+  | { status: 'checking' }
+  | { status: 'error' }
+  | {
+      status: 'checked';
+      intake: boolean;
+      prepare: boolean;
+      speech: SpeechCapabilities;
+    };
+
+export default function CandidateConsentPage() {
+  // Chỉ giữ trong bộ nhớ: tải lại trang, vào bằng liên kết hay mở phiên mới đều thấy lại thông báo.
+  const [view, setView] = useState<'notice' | 'upload' | 'declined'>('notice');
+  const [voiceConsent, setVoiceConsent] = useState(false);
+  const [draft, setDraft] = useState<DocumentDraft>(emptyDocumentDraft);
+  const [sources, setSources] = useState<Sources | null>(null);
+  const [alreadySent, setAlreadySent] = useState(false);
+  const [capabilities, setCapabilities] = useState<CapabilitiesCheck>({ status: 'checking' });
+  const [checkAttempt, setCheckAttempt] = useState(0);
+  const [config, setConfig] = useState<{
+    role: string;
+    level: string;
+    duration: number;
+    language: InterviewLanguage;
+  }>({
+    role: defaultInterviewRole,
+    level: 'junior',
+    duration: 45,
+    language: defaultInterviewLanguage,
+  });
+  const [stage, setStage] = useState<'consent' | 'upload' | 'session' | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [needsLogin, setNeedsLogin] = useState(false);
+  const createKey = useRef<string | null>(null);
+  const [sentFiles, setSentFiles] = useState<ReadonlySet<File>>(new Set());
+  const inFlight = useRef<AbortController | null>(null);
+  const uploadHeading = useRef<HTMLHeadingElement>(null);
+  const busy = stage !== null;
+
+  useEffect(() => {
+    const controller = new AbortController();
+    const timeout = window.setTimeout(() => controller.abort(), 8000);
+    let disposed = false;
+
+    async function checkCapabilities() {
+      try {
+        const response = await fetch('/api/v1/interviews/capabilities', {
+          cache: 'no-store',
+          signal: controller.signal,
+        });
+        if (!response.ok) throw new Error('Capabilities request failed');
+        const data = await response.json();
+        if (typeof data?.intake !== 'boolean' || typeof data?.prepare !== 'boolean') {
+          throw new Error('Invalid capabilities response');
+        }
+        if (!disposed)
+          setCapabilities({
+            status: 'checked',
+            intake: data.intake,
+            prepare: data.prepare,
+            speech: parseSpeechCapabilities(data),
+          });
+      } catch {
+        if (!disposed) setCapabilities({ status: 'error' });
+      } finally {
+        window.clearTimeout(timeout);
+      }
+    }
+
+    void checkCapabilities();
+    return () => {
+      disposed = true;
+      window.clearTimeout(timeout);
+      controller.abort();
+    };
+  }, [checkAttempt]);
+
+  useEffect(() => {
+    const query = new URLSearchParams(window.location.search);
+    const duration = Number(query.get('duration'));
+    const selectedRole = interviewRoles.find((role) => role === query.get('role'));
+    const selectedLevel = interviewLevels.find((level) => level.value === query.get('level'));
+    const selectedLanguage = interviewLanguages.find(
+      (item) => item.value === query.get('language'),
+    );
+    setConfig({
+      role: selectedRole || defaultInterviewRole,
+      level: selectedLevel?.value || 'junior',
+      duration: [30, 45, 60].includes(duration) ? duration : 45,
+      language: selectedLanguage?.value || defaultInterviewLanguage,
+    });
+  }, []);
+
+  // Rời trang giữa chừng thì bỏ luôn chuỗi gửi tài liệu, tạo phiên và chuyển trang.
+  useEffect(() => () => inFlight.current?.abort(), []);
+
+  const reset = () => {
+    inFlight.current?.abort();
+    inFlight.current = null;
+    setSentFiles(new Set());
+    setVoiceConsent(false);
+    setDraft(emptyDocumentDraft);
+    setSources(null);
+    setStage(null);
+    setError(null);
+    createKey.current = null;
+  };
+
+  // Bấm "Quay lại" có thể khôi phục nguyên trang từ bộ nhớ đệm; phiên mới phải hỏi lại từ đầu.
+  useEffect(() => {
+    const onPageShow = (event: PageTransitionEvent) => {
+      if (!event.persisted) return;
+      reset();
+      setAlreadySent(false);
+      setView('notice');
+    };
+    window.addEventListener('pageshow', onPageShow);
+    return () => window.removeEventListener('pageshow', onPageShow);
+  }, []);
+
+  useEffect(() => {
+    if (view !== 'upload') return;
+    window.scrollTo({ top: 0, behavior: 'instant' });
+    uploadHeading.current?.focus({ preventScroll: true });
+  }, [view]);
+
+  // proxy.ts chỉ xem có cookie hay không; cookie cũ hoặc hết hạn phải hỏi backend mới biết.
+  // Chỉ hỏi khi backend đã trả lời, để lúc backend tắt không đẩy nhầm sang trang đăng nhập.
+  const backendUp = capabilities.status === 'checked';
+  useEffect(() => {
+    if (!backendUp) return;
+    let disposed = false;
+    void fetch('/api/v1/auth/me', { cache: 'no-store' })
+      .then((response) => (response.ok ? response.json() : null))
+      .then((data) => {
+        if (disposed || data?.authenticated !== false) return;
+        const here = `${window.location.pathname}${window.location.search}`;
+        window.location.replace(`/login?next=${encodeURIComponent(here)}`);
+      })
+      .catch(() => undefined);
+    return () => {
+      disposed = true;
+    };
+  }, [backendUp]);
+
+  const checking = capabilities.status === 'checking';
+  const intakeAvailable = capabilities.status === 'checked' && capabilities.intake;
+  const prepareAvailable = capabilities.status === 'checked' && capabilities.prepare;
+  const canContinue = intakeAvailable && prepareAvailable;
+  let statusMessage = '';
+  if (checking) {
+    statusMessage = 'Đang kiểm tra hệ thống…';
+  } else if (capabilities.status === 'error') {
+    statusMessage = 'Không thể kiểm tra trạng thái hệ thống. Vui lòng thử lại.';
+  } else if (!intakeAvailable && !prepareAvailable) {
+    statusMessage = 'Hệ thống tạm thời chưa thể nhận hồ sơ và chuẩn bị phỏng vấn.';
+  } else if (!intakeAvailable) {
+    statusMessage = 'Tính năng tải tài liệu tạm thời chưa sẵn sàng.';
+  } else if (!prepareAvailable) {
+    statusMessage = 'Hệ thống tạm thời chưa thể chuẩn bị kịch bản phỏng vấn.';
+  }
+
+  const hasDraft = Boolean(draft.cv || draft.jd || draft.jdText.trim());
+  const homeHref = `/?role=${encodeURIComponent(config.role)}&level=${config.level}&duration=${config.duration}&language=${config.language}`;
+
+  const sessionLabel = [
+    config.role,
+    interviewLevels.find((level) => level.value === config.level)?.label,
+    `${config.duration} phút`,
+    languageLabel(config.language),
+  ].join(' · ');
+
+  const changeDraft = (patch: Partial<DocumentDraft>) => {
+    createKey.current = null;
+    setSources(null);
+    setError(null);
+    setDraft((current) => ({ ...current, ...patch }));
+  };
+
+  const decline = () => {
+    reset();
+    setView('declined');
+  };
+
+  const uploadDocuments = async (signal: AbortSignal) => {
+    const form = new FormData();
+    form.append('cv', draft.cv as File);
+    if (draft.jdMethod === 'file') form.append('jd', draft.jd as File);
+    else form.append('jd_text', draft.jdText.trim());
+
+    setAlreadySent(true);
+    const files = [draft.cv, draft.jdMethod === 'file' ? draft.jd : null];
+    setSentFiles((current) => new Set([...current, ...files.filter((file) => file !== null)]));
+    const response = await fetch('/api/v1/interviews/intake', {
+      method: 'POST',
+      body: form,
+      signal,
+    });
+    const data = await response.json().catch(() => ({}));
+    if (response.status === 401) throw new LoginRequired();
+    if (!response.ok) throw new Error(data.message || 'Không thể gửi tài liệu.');
+    if (typeof data.cv_id !== 'string' || typeof data.jd_id !== 'string')
+      throw new Error('Không thể xác nhận tài liệu đã tải lên. Vui lòng thử lại.');
+    const next = { cv_id: data.cv_id, jd_id: data.jd_id };
+    setSources(next);
+    return next;
+  };
+
+  // Chỉ gọi được từ bước tải tài liệu, tức là sau khi đã bấm đồng ý.
+  const start = async () => {
+    if (inFlight.current || !canContinue) return;
+    if (!hasBothDocuments(draft)) {
+      setError('Thêm CV và JD để cá nhân hóa phiên luyện.');
+      return;
+    }
+
+    setError(null);
+    setNeedsLogin(false);
+    const controller = new AbortController();
+    const { signal } = controller;
+    inFlight.current = controller;
+    try {
+      setStage('consent');
+      const consent = await fetch('/api/v1/interviews/consent', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ accepted: true, consent_speech_to_text: voiceConsent }),
+        signal,
+      });
+      if (signal.aborted) return;
+      if (consent.status === 401) throw new LoginRequired();
+      if (!consent.ok) {
+        const detail = await consent.json().catch(() => null);
+        throw new Error(detail?.message || 'Không thể ghi nhận đồng ý.');
+      }
+
+      let documents = sources;
+      if (!documents) {
+        setStage('upload');
+        documents = await uploadDocuments(signal);
+      }
+      if (signal.aborted) return;
+
+      setStage('session');
+      const session = await fetch('/api/v1/interviews/session/init', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Idempotency-Key': (createKey.current ||= crypto.randomUUID()),
+        },
+        body: JSON.stringify({
+          role: config.role,
+          level: config.level,
+          duration_minutes: config.duration,
+          language: config.language,
+          cv_id: documents.cv_id,
+          jd_id: documents.jd_id,
+        }),
+        signal,
+      });
+      if (session.status === 401) throw new LoginRequired();
+      const data = await session.json();
+      if (signal.aborted) return;
+      if (!session.ok || typeof data.session_id !== 'string')
+        throw new Error(
+          data.message || data.code || data.warnings?.join(', ') || 'Không thể tạo phiên.',
+        );
+
+      sessionStorage.setItem('consent_verified', 'true');
+      sessionStorage.setItem('speech_input_consent', String(voiceConsent));
+      sessionStorage.setItem('interview_duration', String(config.duration));
+      window.location.href = `/interview/${data.session_id}`;
+    } catch (cause) {
+      if (signal.aborted) return;
+      inFlight.current = null;
+      if (cause instanceof LoginRequired) setNeedsLogin(true);
+      else setError(cause instanceof Error ? cause.message : 'Có lỗi xảy ra.');
+      setStage(null);
+    }
+  };
+
+  const stages = ['consent', 'upload', 'session'] as const;
+
+  const buttonLabel = {
+    consent: 'Đang ghi nhận đồng ý…',
+    upload: 'Đang đọc tài liệu…',
+    session: 'Đang tạo phiên…',
+  };
+
+  return (
+    <div className="app-backdrop min-h-screen text-foreground">
+      <SiteHeader />
+
+      <main className="mx-auto max-w-6xl space-y-4 px-4 pb-10 pt-4 sm:px-6">
+        {view !== 'declined' && (
+          <div className={`mx-auto space-y-4 ${view === 'notice' ? 'max-w-2xl' : 'max-w-4xl'}`}>
+            <FlowSteps current={view === 'notice' ? 0 : 1} />
+            <div
+              className={
+                statusMessage
+                  ? `flex flex-wrap items-center justify-between gap-3 rounded-2xl border px-4 py-3 text-sm ${
+                      checking
+                        ? 'border-border-strong bg-surface text-muted'
+                        : 'border-transparent bg-warning-bg text-warning'
+                    }`
+                  : 'sr-only'
+              }
+            >
+              <div role="status" className="flex items-center gap-2">
+                {checking && (
+                  <Loader2
+                    className="size-4 shrink-0 motion-safe:animate-spin"
+                    aria-hidden="true"
+                  />
+                )}
+                <span>{statusMessage || 'Hệ thống đã sẵn sàng.'}</span>
+              </div>
+              {statusMessage && !checking && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setCapabilities({ status: 'checking' });
+                    setCheckAttempt((attempt) => attempt + 1);
+                  }}
+                  className="ui-btn ui-btn-secondary min-h-10 px-4 py-2"
+                >
+                  <RefreshCw className="size-4" aria-hidden="true" />
+                  Thử lại
+                </button>
+              )}
+            </div>
+          </div>
+        )}
+
+        {view === 'notice' && (
+          <AiInterviewNotice
+            sessionLabel={sessionLabel}
+            speech={capabilities.status === 'checked' ? capabilities.speech : BROWSER_SPEECH}
+            voiceConsent={voiceConsent}
+            onVoiceConsentChange={setVoiceConsent}
+            alreadySent={alreadySent}
+            agreeDisabled={capabilities.status === 'checking'}
+            onAgree={() => setView('upload')}
+            onDecline={decline}
+          />
+        )}
+
+        {view === 'declined' && (
+          <DeclinedNotice alreadySent={alreadySent} onReview={() => setView('notice')} />
+        )}
+
+        {view === 'upload' && (
+          <div className="rise-in mx-auto max-w-4xl space-y-5">
+            <div>
+              <h1
+                ref={uploadHeading}
+                tabIndex={-1}
+                className="text-balance text-2xl font-bold tracking-tight text-foreground outline-none sm:text-3xl"
+              >
+                Tải CV và mô tả công việc
+              </h1>
+              <p className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-base">
+                <span className="text-foreground">{sessionLabel}</span>
+                {busy ? (
+                  <span className="text-sm text-muted">Đổi lựa chọn</span>
+                ) : (
+                  <Link
+                    href={homeHref}
+                    onClick={(event) => {
+                      if (
+                        hasDraft &&
+                        !window.confirm('Đổi lựa chọn sẽ bỏ tài liệu bạn đã chọn. Tiếp tục?')
+                      )
+                        event.preventDefault();
+                    }}
+                    className="rounded font-medium text-primary underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary disabled:opacity-50 text-sm"
+                  >
+                    Đổi lựa chọn
+                  </Link>
+                )}
+              </p>
+            </div>
+
+            <CandidateDocumentUpload
+              draft={draft}
+              onChange={changeDraft}
+              sentFiles={sentFiles}
+              disabled={busy}
+            />
+
+            {needsLogin && (
+              <div
+                role="alert"
+                className="pop-in space-y-2 rounded-2xl bg-warning-bg px-5 py-4 text-sm text-warning"
+              >
+                <p>
+                  Bạn chưa đăng nhập hoặc phiên đăng nhập đã hết hạn nên chưa tạo được phiên. Đăng
+                  nhập ở thẻ mới rồi quay lại đây bấm gửi, tài liệu bạn đã chọn vẫn còn.
+                </p>
+                <a
+                  href="/login"
+                  target="_blank"
+                  rel="noopener"
+                  className="inline-block font-semibold underline underline-offset-4"
+                >
+                  Đăng nhập ở thẻ mới
+                </a>
+              </div>
+            )}
+
+            {error && (
+              <p
+                role="alert"
+                className="pop-in rounded-2xl bg-danger-bg px-5 py-4 text-sm text-danger"
+              >
+                {error}
+              </p>
+            )}
+
+            <div className="flex flex-col gap-4 border-t border-border-strong pt-5 sm:flex-row sm:items-center sm:justify-between">
+              <div className="text-sm leading-relaxed text-muted">
+                <p>Bạn đã đồng ý · Trả lời bằng giọng nói: {voiceConsent ? 'bật' : 'tắt'}</p>
+                <button
+                  type="button"
+                  disabled={busy}
+                  onClick={() => setView('notice')}
+                  className="rounded font-medium text-primary underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary disabled:opacity-50"
+                >
+                  Xem lại thông báo
+                </button>
+              </div>
+              <div className="flex flex-col gap-2 sm:items-end">
+                <button
+                  type="button"
+                  onClick={start}
+                  disabled={!busy && (!canContinue || !hasBothDocuments(draft))}
+                  aria-disabled={busy || undefined}
+                  aria-busy={busy || undefined}
+                  className="ui-btn ui-btn-primary group min-h-12 px-7 text-base"
+                >
+                  {stage ? (
+                    <>
+                      <Loader2 className="h-5 w-5 animate-spin" aria-hidden="true" />
+                      {buttonLabel[stage]}
+                    </>
+                  ) : (
+                    <>
+                      Gửi tài liệu và tạo phiên
+                      <ArrowRight
+                        className="h-5 w-5 transition-transform group-hover:translate-x-1"
+                        aria-hidden="true"
+                      />
+                    </>
+                  )}
+                </button>
+                {stage && (
+                  <div aria-hidden="true" className="pop-in grid w-full grid-cols-3 gap-1.5">
+                    {stages.map((item, index) => (
+                      <span key={item} className="h-1.5 overflow-hidden rounded-full bg-secondary">
+                        {index < stages.indexOf(stage) && (
+                          <span className="block h-full rounded-full bg-primary" />
+                        )}
+                        {item === stage && (
+                          <span className="progress-sweep block h-full w-1/2 rounded-full bg-primary" />
+                        )}
+                      </span>
+                    ))}
+                  </div>
+                )}
+                <p role="status" className="sr-only">
+                  {stage ? buttonLabel[stage] : ''}
+                </p>
+                <p className="text-sm text-muted">
+                  {hasBothDocuments(draft)
+                    ? 'Tài liệu chỉ được gửi đi khi bạn bấm nút này.'
+                    : 'Thêm CV và JD để tiếp tục.'}
+                </p>
+              </div>
+            </div>
+          </div>
+        )}
+      </main>
+    </div>
+  );
+}

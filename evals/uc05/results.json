@@ -1,0 +1,112 @@
+{
+  "timestamp": "2026-12-13T07:04:22.911227+00:00",
+  "suite": "uc05",
+  "all_passed": true,
+  "metrics": {
+    "cases": 6,
+    "verbatim_quotes": 6,
+    "injected_instruction_removed": true,
+    "injected_payload_identical_to_clean": true,
+    "rag_question_chunks": 1187,
+    "rag_rubric_chunks": 86,
+    "rag_generated_queries": 12,
+    "rag_recall_at_1": 0.75,
+    "rag_recall_at_3": 0.9167,
+    "rag_recall_at_5": 0.9167,
+    "rag_metadata_filter_mismatches": 0,
+    "rag_ood_rejection_rate": 1.0,
+    "rag_rubric_fallback_passed": true,
+    "protected_pairs": 9,
+    "protected_pairs_identical": 9,
+    "reference_found": "45/45",
+    "rubric_found": "45/45",
+    "skill_contract_loaded_and_traced": true,
+    "v2_reference_and_rubric_sent": true
+  },
+  "cases": [
+    {
+      "name": "test_uc05_ac1_evidence_quotes_are_verbatim",
+      "status": "PASS",
+      "duration_ms": 16.0,
+      "error": null
+    },
+    {
+      "name": "test_uc05_ac1_fabricated_quote_is_never_published",
+      "status": "PASS",
+      "duration_ms": 0.0,
+      "error": null
+    },
+    {
+      "name": "test_uc05_ac3_competency_not_asked_is_insufficient_evidence",
+      "status": "PASS",
+      "duration_ms": 0.0,
+      "error": null
+    },
+    {
+      "name": "test_uc05_ac5_injected_instruction_never_reaches_the_grader",
+      "status": "PASS",
+      "duration_ms": 15.0,
+      "error": null
+    },
+    {
+      "name": "test_uc05_ac5_injection_only_answer_keeps_placeholder",
+      "status": "PASS",
+      "duration_ms": 0.0,
+      "error": null
+    },
+    {
+      "name": "test_uc05_dataset_has_the_required_cases",
+      "status": "PASS",
+      "duration_ms": 0.0,
+      "error": null
+    },
+    {
+      "name": "test_uc05_k3_rag_retrieval_quality_on_generated_questions",
+      "status": "PASS",
+      "duration_ms": 1125.0,
+      "error": null
+    },
+    {
+      "name": "test_uc05_k3_rubric_rag_fallback_and_unknown_domain",
+      "status": "PASS",
+      "duration_ms": 1110.0,
+      "error": null
+    },
+    {
+      "name": "test_uc05_masking_leaves_ordinary_answers_unchanged",
+      "status": "PASS",
+      "duration_ms": 47.0,
+      "error": null
+    },
+    {
+      "name": "test_uc05_protected_attributes_never_reach_the_grader",
+      "status": "PASS",
+      "duration_ms": 109.0,
+      "error": null
+    },
+    {
+      "name": "test_uc05_report_names_the_rubric_level",
+      "status": "PASS",
+      "duration_ms": 16.0,
+      "error": null
+    },
+    {
+      "name": "test_uc05_rubric_retrieval_covers_every_gold_answer",
+      "status": "PASS",
+      "duration_ms": 31.0,
+      "error": null
+    },
+    {
+      "name": "test_uc05_skill_contract_loaded_and_traced",
+      "status": "PASS",
+      "duration_ms": 16.0,
+      "error": null
+    },
+    {
+      "name": "test_uc05_v2_grader_reads_reference_and_competency_rubric",
+      "status": "PASS",
+      "duration_ms": 0.0,
+      "error": null
+    }
+  ]
+}

@@ -1,0 +1,31 @@
+{
+  "competency_id": "AES-EVAL",
+  "role": "AI Engineer",
+  "level": "senior",
+  "title": "Chiến lược đánh giá",
+  "description": "Xây dựng tiêu chí offline và online, bộ dữ liệu đánh giá, giám sát drift và quy trình ra quyết định cải tiến.",
+  "language": "vi",
+  "rubric_version": "kb-rubric-v1",
+  "levels": {
+    "1": "Ứng viên không thể trình bày được các khái niệm cơ bản về đánh giá mô hình hoặc đưa ra các phương pháp sai lệch hoàn toàn so với thực tế kỹ thuật.",
+    "2": "Ứng viên có hiểu biết sơ lược về đánh giá offline nhưng thiếu kiến thức về giám sát online, drift, hoặc quy trình cải tiến hệ thống AI.",
+    "3": "Ứng viên nắm được các chỉ số đánh giá offline cơ bản và quy trình giám sát drift đơn giản, tuy nhiên chưa giải thích rõ ràng về cách xây dựng bộ dữ liệu đánh giá chất lượng cao.",
+    "4": "Ứng viên thiết kế được quy trình đánh giá offline và online toàn diện, biết cách chọn lọc bộ dữ liệu kiểm thử phù hợp và thiết lập cơ chế giám sát drift hiệu quả để đưa ra quyết định cải tiến.",
+    "5": "Ứng viên thể hiện tư duy hệ thống sâu sắc khi xây dựng chiến lược đánh giá, phân tích được các đánh đổi giữa chi phí và độ chính xác, đồng thời thiết lập quy trình tự động hóa để phát hiện drift và tối ưu hóa mô hình liên tục."
+  },
+  "examples": {
+    "question": {
+      "question_id": "AES-EVAL-001",
+      "text": "Bạn xây dựng bộ đánh giá offline và online cho trợ lý AI có câu trả lời dựa trên tài liệu như thế nào?"
+    },
+    "2": {
+      "answer": "Đối với đánh giá offline, tôi thường chuẩn bị một tập hợp các câu hỏi phổ biến và so sánh câu trả lời của mô hình với đáp án mẫu bằng các chỉ số như BLEU hoặc ROUGE. Về phần online, tôi sẽ theo dõi xem người dùng có nhấn nút like hoặc dislike sau khi nhận được câu trả lời hay không để biết mô hình có đang hoạt động tốt hay không.",
+      "why": "Ứng viên chỉ nêu được cách đánh giá offline cơ bản nhưng thiếu kiến thức về các chỉ số chuyên sâu cho RAG như độ chính xác của truy xuất (retrieval) và không đề cập đến quy trình giám sát drift hay cải tiến hệ thống."
+    },
+    "4": {
+      "answer": "Tôi xây dựng bộ đánh giá offline bằng cách tạo tập dữ liệu vàng gồm các câu hỏi đa dạng, bao gồm cả các trường hợp khó để kiểm tra độ chính xác của bước truy xuất và tính có căn cứ của câu trả lời thông qua các khung như RAGAS. Đối với online, tôi triển khai cơ chế A/B testing để so sánh hiệu năng giữa phiên bản mới và cũ, đồng thời giám sát các chỉ số vận hành như độ trễ và tỷ lệ phản hồi không liên quan để phát hiện sớm hiện tượng drift dữ liệu. Dựa trên dữ liệu thu thập được từ các trường hợp thất bại, tôi sẽ thực hiện phân tích lỗi để cập nhật lại bộ dữ liệu kiểm thử và tinh chỉnh lại mô hình.",
+      "why": "Ứng viên đã trình bày đầy đủ quy trình đánh giá offline và online bài bản, tuy nhiên chưa đề cập đến việc phân tích các đánh đổi giữa chi phí vận hành và độ chính xác của hệ thống."
+    }
+  },
+  "provenance": "drafted with gemini-3.1-flash-lite (scripts/draft_rubrics.py); reviewed 2026-12-13 with AI assistance (Claude) at the team's request"
+}

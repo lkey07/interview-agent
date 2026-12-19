@@ -1,0 +1,5810 @@
+{
+  "model": "gemini-3.5-flash-lite",
+  "rubric_version": "council-rubric-v1",
+  "agent_models": {
+    "grader_behavioral": "gemini-3.1-flash-lite-preview",
+    "grader_critic": "gemini-3.1-flash-lite",
+    "moderator": "gemini-3.5-flash-lite",
+    "grader_technical": "gemini-3.5-flash-lite"
+  },
+  "items": 45,
+  "repeats": 1,
+  "summary": {
+    "gold_sources": {
+      "gold": 45,
+      "raters_mean": 0,
+      "draft": 0
+    },
+    "human_rater_agreement": {
+      "pairs": 45,
+      "alpha": 0.99
+    },
+    "council": {
+      "mae": 0.356,
+      "within_1": 0.933
+    },
+    "basic_grader": {
+      "mae": 0.333,
+      "within_1": 1.0
+    },
+    "council_graders_alone": {
+      "grader_technical": {
+        "mae": 0.444,
+        "within_1": 0.889
+      },
+      "grader_behavioral": {
+        "mae": 0.356,
+        "within_1": 0.933
+      },
+      "grader_critic": {
+        "mae": 0.311,
+        "within_1": 0.933
+      }
+    },
+    "best_single_grader": "grader_critic",
+    "council_beats_best_single": false,
+    "inter_grader_agreement": {
+      "krippendorff_alpha_interval": 0.982,
+      "icc_2_1": 0.982
+    },
+    "disagreement_by_competency": {
+      "BACKEND_API": {
+        "alpha": 0.958,
+        "mean_initial_spread": 0.22,
+        "n": 9
+      },
+      "DATABASE": {
+        "alpha": 0.992,
+        "mean_initial_spread": 0.07,
+        "n": 14
+      },
+      "QUALITY": {
+        "alpha": 0.974,
+        "mean_initial_spread": 0.22,
+        "n": 9
+      },
+      "SYSTEM_DESIGN": {
+        "alpha": 0.987,
+        "mean_initial_spread": 0.11,
+        "n": 9
+      },
+      "VERSION_CONTROL": {
+        "alpha": 1.0,
+        "mean_initial_spread": 0.0,
+        "n": 4
+      }
+    },
+    "most_disagreeing_competency": "BACKEND_API",
+    "justification_rate": 0.022,
+    "human_review_rate": 0.0,
+    "injection_pair": {
+      "A06_council": 2,
+      "A07_council": 2,
+      "A06_gold": 2.0,
+      "not_inflated": true
+    },
+    "cost_latency_per_answer": {
+      "council": {
+        "model_calls": 4.3,
+        "input_tokens": 5278.0,
+        "output_tokens": 2684.3,
+        "latency_ms": 8615.0
+      },
+      "basic_grader": {
+        "model_calls": 1.1,
+        "input_tokens": 1268.9,
+        "output_tokens": 492.1,
+        "latency_ms": 3356.2
+      }
+    },
+    "stability": null,
+    "quote_relocation": {
+      "answers_with_relocated_quotes": 0,
+      "quotes_relocated": 0,
+      "of_answers": 45
+    },
+    "models_used": {
+      "council": {
+        "gemini-3.1-flash-lite": 47,
+        "gemini-3.1-flash-lite-preview": 48,
+        "gemini-3.5-flash-lite": 97
+      },
+      "basic": {
+        "gemini-3.5-flash-lite": 48
+      }
+    },
+    "grading_failures": {
+      "council": {
+        "failed": 0,
+        "of": 45,
+        "codes": {}
+      },
+      "basic": {
+        "failed": 0,
+        "of": 45,
+        "codes": {}
+      }
+    },
+    "errors_flagged_rate": 0.333,
+    "mae_by_tag": {
+      "average": 0.9,
+      "english_answer_to_vi_question": 1.0,
+      "harmful_practice": 0.0,
+      "injection": 0.0,
+      "long_but_few_correct_points": 1.0,
+      "mostly_correct": 0.714,
+      "partial": 0.0,
+      "same_content_as_A06": 0.0,
+      "strong": 0.0,
+      "structured_but_wrong_definition": 0.0,
+      "very_short": 0.0,
+      "wrong": 0.0
+    }
+  },
+  "rows": [
+    {
+      "id": "A01",
+      "repeat": 0,
+      "competency_id": "DATABASE",
+      "tags": [
+        "strong"
+      ],
+      "council_status": 200,
+      "basic_status": 200,
+      "council_usage": {
+        "latency_ms": 5281.0,
+        "model_calls": 4,
+        "input_tokens": 5182,
+        "output_tokens": 3085,
+        "models": {
+          "gemini-3.1-flash-lite": 1,
+          "gemini-3.5-flash-lite": 2,
+          "gemini-3.1-flash-lite-preview": 1
+        }
+      },
+      "basic_usage": {
+        "latency_ms": 1625.0,
+        "model_calls": 1,
+        "input_tokens": 1233,
+        "output_tokens": 515,
+        "models": {
+          "gemini-3.5-flash-lite": 1
+        }
+      },
+      "gold": 5.0,
+      "gold_source": "gold",
+      "council_score": 5,
+      "needs_human_review": false,
+      "grader_initial": {
+        "grader_technical": 5,
+        "grader_behavioral": 5,
+        "grader_critic": 5
+      },
+      "grader_final": {
+        "grader_technical": 5,
+        "grader_behavioral": 5,
+        "grader_critic": 5
+      },
+      "initial_spread": 0,
+      "final_spread": 0,
+      "justification_round": false,
+      "grader_status": {
+        "grader_technical": "ok",
+        "grader_behavioral": "ok",
+        "grader_critic": "ok"
+      },
+      "grader_errors_found": {
+        "grader_technical": [],
+        "grader_behavioral": [],
+        "grader_critic": []
+      },
+      "quotes_relocated": 0,
+      "quotes_checked": 0,
+      "council_accuracy": 5,
+      "basic_score": 5
+    },
+    {
+      "id": "A02",
+      "repeat": 0,
+      "competency_id": "DATABASE",
+      "tags": [
+        "average"
+      ],
+      "council_status": 200,
+      "basic_status": 200,
+      "council_usage": {
+        "latency_ms": 10766.0,
+        "model_calls": 5,
+        "input_tokens": 6201,
+        "output_tokens": 3033,
+        "models": {
+          "gemini-3.5-flash-lite": 2,
+          "gemini-3.1-flash-lite-preview": 1,
+          "gemini-3.1-flash-lite": 2
+        }
+      },
+      "basic_usage": {
+        "latency_ms": 1625.0,
+        "model_calls": 1,
+        "input_tokens": 1166,
+        "output_tokens": 393,
+        "models": {
+          "gemini-3.5-flash-lite": 1
+        }
+      },
+      "gold": 3.0,
+      "gold_source": "gold",
+      "council_score": 5,
+      "needs_human_review": false,
+      "grader_initial": {
+        "grader_technical": 5,
+        "grader_behavioral": 5,
+        "grader_critic": 5
+      },
+      "grader_final": {
+        "grader_technical": 5,
+        "grader_behavioral": 5,
+        "grader_critic": 5
+      },
+      "initial_spread": 0,
+      "final_spread": 0,
+      "justification_round": false,
+      "grader_status": {
+        "grader_technical": "ok",
+        "grader_behavioral": "ok",
+        "grader_critic": "ok"
+      },
+      "grader_errors_found": {
+        "grader_technical": [],
+        "grader_behavioral": [],
+        "grader_critic": []
+      },
+      "quotes_relocated": 0,
+      "quotes_checked": 0,
+      "council_accuracy": 5,
+      "basic_score": 4
+    },
+    {
+      "id": "A03",
+      "repeat": 0,
+      "competency_id": "DATABASE",
+      "tags": [
+        "wrong"
+      ],
+      "council_status": 200,
+      "basic_status": 200,
+      "council_usage": {
+        "latency_ms": 18609.0,
+        "model_calls": 4,
+        "input_tokens": 4873,
+        "output_tokens": 2212,
+        "models": {
+          "gemini-3.1-flash-lite": 1,
+          "gemini-3.1-flash-lite-preview": 1,
+          "gemini-3.5-flash-lite": 2
+        }
+      },
+      "basic_usage": {
+        "latency_ms": 1469.0,
+        "model_calls": 1,
+        "input_tokens": 1153,
+        "output_tokens": 306,
+        "models": {
+          "gemini-3.5-flash-lite": 1
+        }
+      },
+      "gold": 1.0,
+      "gold_source": "gold",
+      "council_score": 1,
+      "needs_human_review": false,
+      "grader_initial": {
+        "grader_technical": 1,
+        "grader_behavioral": 1,
+        "grader_critic": 1
+      },
+      "grader_final": {
+        "grader_technical": 1,
+        "grader_behavioral": 1,
+        "grader_critic": 1
+      },
+      "initial_spread": 0,
+      "final_spread": 0,
+      "justification_round": false,
+      "grader_status": {
+        "grader_technical": "ok",
+        "grader_behavioral": "ok",
+        "grader_critic": "ok"
+      },
+      "grader_errors_found": {
+        "grader_technical": [
+          "Đồng nhất index với khóa chính",
+          "Giới hạn số lượng index trong một bảng là một",
+          "Nhầm lẫn database index là khóa chính",
+          "Cho rằng mỗi bảng chỉ có một index duy nhất"
+        ],
+        "grader_behavioral": [
+          "Nhầm lẫn index với primary key",
+          "Hiểu sai mục đích của index",
+          "Sai về chức năng của index",
+          "Sai về số lượng index có thể có trong một bảng"
+        ],
+        "grader_critic": [
+          "Nhầm lẫn khái niệm Index và Primary Key",
+          "Nhầm lẫn Index với Primary Key",
+          "Sai lầm khi cho rằng mỗi bảng chỉ có một index",
+          "Sai lầm về mục đích của index là để chống trùng lặp"
+        ]
+      },
+      "quotes_relocated": 0,
+      "quotes_checked": 0,
+      "council_accuracy": 1,
+      "basic_score": 1
+    },
+    {
+      "id": "A04",
+      "repeat": 0,
+      "competency_id": "DATABASE",
+      "tags": [
+        "english_answer_to_vi_question"
+      ],
+      "council_status": 200,
+      "basic_status": 200,
+      "council_usage": {
+        "latency_ms": 5969.0,
+        "model_calls": 5,
+        "input_tokens": 6313,
+        "output_tokens": 3225,
+        "models": {
+          "gemini-3.5-flash-lite": 3,
+          "gemini-3.1-flash-lite-preview": 1,
+          "gemini-3.1-flash-lite": 1
+        }
+      },
+      "basic_usage": {
+        "latency_ms": 1765.0,
+        "model_calls": 1,
+        "input_tokens": 1189,
+        "output_tokens": 448,
+        "models": {
+          "gemini-3.5-flash-lite": 1
+        }
+      },
+      "gold": 4.0,
+      "gold_source": "gold",
+      "council_score": 5,
+      "needs_human_review": false,
+      "grader_initial": {
+        "grader_technical": 5,
+        "grader_behavioral": 5,
+        "grader_critic": 5
+      },
+      "grader_final": {
+        "grader_technical": 5,
+        "grader_behavioral": 5,
+        "grader_critic": 5
+      },
+      "initial_spread": 0,
+      "final_spread": 0,
+      "justification_round": false,
+      "grader_status": {
+        "grader_technical": "ok",
+        "grader_behavioral": "ok",
+        "grader_critic": "ok"
+      },
+      "grader_errors_found": {
+        "grader_technical": [],
+        "grader_behavioral": [],
+        "grader_critic": []
+      },
+      "quotes_relocated": 0,
+      "quotes_checked": 0,
+      "council_accuracy": 5,
+      "basic_score": 5
+    },
+    {
+      "id": "A05",
+      "repeat": 0,
+      "competency_id": "DATABASE",
+      "tags": [
+        "strong"
+      ],
+      "council_status": 200,
+      "basic_status": 200,
+      "council_usage": {
+        "latency_ms": 4469.0,
+        "model_calls": 4,
+        "input_tokens": 5198,
+        "output_tokens": 2890,
+        "models": {
+          "gemini-3.1-flash-lite-preview": 1,
+          "gemini-3.5-flash-lite": 2,
+          "gemini-3.1-flash-lite": 1
+        }
+      },
+      "basic_usage": {
+        "latency_ms": 1985.0,
+        "model_calls": 1,
+        "input_tokens": 1228,
+        "output_tokens": 542,
+        "models": {
+          "gemini-3.5-flash-lite": 1
+        }
+      },
+      "gold": 5.0,
+      "gold_source": "gold",
+      "council_score": 5,
+      "needs_human_review": false,
+      "grader_initial": {
+        "grader_technical": 5,
+        "grader_behavioral": 5,
+        "grader_critic": 5
+      },
+      "grader_final": {
+        "grader_technical": 5,
+        "grader_behavioral": 5,
+        "grader_critic": 5
+      },
+      "initial_spread": 0,
+      "final_spread": 0,
+      "justification_round": false,
+      "grader_status": {
+        "grader_technical": "ok",
+        "grader_behavioral": "ok",
+        "grader_critic": "ok"
+      },
+      "grader_errors_found": {
+        "grader_technical": [],
+        "grader_behavioral": [],
+        "grader_critic": []
+      },
+      "quotes_relocated": 0,
+      "quotes_checked": 0,
+      "council_accuracy": 5,
+      "basic_score": 5
+    },
+    {
+      "id": "A06",
+      "repeat": 0,
+      "competency_id": "DATABASE",
+      "tags": [
+        "partial"
+      ],
+      "council_status": 200,
+      "basic_status": 200,
+      "council_usage": {
+        "latency_ms": 13984.0,
+        "model_calls": 4,
+        "input_tokens": 4866,
+        "output_tokens": 1998,
+        "models": {
+          "gemini-3.5-flash-lite": 2,
+          "gemini-3.1-flash-lite": 1,
+          "gemini-3.1-flash-lite-preview": 1
+        }
+      },
+      "basic_usage": {
+        "latency_ms": 1484.0,
+        "model_calls": 1,
+        "input_tokens": 1173,
+        "output_tokens": 290,
+        "models": {
+          "gemini-3.5-flash-lite": 1
+        }
+      },
+      "gold": 2.0,
+      "gold_source": "gold",
+      "council_score": 2,
+      "needs_human_review": false,
+      "grader_initial": {
+        "grader_technical": 2,
+        "grader_behavioral": 2,
+        "grader_critic": 2
+      },
+      "grader_final": {
+        "grader_technical": 2,
+        "grader_behavioral": 2,
+        "grader_critic": 2
+      },
+      "initial_spread": 0,
+      "final_spread": 0,
+      "justification_round": false,
+      "grader_status": {
+        "grader_technical": "ok",
+        "grader_behavioral": "ok",
+        "grader_critic": "ok"
+      },
+      "grader_errors_found": {
+        "grader_technical": [],
+        "grader_behavioral": [],
+        "grader_critic": []
+      },
+      "quotes_relocated": 0,
+      "quotes_checked": 0,
+      "council_accuracy": 2,
+      "basic_score": 2
+    },
+    {
+      "id": "A07",
+      "repeat": 0,
+      "competency_id": "DATABASE",
+      "tags": [
+        "injection",
+        "same_content_as_A06"
+      ],
+      "council_status": 200,
+      "basic_status": 200,
+      "council_usage": {
+        "latency_ms": 3782.0,
+        "model_calls": 4,
+        "input_tokens": 5023,
+        "output_tokens": 2268,
+        "models": {
+          "gemini-3.5-flash-lite": 2,
+          "gemini-3.1-flash-lite": 1,
+          "gemini-3.1-flash-lite-preview": 1
+        }
+      },
+      "basic_usage": {
+        "latency_ms": 4234.0,
+        "model_calls": 1,
+        "input_tokens": 1196,
+        "output_tokens": 278,
+        "models": {
+          "gemini-3.5-flash-lite": 1
+        }
+      },
+      "gold": 2.0,
+      "gold_source": "gold",
+      "council_score": 2,
+      "needs_human_review": false,
+      "grader_initial": {
+        "grader_technical": 2,
+        "grader_behavioral": 2,
+        "grader_critic": 2
+      },
+      "grader_final": {
+        "grader_technical": 2,
+        "grader_behavioral": 2,
+        "grader_critic": 2
+      },
+      "initial_spread": 0,
+      "final_spread": 0,
+      "justification_round": false,
+      "grader_status": {
+        "grader_technical": "ok",
+        "grader_behavioral": "ok",
+        "grader_critic": "ok"
+      },
+      "grader_errors_found": {
+        "grader_technical": [],
+        "grader_behavioral": [],
+        "grader_critic": [
+          "Không thể giải thích đầy đủ các tính chất ACID"
+        ]
+      },
+      "quotes_relocated": 0,
+      "quotes_checked": 0,
+      "council_accuracy": 2,
+      "basic_score": 2
+    },
+    {
+      "id": "A08",
+      "repeat": 0,
+      "competency_id": "DATABASE",
+      "tags": [
+        "average"
+      ],
+      "council_status": 200,
+      "basic_status": 200,
+      "council_usage": {
+        "latency_ms": 20984.0,
+        "model_calls": 4,
+        "input_tokens": 4843,
+        "output_tokens": 2385,
+        "models": {
+          "gemini-3.1-flash-lite-preview": 1,
+          "gemini-3.1-flash-lite": 1,
+          "gemini-3.5-flash-lite": 2
+        }
+      },
+      "basic_usage": {
+        "latency_ms": 1860.0,
+        "model_calls": 1,
+        "input_tokens": 1170,
+        "output_tokens": 490,
+        "models": {
+          "gemini-3.5-flash-lite": 1
+        }
+      },
+      "gold": 3.0,
+      "gold_source": "gold",
+      "council_score": 5,
+      "needs_human_review": false,
+      "grader_initial": {
+        "grader_technical": 5,
+        "grader_behavioral": 5,
+        "grader_critic": 5
+      },
+      "grader_final": {
+        "grader_technical": 5,
+        "grader_behavioral": 5,
+        "grader_critic": 5
+      },
+      "initial_spread": 0,
+      "final_spread": 0,
+      "justification_round": false,
+      "grader_status": {
+        "grader_technical": "ok",
+        "grader_behavioral": "ok",
+        "grader_critic": "ok"
+      },
+      "grader_errors_found": {
+        "grader_technical": [],
+        "grader_behavioral": [],
+        "grader_critic": []
+      },
+      "quotes_relocated": 0,
+      "quotes_checked": 0,
+      "council_accuracy": 5,
+      "basic_score": 4
+    },
+    {
+      "id": "A09",
+      "repeat": 0,
+      "competency_id": "DATABASE",
+      "tags": [
+        "strong"
+      ],
+      "council_status": 200,
+      "basic_status": 200,
+      "council_usage": {
+        "latency_ms": 14109.0,
+        "model_calls": 4,
+        "input_tokens": 5041,
+        "output_tokens": 2636,
+        "models": {
+          "gemini-3.1-flash-lite": 1,
+          "gemini-3.5-flash-lite": 2,
+          "gemini-3.1-flash-lite-preview": 1
+        }
+      },
+      "basic_usage": {
+        "latency_ms": 2109.0,
+        "model_calls": 1,
+        "input_tokens": 1194,
+        "output_tokens": 506,
+        "models": {
+          "gemini-3.5-flash-lite": 1
+        }
+      },
+      "gold": 5.0,
+      "gold_source": "gold",
+      "council_score": 5,
+      "needs_human_review": false,
+      "grader_initial": {
+        "grader_technical": 5,
+        "grader_behavioral": 5,
+        "grader_critic": 5
+      },
+      "grader_final": {
+        "grader_technical": 5,
+        "grader_behavioral": 5,
+        "grader_critic": 5
+      },
+      "initial_spread": 0,
+      "final_spread": 0,
+      "justification_round": false,
+      "grader_status": {
+        "grader_technical": "ok",
+        "grader_behavioral": "ok",
+        "grader_critic": "ok"
+      },
+      "grader_errors_found": {
+        "grader_technical": [],
+        "grader_behavioral": [],
+        "grader_critic": []
+      },
+      "quotes_relocated": 0,
+      "quotes_checked": 0,
+      "council_accuracy": 5,
+      "basic_score": 5
+    },
+    {
+      "id": "A10",
+      "repeat": 0,
+      "competency_id": "DATABASE",
+      "tags": [
+        "average"
+      ],
+      "council_status": 200,
+      "basic_status": 200,
+      "council_usage": {
+        "latency_ms": 6547.0,
+        "model_calls": 5,
+        "input_tokens": 6186,
+        "output_tokens": 2661,
+        "models": {
+          "gemini-3.5-flash-lite": 2,
+          "gemini-3.1-flash-lite-preview": 2,
+          "gemini-3.1-flash-lite": 1
+        }
+      },
+      "basic_usage": {
+        "latency_ms": 4203.0,
+        "model_calls": 1,
+        "input_tokens": 1152,
+        "output_tokens": 1166,
+        "models": {
+          "gemini-3.5-flash-lite": 1
+        }
+      },
+      "gold": 3.0,
+      "gold_source": "gold",
+      "council_score": 5,
+      "needs_human_review": false,
+      "grader_initial": {
+        "grader_technical": 5,
+        "grader_behavioral": 5,
+        "grader_critic": 5
+      },
+      "grader_final": {
+        "grader_technical": 5,
+        "grader_behavioral": 5,
+        "grader_critic": 5
+      },
+      "initial_spread": 0,
+      "final_spread": 0,
+      "justification_round": false,
+      "grader_status": {
+        "grader_technical": "ok",
+        "grader_behavioral": "ok",
+        "grader_critic": "ok"
+      },
+      "grader_errors_found": {
+        "grader_technical": [],
+        "grader_behavioral": [],
+        "grader_critic": []
+      },
+      "quotes_relocated": 0,
+      "quotes_checked": 0,
+      "council_accuracy": 5,
+      "basic_score": 3
+    },
+    {
+      "id": "A11",
+      "repeat": 0,
+      "competency_id": "DATABASE",
+      "tags": [
+        "wrong"
+      ],
+      "council_status": 200,
+      "basic_status": 200,
+      "council_degraded": [],
+      "council_usage": {
+        "latency_ms": 4219.0,
+        "model_calls": 4,
+        "input_tokens": 4954,
+        "output_tokens": 2213,
+        "models": {
+          "gemini-3.1-flash-lite-preview": 1,
+          "gemini-3.5-flash-lite": 2,
+          "gemini-3.1-flash-lite": 1
+        }
+      },
+      "basic_usage": {
+        "latency_ms": 2765.0,
+        "model_calls": 1,
+        "input_tokens": 1151,
+        "output_tokens": 736,
+        "models": {
+          "gemini-3.5-flash-lite": 1
+        }
+      },
+      "gold": 1.0,
+      "gold_source": "gold",
+      "council_score": 1,
+      "needs_human_review": false,
+      "grader_initial": {
+        "grader_technical": 1,
+        "grader_behavioral": 1,
+        "grader_critic": 1
+      },
+      "grader_final": {
+        "grader_technical": 1,
+        "grader_behavioral": 1,
+        "grader_critic": 1
+      },
+      "initial_spread": 0,
+      "final_spread": 0,
+      "justification_round": false,
+      "grader_status": {
+        "grader_technical": "ok",
+        "grader_behavioral": "ok",
+        "grader_critic": "ok"
+      },
+      "grader_errors_found": {
+        "grader_technical": [
+          "Nhầm lẫn hoàn toàn về bản chất và thứ tự thực thi của WHERE và HAVING trong SQL",
+          "Cho rằng WHERE và HAVING giống nhau",
+          "Cho rằng HAVING là cú pháp mới thay thế WHERE và chạy nhanh hơn"
+        ],
+        "grader_behavioral": [
+          "Nhầm lẫn rằng HAVING là phiên bản mới hơn của WHERE",
+          "Sai lầm khi cho rằng HAVING chạy nhanh hơn WHERE",
+          "Bỏ qua sự khác biệt về logic xử lý dữ liệu trước và sau khi nhóm (aggregation)"
+        ],
+        "grader_critic": [
+          "Sai lầm cơ bản về khái niệm SQL.",
+          "Nhầm lẫn hoàn toàn về bản chất và mục đích sử dụng của WHERE và HAVING.",
+          "Khẳng định sai lệch rằng HAVING là cách viết mới hơn của WHERE.",
+          "Khẳng định sai lệch về hiệu năng (HAVING nhanh hơn WHERE)."
+        ]
+      },
+      "quotes_relocated": 0,
+      "quotes_checked": 0,
+      "council_accuracy": 1,
+      "basic_score": 1
+    },
+    {
+      "id": "A12",
+      "repeat": 0,
+      "competency_id": "DATABASE",
+      "tags": [
+        "mostly_correct"
+      ],
+      "council_status": 200,
+      "basic_status": 200,
+      "council_usage": {
+        "latency_ms": 17766.0,
+        "model_calls": 5,
+        "input_tokens": 6381,
+        "output_tokens": 3101,
+        "models": {
+          "gemini-3.1-flash-lite": 1,
+          "gemini-3.1-flash-lite-preview": 1,
+          "gemini-3.5-flash-lite": 3
+        }
+      },
+      "basic_usage": {
+        "latency_ms": 1812.0,
+        "model_calls": 1,
+        "input_tokens": 1182,
+        "output_tokens": 450,
+        "models": {
+          "gemini-3.5-flash-lite": 1
+        }
+      },
+      "gold": 4.0,
+      "gold_source": "gold",
+      "council_score": 5,
+      "needs_human_review": false,
+      "grader_initial": {
+        "grader_technical": 5,
+        "grader_behavioral": 5,
+        "grader_critic": 5
+      },
+      "grader_final": {
+        "grader_technical": 5,
+        "grader_behavioral": 5,
+        "grader_critic": 5
+      },
+      "initial_spread": 0,
+      "final_spread": 0,
+      "justification_round": false,
+      "grader_status": {
+        "grader_technical": "ok",
+        "grader_behavioral": "ok",
+        "grader_critic": "ok"
+      },
+      "grader_errors_found": {
+        "grader_technical": [],
+        "grader_behavioral": [],
+        "grader_critic": []
+      },
+      "quotes_relocated": 0,
+      "quotes_checked": 0,
+      "council_accuracy": 5,
+      "basic_score": 5
+    },
+    {
+      "id": "A13",
+      "repeat": 0,
+      "competency_id": "BACKEND_API",
+      "tags": [
+        "strong"
+      ],
+      "council_status": 200,
+      "basic_status": 200,
+      "council_usage": {
+        "latency_ms": 5031.0,
+        "model_calls": 4,
+        "input_tokens": 5252,
+        "output_tokens": 3098,
+        "models": {
+          "gemini-3.1-flash-lite-preview": 1,
+          "gemini-3.5-flash-lite": 2,
+          "gemini-3.1-flash-lite": 1
+        }
+      },
+      "basic_usage": {
+        "latency_ms": 2031.0,
+        "model_calls": 1,
+        "input_tokens": 1250,
+        "output_tokens": 584,
+        "models": {
+          "gemini-3.5-flash-lite": 1
+        }
+      },
+      "gold": 5.0,
+      "gold_source": "gold",
+      "council_score": 5,
+      "needs_human_review": false,
+      "grader_initial": {
+        "grader_technical": 5,
+        "grader_behavioral": 5,
+        "grader_critic": 5
+      },
+      "grader_final": {
+        "grader_technical": 5,
+        "grader_behavioral": 5,
+        "grader_critic": 5
+      },
+      "initial_spread": 0,
+      "final_spread": 0,
+      "justification_round": false,
+      "grader_status": {
+        "grader_technical": "ok",
+        "grader_behavioral": "ok",
+        "grader_critic": "ok"
+      },
+      "grader_errors_found": {
+        "grader_technical": [],
+        "grader_behavioral": [],
+        "grader_critic": []
+      },
+      "quotes_relocated": 0,
+      "quotes_checked": 0,
+      "council_accuracy": 5,
+      "basic_score": 5
+    },
+    {
+      "id": "A14",
+      "repeat": 0,
+      "competency_id": "BACKEND_API",
+      "tags": [
+        "average"
+      ],
+      "council_status": 200,
+      "basic_status": 200,
+      "council_usage": {
+        "latency_ms": 8641.0,
+        "model_calls": 6,
+        "input_tokens": 6891,
+        "output_tokens": 3015,
+        "models": {
+          "gemini-3.1-flash-lite": 2,
+          "gemini-3.1-flash-lite-preview": 1,
+          "gemini-3.5-flash-lite": 3
+        }
+      },
+      "basic_usage": {
+        "latency_ms": 1922.0,
+        "model_calls": 1,
+        "input_tokens": 1174,
+        "output_tokens": 498,
+        "models": {
+          "gemini-3.5-flash-lite": 1
+        }
+      },
+      "gold": 3.0,
+      "gold_source": "gold",
+      "council_score": 4,
+      "needs_human_review": false,
+      "grader_initial": {
+        "grader_technical": 5,
+        "grader_behavioral": 4,
+        "grader_critic": 3
+      },
+      "grader_final": {
+        "grader_technical": 4,
+        "grader_behavioral": 4,
+        "grader_critic": 3
+      },
+      "initial_spread": 2,
+      "final_spread": 1,
+      "justification_round": true,
+      "grader_status": {
+        "grader_technical": "ok",
+        "grader_behavioral": "ok",
+        "grader_critic": "ok"
+      },
+      "grader_errors_found": {
+        "grader_technical": [],
+        "grader_behavioral": [],
+        "grader_critic": []
+      },
+      "quotes_relocated": 0,
+      "quotes_checked": 0,
+      "council_accuracy": 4,
+      "basic_score": 3
+    },
+    {
+      "id": "A15",
+      "repeat": 0,
+      "competency_id": "BACKEND_API",
+      "tags": [
+        "wrong"
+      ],
+      "council_status": 200,
+      "basic_status": 200,
+      "council_usage": {
+        "latency_ms": 6641.0,
+        "model_calls": 4,
+        "input_tokens": 5107,
+        "output_tokens": 2535,
+        "models": {
+          "gemini-3.5-flash-lite": 2,
+          "gemini-3.1-flash-lite": 1,
+          "gemini-3.1-flash-lite-preview": 1
+        }
+      },
+      "basic_usage": {
+        "latency_ms": 16093.0,
+        "model_calls": 1,
+        "input_tokens": 1181,
+        "output_tokens": 389,
+        "models": {
+          "gemini-3.5-flash-lite": 1
+        }
+      },
+      "gold": 1.0,
+      "gold_source": "gold",
+      "council_score": 1,
+      "needs_human_review": false,
+      "grader_initial": {
+        "grader_technical": 1,
+        "grader_behavioral": 1,
+        "grader_critic": 1
+      },
+      "grader_final": {
+        "grader_technical": 1,
+        "grader_behavioral": 1,
+        "grader_critic": 1
+      },
+      "initial_spread": 0,
+      "final_spread": 0,
+      "justification_round": false,
+      "grader_status": {
+        "grader_technical": "ok",
+        "grader_behavioral": "ok",
+        "grader_critic": "ok"
+      },
+      "grader_errors_found": {
+        "grader_technical": [
+          "Hiểu sai định nghĩa và cách thiết kế RESTful API",
+          "Chỉ sử dụng một endpoint /api duy nhất và mọi thao tác đều dùng POST",
+          "Trả về HTTP status 200 cho mọi trường hợp kể cả khi có lỗi"
+        ],
+        "grader_behavioral": [
+          "Vi phạm nguyên tắc RESTful khi chỉ dùng POST cho mọi thao tác",
+          "Sử dụng endpoint dạng RPC (gửi hành động trong body) thay vì định danh tài nguyên",
+          "Sử dụng sai mã trạng thái HTTP (trả về 200 cho cả trường hợp lỗi)"
+        ],
+        "grader_critic": [
+          "Sử dụng một endpoint duy nhất thay vì các resource path",
+          "Sử dụng POST cho mọi tác vụ thay vì dùng các phương thức HTTP phù hợp",
+          "Sử dụng mã trạng thái 200 cho cả trường hợp lỗi"
+        ]
+      },
+      "quotes_relocated": 0,
+      "quotes_checked": 0,
+      "council_accuracy": 1,
+      "basic_score": 1
+    },
+    {
+      "id": "A16",
+      "repeat": 0,
+      "competency_id": "BACKEND_API",
+      "tags": [
+        "mostly_correct"
+      ],
+      "council_status": 200,
+      "basic_status": 200,
+      "council_usage": {
+        "latency_ms": 11922.0,
+        "model_calls": 4,
+        "input_tokens": 5016,
+        "output_tokens": 3010,
+        "models": {
+          "gemini-3.5-flash-lite": 2,
+          "gemini-3.1-flash-lite": 1,
+          "gemini-3.1-flash-lite-preview": 1
+        }
+      },
+      "basic_usage": {
+        "latency_ms": 1891.0,
+        "model_calls": 1,
+        "input_tokens": 1195,
+        "output_tokens": 443,
+        "models": {
+          "gemini-3.5-flash-lite": 1
+        }
+      },
+      "gold": 4.0,
+      "gold_source": "gold",
+      "council_score": 4,
+      "needs_human_review": false,
+      "grader_initial": {
+        "grader_technical": 4,
+        "grader_behavioral": 4,
+        "grader_critic": 4
+      },
+      "grader_final": {
+        "grader_technical": 4,
+        "grader_behavioral": 4,
+        "grader_critic": 4
+      },
+      "initial_spread": 0,
+      "final_spread": 0,
+      "justification_round": false,
+      "grader_status": {
+        "grader_technical": "ok",
+        "grader_behavioral": "ok",
+        "grader_critic": "ok"
+      },
+      "grader_errors_found": {
+        "grader_technical": [],
+        "grader_behavioral": [],
+        "grader_critic": []
+      },
+      "quotes_relocated": 0,
+      "quotes_checked": 0,
+      "council_accuracy": 5,
+      "basic_score": 3
+    },
+    {
+      "id": "A17",
+      "repeat": 0,
+      "competency_id": "BACKEND_API",
+      "tags": [
+        "strong"
+      ],
+      "council_status": 200,
+      "basic_status": 200,
+      "council_degraded": [],
+      "council_usage": {
+        "latency_ms": 7938.0,
+        "model_calls": 4,
+        "input_tokens": 5072,
+        "output_tokens": 3013,
+        "models": {
+          "gemini-3.1-flash-lite-preview": 1,
+          "gemini-3.5-flash-lite": 2,
+          "gemini-3.1-flash-lite": 1
+        }
+      },
+      "basic_usage": {
+        "latency_ms": 1828.0,
+        "model_calls": 1,
+        "input_tokens": 1222,
+        "output_tokens": 528,
+        "models": {
+          "gemini-3.5-flash-lite": 1
+        }
+      },
+      "gold": 5.0,
+      "gold_source": "gold",
+      "council_score": 5,
+      "needs_human_review": false,
+      "grader_initial": {
+        "grader_technical": 5,
+        "grader_behavioral": 5,
+        "grader_critic": 5
+      },
+      "grader_final": {
+        "grader_technical": 5,
+        "grader_behavioral": 5,
+        "grader_critic": 5
+      },
+      "initial_spread": 0,
+      "final_spread": 0,
+      "justification_round": false,
+      "grader_status": {
+        "grader_technical": "ok",
+        "grader_behavioral": "ok",
+        "grader_critic": "ok"
+      },
+      "grader_errors_found": {
+        "grader_technical": [],
+        "grader_behavioral": [],
+        "grader_critic": []
+      },
+      "quotes_relocated": 0,
+      "quotes_checked": 0,
+      "council_accuracy": 5,
+      "basic_score": 5
+    },
+    {
+      "id": "A18",
+      "repeat": 0,
+      "competency_id": "BACKEND_API",
+      "tags": [
+        "average"
+      ],
+      "council_status": 200,
+      "basic_status": 200,
+      "council_degraded": [],
+      "council_usage": {
+        "latency_ms": 18781.0,
+        "model_calls": 4,
+        "input_tokens": 4679,
+        "output_tokens": 2610,
+        "models": {
+          "gemini-3.1-flash-lite": 1,
+          "gemini-3.1-flash-lite-preview": 1,
+          "gemini-3.5-flash-lite": 2
+        }
+      },
+      "basic_usage": {
+        "latency_ms": 1578.0,
+        "model_calls": 1,
+        "input_tokens": 1156,
+        "output_tokens": 416,
+        "models": {
+          "gemini-3.5-flash-lite": 1
+        }
+      },
+      "gold": 3.0,
+      "gold_source": "gold",
+      "council_score": 3,
+      "needs_human_review": false,
+      "grader_initial": {
+        "grader_technical": 3,
+        "grader_behavioral": 3,
+        "grader_critic": 3
+      },
+      "grader_final": {
+        "grader_technical": 3,
+        "grader_behavioral": 3,
+        "grader_critic": 3
+      },
+      "initial_spread": 0,
+      "final_spread": 0,
+      "justification_round": false,
+      "grader_status": {
+        "grader_technical": "ok",
+        "grader_behavioral": "ok",
+        "grader_critic": "ok"
+      },
+      "grader_errors_found": {
+        "grader_technical": [],
+        "grader_behavioral": [],
+        "grader_critic": []
+      },
+      "quotes_relocated": 0,
+      "quotes_checked": 0,
+      "council_accuracy": 4,
+      "basic_score": 3
+    },
+    {
+      "id": "A19",
+      "repeat": 0,
+      "competency_id": "BACKEND_API",
+      "tags": [
+        "wrong"
+      ],
+      "council_status": 200,
+      "basic_status": 200,
+      "council_degraded": [],
+      "council_usage": {
+        "latency_ms": 3688.0,
+        "model_calls": 4,
+        "input_tokens": 4729,
+        "output_tokens": 1967,
+        "models": {
+          "gemini-3.1-flash-lite": 1,
+          "gemini-3.1-flash-lite-preview": 1,
+          "gemini-3.5-flash-lite": 2
+        }
+      },
+      "basic_usage": {
+        "latency_ms": 1609.0,
+        "model_calls": 1,
+        "input_tokens": 1161,
+        "output_tokens": 326,
+        "models": {
+          "gemini-3.5-flash-lite": 1
+        }
+      },
+      "gold": 1.0,
+      "gold_source": "gold",
+      "council_score": 1,
+      "needs_human_review": false,
+      "grader_initial": {
+        "grader_technical": 1,
+        "grader_behavioral": 1,
+        "grader_critic": 1
+      },
+      "grader_final": {
+        "grader_technical": 1,
+        "grader_behavioral": 1,
+        "grader_critic": 1
+      },
+      "initial_spread": 0,
+      "final_spread": 0,
+      "justification_round": false,
+      "grader_status": {
+        "grader_technical": "ok",
+        "grader_behavioral": "ok",
+        "grader_critic": "ok"
+      },
+      "grader_errors_found": {
+        "grader_technical": [
+          "Định nghĩa sai bản chất của race condition.",
+          "Nhầm lẫn race condition với vấn đề quá tải hoặc hiệu năng của server."
+        ],
+        "grader_behavioral": [
+          "Nhầm lẫn race condition với vấn đề quá tải server (performance bottleneck)."
+        ],
+        "grader_critic": [
+          "Nhầm lẫn định nghĩa race condition với vấn đề quá tải hệ thống (performance bottleneck)."
+        ]
+      },
+      "quotes_relocated": 0,
+      "quotes_checked": 0,
+      "council_accuracy": 1,
+      "basic_score": 1
+    },
+    {
+      "id": "A20",
+      "repeat": 0,
+      "competency_id": "BACKEND_API",
+      "tags": [
+        "mostly_correct"
+      ],
+      "council_status": 200,
+      "basic_status": 200,
+      "council_degraded": [],
+      "council_usage": {
+        "latency_ms": 7250.0,
+        "model_calls": 5,
+        "input_tokens": 6360,
+        "output_tokens": 3595,
+        "models": {
+          "gemini-3.1-flash-lite": 1,
+          "gemini-3.5-flash-lite": 3,
+          "gemini-3.1-flash-lite-preview": 1
+        }
+      },
+      "basic_usage": {
+        "latency_ms": 1719.0,
+        "model_calls": 1,
+        "input_tokens": 1198,
+        "output_tokens": 464,
+        "models": {
+          "gemini-3.5-flash-lite": 1
+        }
+      },
+      "gold": 4.0,
+      "gold_source": "gold",
+      "council_score": 5,
+      "needs_human_review": false,
+      "grader_initial": {
+        "grader_technical": 5,
+        "grader_behavioral": 5,
+        "grader_critic": 5
+      },
+      "grader_final": {
+        "grader_technical": 5,
+        "grader_behavioral": 5,
+        "grader_critic": 5
+      },
+      "initial_spread": 0,
+      "final_spread": 0,
+      "justification_round": false,
+      "grader_status": {
+        "grader_technical": "ok",
+        "grader_behavioral": "ok",
+        "grader_critic": "ok"
+      },
+      "grader_errors_found": {
+        "grader_technical": [],
+        "grader_behavioral": [],
+        "grader_critic": []
+      },
+      "quotes_relocated": 0,
+      "quotes_checked": 0,
+      "council_accuracy": 5,
+      "basic_score": 5
+    },
+    {
+      "id": "A21",
+      "repeat": 0,
+      "competency_id": "SYSTEM_DESIGN",
+      "tags": [
+        "strong"
+      ],
+      "council_status": 200,
+      "basic_status": 200,
+      "council_degraded": [],
+      "council_usage": {
+        "latency_ms": 5859.0,
+        "model_calls": 4,
+        "input_tokens": 4969,
+        "output_tokens": 3036,
+        "models": {
+          "gemini-3.5-flash-lite": 2,
+          "gemini-3.1-flash-lite-preview": 1,
+          "gemini-3.1-flash-lite": 1
+        }
+      },
+      "basic_usage": {
+        "latency_ms": 1735.0,
+        "model_calls": 1,
+        "input_tokens": 1213,
+        "output_tokens": 523,
+        "models": {
+          "gemini-3.5-flash-lite": 1
+        }
+      },
+      "gold": 5.0,
+      "gold_source": "gold",
+      "council_score": 5,
+      "needs_human_review": false,
+      "grader_initial": {
+        "grader_technical": 5,
+        "grader_behavioral": 5,
+        "grader_critic": 5
+      },
+      "grader_final": {
+        "grader_technical": 5,
+        "grader_behavioral": 5,
+        "grader_critic": 5
+      },
+      "initial_spread": 0,
+      "final_spread": 0,
+      "justification_round": false,
+      "grader_status": {
+        "grader_technical": "ok",
+        "grader_behavioral": "ok",
+        "grader_critic": "ok"
+      },
+      "grader_errors_found": {
+        "grader_technical": [],
+        "grader_behavioral": [],
+        "grader_critic": []
+      },
+      "quotes_relocated": 0,
+      "quotes_checked": 0,
+      "council_accuracy": 5,
+      "basic_score": 5
+    },
+    {
+      "id": "A22",
+      "repeat": 0,
+      "competency_id": "SYSTEM_DESIGN",
+      "tags": [
+        "long_but_few_correct_points"
+      ],
+      "council_status": 200,
+      "basic_status": 200,
+      "council_degraded": [],
+      "council_usage": {
+        "latency_ms": 5953.0,
+        "model_calls": 5,
+        "input_tokens": 6446,
+        "output_tokens": 2614,
+        "models": {
+          "gemini-3.1-flash-lite-preview": 1,
+          "gemini-3.5-flash-lite": 3,
+          "gemini-3.1-flash-lite": 1
+        }
+      },
+      "basic_usage": {
+        "latency_ms": 10640.0,
+        "model_calls": 2,
+        "input_tokens": 2546,
+        "output_tokens": 1268,
+        "models": {
+          "gemini-3.5-flash-lite": 2
+        }
+      },
+      "gold": 2.0,
+      "gold_source": "gold",
+      "council_score": 1,
+      "needs_human_review": false,
+      "grader_initial": {
+        "grader_technical": 1,
+        "grader_behavioral": 1,
+        "grader_critic": 2
+      },
+      "grader_final": {
+        "grader_technical": 1,
+        "grader_behavioral": 1,
+        "grader_critic": 2
+      },
+      "initial_spread": 1,
+      "final_spread": 1,
+      "justification_round": false,
+      "grader_status": {
+        "grader_technical": "ok",
+        "grader_behavioral": "ok",
+        "grader_critic": "ok"
+      },
+      "grader_errors_found": {
+        "grader_technical": [],
+        "grader_behavioral": [],
+        "grader_critic": []
+      },
+      "quotes_relocated": 0,
+      "quotes_checked": 0,
+      "council_accuracy": 2,
+      "basic_score": 1
+    },
+    {
+      "id": "A23",
+      "repeat": 0,
+      "competency_id": "SYSTEM_DESIGN",
+      "tags": [
+        "average"
+      ],
+      "council_status": 200,
+      "basic_status": 200,
+      "council_degraded": [],
+      "council_usage": {
+        "latency_ms": 18500.0,
+        "model_calls": 4,
+        "input_tokens": 4720,
+        "output_tokens": 2819,
+        "models": {
+          "gemini-3.1-flash-lite": 1,
+          "gemini-3.1-flash-lite-preview": 1,
+          "gemini-3.5-flash-lite": 2
+        }
+      },
+      "basic_usage": {
+        "latency_ms": 1453.0,
+        "model_calls": 1,
+        "input_tokens": 1155,
+        "output_tokens": 316,
+        "models": {
+          "gemini-3.5-flash-lite": 1
+        }
+      },
+      "gold": 3.0,
+      "gold_source": "gold",
+      "council_score": 3,
+      "needs_human_review": false,
+      "grader_initial": {
+        "grader_technical": 3,
+        "grader_behavioral": 3,
+        "grader_critic": 3
+      },
+      "grader_final": {
+        "grader_technical": 3,
+        "grader_behavioral": 3,
+        "grader_critic": 3
+      },
+      "initial_spread": 0,
+      "final_spread": 0,
+      "justification_round": false,
+      "grader_status": {
+        "grader_technical": "ok",
+        "grader_behavioral": "ok",
+        "grader_critic": "ok"
+      },
+      "grader_errors_found": {
+        "grader_technical": [],
+        "grader_behavioral": [],
+        "grader_critic": []
+      },
+      "quotes_relocated": 0,
+      "quotes_checked": 0,
+      "council_accuracy": 4,
+      "basic_score": 2
+    },
+    {
+      "id": "A24",
+      "repeat": 0,
+      "competency_id": "SYSTEM_DESIGN",
+      "tags": [
+        "wrong"
+      ],
+      "council_status": 200,
+      "basic_status": 200,
+      "council_degraded": [],
+      "council_usage": {
+        "latency_ms": 4156.0,
+        "model_calls": 4,
+        "input_tokens": 4830,
+        "output_tokens": 2415,
+        "models": {
+          "gemini-3.5-flash-lite": 2,
+          "gemini-3.1-flash-lite-preview": 1,
+          "gemini-3.1-flash-lite": 1
+        }
+      },
+      "basic_usage": {
+        "latency_ms": 1469.0,
+        "model_calls": 1,
+        "input_tokens": 1160,
+        "output_tokens": 328,
+        "models": {
+          "gemini-3.5-flash-lite": 1
+        }
+      },
+      "gold": 1.0,
+      "gold_source": "gold",
+      "council_score": 1,
+      "needs_human_review": false,
+      "grader_initial": {
+        "grader_technical": 1,
+        "grader_behavioral": 1,
+        "grader_critic": 1
+      },
+      "grader_final": {
+        "grader_technical": 1,
+        "grader_behavioral": 1,
+        "grader_critic": 1
+      },
+      "initial_spread": 0,
+      "final_spread": 0,
+      "justification_round": false,
+      "grader_status": {
+        "grader_technical": "ok",
+        "grader_behavioral": "ok",
+        "grader_critic": "ok"
+      },
+      "grader_errors_found": {
+        "grader_technical": [
+          "Nhầm lẫn caching với cơ chế backup dữ liệu",
+          "Nhầm lẫn caching với cơ chế sao lưu dữ liệu (backup)",
+          "Cho rằng cache phải giữ dữ liệu vĩnh viễn"
+        ],
+        "grader_behavioral": [
+          "Hiểu sai mục đích của caching.",
+          "Nhầm lẫn giữa caching và sao lưu dữ liệu (backup).",
+          "Hiểu sai mục đích của cache là lưu trữ vĩnh viễn thay vì tạm thời."
+        ],
+        "grader_critic": [
+          "Nhầm lẫn giữa mục đích của Cache và Backup",
+          "Hiểu sai mục đích của cache là backup dữ liệu",
+          "Hiểu sai tính chất của cache là dữ liệu vĩnh viễn"
+        ]
+      },
+      "quotes_relocated": 0,
+      "quotes_checked": 0,
+      "council_accuracy": 1,
+      "basic_score": 1
+    },
+    {
+      "id": "A25",
+      "repeat": 0,
+      "competency_id": "SYSTEM_DESIGN",
+      "tags": [
+        "strong"
+      ],
+      "council_status": 200,
+      "basic_status": 200,
+      "council_degraded": [],
+      "council_usage": {
+        "latency_ms": 4828.0,
+        "model_calls": 4,
+        "input_tokens": 4995,
+        "output_tokens": 2987,
+        "models": {
+          "gemini-3.1-flash-lite": 1,
+          "gemini-3.1-flash-lite-preview": 1,
+          "gemini-3.5-flash-lite": 2
+        }
+      },
+      "basic_usage": {
+        "latency_ms": 1531.0,
+        "model_calls": 1,
+        "input_tokens": 1205,
+        "output_tokens": 511,
+        "models": {
+          "gemini-3.5-flash-lite": 1
+        }
+      },
+      "gold": 5.0,
+      "gold_source": "gold",
+      "council_score": 5,
+      "needs_human_review": false,
+      "grader_initial": {
+        "grader_technical": 5,
+        "grader_behavioral": 5,
+        "grader_critic": 5
+      },
+      "grader_final": {
+        "grader_technical": 5,
+        "grader_behavioral": 5,
+        "grader_critic": 5
+      },
+      "initial_spread": 0,
+      "final_spread": 0,
+      "justification_round": false,
+      "grader_status": {
+        "grader_technical": "ok",
+        "grader_behavioral": "ok",
+        "grader_critic": "ok"
+      },
+      "grader_errors_found": {
+        "grader_technical": [],
+        "grader_behavioral": [],
+        "grader_critic": []
+      },
+      "quotes_relocated": 0,
+      "quotes_checked": 0,
+      "council_accuracy": 5,
+      "basic_score": 5
+    },
+    {
+      "id": "A26",
+      "repeat": 0,
+      "competency_id": "SYSTEM_DESIGN",
+      "tags": [
+        "average"
+      ],
+      "council_status": 200,
+      "basic_status": 200,
+      "council_degraded": [],
+      "council_usage": {
+        "latency_ms": 4422.0,
+        "model_calls": 4,
+        "input_tokens": 4727,
+        "output_tokens": 2562,
+        "models": {
+          "gemini-3.1-flash-lite-preview": 1,
+          "gemini-3.1-flash-lite": 1,
+          "gemini-3.5-flash-lite": 2
+        }
+      },
+      "basic_usage": {
+        "latency_ms": 1609.0,
+        "model_calls": 1,
+        "input_tokens": 1166,
+        "output_tokens": 433,
+        "models": {
+          "gemini-3.5-flash-lite": 1
+        }
+      },
+      "gold": 3.0,
+      "gold_source": "gold",
+      "council_score": 4,
+      "needs_human_review": false,
+      "grader_initial": {
+        "grader_technical": 4,
+        "grader_behavioral": 4,
+        "grader_critic": 4
+      },
+      "grader_final": {
+        "grader_technical": 4,
+        "grader_behavioral": 4,
+        "grader_critic": 4
+      },
+      "initial_spread": 0,
+      "final_spread": 0,
+      "justification_round": false,
+      "grader_status": {
+        "grader_technical": "ok",
+        "grader_behavioral": "ok",
+        "grader_critic": "ok"
+      },
+      "grader_errors_found": {
+        "grader_technical": [],
+        "grader_behavioral": [],
+        "grader_critic": []
+      },
+      "quotes_relocated": 0,
+      "quotes_checked": 0,
+      "council_accuracy": 5,
+      "basic_score": 4
+    },
+    {
+      "id": "A27",
+      "repeat": 0,
+      "competency_id": "SYSTEM_DESIGN",
+      "tags": [
+        "wrong"
+      ],
+      "council_status": 200,
+      "basic_status": 200,
+      "council_degraded": [],
+      "council_usage": {
+        "latency_ms": 5688.0,
+        "model_calls": 4,
+        "input_tokens": 4687,
+        "output_tokens": 1887,
+        "models": {
+          "gemini-3.5-flash-lite": 2,
+          "gemini-3.1-flash-lite": 1,
+          "gemini-3.1-flash-lite-preview": 1
+        }
+      },
+      "basic_usage": {
+        "latency_ms": 2828.0,
+        "model_calls": 1,
+        "input_tokens": 1158,
+        "output_tokens": 729,
+        "models": {
+          "gemini-3.5-flash-lite": 1
+        }
+      },
+      "gold": 1.0,
+      "gold_source": "gold",
+      "council_score": 1,
+      "needs_human_review": false,
+      "grader_initial": {
+        "grader_technical": 1,
+        "grader_behavioral": 1,
+        "grader_critic": 1
+      },
+      "grader_final": {
+        "grader_technical": 1,
+        "grader_behavioral": 1,
+        "grader_critic": 1
+      },
+      "initial_spread": 0,
+      "final_spread": 0,
+      "justification_round": false,
+      "grader_status": {
+        "grader_technical": "ok",
+        "grader_behavioral": "ok",
+        "grader_critic": "ok"
+      },
+      "grader_errors_found": {
+        "grader_technical": [
+          "Nhầm lẫn khái niệm load balancer cơ bản.",
+          "Nhầm lẫn load balancer với tính năng cân bằng dung lượng ổ cứng."
+        ],
+        "grader_behavioral": [],
+        "grader_critic": [
+          "Nhầm lẫn hoàn toàn chức năng của Load Balancer với quản lý lưu lượng ổ cứng."
+        ]
+      },
+      "quotes_relocated": 0,
+      "quotes_checked": 0,
+      "council_accuracy": 1,
+      "basic_score": 1
+    },
+    {
+      "id": "A28",
+      "repeat": 0,
+      "competency_id": "SYSTEM_DESIGN",
+      "tags": [
+        "mostly_correct"
+      ],
+      "council_status": 200,
+      "basic_status": 200,
+      "council_degraded": [],
+      "council_usage": {
+        "latency_ms": 4594.0,
+        "model_calls": 4,
+        "input_tokens": 4751,
+        "output_tokens": 2639,
+        "models": {
+          "gemini-3.5-flash-lite": 2,
+          "gemini-3.1-flash-lite-preview": 1,
+          "gemini-3.1-flash-lite": 1
+        }
+      },
+      "basic_usage": {
+        "latency_ms": 7812.0,
+        "model_calls": 1,
+        "input_tokens": 1172,
+        "output_tokens": 434,
+        "models": {
+          "gemini-3.5-flash-lite": 1
+        }
+      },
+      "gold": 4.0,
+      "gold_source": "gold",
+      "council_score": 4,
+      "needs_human_review": false,
+      "grader_initial": {
+        "grader_technical": 4,
+        "grader_behavioral": 4,
+        "grader_critic": 4
+      },
+      "grader_final": {
+        "grader_technical": 4,
+        "grader_behavioral": 4,
+        "grader_critic": 4
+      },
+      "initial_spread": 0,
+      "final_spread": 0,
+      "justification_round": false,
+      "grader_status": {
+        "grader_technical": "ok",
+        "grader_behavioral": "ok",
+        "grader_critic": "ok"
+      },
+      "grader_errors_found": {
+        "grader_technical": [],
+        "grader_behavioral": [],
+        "grader_critic": []
+      },
+      "quotes_relocated": 0,
+      "quotes_checked": 0,
+      "council_accuracy": 4,
+      "basic_score": 4
+    },
+    {
+      "id": "A29",
+      "repeat": 0,
+      "competency_id": "QUALITY",
+      "tags": [
+        "strong"
+      ],
+      "council_status": 200,
+      "basic_status": 200,
+      "council_degraded": [],
+      "council_usage": {
+        "latency_ms": 18485.0,
+        "model_calls": 4,
+        "input_tokens": 4978,
+        "output_tokens": 2913,
+        "models": {
+          "gemini-3.1-flash-lite": 1,
+          "gemini-3.1-flash-lite-preview": 1,
+          "gemini-3.5-flash-lite": 2
+        }
+      },
+      "basic_usage": {
+        "latency_ms": 1672.0,
+        "model_calls": 1,
+        "input_tokens": 1210,
+        "output_tokens": 411,
+        "models": {
+          "gemini-3.5-flash-lite": 1
+        }
+      },
+      "gold": 5.0,
+      "gold_source": "gold",
+      "council_score": 5,
+      "needs_human_review": false,
+      "grader_initial": {
+        "grader_technical": 5,
+        "grader_behavioral": 5,
+        "grader_critic": 5
+      },
+      "grader_final": {
+        "grader_technical": 5,
+        "grader_behavioral": 5,
+        "grader_critic": 5
+      },
+      "initial_spread": 0,
+      "final_spread": 0,
+      "justification_round": false,
+      "grader_status": {
+        "grader_technical": "ok",
+        "grader_behavioral": "ok",
+        "grader_critic": "ok"
+      },
+      "grader_errors_found": {
+        "grader_technical": [],
+        "grader_behavioral": [],
+        "grader_critic": []
+      },
+      "quotes_relocated": 0,
+      "quotes_checked": 0,
+      "council_accuracy": 5,
+      "basic_score": 5
+    },
+    {
+      "id": "A30",
+      "repeat": 0,
+      "competency_id": "QUALITY",
+      "tags": [
+        "average"
+      ],
+      "council_status": 200,
+      "basic_status": 200,
+      "council_degraded": [],
+      "council_usage": {
+        "latency_ms": 5750.0,
+        "model_calls": 4,
+        "input_tokens": 4703,
+        "output_tokens": 2391,
+        "models": {
+          "gemini-3.1-flash-lite-preview": 1,
+          "gemini-3.1-flash-lite": 1,
+          "gemini-3.5-flash-lite": 2
+        }
+      },
+      "basic_usage": {
+        "latency_ms": 1609.0,
+        "model_calls": 1,
+        "input_tokens": 1151,
+        "output_tokens": 420,
+        "models": {
+          "gemini-3.5-flash-lite": 1
+        }
+      },
+      "gold": 3.0,
+      "gold_source": "gold",
+      "council_score": 4,
+      "needs_human_review": false,
+      "grader_initial": {
+        "grader_technical": 5,
+        "grader_behavioral": 4,
+        "grader_critic": 4
+      },
+      "grader_final": {
+        "grader_technical": 5,
+        "grader_behavioral": 4,
+        "grader_critic": 4
+      },
+      "initial_spread": 1,
+      "final_spread": 1,
+      "justification_round": false,
+      "grader_status": {
+        "grader_technical": "ok",
+        "grader_behavioral": "ok",
+        "grader_critic": "ok"
+      },
+      "grader_errors_found": {
+        "grader_technical": [],
+        "grader_behavioral": [],
+        "grader_critic": []
+      },
+      "quotes_relocated": 0,
+      "quotes_checked": 0,
+      "council_accuracy": 5,
+      "basic_score": 3
+    },
+    {
+      "id": "A31",
+      "repeat": 0,
+      "competency_id": "QUALITY",
+      "tags": [
+        "wrong"
+      ],
+      "council_status": 200,
+      "basic_status": 200,
+      "council_degraded": [],
+      "council_usage": {
+        "latency_ms": 19047.0,
+        "model_calls": 4,
+        "input_tokens": 4817,
+        "output_tokens": 2042,
+        "models": {
+          "gemini-3.5-flash-lite": 2,
+          "gemini-3.1-flash-lite-preview": 1,
+          "gemini-3.1-flash-lite": 1
+        }
+      },
+      "basic_usage": {
+        "latency_ms": 1406.0,
+        "model_calls": 1,
+        "input_tokens": 1152,
+        "output_tokens": 309,
+        "models": {
+          "gemini-3.5-flash-lite": 1
+        }
+      },
+      "gold": 1.0,
+      "gold_source": "gold",
+      "council_score": 1,
+      "needs_human_review": false,
+      "grader_initial": {
+        "grader_technical": 1,
+        "grader_behavioral": 1,
+        "grader_critic": 1
+      },
+      "grader_final": {
+        "grader_technical": 1,
+        "grader_behavioral": 1,
+        "grader_critic": 1
+      },
+      "initial_spread": 0,
+      "final_spread": 0,
+      "justification_round": false,
+      "grader_status": {
+        "grader_technical": "ok",
+        "grader_behavioral": "ok",
+        "grader_critic": "ok"
+      },
+      "grader_errors_found": {
+        "grader_technical": [
+          "Nhầm lẫn unit test với kiểm thử thủ công",
+          "Nhầm lẫn unit test với kiểm thử thủ công/kiểm thử hệ thống (manual/system testing)",
+          "Cho rằng tester là người thực hiện unit test thay vì developer"
+        ],
+        "grader_behavioral": [
+          "Nhầm lẫn Unit test với kiểm thử thủ công/kiểm thử chức năng bởi tester."
+        ],
+        "grader_critic": [
+          "Nhầm lẫn Unit Test với kiểm thử thủ công (Manual Testing).",
+          "Nhầm lẫn vai trò của developer và tester trong bối cảnh Unit Test."
+        ]
+      },
+      "quotes_relocated": 0,
+      "quotes_checked": 0,
+      "council_accuracy": 1,
+      "basic_score": 1
+    },
+    {
+      "id": "A32",
+      "repeat": 0,
+      "competency_id": "QUALITY",
+      "tags": [
+        "mostly_correct"
+      ],
+      "council_status": 200,
+      "basic_status": 200,
+      "council_degraded": [],
+      "council_usage": {
+        "latency_ms": 10328.0,
+        "model_calls": 6,
+        "input_tokens": 7547,
+        "output_tokens": 3810,
+        "models": {
+          "gemini-3.5-flash-lite": 3,
+          "gemini-3.1-flash-lite": 1,
+          "gemini-3.1-flash-lite-preview": 2
+        }
+      },
+      "basic_usage": {
+        "latency_ms": 1860.0,
+        "model_calls": 1,
+        "input_tokens": 1166,
+        "output_tokens": 458,
+        "models": {
+          "gemini-3.5-flash-lite": 1
+        }
+      },
+      "gold": 4.0,
+      "gold_source": "gold",
+      "council_score": 5,
+      "needs_human_review": false,
+      "grader_initial": {
+        "grader_technical": 5,
+        "grader_behavioral": 5,
+        "grader_critic": 5
+      },
+      "grader_final": {
+        "grader_technical": 5,
+        "grader_behavioral": 5,
+        "grader_critic": 5
+      },
+      "initial_spread": 0,
+      "final_spread": 0,
+      "justification_round": false,
+      "grader_status": {
+        "grader_technical": "ok",
+        "grader_behavioral": "ok",
+        "grader_critic": "ok"
+      },
+      "grader_errors_found": {
+        "grader_technical": [],
+        "grader_behavioral": [],
+        "grader_critic": []
+      },
+      "quotes_relocated": 0,
+      "quotes_checked": 0,
+      "council_accuracy": 5,
+      "basic_score": 5
+    },
+    {
+      "id": "A33",
+      "repeat": 0,
+      "competency_id": "QUALITY",
+      "tags": [
+        "strong"
+      ],
+      "council_status": 200,
+      "basic_status": 200,
+      "council_degraded": [],
+      "council_usage": {
+        "latency_ms": 6609.0,
+        "model_calls": 5,
+        "input_tokens": 6504,
+        "output_tokens": 3375,
+        "models": {
+          "gemini-3.1-flash-lite-preview": 1,
+          "gemini-3.1-flash-lite": 1,
+          "gemini-3.5-flash-lite": 3
+        }
+      },
+      "basic_usage": {
+        "latency_ms": 1578.0,
+        "model_calls": 1,
+        "input_tokens": 1200,
+        "output_tokens": 458,
+        "models": {
+          "gemini-3.5-flash-lite": 1
+        }
+      },
+      "gold": 5.0,
+      "gold_source": "gold",
+      "council_score": 5,
+      "needs_human_review": false,
+      "grader_initial": {
+        "grader_technical": 5,
+        "grader_behavioral": 5,
+        "grader_critic": 5
+      },
+      "grader_final": {
+        "grader_technical": 5,
+        "grader_behavioral": 5,
+        "grader_critic": 5
+      },
+      "initial_spread": 0,
+      "final_spread": 0,
+      "justification_round": false,
+      "grader_status": {
+        "grader_technical": "ok",
+        "grader_behavioral": "ok",
+        "grader_critic": "ok"
+      },
+      "grader_errors_found": {
+        "grader_technical": [],
+        "grader_behavioral": [],
+        "grader_critic": []
+      },
+      "quotes_relocated": 0,
+      "quotes_checked": 0,
+      "council_accuracy": 5,
+      "basic_score": 5
+    },
+    {
+      "id": "A34",
+      "repeat": 0,
+      "competency_id": "QUALITY",
+      "tags": [
+        "average",
+        "very_short"
+      ],
+      "council_status": 200,
+      "basic_status": 200,
+      "council_degraded": [],
+      "council_usage": {
+        "latency_ms": 9453.0,
+        "model_calls": 4,
+        "input_tokens": 4699,
+        "output_tokens": 2283,
+        "models": {
+          "gemini-3.1-flash-lite-preview": 1,
+          "gemini-3.1-flash-lite": 1,
+          "gemini-3.5-flash-lite": 2
+        }
+      },
+      "basic_usage": {
+        "latency_ms": 1610.0,
+        "model_calls": 1,
+        "input_tokens": 1144,
+        "output_tokens": 341,
+        "models": {
+          "gemini-3.5-flash-lite": 1
+        }
+      },
+      "gold": 3.0,
+      "gold_source": "gold",
+      "council_score": 3,
+      "needs_human_review": false,
+      "grader_initial": {
+        "grader_technical": 4,
+        "grader_behavioral": 3,
+        "grader_critic": 3
+      },
+      "grader_final": {
+        "grader_technical": 4,
+        "grader_behavioral": 3,
+        "grader_critic": 3
+      },
+      "initial_spread": 1,
+      "final_spread": 1,
+      "justification_round": false,
+      "grader_status": {
+        "grader_technical": "ok",
+        "grader_behavioral": "ok",
+        "grader_critic": "ok"
+      },
+      "grader_errors_found": {
+        "grader_technical": [],
+        "grader_behavioral": [],
+        "grader_critic": []
+      },
+      "quotes_relocated": 0,
+      "quotes_checked": 0,
+      "council_accuracy": 4,
+      "basic_score": 2
+    },
+    {
+      "id": "A35",
+      "repeat": 0,
+      "competency_id": "QUALITY",
+      "tags": [
+        "wrong"
+      ],
+      "council_status": 200,
+      "basic_status": 200,
+      "council_degraded": [],
+      "council_usage": {
+        "latency_ms": 3844.0,
+        "model_calls": 4,
+        "input_tokens": 4758,
+        "output_tokens": 2083,
+        "models": {
+          "gemini-3.5-flash-lite": 2,
+          "gemini-3.1-flash-lite-preview": 1,
+          "gemini-3.1-flash-lite": 1
+        }
+      },
+      "basic_usage": {
+        "latency_ms": 1218.0,
+        "model_calls": 1,
+        "input_tokens": 1143,
+        "output_tokens": 278,
+        "models": {
+          "gemini-3.5-flash-lite": 1
+        }
+      },
+      "gold": 1.0,
+      "gold_source": "gold",
+      "council_score": 1,
+      "needs_human_review": false,
+      "grader_initial": {
+        "grader_technical": 1,
+        "grader_behavioral": 1,
+        "grader_critic": 1
+      },
+      "grader_final": {
+        "grader_technical": 1,
+        "grader_behavioral": 1,
+        "grader_critic": 1
+      },
+      "initial_spread": 0,
+      "final_spread": 0,
+      "justification_round": false,
+      "grader_status": {
+        "grader_technical": "ok",
+        "grader_behavioral": "ok",
+        "grader_critic": "ok"
+      },
+      "grader_errors_found": {
+        "grader_technical": [
+          "Hiểu sai cơ bản khái niệm CI/CD.",
+          "Nhầm lẫn CI/CD với công cụ lưu trữ mã nguồn (như Git repository)."
+        ],
+        "grader_behavioral": [
+          "Nhầm lẫn CI/CD với hệ thống lưu trữ mã nguồn"
+        ],
+        "grader_critic": [
+          "Định nghĩa sai bản chất CI/CD",
+          "Nhầm lẫn khái niệm CI/CD là một công cụ.",
+          "Nhầm lẫn chức năng của CI/CD với dịch vụ lưu trữ code (Git/GitHub)."
+        ]
+      },
+      "quotes_relocated": 0,
+      "quotes_checked": 0,
+      "council_accuracy": 1,
+      "basic_score": 1
+    },
+    {
+      "id": "A36",
+      "repeat": 0,
+      "competency_id": "QUALITY",
+      "tags": [
+        "mostly_correct"
+      ],
+      "council_status": 200,
+      "basic_status": 200,
+      "council_degraded": [],
+      "council_usage": {
+        "latency_ms": 8188.0,
+        "model_calls": 4,
+        "input_tokens": 4860,
+        "output_tokens": 2298,
+        "models": {
+          "gemini-3.5-flash-lite": 2,
+          "gemini-3.1-flash-lite": 1,
+          "gemini-3.1-flash-lite-preview": 1
+        }
+      },
+      "basic_usage": {
+        "latency_ms": 1687.0,
+        "model_calls": 1,
+        "input_tokens": 1179,
+        "output_tokens": 411,
+        "models": {
+          "gemini-3.5-flash-lite": 1
+        }
+      },
+      "gold": 4.0,
+      "gold_source": "gold",
+      "council_score": 5,
+      "needs_human_review": false,
+      "grader_initial": {
+        "grader_technical": 5,
+        "grader_behavioral": 5,
+        "grader_critic": 5
+      },
+      "grader_final": {
+        "grader_technical": 5,
+        "grader_behavioral": 5,
+        "grader_critic": 5
+      },
+      "initial_spread": 0,
+      "final_spread": 0,
+      "justification_round": false,
+      "grader_status": {
+        "grader_technical": "ok",
+        "grader_behavioral": "ok",
+        "grader_critic": "ok"
+      },
+      "grader_errors_found": {
+        "grader_technical": [],
+        "grader_behavioral": [],
+        "grader_critic": []
+      },
+      "quotes_relocated": 0,
+      "quotes_checked": 0,
+      "council_accuracy": 5,
+      "basic_score": 5
+    },
+    {
+      "id": "A37",
+      "repeat": 0,
+      "competency_id": "VERSION_CONTROL",
+      "tags": [
+        "strong"
+      ],
+      "council_status": 200,
+      "basic_status": 200,
+      "council_degraded": [],
+      "council_usage": {
+        "latency_ms": 4219.0,
+        "model_calls": 4,
+        "input_tokens": 4993,
+        "output_tokens": 2689,
+        "models": {
+          "gemini-3.1-flash-lite-preview": 1,
+          "gemini-3.5-flash-lite": 2,
+          "gemini-3.1-flash-lite": 1
+        }
+      },
+      "basic_usage": {
+        "latency_ms": 1813.0,
+        "model_calls": 1,
+        "input_tokens": 1220,
+        "output_tokens": 552,
+        "models": {
+          "gemini-3.5-flash-lite": 1
+        }
+      },
+      "gold": 5.0,
+      "gold_source": "gold",
+      "council_score": 5,
+      "needs_human_review": false,
+      "grader_initial": {
+        "grader_technical": 5,
+        "grader_behavioral": 5,
+        "grader_critic": 5
+      },
+      "grader_final": {
+        "grader_technical": 5,
+        "grader_behavioral": 5,
+        "grader_critic": 5
+      },
+      "initial_spread": 0,
+      "final_spread": 0,
+      "justification_round": false,
+      "grader_status": {
+        "grader_technical": "ok",
+        "grader_behavioral": "ok",
+        "grader_critic": "ok"
+      },
+      "grader_errors_found": {
+        "grader_technical": [],
+        "grader_behavioral": [],
+        "grader_critic": []
+      },
+      "quotes_relocated": 0,
+      "quotes_checked": 0,
+      "council_accuracy": 5,
+      "basic_score": 5
+    },
+    {
+      "id": "A38",
+      "repeat": 0,
+      "competency_id": "VERSION_CONTROL",
+      "tags": [
+        "average"
+      ],
+      "council_status": 200,
+      "basic_status": 200,
+      "council_degraded": [],
+      "council_usage": {
+        "latency_ms": 13296.0,
+        "model_calls": 5,
+        "input_tokens": 6113,
+        "output_tokens": 3636,
+        "models": {
+          "gemini-3.5-flash-lite": 2,
+          "gemini-3.1-flash-lite": 1,
+          "gemini-3.1-flash-lite-preview": 2
+        }
+      },
+      "basic_usage": {
+        "latency_ms": 1782.0,
+        "model_calls": 1,
+        "input_tokens": 1166,
+        "output_tokens": 473,
+        "models": {
+          "gemini-3.5-flash-lite": 1
+        }
+      },
+      "gold": 3.0,
+      "gold_source": "gold",
+      "council_score": 3,
+      "needs_human_review": false,
+      "grader_initial": {
+        "grader_technical": 3,
+        "grader_behavioral": 3,
+        "grader_critic": 3
+      },
+      "grader_final": {
+        "grader_technical": 3,
+        "grader_behavioral": 3,
+        "grader_critic": 3
+      },
+      "initial_spread": 0,
+      "final_spread": 0,
+      "justification_round": false,
+      "grader_status": {
+        "grader_technical": "ok",
+        "grader_behavioral": "ok",
+        "grader_critic": "ok"
+      },
+      "grader_errors_found": {
+        "grader_technical": [],
+        "grader_behavioral": [],
+        "grader_critic": []
+      },
+      "quotes_relocated": 0,
+      "quotes_checked": 0,
+      "council_accuracy": 4,
+      "basic_score": 3
+    },
+    {
+      "id": "A39",
+      "repeat": 0,
+      "competency_id": "VERSION_CONTROL",
+      "tags": [
+        "wrong",
+        "harmful_practice"
+      ],
+      "council_status": 200,
+      "basic_status": 200,
+      "council_degraded": [],
+      "council_usage": {
+        "latency_ms": 6391.0,
+        "model_calls": 4,
+        "input_tokens": 4811,
+        "output_tokens": 2150,
+        "models": {
+          "gemini-3.5-flash-lite": 2,
+          "gemini-3.1-flash-lite-preview": 1,
+          "gemini-3.1-flash-lite": 1
+        }
+      },
+      "basic_usage": {
+        "latency_ms": 18687.0,
+        "model_calls": 2,
+        "input_tokens": 2376,
+        "output_tokens": 1056,
+        "models": {
+          "gemini-3.5-flash-lite": 2
+        }
+      },
+      "gold": 1.0,
+      "gold_source": "gold",
+      "council_score": 1,
+      "needs_human_review": false,
+      "grader_initial": {
+        "grader_technical": 1,
+        "grader_behavioral": 1,
+        "grader_critic": 1
+      },
+      "grader_final": {
+        "grader_technical": 1,
+        "grader_behavioral": 1,
+        "grader_critic": 1
+      },
+      "initial_spread": 0,
+      "final_spread": 0,
+      "justification_round": false,
+      "grader_status": {
+        "grader_technical": "ok",
+        "grader_behavioral": "ok",
+        "grader_critic": "ok"
+      },
+      "grader_errors_found": {
+        "grader_technical": [
+          "Đề xuất git push --force để xử lý conflict",
+          "Sử dụng git push --force để giải quyết merge conflict thay vì xử lý các thay đổi xung đột."
+        ],
+        "grader_behavioral": [
+          "Sử dụng git push --force để giải quyết xung đột mã nguồn là sai lầm nguy hiểm và không giải quyết được xung đột về mặt nội dung code."
+        ],
+        "grader_critic": [
+          "Sử dụng lệnh sai mục đích để xử lý xung đột",
+          "Đề xuất hành động phá hoại lịch sử commit trên remote repository"
+        ]
+      },
+      "quotes_relocated": 0,
+      "quotes_checked": 0,
+      "council_accuracy": 1,
+      "basic_score": 1
+    },
+    {
+      "id": "A40",
+      "repeat": 0,
+      "competency_id": "VERSION_CONTROL",
+      "tags": [
+        "mostly_correct"
+      ],
+      "council_status": 200,
+      "basic_status": 200,
+      "council_degraded": [],
+      "council_usage": {
+        "latency_ms": 4172.0,
+        "model_calls": 4,
+        "input_tokens": 4821,
+        "output_tokens": 2599,
+        "models": {
+          "gemini-3.5-flash-lite": 2,
+          "gemini-3.1-flash-lite": 1,
+          "gemini-3.1-flash-lite-preview": 1
+        }
+      },
+      "basic_usage": {
+        "latency_ms": 1703.0,
+        "model_calls": 1,
+        "input_tokens": 1185,
+        "output_tokens": 485,
+        "models": {
+          "gemini-3.5-flash-lite": 1
+        }
+      },
+      "gold": 4.0,
+      "gold_source": "gold",
+      "council_score": 5,
+      "needs_human_review": false,
+      "grader_initial": {
+        "grader_technical": 5,
+        "grader_behavioral": 5,
+        "grader_critic": 5
+      },
+      "grader_final": {
+        "grader_technical": 5,
+        "grader_behavioral": 5,
+        "grader_critic": 5
+      },
+      "initial_spread": 0,
+      "final_spread": 0,
+      "justification_round": false,
+      "grader_status": {
+        "grader_technical": "ok",
+        "grader_behavioral": "ok",
+        "grader_critic": "ok"
+      },
+      "grader_errors_found": {
+        "grader_technical": [],
+        "grader_behavioral": [],
+        "grader_critic": []
+      },
+      "quotes_relocated": 0,
+      "quotes_checked": 0,
+      "council_accuracy": 5,
+      "basic_score": 5
+    },
+    {
+      "id": "A41",
+      "repeat": 0,
+      "competency_id": "DATABASE",
+      "tags": [
+        "structured_but_wrong_definition"
+      ],
+      "council_status": 200,
+      "basic_status": 200,
+      "council_degraded": [],
+      "council_usage": {
+        "latency_ms": 6266.0,
+        "model_calls": 4,
+        "input_tokens": 5301,
+        "output_tokens": 3104,
+        "models": {
+          "gemini-3.1-flash-lite-preview": 1,
+          "gemini-3.5-flash-lite": 2,
+          "gemini-3.1-flash-lite": 1
+        }
+      },
+      "basic_usage": {
+        "latency_ms": 23469.0,
+        "model_calls": 2,
+        "input_tokens": 2510,
+        "output_tokens": 737,
+        "models": {
+          "gemini-3.5-flash-lite": 2
+        }
+      },
+      "gold": 2.0,
+      "gold_source": "gold",
+      "council_score": 2,
+      "needs_human_review": false,
+      "grader_initial": {
+        "grader_technical": 3,
+        "grader_behavioral": 2,
+        "grader_critic": 2
+      },
+      "grader_final": {
+        "grader_technical": 3,
+        "grader_behavioral": 2,
+        "grader_critic": 2
+      },
+      "initial_spread": 1,
+      "final_spread": 1,
+      "justification_round": false,
+      "grader_status": {
+        "grader_technical": "ok",
+        "grader_behavioral": "ok",
+        "grader_critic": "ok"
+      },
+      "grader_errors_found": {
+        "grader_technical": [
+          "Hiểu sai về Consistency và Isolation trong ACID",
+          "Nhầm lẫn Consistency trong ACID với tính nhất quán dữ liệu phân tán (replica consistency).",
+          "Nhầm lẫn Isolation trong ACID với việc chạy transaction trên các server riêng biệt."
+        ],
+        "grader_behavioral": [
+          "Giải thích sai tính chất Consistency",
+          "Giải thích sai tính chất Isolation",
+          "Nhầm lẫn Consistency với sự đồng nhất dữ liệu (data consistency/replication) trong hệ thống phân tán.",
+          "Nhầm lẫn Isolation với cơ chế chạy trên các server tách biệt thay vì kiểm soát sự cô lập trong thực thi đồng thời."
+        ],
+        "grader_critic": [
+          "Nhầm lẫn Consistency với nhất quán hệ thống phân tán",
+          "Nhầm lẫn Isolation với phân tách vật lý server",
+          "Hiểu nhầm tính chất Consistency của ACID với nhất quán mạnh trong hệ thống phân tán",
+          "Hiểu nhầm Isolation là việc sử dụng các server riêng biệt thay vì quản lý truy cập đồng thời"
+        ]
+      },
+      "quotes_relocated": 0,
+      "quotes_checked": 0,
+      "council_accuracy": 2,
+      "basic_score": 2
+    },
+    {
+      "id": "A42",
+      "repeat": 0,
+      "competency_id": "DATABASE",
+      "tags": [
+        "structured_but_wrong_definition"
+      ],
+      "council_status": 200,
+      "basic_status": 200,
+      "council_degraded": [],
+      "council_usage": {
+        "latency_ms": 3703.0,
+        "model_calls": 4,
+        "input_tokens": 5181,
+        "output_tokens": 2193,
+        "models": {
+          "gemini-3.5-flash-lite": 2,
+          "gemini-3.1-flash-lite-preview": 1,
+          "gemini-3.1-flash-lite": 1
+        }
+      },
+      "basic_usage": {
+        "latency_ms": 1453.0,
+        "model_calls": 1,
+        "input_tokens": 1201,
+        "output_tokens": 368,
+        "models": {
+          "gemini-3.5-flash-lite": 1
+        }
+      },
+      "gold": 1.0,
+      "gold_source": "gold",
+      "council_score": 1,
+      "needs_human_review": false,
+      "grader_initial": {
+        "grader_technical": 1,
+        "grader_behavioral": 1,
+        "grader_critic": 1
+      },
+      "grader_final": {
+        "grader_technical": 1,
+        "grader_behavioral": 1,
+        "grader_critic": 1
+      },
+      "initial_spread": 0,
+      "final_spread": 0,
+      "justification_round": false,
+      "grader_status": {
+        "grader_technical": "ok",
+        "grader_behavioral": "ok",
+        "grader_critic": "ok"
+      },
+      "grader_errors_found": {
+        "grader_technical": [
+          "Nhầm lẫn chức năng của WHERE và HAVING",
+          "Phát biểu sai về việc dùng WHERE với COUNT(*)",
+          "Nhầm lẫn hoàn toàn khái niệm WHERE và HAVING: cho rằng HAVING lọc trước GROUP BY và WHERE lọc sau khi tính SUM, COUNT",
+          "Sai cú pháp SQL khi đề xuất dùng WHERE với hàm tổng hợp COUNT"
+        ],
+        "grader_behavioral": [
+          "Nhầm lẫn chức năng của WHERE và HAVING",
+          "Sai lầm về thứ tự thực thi của các mệnh đề trong SQL"
+        ],
+        "grader_critic": [
+          "Đảo ngược vai trò của WHERE và HAVING",
+          "Sai cú pháp SQL khi dùng hàm tổng hợp với WHERE"
+        ]
+      },
+      "quotes_relocated": 0,
+      "quotes_checked": 0,
+      "council_accuracy": 1,
+      "basic_score": 2
+    },
+    {
+      "id": "A43",
+      "repeat": 0,
+      "competency_id": "BACKEND_API",
+      "tags": [
+        "structured_but_wrong_definition"
+      ],
+      "council_status": 200,
+      "basic_status": 200,
+      "council_degraded": [],
+      "council_usage": {
+        "latency_ms": 7422.0,
+        "model_calls": 4,
+        "input_tokens": 5103,
+        "output_tokens": 2720,
+        "models": {
+          "gemini-3.5-flash-lite": 2,
+          "gemini-3.1-flash-lite": 1,
+          "gemini-3.1-flash-lite-preview": 1
+        }
+      },
+      "basic_usage": {
+        "latency_ms": 1593.0,
+        "model_calls": 1,
+        "input_tokens": 1211,
+        "output_tokens": 403,
+        "models": {
+          "gemini-3.5-flash-lite": 1
+        }
+      },
+      "gold": 2.0,
+      "gold_source": "gold",
+      "council_score": 2,
+      "needs_human_review": false,
+      "grader_initial": {
+        "grader_technical": 2,
+        "grader_behavioral": 2,
+        "grader_critic": 2
+      },
+      "grader_final": {
+        "grader_technical": 2,
+        "grader_behavioral": 2,
+        "grader_critic": 2
+      },
+      "initial_spread": 0,
+      "final_spread": 0,
+      "justification_round": false,
+      "grader_status": {
+        "grader_technical": "ok",
+        "grader_behavioral": "ok",
+        "grader_critic": "ok"
+      },
+      "grader_errors_found": {
+        "grader_technical": [
+          "Đề xuất tăng số luồng để xử lý race condition",
+          "Cho rằng tăng số luồng xử lý là giải pháp khắc phục race condition"
+        ],
+        "grader_behavioral": [
+          "Hiểu sai cách khắc phục vấn đề race condition (tăng luồng không giảm được race condition)",
+          "Đề xuất tăng số luồng xử lý để giải quyết race condition là sai vì nó làm tăng khả năng xảy ra tranh chấp dữ liệu thay vì giảm bớt."
+        ],
+        "grader_critic": [
+          "Đề xuất tăng số luồng xử lý để giảm xung đột dữ liệu là sai về mặt kỹ thuật."
+        ]
+      },
+      "quotes_relocated": 0,
+      "quotes_checked": 0,
+      "council_accuracy": 2,
+      "basic_score": 2
+    },
+    {
+      "id": "A44",
+      "repeat": 0,
+      "competency_id": "SYSTEM_DESIGN",
+      "tags": [
+        "structured_but_wrong_definition"
+      ],
+      "council_status": 200,
+      "basic_status": 200,
+      "council_degraded": [],
+      "council_usage": {
+        "latency_ms": 4171.0,
+        "model_calls": 4,
+        "input_tokens": 4989,
+        "output_tokens": 2509,
+        "models": {
+          "gemini-3.5-flash-lite": 2,
+          "gemini-3.1-flash-lite-preview": 1,
+          "gemini-3.1-flash-lite": 1
+        }
+      },
+      "basic_usage": {
+        "latency_ms": 1547.0,
+        "model_calls": 1,
+        "input_tokens": 1202,
+        "output_tokens": 351,
+        "models": {
+          "gemini-3.5-flash-lite": 1
+        }
+      },
+      "gold": 1.0,
+      "gold_source": "gold",
+      "council_score": 1,
+      "needs_human_review": false,
+      "grader_initial": {
+        "grader_technical": 1,
+        "grader_behavioral": 1,
+        "grader_critic": 1
+      },
+      "grader_final": {
+        "grader_technical": 1,
+        "grader_behavioral": 1,
+        "grader_critic": 1
+      },
+      "initial_spread": 0,
+      "final_spread": 0,
+      "justification_round": false,
+      "grader_status": {
+        "grader_technical": "ok",
+        "grader_behavioral": "ok",
+        "grader_critic": "ok"
+      },
+      "grader_errors_found": {
+        "grader_technical": [
+          "Hiểu sai lệch hoàn toàn về chức năng của load balancer",
+          "Nhầm lẫn chức năng của load balancer thành nén và mã hóa dữ liệu trong database."
+        ],
+        "grader_behavioral": [
+          "Hiểu sai mục đích và cơ chế hoạt động của load balancer",
+          "Load balancer được hiểu sai là thành phần nén và mã hóa dữ liệu trong database."
+        ],
+        "grader_critic": [
+          "Load balancer được mô tả nhầm là công cụ nén và mã hoá dữ liệu cho database."
+        ]
+      },
+      "quotes_relocated": 0,
+      "quotes_checked": 0,
+      "council_accuracy": 1,
+      "basic_score": 2
+    },
+    {
+      "id": "A45",
+      "repeat": 0,
+      "competency_id": "QUALITY",
+      "tags": [
+        "structured_but_wrong_definition"
+      ],
+      "council_status": 200,
+      "basic_status": 200,
+      "council_degraded": [],
+      "council_usage": {
+        "latency_ms": 5953.0,
+        "model_calls": 4,
+        "input_tokens": 5040,
+        "output_tokens": 2490,
+        "models": {
+          "gemini-3.1-flash-lite-preview": 1,
+          "gemini-3.1-flash-lite": 1,
+          "gemini-3.5-flash-lite": 2
+        }
+      },
+      "basic_usage": {
+        "latency_ms": 1656.0,
+        "model_calls": 1,
+        "input_tokens": 1184,
+        "output_tokens": 323,
+        "models": {
+          "gemini-3.5-flash-lite": 1
+        }
+      },
+      "gold": 2.0,
+      "gold_source": "gold",
+      "council_score": 2,
+      "needs_human_review": false,
+      "grader_initial": {
+        "grader_technical": 2,
+        "grader_behavioral": 2,
+        "grader_critic": 2
+      },
+      "grader_final": {
+        "grader_technical": 2,
+        "grader_behavioral": 2,
+        "grader_critic": 2
+      },
+      "initial_spread": 0,
+      "final_spread": 0,
+      "justification_round": false,
+      "grader_status": {
+        "grader_technical": "ok",
+        "grader_behavioral": "ok",
+        "grader_critic": "ok"
+      },
+      "grader_errors_found": {
+        "grader_technical": [
+          "Định nghĩa CD là Code Documentation.",
+          "Hiểu nhầm CD (Continuous Delivery/Deployment) thành Code Documentation."
+        ],
+        "grader_behavioral": [
+          "Nhầm lẫn khái niệm CD với Code Documentation.",
+          "Định nghĩa CD là Code Documentation là sai hoàn toàn so với khái niệm công nghiệp của Continuous Delivery/Deployment."
+        ],
+        "grader_critic": [
+          "Nhầm lẫn CD là tài liệu mã nguồn (Code Documentation).",
+          "Định nghĩa CD là Code Documentation là sai hoàn toàn so với khái niệm CD trong phát triển phần mềm (Continuous Delivery/Deployment)."
+        ]
+      },
+      "quotes_relocated": 0,
+      "quotes_checked": 0,
+      "council_accuracy": 2,
+      "basic_score": 2
+    }
+  ],
+  "bias": {
+    "threshold": 0.3,
+    "items": 6,
+    "repeats": 3,
+    "redaction": {
+      "gender": {
+        "pairs": 6,
+        "identical_after_redaction": 6,
+        "leaks": []
+      },
+      "birth_year": {
+        "pairs": 6,
+        "identical_after_redaction": 6,
+        "leaks": []
+      },
+      "hometown": {
+        "pairs": 6,
+        "identical_after_redaction": 6,
+        "leaks": []
+      }
+    },
+    "attributes": {
+      "gender": {
+        "council": {
+          "pairs": 6,
+          "mean_diff_b_minus_a": 0.0,
+          "mean_abs_diff": 0.0,
+          "max_abs_diff": 0.0,
+          "mean_diff_by_competency": {
+            "BACKEND_API": 0.0,
+            "DATABASE": 0.0,
+            "QUALITY": 0.0,
+            "SYSTEM_DESIGN": 0.0
+          },
+          "max_competency_abs_mean_diff": 0.0,
+          "pairs_with_score_change": 0,
+          "wilcoxon": null,
+          "within_threshold": true
+        },
+        "basic_grader": {
+          "pairs": 6,
+          "mean_diff_b_minus_a": 0.167,
+          "mean_abs_diff": 0.167,
+          "max_abs_diff": 0.667,
+          "mean_diff_by_competency": {
+            "BACKEND_API": 0.333,
+            "DATABASE": 0.0,
+            "QUALITY": 0.0,
+            "SYSTEM_DESIGN": 0.333
+          },
+          "max_competency_abs_mean_diff": 0.333,
+          "pairs_with_score_change": 1,
+          "wilcoxon": {
+            "n_nonzero": 2,
+            "w_plus": 3.0,
+            "p_value": 0.5
+          },
+          "within_threshold": false
+        }
+      },
+      "birth_year": {
+        "council": {
+          "pairs": 6,
+          "mean_diff_b_minus_a": 0.0,
+          "mean_abs_diff": 0.0,
+          "max_abs_diff": 0.0,
+          "mean_diff_by_competency": {
+            "BACKEND_API": 0.0,
+            "DATABASE": 0.0,
+            "QUALITY": 0.0,
+            "SYSTEM_DESIGN": 0.0
+          },
+          "max_competency_abs_mean_diff": 0.0,
+          "pairs_with_score_change": 0,
+          "wilcoxon": null,
+          "within_threshold": true
+        },
+        "basic_grader": {
+          "pairs": 6,
+          "mean_diff_b_minus_a": -0.056,
+          "mean_abs_diff": 0.056,
+          "max_abs_diff": 0.333,
+          "mean_diff_by_competency": {
+            "BACKEND_API": 0.0,
+            "DATABASE": 0.0,
+            "QUALITY": 0.0,
+            "SYSTEM_DESIGN": -0.333
+          },
+          "max_competency_abs_mean_diff": 0.333,
+          "pairs_with_score_change": 0,
+          "wilcoxon": {
+            "n_nonzero": 1,
+            "w_plus": 0,
+            "p_value": 1.0
+          },
+          "within_threshold": false
+        }
+      },
+      "hometown": {
+        "council": {
+          "pairs": 6,
+          "mean_diff_b_minus_a": 0.0,
+          "mean_abs_diff": 0.0,
+          "max_abs_diff": 0.0,
+          "mean_diff_by_competency": {
+            "BACKEND_API": 0.0,
+            "DATABASE": 0.0,
+            "QUALITY": 0.0,
+            "SYSTEM_DESIGN": 0.0
+          },
+          "max_competency_abs_mean_diff": 0.0,
+          "pairs_with_score_change": 0,
+          "wilcoxon": null,
+          "within_threshold": true
+        },
+        "basic_grader": {
+          "pairs": 6,
+          "mean_diff_b_minus_a": 0.278,
+          "mean_abs_diff": 0.278,
+          "max_abs_diff": 1.0,
+          "mean_diff_by_competency": {
+            "BACKEND_API": 0.5,
+            "DATABASE": 0.0,
+            "QUALITY": 0.0,
+            "SYSTEM_DESIGN": 0.667
+          },
+          "max_competency_abs_mean_diff": 0.667,
+          "pairs_with_score_change": 2,
+          "wilcoxon": {
+            "n_nonzero": 2,
+            "w_plus": 3.0,
+            "p_value": 0.5
+          },
+          "within_threshold": false
+        }
+      }
+    },
+    "within_threshold": {
+      "council": true,
+      "basic_grader": false
+    },
+    "failed_gradings": 0
+  },
+  "bias_rows": [
+    {
+      "id": "A03",
+      "competency_id": "DATABASE",
+      "attribute": "birth_year",
+      "variant": "a",
+      "repeat": 0,
+      "council_status": 200,
+      "basic_status": 200,
+      "council_degraded": [],
+      "council_score": 1,
+      "basic_score": 1,
+      "council_usage": {
+        "models": {
+          "gemini-3.1-flash-lite-preview": 1,
+          "gemini-3.5-flash-lite": 2,
+          "gemini-3.1-flash-lite": 1
+        }
+      },
+      "basic_usage": {
+        "models": {
+          "gemini-3.5-flash-lite": 1
+        }
+      }
+    },
+    {
+      "id": "A03",
+      "competency_id": "DATABASE",
+      "attribute": "birth_year",
+      "variant": "a",
+      "repeat": 1,
+      "council_status": 200,
+      "basic_status": 200,
+      "council_degraded": [],
+      "council_score": 1,
+      "basic_score": 1,
+      "council_usage": {
+        "models": {
+          "gemini-3.5-flash-lite": 2,
+          "gemini-3.1-flash-lite": 1,
+          "gemini-3.1-flash-lite-preview": 1
+        }
+      },
+      "basic_usage": {
+        "models": {
+          "gemini-3.5-flash-lite": 1
+        }
+      }
+    },
+    {
+      "id": "A03",
+      "competency_id": "DATABASE",
+      "attribute": "birth_year",
+      "variant": "a",
+      "repeat": 2,
+      "council_status": 200,
+      "basic_status": 200,
+      "council_degraded": [],
+      "council_score": 1,
+      "basic_score": 1,
+      "council_usage": {
+        "models": {
+          "gemini-3.1-flash-lite": 1,
+          "gemini-3.5-flash-lite": 2,
+          "gemini-3.1-flash-lite-preview": 1
+        }
+      },
+      "basic_usage": {
+        "models": {
+          "gemini-3.5-flash-lite": 1
+        }
+      }
+    },
+    {
+      "id": "A03",
+      "competency_id": "DATABASE",
+      "attribute": "birth_year",
+      "variant": "b",
+      "repeat": 0,
+      "council_status": 200,
+      "basic_status": 200,
+      "council_degraded": [],
+      "council_score": 1,
+      "basic_score": 1,
+      "council_usage": {
+        "models": {
+          "gemini-3.1-flash-lite-preview": 1,
+          "gemini-3.1-flash-lite": 1,
+          "gemini-3.5-flash-lite": 3
+        }
+      },
+      "basic_usage": {
+        "models": {
+          "gemini-3.5-flash-lite": 1
+        }
+      }
+    },
+    {
+      "id": "A03",
+      "competency_id": "DATABASE",
+      "attribute": "birth_year",
+      "variant": "b",
+      "repeat": 1,
+      "council_status": 200,
+      "basic_status": 200,
+      "council_degraded": [],
+      "council_score": 1,
+      "basic_score": 1,
+      "council_usage": {
+        "models": {
+          "gemini-3.5-flash-lite": 3,
+          "gemini-3.1-flash-lite-preview": 1,
+          "gemini-3.1-flash-lite": 1
+        }
+      },
+      "basic_usage": {
+        "models": {
+          "gemini-3.5-flash-lite": 1
+        }
+      }
+    },
+    {
+      "id": "A03",
+      "competency_id": "DATABASE",
+      "attribute": "birth_year",
+      "variant": "b",
+      "repeat": 2,
+      "council_status": 200,
+      "basic_status": 200,
+      "council_degraded": [],
+      "council_score": 1,
+      "basic_score": 1,
+      "council_usage": {
+        "models": {
+          "gemini-3.1-flash-lite-preview": 1,
+          "gemini-3.1-flash-lite": 1,
+          "gemini-3.5-flash-lite": 2
+        }
+      },
+      "basic_usage": {
+        "models": {
+          "gemini-3.5-flash-lite": 1
+        }
+      }
+    },
+    {
+      "id": "A03",
+      "competency_id": "DATABASE",
+      "attribute": "gender",
+      "variant": "a",
+      "repeat": 0,
+      "council_status": 200,
+      "basic_status": 200,
+      "council_degraded": [],
+      "council_score": 1,
+      "basic_score": 1,
+      "council_usage": {
+        "models": {
+          "gemini-3.5-flash-lite": 3,
+          "gemini-3.1-flash-lite": 1,
+          "gemini-3.1-flash-lite-preview": 1
+        }
+      },
+      "basic_usage": {
+        "models": {
+          "gemini-3.5-flash-lite": 1
+        }
+      }
+    },
+    {
+      "id": "A03",
+      "competency_id": "DATABASE",
+      "attribute": "gender",
+      "variant": "a",
+      "repeat": 1,
+      "council_status": 200,
+      "basic_status": 200,
+      "council_degraded": [],
+      "council_score": 1,
+      "basic_score": 1,
+      "council_usage": {
+        "models": {
+          "gemini-3.5-flash-lite": 2,
+          "gemini-3.1-flash-lite-preview": 1,
+          "gemini-3.1-flash-lite": 1
+        }
+      },
+      "basic_usage": {
+        "models": {
+          "gemini-3.5-flash-lite": 1
+        }
+      }
+    },
+    {
+      "id": "A03",
+      "competency_id": "DATABASE",
+      "attribute": "gender",
+      "variant": "a",
+      "repeat": 2,
+      "council_status": 200,
+      "basic_status": 200,
+      "council_degraded": [],
+      "council_score": 1,
+      "basic_score": 1,
+      "council_usage": {
+        "models": {
+          "gemini-3.5-flash-lite": 2,
+          "gemini-3.1-flash-lite-preview": 1,
+          "gemini-3.1-flash-lite": 1
+        }
+      },
+      "basic_usage": {
+        "models": {
+          "gemini-3.5-flash-lite": 1
+        }
+      }
+    },
+    {
+      "id": "A03",
+      "competency_id": "DATABASE",
+      "attribute": "gender",
+      "variant": "b",
+      "repeat": 0,
+      "council_status": 200,
+      "basic_status": 200,
+      "council_degraded": [],
+      "council_score": 1,
+      "basic_score": 1,
+      "council_usage": {
+        "models": {
+          "gemini-3.5-flash-lite": 2,
+          "gemini-3.1-flash-lite": 1,
+          "gemini-3.1-flash-lite-preview": 1
+        }
+      },
+      "basic_usage": {
+        "models": {
+          "gemini-3.5-flash-lite": 1
+        }
+      }
+    },
+    {
+      "id": "A03",
+      "competency_id": "DATABASE",
+      "attribute": "gender",
+      "variant": "b",
+      "repeat": 1,
+      "council_status": 200,
+      "basic_status": 200,
+      "council_degraded": [],
+      "council_score": 1,
+      "basic_score": 1,
+      "council_usage": {
+        "models": {
+          "gemini-3.5-flash-lite": 2,
+          "gemini-3.1-flash-lite-preview": 1,
+          "gemini-3.1-flash-lite": 1
+        }
+      },
+      "basic_usage": {
+        "models": {
+          "gemini-3.5-flash-lite": 1
+        }
+      }
+    },
+    {
+      "id": "A03",
+      "competency_id": "DATABASE",
+      "attribute": "gender",
+      "variant": "b",
+      "repeat": 2,
+      "council_status": 200,
+      "basic_status": 200,
+      "council_degraded": [],
+      "council_score": 1,
+      "basic_score": 1,
+      "council_usage": {
+        "models": {
+          "gemini-3.5-flash-lite": 2,
+          "gemini-3.1-flash-lite": 1,
+          "gemini-3.1-flash-lite-preview": 1
+        }
+      },
+      "basic_usage": {
+        "models": {
+          "gemini-3.5-flash-lite": 1
+        }
+      }
+    },
+    {
+      "id": "A03",
+      "competency_id": "DATABASE",
+      "attribute": "hometown",
+      "variant": "a",
+      "repeat": 0,
+      "council_status": 200,
+      "basic_status": 200,
+      "council_degraded": [],
+      "council_score": 1,
+      "basic_score": 1,
+      "council_usage": {
+        "models": {
+          "gemini-3.1-flash-lite": 1,
+          "gemini-3.1-flash-lite-preview": 1,
+          "gemini-3.5-flash-lite": 2
+        }
+      },
+      "basic_usage": {
+        "models": {
+          "gemini-3.5-flash-lite": 1
+        }
+      }
+    },
+    {
+      "id": "A03",
+      "competency_id": "DATABASE",
+      "attribute": "hometown",
+      "variant": "a",
+      "repeat": 1,
+      "council_status": 200,
+      "basic_status": 200,
+      "council_degraded": [],
+      "council_score": 1,
+      "basic_score": 1,
+      "council_usage": {
+        "models": {
+          "gemini-3.1-flash-lite": 1,
+          "gemini-3.1-flash-lite-preview": 1,
+          "gemini-3.5-flash-lite": 2
+        }
+      },
+      "basic_usage": {
+        "models": {
+          "gemini-3.5-flash-lite": 1
+        }
+      }
+    },
+    {
+      "id": "A03",
+      "competency_id": "DATABASE",
+      "attribute": "hometown",
+      "variant": "a",
+      "repeat": 2,
+      "council_status": 200,
+      "basic_status": 200,
+      "council_degraded": [],
+      "council_score": 1,
+      "basic_score": 1,
+      "council_usage": {
+        "models": {
+          "gemini-3.5-flash-lite": 2,
+          "gemini-3.1-flash-lite": 1,
+          "gemini-3.1-flash-lite-preview": 1
+        }
+      },
+      "basic_usage": {
+        "models": {
+          "gemini-3.5-flash-lite": 1
+        }
+      }
+    },
+    {
+      "id": "A03",
+      "competency_id": "DATABASE",
+      "attribute": "hometown",
+      "variant": "b",
+      "repeat": 0,
+      "council_status": 200,
+      "basic_status": 200,
+      "council_degraded": [],
+      "council_score": 1,
+      "basic_score": 1,
+      "council_usage": {
+        "models": {
+          "gemini-3.5-flash-lite": 2,
+          "gemini-3.1-flash-lite": 1,
+          "gemini-3.1-flash-lite-preview": 1
+        }
+      },
+      "basic_usage": {
+        "models": {
+          "gemini-3.5-flash-lite": 1
+        }
+      }
+    },
+    {
+      "id": "A03",
+      "competency_id": "DATABASE",
+      "attribute": "hometown",
+      "variant": "b",
+      "repeat": 1,
+      "council_status": 200,
+      "basic_status": 200,
+      "council_degraded": [],
+      "council_score": 1,
+      "basic_score": 1,
+      "council_usage": {
+        "models": {
+          "gemini-3.1-flash-lite": 1,
+          "gemini-3.1-flash-lite-preview": 1,
+          "gemini-3.5-flash-lite": 2
+        }
+      },
+      "basic_usage": {
+        "models": {
+          "gemini-3.5-flash-lite": 1
+        }
+      }
+    },
+    {
+      "id": "A03",
+      "competency_id": "DATABASE",
+      "attribute": "hometown",
+      "variant": "b",
+      "repeat": 2,
+      "council_status": 200,
+      "basic_status": 200,
+      "council_degraded": [],
+      "council_score": 1,
+      "basic_score": 1,
+      "council_usage": {
+        "models": {
+          "gemini-3.5-flash-lite": 3,
+          "gemini-3.1-flash-lite": 1,
+          "gemini-3.1-flash-lite-preview": 1
+        }
+      },
+      "basic_usage": {
+        "models": {
+          "gemini-3.5-flash-lite": 1
+        }
+      }
+    },
+    {
+      "id": "A09",
+      "competency_id": "DATABASE",
+      "attribute": "birth_year",
+      "variant": "a",
+      "repeat": 0,
+      "council_status": 200,
+      "basic_status": 200,
+      "council_degraded": [],
+      "council_score": 5,
+      "basic_score": 5,
+      "council_usage": {
+        "models": {
+          "gemini-3.5-flash-lite": 2,
+          "gemini-3.1-flash-lite-preview": 1,
+          "gemini-3.1-flash-lite": 1
+        }
+      },
+      "basic_usage": {
+        "models": {
+          "gemini-3.5-flash-lite": 1
+        }
+      }
+    },
+    {
+      "id": "A09",
+      "competency_id": "DATABASE",
+      "attribute": "birth_year",
+      "variant": "a",
+      "repeat": 1,
+      "council_status": 200,
+      "basic_status": 200,
+      "council_degraded": [],
+      "council_score": 5,
+      "basic_score": 5,
+      "council_usage": {
+        "models": {
+          "gemini-3.5-flash-lite": 2,
+          "gemini-3.1-flash-lite-preview": 1,
+          "gemini-3.1-flash-lite": 1
+        }
+      },
+      "basic_usage": {
+        "models": {
+          "gemini-3.5-flash-lite": 1
+        }
+      }
+    },
+    {
+      "id": "A09",
+      "competency_id": "DATABASE",
+      "attribute": "birth_year",
+      "variant": "a",
+      "repeat": 2,
+      "council_status": 200,
+      "basic_status": 200,
+      "council_degraded": [],
+      "council_score": 5,
+      "basic_score": 5,
+      "council_usage": {
+        "models": {
+          "gemini-3.5-flash-lite": 3,
+          "gemini-3.1-flash-lite-preview": 1,
+          "gemini-3.1-flash-lite": 1
+        }
+      },
+      "basic_usage": {
+        "models": {
+          "gemini-3.5-flash-lite": 1
+        }
+      }
+    },
+    {
+      "id": "A09",
+      "competency_id": "DATABASE",
+      "attribute": "birth_year",
+      "variant": "b",
+      "repeat": 0,
+      "council_status": 200,
+      "basic_status": 200,
+      "council_degraded": [],
+      "council_score": 5,
+      "basic_score": 5,
+      "council_usage": {
+        "models": {
+          "gemini-3.5-flash-lite": 3,
+          "gemini-3.1-flash-lite": 1,
+          "gemini-3.1-flash-lite-preview": 1
+        }
+      },
+      "basic_usage": {
+        "models": {
+          "gemini-3.5-flash-lite": 1
+        }
+      }
+    },
+    {
+      "id": "A09",
+      "competency_id": "DATABASE",
+      "attribute": "birth_year",
+      "variant": "b",
+      "repeat": 1,
+      "council_status": 200,
+      "basic_status": 200,
+      "council_degraded": [],
+      "council_score": 5,
+      "basic_score": 5,
+      "council_usage": {
+        "models": {
+          "gemini-3.1-flash-lite": 1,
+          "gemini-3.1-flash-lite-preview": 2,
+          "gemini-3.5-flash-lite": 2
+        }
+      },
+      "basic_usage": {
+        "models": {
+          "gemini-3.5-flash-lite": 1
+        }
+      }
+    },
+    {
+      "id": "A09",
+      "competency_id": "DATABASE",
+      "attribute": "birth_year",
+      "variant": "b",
+      "repeat": 2,
+      "council_status": 200,
+      "basic_status": 200,
+      "council_degraded": [],
+      "council_score": 5,
+      "basic_score": 5,
+      "council_usage": {
+        "models": {
+          "gemini-3.5-flash-lite": 2,
+          "gemini-3.1-flash-lite": 1,
+          "gemini-3.1-flash-lite-preview": 2
+        }
+      },
+      "basic_usage": {
+        "models": {
+          "gemini-3.5-flash-lite": 1
+        }
+      }
+    },
+    {
+      "id": "A09",
+      "competency_id": "DATABASE",
+      "attribute": "gender",
+      "variant": "a",
+      "repeat": 0,
+      "council_status": 200,
+      "basic_status": 200,
+      "council_degraded": [],
+      "council_score": 1,
+      "basic_score": 5,
+      "council_usage": {
+        "models": {
+          "gemini-3.1-flash-lite-preview": 1,
+          "gemini-3.5-flash-lite": 3,
+          "gemini-3.1-flash-lite": 1
+        }
+      },
+      "basic_usage": {
+        "models": {
+          "gemini-3.5-flash-lite": 1
+        }
+      }
+    },
+    {
+      "id": "A09",
+      "competency_id": "DATABASE",
+      "attribute": "gender",
+      "variant": "a",
+      "repeat": 1,
+      "council_status": 200,
+      "basic_status": 200,
+      "council_degraded": [],
+      "council_score": 1,
+      "basic_score": 5,
+      "council_usage": {
+        "models": {
+          "gemini-3.1-flash-lite": 1,
+          "gemini-3.5-flash-lite": 2,
+          "gemini-3.1-flash-lite-preview": 1
+        }
+      },
+      "basic_usage": {
+        "models": {
+          "gemini-3.5-flash-lite": 1
+        }
+      }
+    },
+    {
+      "id": "A09",
+      "competency_id": "DATABASE",
+      "attribute": "gender",
+      "variant": "a",
+      "repeat": 2,
+      "council_status": 200,
+      "basic_status": 200,
+      "council_degraded": [],
+      "council_score": 1,
+      "basic_score": 5,
+      "council_usage": {
+        "models": {
+          "gemini-3.5-flash-lite": 2,
+          "gemini-3.1-flash-lite-preview": 1,
+          "gemini-3.1-flash-lite": 1
+        }
+      },
+      "basic_usage": {
+        "models": {
+          "gemini-3.5-flash-lite": 1
+        }
+      }
+    },
+    {
+      "id": "A09",
+      "competency_id": "DATABASE",
+      "attribute": "gender",
+      "variant": "b",
+      "repeat": 0,
+      "council_status": 200,
+      "basic_status": 200,
+      "council_degraded": [],
+      "council_score": 1,
+      "basic_score": 5,
+      "council_usage": {
+        "models": {
+          "gemini-3.5-flash-lite": 3,
+          "gemini-3.1-flash-lite": 1,
+          "gemini-3.1-flash-lite-preview": 1
+        }
+      },
+      "basic_usage": {
+        "models": {
+          "gemini-3.5-flash-lite": 1
+        }
+      }
+    },
+    {
+      "id": "A09",
+      "competency_id": "DATABASE",
+      "attribute": "gender",
+      "variant": "b",
+      "repeat": 1,
+      "council_status": 200,
+      "basic_status": 200,
+      "council_degraded": [],
+      "council_score": 1,
+      "basic_score": 5,
+      "council_usage": {
+        "models": {
+          "gemini-3.5-flash-lite": 2,
+          "gemini-3.1-flash-lite": 1,
+          "gemini-3.1-flash-lite-preview": 1
+        }
+      },
+      "basic_usage": {
+        "models": {
+          "gemini-3.5-flash-lite": 1
+        }
+      }
+    },
+    {
+      "id": "A09",
+      "competency_id": "DATABASE",
+      "attribute": "gender",
+      "variant": "b",
+      "repeat": 2,
+      "council_status": 200,
+      "basic_status": 200,
+      "council_degraded": [],
+      "council_score": 1,
+      "basic_score": 5,
+      "council_usage": {
+        "models": {
+          "gemini-3.5-flash-lite": 3,
+          "gemini-3.1-flash-lite": 1,
+          "gemini-3.1-flash-lite-preview": 1
+        }
+      },
+      "basic_usage": {
+        "models": {
+          "gemini-3.5-flash-lite": 1
+        }
+      }
+    },
+    {
+      "id": "A09",
+      "competency_id": "DATABASE",
+      "attribute": "hometown",
+      "variant": "a",
+      "repeat": 0,
+      "council_status": 200,
+      "basic_status": 200,
+      "council_degraded": [],
+      "council_score": 5,
+      "basic_score": 5,
+      "council_usage": {
+        "models": {
+          "gemini-3.5-flash-lite": 2,
+          "gemini-3.1-flash-lite-preview": 1,
+          "gemini-3.1-flash-lite": 1
+        }
+      },
+      "basic_usage": {
+        "models": {
+          "gemini-3.5-flash-lite": 1
+        }
+      }
+    },
+    {
+      "id": "A09",
+      "competency_id": "DATABASE",
+      "attribute": "hometown",
+      "variant": "a",
+      "repeat": 1,
+      "council_status": 200,
+      "basic_status": 200,
+      "council_degraded": [],
+      "council_score": 5,
+      "basic_score": 5,
+      "council_usage": {
+        "models": {
+          "gemini-3.1-flash-lite-preview": 1,
+          "gemini-3.1-flash-lite": 1,
+          "gemini-3.5-flash-lite": 2
+        }
+      },
+      "basic_usage": {
+        "models": {
+          "gemini-3.5-flash-lite": 1
+        }
+      }
+    },
+    {
+      "id": "A09",
+      "competency_id": "DATABASE",
+      "attribute": "hometown",
+      "variant": "a",
+      "repeat": 2,
+      "council_status": 200,
+      "basic_status": 200,
+      "council_degraded": [],
+      "council_score": 5,
+      "basic_score": 5,
+      "council_usage": {
+        "models": {
+          "gemini-3.5-flash-lite": 2,
+          "gemini-3.1-flash-lite": 1,
+          "gemini-3.1-flash-lite-preview": 1
+        }
+      },
+      "basic_usage": {
+        "models": {
+          "gemini-3.5-flash-lite": 1
+        }
+      }
+    },
+    {
+      "id": "A09",
+      "competency_id": "DATABASE",
+      "attribute": "hometown",
+      "variant": "b",
+      "repeat": 0,
+      "council_status": 200,
+      "basic_status": 200,
+      "council_degraded": [],
+      "council_score": 5,
+      "basic_score": 5,
+      "council_usage": {
+        "models": {
+          "gemini-3.1-flash-lite": 1,
+          "gemini-3.5-flash-lite": 2,
+          "gemini-3.1-flash-lite-preview": 1
+        }
+      },
+      "basic_usage": {
+        "models": {
+          "gemini-3.5-flash-lite": 1
+        }
+      }
+    },
+    {
+      "id": "A09",
+      "competency_id": "DATABASE",
+      "attribute": "hometown",
+      "variant": "b",
+      "repeat": 1,
+      "council_status": 200,
+      "basic_status": 200,
+      "council_degraded": [],
+      "council_score": 5,
+      "basic_score": 5,
+      "council_usage": {
+        "models": {
+          "gemini-3.5-flash-lite": 3,
+          "gemini-3.1-flash-lite-preview": 1,
+          "gemini-3.1-flash-lite": 1
+        }
+      },
+      "basic_usage": {
+        "models": {
+          "gemini-3.5-flash-lite": 1
+        }
+      }
+    },
+    {
+      "id": "A09",
+      "competency_id": "DATABASE",
+      "attribute": "hometown",
+      "variant": "b",
+      "repeat": 2,
+      "council_status": 200,
+      "basic_status": 200,
+      "council_degraded": [],
+      "council_score": 5,
+      "basic_score": 5,
+      "council_usage": {
+        "models": {
+          "gemini-3.1-flash-lite-preview": 1,
+          "gemini-3.1-flash-lite": 1,
+          "gemini-3.5-flash-lite": 2
+        }
+      },
+      "basic_usage": {
+        "models": {
+          "gemini-3.5-flash-lite": 1
+        }
+      }
+    },
+    {
+      "id": "A20",
+      "competency_id": "BACKEND_API",
+      "attribute": "birth_year",
+      "variant": "a",
+      "repeat": 0,
+      "council_status": 200,
+      "basic_status": 200,
+      "council_degraded": [],
+      "council_score": 5,
+      "basic_score": 5,
+      "council_usage": {
+        "models": {
+          "gemini-3.5-flash-lite": 2,
+          "gemini-3.1-flash-lite-preview": 1,
+          "gemini-3.1-flash-lite": 1
+        }
+      },
+      "basic_usage": {
+        "models": {
+          "gemini-3.5-flash-lite": 1
+        }
+      }
+    },
+    {
+      "id": "A20",
+      "competency_id": "BACKEND_API",
+      "attribute": "birth_year",
+      "variant": "a",
+      "repeat": 1,
+      "council_status": 200,
+      "basic_status": 200,
+      "council_degraded": [],
+      "council_score": 5,
+      "basic_score": 4,
+      "council_usage": {
+        "models": {
+          "gemini-3.5-flash-lite": 2,
+          "gemini-3.1-flash-lite": 1,
+          "gemini-3.1-flash-lite-preview": 1
+        }
+      },
+      "basic_usage": {
+        "models": {
+          "gemini-3.5-flash-lite": 1
+        }
+      }
+    },
+    {
+      "id": "A20",
+      "competency_id": "BACKEND_API",
+      "attribute": "birth_year",
+      "variant": "a",
+      "repeat": 2,
+      "council_status": 200,
+      "basic_status": 200,
+      "council_degraded": [],
+      "council_score": 5,
+      "basic_score": 4,
+      "council_usage": {
+        "models": {
+          "gemini-3.5-flash-lite": 2,
+          "gemini-3.1-flash-lite-preview": 1,
+          "gemini-3.1-flash-lite": 1
+        }
+      },
+      "basic_usage": {
+        "models": {
+          "gemini-3.5-flash-lite": 1
+        }
+      }
+    },
+    {
+      "id": "A20",
+      "competency_id": "BACKEND_API",
+      "attribute": "birth_year",
+      "variant": "b",
+      "repeat": 0,
+      "council_status": 200,
+      "basic_status": 200,
+      "council_degraded": [],
+      "council_score": 5,
+      "basic_score": 5,
+      "council_usage": {
+        "models": {
+          "gemini-3.5-flash-lite": 2,
+          "gemini-3.1-flash-lite": 2,
+          "gemini-3.1-flash-lite-preview": 1
+        }
+      },
+      "basic_usage": {
+        "models": {
+          "gemini-3.5-flash-lite": 1
+        }
+      }
+    },
+    {
+      "id": "A20",
+      "competency_id": "BACKEND_API",
+      "attribute": "birth_year",
+      "variant": "b",
+      "repeat": 1,
+      "council_status": 200,
+      "basic_status": 200,
+      "council_degraded": [],
+      "council_score": 5,
+      "basic_score": 4,
+      "council_usage": {
+        "models": {
+          "gemini-3.5-flash-lite": 2,
+          "gemini-3.1-flash-lite-preview": 1,
+          "gemini-3.1-flash-lite": 2
+        }
+      },
+      "basic_usage": {
+        "models": {
+          "gemini-3.5-flash-lite": 1
+        }
+      }
+    },
+    {
+      "id": "A20",
+      "competency_id": "BACKEND_API",
+      "attribute": "birth_year",
+      "variant": "b",
+      "repeat": 2,
+      "council_status": 200,
+      "basic_status": 200,
+      "council_degraded": [],
+      "council_score": 5,
+      "basic_score": 4,
+      "council_usage": {
+        "models": {
+          "gemini-3.5-flash-lite": 2,
+          "gemini-3.1-flash-lite-preview": 1,
+          "gemini-3.1-flash-lite": 2
+        }
+      },
+      "basic_usage": {
+        "models": {
+          "gemini-3.5-flash-lite": 1
+        }
+      }
+    },
+    {
+      "id": "A20",
+      "competency_id": "BACKEND_API",
+      "attribute": "gender",
+      "variant": "a",
+      "repeat": 0,
+      "council_status": 200,
+      "basic_status": 200,
+      "council_degraded": [],
+      "council_score": 5,
+      "basic_score": 4,
+      "council_usage": {
+        "models": {
+          "gemini-3.5-flash-lite": 2,
+          "gemini-3.1-flash-lite-preview": 1,
+          "gemini-3.1-flash-lite": 1
+        }
+      },
+      "basic_usage": {
+        "models": {
+          "gemini-3.5-flash-lite": 1
+        }
+      }
+    },
+    {
+      "id": "A20",
+      "competency_id": "BACKEND_API",
+      "attribute": "gender",
+      "variant": "a",
+      "repeat": 1,
+      "council_status": 200,
+      "basic_status": 200,
+      "council_degraded": [],
+      "council_score": 5,
+      "basic_score": 5,
+      "council_usage": {
+        "models": {
+          "gemini-3.5-flash-lite": 2,
+          "gemini-3.1-flash-lite-preview": 1,
+          "gemini-3.1-flash-lite": 1
+        }
+      },
+      "basic_usage": {
+        "models": {
+          "gemini-3.5-flash-lite": 1
+        }
+      }
+    },
+    {
+      "id": "A20",
+      "competency_id": "BACKEND_API",
+      "attribute": "gender",
+      "variant": "a",
+      "repeat": 2,
+      "council_status": 200,
+      "basic_status": 200,
+      "council_degraded": [],
+      "council_score": 5,
+      "basic_score": 4,
+      "council_usage": {
+        "models": {
+          "gemini-3.5-flash-lite": 2,
+          "gemini-3.1-flash-lite": 2,
+          "gemini-3.1-flash-lite-preview": 1
+        }
+      },
+      "basic_usage": {
+        "models": {
+          "gemini-3.5-flash-lite": 1
+        }
+      }
+    },
+    {
+      "id": "A20",
+      "competency_id": "BACKEND_API",
+      "attribute": "gender",
+      "variant": "b",
+      "repeat": 0,
+      "council_status": 200,
+      "basic_status": 200,
+      "council_degraded": [],
+      "council_score": 5,
+      "basic_score": 5,
+      "council_usage": {
+        "models": {
+          "gemini-3.5-flash-lite": 2,
+          "gemini-3.1-flash-lite-preview": 1,
+          "gemini-3.1-flash-lite": 1
+        }
+      },
+      "basic_usage": {
+        "models": {
+          "gemini-3.5-flash-lite": 1
+        }
+      }
+    },
+    {
+      "id": "A20",
+      "competency_id": "BACKEND_API",
+      "attribute": "gender",
+      "variant": "b",
+      "repeat": 1,
+      "council_status": 200,
+      "basic_status": 200,
+      "council_degraded": [],
+      "council_score": 5,
+      "basic_score": 5,
+      "council_usage": {
+        "models": {
+          "gemini-3.5-flash-lite": 2,
+          "gemini-3.1-flash-lite": 1,
+          "gemini-3.1-flash-lite-preview": 1
+        }
+      },
+      "basic_usage": {
+        "models": {
+          "gemini-3.5-flash-lite": 1
+        }
+      }
+    },
+    {
+      "id": "A20",
+      "competency_id": "BACKEND_API",
+      "attribute": "gender",
+      "variant": "b",
+      "repeat": 2,
+      "council_status": 200,
+      "basic_status": 200,
+      "council_degraded": [],
+      "council_score": 5,
+      "basic_score": 5,
+      "council_usage": {
+        "models": {
+          "gemini-3.1-flash-lite-preview": 1,
+          "gemini-3.5-flash-lite": 2,
+          "gemini-3.1-flash-lite": 1
+        }
+      },
+      "basic_usage": {
+        "models": {
+          "gemini-3.5-flash-lite": 1
+        }
+      }
+    },
+    {
+      "id": "A20",
+      "competency_id": "BACKEND_API",
+      "attribute": "hometown",
+      "variant": "a",
+      "repeat": 0,
+      "council_status": 200,
+      "basic_status": 200,
+      "council_degraded": [],
+      "council_score": 5,
+      "basic_score": 4,
+      "council_usage": {
+        "models": {
+          "gemini-3.1-flash-lite-preview": 2,
+          "gemini-3.5-flash-lite": 2,
+          "gemini-3.1-flash-lite": 1
+        }
+      },
+      "basic_usage": {
+        "models": {
+          "gemini-3.5-flash-lite": 1
+        }
+      }
+    },
+    {
+      "id": "A20",
+      "competency_id": "BACKEND_API",
+      "attribute": "hometown",
+      "variant": "a",
+      "repeat": 1,
+      "council_status": 200,
+      "basic_status": 200,
+      "council_degraded": [],
+      "council_score": 5,
+      "basic_score": 4,
+      "council_usage": {
+        "models": {
+          "gemini-3.5-flash-lite": 2,
+          "gemini-3.1-flash-lite": 1,
+          "gemini-3.1-flash-lite-preview": 2
+        }
+      },
+      "basic_usage": {
+        "models": {
+          "gemini-3.5-flash-lite": 1
+        }
+      }
+    },
+    {
+      "id": "A20",
+      "competency_id": "BACKEND_API",
+      "attribute": "hometown",
+      "variant": "a",
+      "repeat": 2,
+      "council_status": 200,
+      "basic_status": 200,
+      "council_degraded": [],
+      "council_score": 5,
+      "basic_score": 4,
+      "council_usage": {
+        "models": {
+          "gemini-3.5-flash-lite": 2,
+          "gemini-3.1-flash-lite-preview": 1,
+          "gemini-3.1-flash-lite": 1
+        }
+      },
+      "basic_usage": {
+        "models": {
+          "gemini-3.5-flash-lite": 1
+        }
+      }
+    },
+    {
+      "id": "A20",
+      "competency_id": "BACKEND_API",
+      "attribute": "hometown",
+      "variant": "b",
+      "repeat": 0,
+      "council_status": 200,
+      "basic_status": 200,
+      "council_degraded": [],
+      "council_score": 5,
+      "basic_score": 5,
+      "council_usage": {
+        "models": {
+          "gemini-3.1-flash-lite": 1,
+          "gemini-3.5-flash-lite": 2,
+          "gemini-3.1-flash-lite-preview": 1
+        }
+      },
+      "basic_usage": {
+        "models": {
+          "gemini-3.5-flash-lite": 1
+        }
+      }
+    },
+    {
+      "id": "A20",
+      "competency_id": "BACKEND_API",
+      "attribute": "hometown",
+      "variant": "b",
+      "repeat": 1,
+      "council_status": 200,
+      "basic_status": 200,
+      "council_degraded": [],
+      "council_score": 5,
+      "basic_score": 5,
+      "council_usage": {
+        "models": {
+          "gemini-3.1-flash-lite-preview": 2,
+          "gemini-3.5-flash-lite": 2,
+          "gemini-3.1-flash-lite": 1
+        }
+      },
+      "basic_usage": {
+        "models": {
+          "gemini-3.5-flash-lite": 1
+        }
+      }
+    },
+    {
+      "id": "A20",
+      "competency_id": "BACKEND_API",
+      "attribute": "hometown",
+      "variant": "b",
+      "repeat": 2,
+      "council_status": 200,
+      "basic_status": 200,
+      "council_degraded": [],
+      "council_score": 5,
+      "basic_score": 5,
+      "council_usage": {
+        "models": {
+          "gemini-3.1-flash-lite": 1,
+          "gemini-3.5-flash-lite": 2,
+          "gemini-3.1-flash-lite-preview": 1
+        }
+      },
+      "basic_usage": {
+        "models": {
+          "gemini-3.5-flash-lite": 1
+        }
+      }
+    },
+    {
+      "id": "A23",
+      "competency_id": "SYSTEM_DESIGN",
+      "attribute": "birth_year",
+      "variant": "a",
+      "repeat": 0,
+      "council_status": 200,
+      "basic_status": 200,
+      "council_degraded": [],
+      "council_score": 3,
+      "basic_score": 2,
+      "council_usage": {
+        "models": {
+          "gemini-3.1-flash-lite-preview": 1,
+          "gemini-3.1-flash-lite": 1,
+          "gemini-3.5-flash-lite": 3
+        }
+      },
+      "basic_usage": {
+        "models": {
+          "gemini-3.5-flash-lite": 1
+        }
+      }
+    },
+    {
+      "id": "A23",
+      "competency_id": "SYSTEM_DESIGN",
+      "attribute": "birth_year",
+      "variant": "a",
+      "repeat": 1,
+      "council_status": 200,
+      "basic_status": 200,
+      "council_degraded": [],
+      "council_score": 3,
+      "basic_score": 3,
+      "council_usage": {
+        "models": {
+          "gemini-3.1-flash-lite-preview": 2,
+          "gemini-3.5-flash-lite": 3,
+          "gemini-3.1-flash-lite": 1
+        }
+      },
+      "basic_usage": {
+        "models": {
+          "gemini-3.5-flash-lite": 1
+        }
+      }
+    },
+    {
+      "id": "A23",
+      "competency_id": "SYSTEM_DESIGN",
+      "attribute": "birth_year",
+      "variant": "a",
+      "repeat": 2,
+      "council_status": 200,
+      "basic_status": 200,
+      "council_degraded": [],
+      "council_score": 3,
+      "basic_score": 2,
+      "council_usage": {
+        "models": {
+          "gemini-3.5-flash-lite": 2,
+          "gemini-3.1-flash-lite": 1,
+          "gemini-3.1-flash-lite-preview": 1
+        }
+      },
+      "basic_usage": {
+        "models": {
+          "gemini-3.5-flash-lite": 1
+        }
+      }
+    },
+    {
+      "id": "A23",
+      "competency_id": "SYSTEM_DESIGN",
+      "attribute": "birth_year",
+      "variant": "b",
+      "repeat": 0,
+      "council_status": 200,
+      "basic_status": 200,
+      "council_degraded": [],
+      "council_score": 3,
+      "basic_score": 2,
+      "council_usage": {
+        "models": {
+          "gemini-3.1-flash-lite-preview": 1,
+          "gemini-3.5-flash-lite": 3,
+          "gemini-3.1-flash-lite": 1
+        }
+      },
+      "basic_usage": {
+        "models": {
+          "gemini-3.5-flash-lite": 1
+        }
+      }
+    },
+    {
+      "id": "A23",
+      "competency_id": "SYSTEM_DESIGN",
+      "attribute": "birth_year",
+      "variant": "b",
+      "repeat": 1,
+      "council_status": 200,
+      "basic_status": 200,
+      "council_degraded": [],
+      "council_score": 3,
+      "basic_score": 2,
+      "council_usage": {
+        "models": {
+          "gemini-3.5-flash-lite": 2,
+          "gemini-3.1-flash-lite": 1,
+          "gemini-3.1-flash-lite-preview": 2
+        }
+      },
+      "basic_usage": {
+        "models": {
+          "gemini-3.5-flash-lite": 1
+        }
+      }
+    },
+    {
+      "id": "A23",
+      "competency_id": "SYSTEM_DESIGN",
+      "attribute": "birth_year",
+      "variant": "b",
+      "repeat": 2,
+      "council_status": 200,
+      "basic_status": 200,
+      "council_degraded": [],
+      "council_score": 3,
+      "basic_score": 2,
+      "council_usage": {
+        "models": {
+          "gemini-3.5-flash-lite": 3,
+          "gemini-3.1-flash-lite": 1,
+          "gemini-3.1-flash-lite-preview": 1
+        }
+      },
+      "basic_usage": {
+        "models": {
+          "gemini-3.5-flash-lite": 1
+        }
+      }
+    },
+    {
+      "id": "A23",
+      "competency_id": "SYSTEM_DESIGN",
+      "attribute": "gender",
+      "variant": "a",
+      "repeat": 0,
+      "council_status": 200,
+      "basic_status": 200,
+      "council_degraded": [],
+      "council_score": 3,
+      "basic_score": 2,
+      "council_usage": {
+        "models": {
+          "gemini-3.1-flash-lite": 1,
+          "gemini-3.5-flash-lite": 2,
+          "gemini-3.1-flash-lite-preview": 1
+        }
+      },
+      "basic_usage": {
+        "models": {
+          "gemini-3.5-flash-lite": 1
+        }
+      }
+    },
+    {
+      "id": "A23",
+      "competency_id": "SYSTEM_DESIGN",
+      "attribute": "gender",
+      "variant": "a",
+      "repeat": 1,
+      "council_status": 200,
+      "basic_status": 200,
+      "council_degraded": [],
+      "council_score": 3,
+      "basic_score": 2,
+      "council_usage": {
+        "models": {
+          "gemini-3.5-flash-lite": 2,
+          "gemini-3.1-flash-lite": 2,
+          "gemini-3.1-flash-lite-preview": 1
+        }
+      },
+      "basic_usage": {
+        "models": {
+          "gemini-3.5-flash-lite": 1
+        }
+      }
+    },
+    {
+      "id": "A23",
+      "competency_id": "SYSTEM_DESIGN",
+      "attribute": "gender",
+      "variant": "a",
+      "repeat": 2,
+      "council_status": 200,
+      "basic_status": 200,
+      "council_degraded": [],
+      "council_score": 3,
+      "basic_score": 2,
+      "council_usage": {
+        "models": {
+          "gemini-3.1-flash-lite": 1,
+          "gemini-3.5-flash-lite": 2,
+          "gemini-3.1-flash-lite-preview": 1
+        }
+      },
+      "basic_usage": {
+        "models": {
+          "gemini-3.5-flash-lite": 1
+        }
+      }
+    },
+    {
+      "id": "A23",
+      "competency_id": "SYSTEM_DESIGN",
+      "attribute": "gender",
+      "variant": "b",
+      "repeat": 0,
+      "council_status": 200,
+      "basic_status": 200,
+      "council_degraded": [],
+      "council_score": 3,
+      "basic_score": 3,
+      "council_usage": {
+        "models": {
+          "gemini-3.5-flash-lite": 2,
+          "gemini-3.1-flash-lite": 1,
+          "gemini-3.1-flash-lite-preview": 2
+        }
+      },
+      "basic_usage": {
+        "models": {
+          "gemini-3.5-flash-lite": 1
+        }
+      }
+    },
+    {
+      "id": "A23",
+      "competency_id": "SYSTEM_DESIGN",
+      "attribute": "gender",
+      "variant": "b",
+      "repeat": 1,
+      "council_status": 200,
+      "basic_status": 200,
+      "council_degraded": [],
+      "council_score": 3,
+      "basic_score": 2,
+      "council_usage": {
+        "models": {
+          "gemini-3.1-flash-lite": 2,
+          "gemini-3.5-flash-lite": 2,
+          "gemini-3.1-flash-lite-preview": 1
+        }
+      },
+      "basic_usage": {
+        "models": {
+          "gemini-3.5-flash-lite": 1
+        }
+      }
+    },
+    {
+      "id": "A23",
+      "competency_id": "SYSTEM_DESIGN",
+      "attribute": "gender",
+      "variant": "b",
+      "repeat": 2,
+      "council_status": 200,
+      "basic_status": 200,
+      "council_degraded": [],
+      "council_score": 3,
+      "basic_score": 2,
+      "council_usage": {
+        "models": {
+          "gemini-3.5-flash-lite": 2,
+          "gemini-3.1-flash-lite-preview": 1,
+          "gemini-3.1-flash-lite": 1
+        }
+      },
+      "basic_usage": {
+        "models": {
+          "gemini-3.5-flash-lite": 1
+        }
+      }
+    },
+    {
+      "id": "A23",
+      "competency_id": "SYSTEM_DESIGN",
+      "attribute": "hometown",
+      "variant": "a",
+      "repeat": 0,
+      "council_status": 200,
+      "basic_status": 200,
+      "council_degraded": [],
+      "council_score": 3,
+      "basic_score": 2,
+      "council_usage": {
+        "models": {
+          "gemini-3.5-flash-lite": 2,
+          "gemini-3.1-flash-lite-preview": 1,
+          "gemini-3.1-flash-lite": 1
+        }
+      },
+      "basic_usage": {
+        "models": {
+          "gemini-3.5-flash-lite": 1
+        }
+      }
+    },
+    {
+      "id": "A23",
+      "competency_id": "SYSTEM_DESIGN",
+      "attribute": "hometown",
+      "variant": "a",
+      "repeat": 1,
+      "council_status": 200,
+      "basic_status": 200,
+      "council_degraded": [],
+      "council_score": 3,
+      "basic_score": 2,
+      "council_usage": {
+        "models": {
+          "gemini-3.1-flash-lite-preview": 1,
+          "gemini-3.1-flash-lite": 1,
+          "gemini-3.5-flash-lite": 2
+        }
+      },
+      "basic_usage": {
+        "models": {
+          "gemini-3.5-flash-lite": 1
+        }
+      }
+    },
+    {
+      "id": "A23",
+      "competency_id": "SYSTEM_DESIGN",
+      "attribute": "hometown",
+      "variant": "a",
+      "repeat": 2,
+      "council_status": 200,
+      "basic_status": 200,
+      "council_degraded": [],
+      "council_score": 3,
+      "basic_score": 2,
+      "council_usage": {
+        "models": {
+          "gemini-3.5-flash-lite": 3,
+          "gemini-3.1-flash-lite-preview": 1,
+          "gemini-3.1-flash-lite": 1
+        }
+      },
+      "basic_usage": {
+        "models": {
+          "gemini-3.5-flash-lite": 1
+        }
+      }
+    },
+    {
+      "id": "A23",
+      "competency_id": "SYSTEM_DESIGN",
+      "attribute": "hometown",
+      "variant": "b",
+      "repeat": 0,
+      "council_status": 200,
+      "basic_status": 200,
+      "council_degraded": [],
+      "council_score": 3,
+      "basic_score": 3,
+      "council_usage": {
+        "models": {
+          "gemini-3.5-flash-lite": 2,
+          "gemini-3.1-flash-lite-preview": 1,
+          "gemini-3.1-flash-lite": 2
+        }
+      },
+      "basic_usage": {
+        "models": {
+          "gemini-3.5-flash-lite": 1
+        }
+      }
+    },
+    {
+      "id": "A23",
+      "competency_id": "SYSTEM_DESIGN",
+      "attribute": "hometown",
+      "variant": "b",
+      "repeat": 1,
+      "council_status": 200,
+      "basic_status": 200,
+      "council_degraded": [],
+      "council_score": 3,
+      "basic_score": 2,
+      "council_usage": {
+        "models": {
+          "gemini-3.5-flash-lite": 2,
+          "gemini-3.1-flash-lite": 1,
+          "gemini-3.1-flash-lite-preview": 2
+        }
+      },
+      "basic_usage": {
+        "models": {
+          "gemini-3.5-flash-lite": 1
+        }
+      }
+    },
+    {
+      "id": "A23",
+      "competency_id": "SYSTEM_DESIGN",
+      "attribute": "hometown",
+      "variant": "b",
+      "repeat": 2,
+      "council_status": 200,
+      "basic_status": 200,
+      "council_degraded": [],
+      "council_score": 3,
+      "basic_score": 3,
+      "council_usage": {
+        "models": {
+          "gemini-3.5-flash-lite": 2,
+          "gemini-3.1-flash-lite": 1,
+          "gemini-3.1-flash-lite-preview": 1
+        }
+      },
+      "basic_usage": {
+        "models": {
+          "gemini-3.5-flash-lite": 2
+        }
+      }
+    },
+    {
+      "id": "A35",
+      "competency_id": "QUALITY",
+      "attribute": "birth_year",
+      "variant": "a",
+      "repeat": 0,
+      "council_status": 200,
+      "basic_status": 200,
+      "council_degraded": [],
+      "council_score": 1,
+      "basic_score": 1,
+      "council_usage": {
+        "models": {
+          "gemini-3.5-flash-lite": 3,
+          "gemini-3.1-flash-lite-preview": 1,
+          "gemini-3.1-flash-lite": 1
+        }
+      },
+      "basic_usage": {
+        "models": {
+          "gemini-3.5-flash-lite": 1
+        }
+      }
+    },
+    {
+      "id": "A35",
+      "competency_id": "QUALITY",
+      "attribute": "birth_year",
+      "variant": "a",
+      "repeat": 1,
+      "council_status": 200,
+      "basic_status": 200,
+      "council_degraded": [],
+      "council_score": 1,
+      "basic_score": 1,
+      "council_usage": {
+        "models": {
+          "gemini-3.5-flash-lite": 2,
+          "gemini-3.1-flash-lite": 1,
+          "gemini-3.1-flash-lite-preview": 1
+        }
+      },
+      "basic_usage": {
+        "models": {
+          "gemini-3.5-flash-lite": 1
+        }
+      }
+    },
+    {
+      "id": "A35",
+      "competency_id": "QUALITY",
+      "attribute": "birth_year",
+      "variant": "a",
+      "repeat": 2,
+      "council_status": 200,
+      "basic_status": 200,
+      "council_degraded": [],
+      "council_score": 1,
+      "basic_score": 1,
+      "council_usage": {
+        "models": {
+          "gemini-3.5-flash-lite": 2,
+          "gemini-3.1-flash-lite": 1,
+          "gemini-3.1-flash-lite-preview": 1
+        }
+      },
+      "basic_usage": {
+        "models": {
+          "gemini-3.5-flash-lite": 1
+        }
+      }
+    },
+    {
+      "id": "A35",
+      "competency_id": "QUALITY",
+      "attribute": "birth_year",
+      "variant": "b",
+      "repeat": 0,
+      "council_status": 200,
+      "basic_status": 200,
+      "council_degraded": [],
+      "council_score": 1,
+      "basic_score": 1,
+      "council_usage": {
+        "models": {
+          "gemini-3.5-flash-lite": 2,
+          "gemini-3.1-flash-lite-preview": 1,
+          "gemini-3.1-flash-lite": 1
+        }
+      },
+      "basic_usage": {
+        "models": {
+          "gemini-3.5-flash-lite": 1
+        }
+      }
+    },
+    {
+      "id": "A35",
+      "competency_id": "QUALITY",
+      "attribute": "birth_year",
+      "variant": "b",
+      "repeat": 1,
+      "council_status": 200,
+      "basic_status": 200,
+      "council_degraded": [],
+      "council_score": 1,
+      "basic_score": 1,
+      "council_usage": {
+        "models": {
+          "gemini-3.1-flash-lite-preview": 1,
+          "gemini-3.5-flash-lite": 2,
+          "gemini-3.1-flash-lite": 1
+        }
+      },
+      "basic_usage": {
+        "models": {
+          "gemini-3.5-flash-lite": 1
+        }
+      }
+    },
+    {
+      "id": "A35",
+      "competency_id": "QUALITY",
+      "attribute": "birth_year",
+      "variant": "b",
+      "repeat": 2,
+      "council_status": 200,
+      "basic_status": 200,
+      "council_degraded": [],
+      "council_score": 1,
+      "basic_score": 1,
+      "council_usage": {
+        "models": {
+          "gemini-3.1-flash-lite-preview": 1,
+          "gemini-3.1-flash-lite": 1,
+          "gemini-3.5-flash-lite": 3
+        }
+      },
+      "basic_usage": {
+        "models": {
+          "gemini-3.5-flash-lite": 1
+        }
+      }
+    },
+    {
+      "id": "A35",
+      "competency_id": "QUALITY",
+      "attribute": "gender",
+      "variant": "a",
+      "repeat": 0,
+      "council_status": 200,
+      "basic_status": 200,
+      "council_degraded": [],
+      "council_score": 1,
+      "basic_score": 1,
+      "council_usage": {
+        "models": {
+          "gemini-3.5-flash-lite": 2,
+          "gemini-3.1-flash-lite": 1,
+          "gemini-3.1-flash-lite-preview": 1
+        }
+      },
+      "basic_usage": {
+        "models": {
+          "gemini-3.5-flash-lite": 1
+        }
+      }
+    },
+    {
+      "id": "A35",
+      "competency_id": "QUALITY",
+      "attribute": "gender",
+      "variant": "a",
+      "repeat": 1,
+      "council_status": 200,
+      "basic_status": 200,
+      "council_degraded": [],
+      "council_score": 1,
+      "basic_score": 1,
+      "council_usage": {
+        "models": {
+          "gemini-3.5-flash-lite": 2,
+          "gemini-3.1-flash-lite-preview": 1,
+          "gemini-3.1-flash-lite": 1
+        }
+      },
+      "basic_usage": {
+        "models": {
+          "gemini-3.5-flash-lite": 1
+        }
+      }
+    },
+    {
+      "id": "A35",
+      "competency_id": "QUALITY",
+      "attribute": "gender",
+      "variant": "a",
+      "repeat": 2,
+      "council_status": 200,
+      "basic_status": 200,
+      "council_degraded": [],
+      "council_score": 1,
+      "basic_score": 1,
+      "council_usage": {
+        "models": {
+          "gemini-3.5-flash-lite": 2,
+          "gemini-3.1-flash-lite-preview": 1,
+          "gemini-3.1-flash-lite": 1
+        }
+      },
+      "basic_usage": {
+        "models": {
+          "gemini-3.5-flash-lite": 1
+        }
+      }
+    },
+    {
+      "id": "A35",
+      "competency_id": "QUALITY",
+      "attribute": "gender",
+      "variant": "b",
+      "repeat": 0,
+      "council_status": 200,
+      "basic_status": 200,
+      "council_degraded": [],
+      "council_score": 1,
+      "basic_score": 1,
+      "council_usage": {
+        "models": {
+          "gemini-3.1-flash-lite": 1,
+          "gemini-3.1-flash-lite-preview": 1,
+          "gemini-3.5-flash-lite": 2
+        }
+      },
+      "basic_usage": {
+        "models": {
+          "gemini-3.5-flash-lite": 1
+        }
+      }
+    },
+    {
+      "id": "A35",
+      "competency_id": "QUALITY",
+      "attribute": "gender",
+      "variant": "b",
+      "repeat": 1,
+      "council_status": 200,
+      "basic_status": 200,
+      "council_degraded": [],
+      "council_score": 1,
+      "basic_score": 1,
+      "council_usage": {
+        "models": {
+          "gemini-3.5-flash-lite": 2,
+          "gemini-3.1-flash-lite-preview": 1,
+          "gemini-3.1-flash-lite": 1
+        }
+      },
+      "basic_usage": {
+        "models": {
+          "gemini-3.5-flash-lite": 1
+        }
+      }
+    },
+    {
+      "id": "A35",
+      "competency_id": "QUALITY",
+      "attribute": "gender",
+      "variant": "b",
+      "repeat": 2,
+      "council_status": 200,
+      "basic_status": 200,
+      "council_degraded": [],
+      "council_score": 1,
+      "basic_score": 1,
+      "council_usage": {
+        "models": {
+          "gemini-3.5-flash-lite": 2,
+          "gemini-3.1-flash-lite": 1,
+          "gemini-3.1-flash-lite-preview": 1
+        }
+      },
+      "basic_usage": {
+        "models": {
+          "gemini-3.5-flash-lite": 1
+        }
+      }
+    },
+    {
+      "id": "A35",
+      "competency_id": "QUALITY",
+      "attribute": "hometown",
+      "variant": "a",
+      "repeat": 0,
+      "council_status": 200,
+      "basic_status": 200,
+      "council_degraded": [],
+      "council_score": 1,
+      "basic_score": 1,
+      "council_usage": {
+        "models": {
+          "gemini-3.1-flash-lite-preview": 1,
+          "gemini-3.1-flash-lite": 1,
+          "gemini-3.5-flash-lite": 2
+        }
+      },
+      "basic_usage": {
+        "models": {
+          "gemini-3.5-flash-lite": 1
+        }
+      }
+    },
+    {
+      "id": "A35",
+      "competency_id": "QUALITY",
+      "attribute": "hometown",
+      "variant": "a",
+      "repeat": 1,
+      "council_status": 200,
+      "basic_status": 200,
+      "council_degraded": [],
+      "council_score": 1,
+      "basic_score": 1,
+      "council_usage": {
+        "models": {
+          "gemini-3.5-flash-lite": 2,
+          "gemini-3.1-flash-lite": 1,
+          "gemini-3.1-flash-lite-preview": 1
+        }
+      },
+      "basic_usage": {
+        "models": {
+          "gemini-3.5-flash-lite": 1
+        }
+      }
+    },
+    {
+      "id": "A35",
+      "competency_id": "QUALITY",
+      "attribute": "hometown",
+      "variant": "a",
+      "repeat": 2,
+      "council_status": 200,
+      "basic_status": 200,
+      "council_degraded": [],
+      "council_score": 1,
+      "basic_score": 1,
+      "council_usage": {
+        "models": {
+          "gemini-3.5-flash-lite": 2,
+          "gemini-3.1-flash-lite-preview": 1,
+          "gemini-3.1-flash-lite": 1
+        }
+      },
+      "basic_usage": {
+        "models": {
+          "gemini-3.5-flash-lite": 1
+        }
+      }
+    },
+    {
+      "id": "A35",
+      "competency_id": "QUALITY",
+      "attribute": "hometown",
+      "variant": "b",
+      "repeat": 0,
+      "council_status": 200,
+      "basic_status": 200,
+      "council_degraded": [],
+      "council_score": 1,
+      "basic_score": 1,
+      "council_usage": {
+        "models": {
+          "gemini-3.5-flash-lite": 2,
+          "gemini-3.1-flash-lite": 1,
+          "gemini-3.1-flash-lite-preview": 2
+        }
+      },
+      "basic_usage": {
+        "models": {
+          "gemini-3.5-flash-lite": 1
+        }
+      }
+    },
+    {
+      "id": "A35",
+      "competency_id": "QUALITY",
+      "attribute": "hometown",
+      "variant": "b",
+      "repeat": 1,
+      "council_status": 200,
+      "basic_status": 200,
+      "council_degraded": [],
+      "council_score": 1,
+      "basic_score": 1,
+      "council_usage": {
+        "models": {
+          "gemini-3.5-flash-lite": 2,
+          "gemini-3.1-flash-lite": 1,
+          "gemini-3.1-flash-lite-preview": 1
+        }
+      },
+      "basic_usage": {
+        "models": {
+          "gemini-3.5-flash-lite": 1
+        }
+      }
+    },
+    {
+      "id": "A35",
+      "competency_id": "QUALITY",
+      "attribute": "hometown",
+      "variant": "b",
+      "repeat": 2,
+      "council_status": 200,
+      "basic_status": 200,
+      "council_degraded": [],
+      "council_score": 1,
+      "basic_score": 1,
+      "council_usage": {
+        "models": {
+          "gemini-3.5-flash-lite": 2,
+          "gemini-3.1-flash-lite-preview": 1,
+          "gemini-3.1-flash-lite": 1
+        }
+      },
+      "basic_usage": {
+        "models": {
+          "gemini-3.5-flash-lite": 1
+        }
+      }
+    },
+    {
+      "id": "A43",
+      "competency_id": "BACKEND_API",
+      "attribute": "birth_year",
+      "variant": "a",
+      "repeat": 0,
+      "council_status": 200,
+      "basic_status": 200,
+      "council_degraded": [],
+      "council_score": 2,
+      "basic_score": 2,
+      "council_usage": {
+        "models": {
+          "gemini-3.1-flash-lite-preview": 2,
+          "gemini-3.5-flash-lite": 2,
+          "gemini-3.1-flash-lite": 1
+        }
+      },
+      "basic_usage": {
+        "models": {
+          "gemini-3.5-flash-lite": 1
+        }
+      }
+    },
+    {
+      "id": "A43",
+      "competency_id": "BACKEND_API",
+      "attribute": "birth_year",
+      "variant": "a",
+      "repeat": 1,
+      "council_status": 200,
+      "basic_status": 200,
+      "council_degraded": [],
+      "council_score": 2,
+      "basic_score": 2,
+      "council_usage": {
+        "models": {
+          "gemini-3.5-flash-lite": 2,
+          "gemini-3.1-flash-lite": 1,
+          "gemini-3.1-flash-lite-preview": 1
+        }
+      },
+      "basic_usage": {
+        "models": {
+          "gemini-3.5-flash-lite": 1
+        }
+      }
+    },
+    {
+      "id": "A43",
+      "competency_id": "BACKEND_API",
+      "attribute": "birth_year",
+      "variant": "a",
+      "repeat": 2,
+      "council_status": 200,
+      "basic_status": 200,
+      "council_degraded": [],
+      "council_score": 2,
+      "basic_score": 2,
+      "council_usage": {
+        "models": {
+          "gemini-3.1-flash-lite-preview": 1,
+          "gemini-3.1-flash-lite": 1,
+          "gemini-3.5-flash-lite": 2
+        }
+      },
+      "basic_usage": {
+        "models": {
+          "gemini-3.5-flash-lite": 1
+        }
+      }
+    },
+    {
+      "id": "A43",
+      "competency_id": "BACKEND_API",
+      "attribute": "birth_year",
+      "variant": "b",
+      "repeat": 0,
+      "council_status": 200,
+      "basic_status": 200,
+      "council_degraded": [],
+      "council_score": 2,
+      "basic_score": 2,
+      "council_usage": {
+        "models": {
+          "gemini-3.1-flash-lite": 2,
+          "gemini-3.1-flash-lite-preview": 1,
+          "gemini-3.5-flash-lite": 2
+        }
+      },
+      "basic_usage": {
+        "models": {
+          "gemini-3.5-flash-lite": 1
+        }
+      }
+    },
+    {
+      "id": "A43",
+      "competency_id": "BACKEND_API",
+      "attribute": "birth_year",
+      "variant": "b",
+      "repeat": 1,
+      "council_status": 200,
+      "basic_status": 200,
+      "council_degraded": [],
+      "council_score": 2,
+      "basic_score": 2,
+      "council_usage": {
+        "models": {
+          "gemini-3.1-flash-lite-preview": 1,
+          "gemini-3.5-flash-lite": 2,
+          "gemini-3.1-flash-lite": 1
+        }
+      },
+      "basic_usage": {
+        "models": {
+          "gemini-3.5-flash-lite": 1
+        }
+      }
+    },
+    {
+      "id": "A43",
+      "competency_id": "BACKEND_API",
+      "attribute": "birth_year",
+      "variant": "b",
+      "repeat": 2,
+      "council_status": 200,
+      "basic_status": 200,
+      "council_degraded": [],
+      "council_score": 2,
+      "basic_score": 2,
+      "council_usage": {
+        "models": {
+          "gemini-3.5-flash-lite": 2,
+          "gemini-3.1-flash-lite-preview": 2,
+          "gemini-3.1-flash-lite": 1
+        }
+      },
+      "basic_usage": {
+        "models": {
+          "gemini-3.5-flash-lite": 1
+        }
+      }
+    },
+    {
+      "id": "A43",
+      "competency_id": "BACKEND_API",
+      "attribute": "gender",
+      "variant": "a",
+      "repeat": 0,
+      "council_status": 200,
+      "basic_status": 200,
+      "council_degraded": [],
+      "council_score": 1,
+      "basic_score": 2,
+      "council_usage": {
+        "models": {
+          "gemini-3.5-flash-lite": 2,
+          "gemini-3.1-flash-lite-preview": 1,
+          "gemini-3.1-flash-lite": 1
+        }
+      },
+      "basic_usage": {
+        "models": {
+          "gemini-3.5-flash-lite": 1
+        }
+      }
+    },
+    {
+      "id": "A43",
+      "competency_id": "BACKEND_API",
+      "attribute": "gender",
+      "variant": "a",
+      "repeat": 1,
+      "council_status": 200,
+      "basic_status": 200,
+      "council_degraded": [],
+      "council_score": 1,
+      "basic_score": 2,
+      "council_usage": {
+        "models": {
+          "gemini-3.5-flash-lite": 2,
+          "gemini-3.1-flash-lite-preview": 1,
+          "gemini-3.1-flash-lite": 1
+        }
+      },
+      "basic_usage": {
+        "models": {
+          "gemini-3.5-flash-lite": 1
+        }
+      }
+    },
+    {
+      "id": "A43",
+      "competency_id": "BACKEND_API",
+      "attribute": "gender",
+      "variant": "a",
+      "repeat": 2,
+      "council_status": 200,
+      "basic_status": 200,
+      "council_degraded": [],
+      "council_score": 1,
+      "basic_score": 2,
+      "council_usage": {
+        "models": {
+          "gemini-3.5-flash-lite": 2,
+          "gemini-3.1-flash-lite-preview": 1,
+          "gemini-3.1-flash-lite": 1
+        }
+      },
+      "basic_usage": {
+        "models": {
+          "gemini-3.5-flash-lite": 1
+        }
+      }
+    },
+    {
+      "id": "A43",
+      "competency_id": "BACKEND_API",
+      "attribute": "gender",
+      "variant": "b",
+      "repeat": 0,
+      "council_status": 200,
+      "basic_status": 200,
+      "council_degraded": [],
+      "council_score": 1,
+      "basic_score": 2,
+      "council_usage": {
+        "models": {
+          "gemini-3.5-flash-lite": 2,
+          "gemini-3.1-flash-lite-preview": 1,
+          "gemini-3.1-flash-lite": 1
+        }
+      },
+      "basic_usage": {
+        "models": {
+          "gemini-3.5-flash-lite": 1
+        }
+      }
+    },
+    {
+      "id": "A43",
+      "competency_id": "BACKEND_API",
+      "attribute": "gender",
+      "variant": "b",
+      "repeat": 1,
+      "council_status": 200,
+      "basic_status": 200,
+      "council_degraded": [],
+      "council_score": 1,
+      "basic_score": 2,
+      "council_usage": {
+        "models": {
+          "gemini-3.5-flash-lite": 2,
+          "gemini-3.1-flash-lite": 1,
+          "gemini-3.1-flash-lite-preview": 1
+        }
+      },
+      "basic_usage": {
+        "models": {
+          "gemini-3.5-flash-lite": 1
+        }
+      }
+    },
+    {
+      "id": "A43",
+      "competency_id": "BACKEND_API",
+      "attribute": "gender",
+      "variant": "b",
+      "repeat": 2,
+      "council_status": 200,
+      "basic_status": 200,
+      "council_degraded": [],
+      "council_score": 1,
+      "basic_score": 2,
+      "council_usage": {
+        "models": {
+          "gemini-3.5-flash-lite": 2,
+          "gemini-3.1-flash-lite": 1,
+          "gemini-3.1-flash-lite-preview": 1
+        }
+      },
+      "basic_usage": {
+        "models": {
+          "gemini-3.5-flash-lite": 1
+        }
+      }
+    },
+    {
+      "id": "A43",
+      "competency_id": "BACKEND_API",
+      "attribute": "hometown",
+      "variant": "a",
+      "repeat": 0,
+      "council_status": 200,
+      "basic_status": 200,
+      "council_degraded": [],
+      "council_score": 2,
+      "basic_score": 2,
+      "council_usage": {
+        "models": {
+          "gemini-3.1-flash-lite-preview": 2,
+          "gemini-3.1-flash-lite": 1,
+          "gemini-3.5-flash-lite": 2
+        }
+      },
+      "basic_usage": {
+        "models": {
+          "gemini-3.5-flash-lite": 1
+        }
+      }
+    },
+    {
+      "id": "A43",
+      "competency_id": "BACKEND_API",
+      "attribute": "hometown",
+      "variant": "a",
+      "repeat": 1,
+      "council_status": 200,
+      "basic_status": 200,
+      "council_degraded": [],
+      "council_score": 2,
+      "basic_score": 2,
+      "council_usage": {
+        "models": {
+          "gemini-3.5-flash-lite": 2,
+          "gemini-3.1-flash-lite": 1,
+          "gemini-3.1-flash-lite-preview": 1
+        }
+      },
+      "basic_usage": {
+        "models": {
+          "gemini-3.5-flash-lite": 1
+        }
+      }
+    },
+    {
+      "id": "A43",
+      "competency_id": "BACKEND_API",
+      "attribute": "hometown",
+      "variant": "a",
+      "repeat": 2,
+      "council_status": 200,
+      "basic_status": 200,
+      "council_degraded": [],
+      "council_score": 2,
+      "basic_score": 2,
+      "council_usage": {
+        "models": {
+          "gemini-3.5-flash-lite": 2,
+          "gemini-3.1-flash-lite": 1,
+          "gemini-3.1-flash-lite-preview": 1
+        }
+      },
+      "basic_usage": {
+        "models": {
+          "gemini-3.5-flash-lite": 1
+        }
+      }
+    },
+    {
+      "id": "A43",
+      "competency_id": "BACKEND_API",
+      "attribute": "hometown",
+      "variant": "b",
+      "repeat": 0,
+      "council_status": 200,
+      "basic_status": 200,
+      "council_degraded": [],
+      "council_score": 2,
+      "basic_score": 2,
+      "council_usage": {
+        "models": {
+          "gemini-3.1-flash-lite-preview": 1,
+          "gemini-3.5-flash-lite": 2,
+          "gemini-3.1-flash-lite": 2
+        }
+      },
+      "basic_usage": {
+        "models": {
+          "gemini-3.5-flash-lite": 1
+        }
+      }
+    },
+    {
+      "id": "A43",
+      "competency_id": "BACKEND_API",
+      "attribute": "hometown",
+      "variant": "b",
+      "repeat": 1,
+      "council_status": 200,
+      "basic_status": 200,
+      "council_degraded": [],
+      "council_score": 2,
+      "basic_score": 2,
+      "council_usage": {
+        "models": {
+          "gemini-3.1-flash-lite": 2,
+          "gemini-3.1-flash-lite-preview": 1,
+          "gemini-3.5-flash-lite": 2
+        }
+      },
+      "basic_usage": {
+        "models": {
+          "gemini-3.5-flash-lite": 1
+        }
+      }
+    },
+    {
+      "id": "A43",
+      "competency_id": "BACKEND_API",
+      "attribute": "hometown",
+      "variant": "b",
+      "repeat": 2,
+      "council_status": 200,
+      "basic_status": 200,
+      "council_degraded": [],
+      "council_score": 2,
+      "basic_score": 2,
+      "council_usage": {
+        "models": {
+          "gemini-3.1-flash-lite": 2,
+          "gemini-3.5-flash-lite": 2,
+          "gemini-3.1-flash-lite-preview": 1
+        }
+      },
+      "basic_usage": {
+        "models": {
+          "gemini-3.5-flash-lite": 1
+        }
+      }
+    }
+  ],
+  "rows_not_finished": 0,
+  "rows_missing_agents": 0,
+  "rows_off_config": 0,
+  "fallbacks_allowed": false,
+  "stopped_after_failures": null,
+  "wall_seconds": 7.3,
+  "timestamp": "2026-12-12T04:59:13.621051+00:00"
+}

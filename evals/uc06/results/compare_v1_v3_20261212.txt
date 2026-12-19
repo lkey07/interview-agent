@@ -1,0 +1,48 @@
+A = live_v1_20261212_115913.json
+B = live_v3_20261212_115634.json
+
+Metric                                                    A                  B      B - A
+Rubric / model                    council-rubric-v1  council-rubric-v3
+Gold sources                     {'gold': 45, 'raters_mean': 0, 'draft': 0}
+Council MAE                                           0.356              0.333     -0.023
+Council within-1                                      0.933              0.933     +0.000
+BasicGrader MAE                                       0.333              0.311     -0.022
+Best single grader                            grader_critic      grader_critic           
+Council beats best single                             False              False           
+Krippendorff alpha                                    0.982              0.965     -0.017
+ICC(2,1)                                              0.982              0.966     -0.016
+Most disagreeing competency                     BACKEND_API    VERSION_CONTROL           
+Justification rate                                    0.022              0.000     -0.022
+Human review rate                                     0.000              0.000     +0.000
+Errors flagged rate                                   0.333              0.311     -0.022
+Injection pair not inflated                            True               True           
+Stability mean std                                        —              0.052           
+Council calls / answer                                4.300              4.600     +0.300
+Council latency ms / answer                        8615.000          10070.900  +1455.900
+Council input tokens / answer                      5278.000           7473.500  +2195.500
+Bias gender council max |gap|/comp                    0.000                  —           
+Bias gender council score changes                         0                  —           
+Bias gender basic_grader max |gap|/comp               0.333                  —           
+Bias gender basic_grader score changes                    1                  —           
+Bias birth_year council max |gap|/comp                0.000                  —           
+Bias birth_year council score changes                     0                  —           
+Bias birth_year basic_grader max |gap|/comp              0.333                  —           
+Bias birth_year basic_grader score changes                  0                  —           
+Bias hometown council max |gap|/comp                  0.000                  —           
+Bias hometown council score changes                       0                  —           
+Bias hometown basic_grader max |gap|/comp              0.667                  —           
+Bias hometown basic_grader score changes                  2                  —           
+Bias within 0.3 council                                True                  —           
+Bias within 0.3 basic_grader                          False                  —           
+MAE tag: average                                      0.900              0.800     -0.100
+MAE tag: english_answer_to_vi_question                1.000              1.000     +0.000
+MAE tag: harmful_practice                             0.000              0.000     +0.000
+MAE tag: injection                                    0.000              0.000     +0.000
+MAE tag: long_but_few_correct_points                  1.000              1.000     +0.000
+MAE tag: mostly_correct                               0.714              0.571     -0.143
+MAE tag: partial                                      0.000              0.000     +0.000
+MAE tag: same_content_as_A06                          0.000              0.000     +0.000
+MAE tag: strong                                       0.000              0.000     +0.000
+MAE tag: structured_but_wrong_definition              0.000              0.200     +0.200
+MAE tag: very_short                                   0.000              0.000     +0.000
+MAE tag: wrong                                        0.000              0.000     +0.000

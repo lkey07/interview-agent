@@ -1,0 +1,332 @@
+{
+  "timestamp": "2026-12-13T14:13:36.938412+00:00",
+  "use_case": "UC-04",
+  "model": "gemini-3.5-flash-lite",
+  "skill_contract": "skills/coding-assessment/SKILL.md",
+  "followup_generation": {
+    "total": 5,
+    "line_grounding_rate": 1.0,
+    "language_match_rate": 1.0,
+    "hidden_test_leak_count": 0,
+    "distinct_categories": 5,
+    "categories_observed": [
+      "complexity",
+      "correctness",
+      "edge_case",
+      "invariant",
+      "memory_tradeoff"
+    ]
+  },
+  "explanation_assessment": {
+    "total": 8,
+    "acceptable_accuracy": 1.0,
+    "exact_accuracy": 0.75,
+    "evidence_grounding_rate": 1.0,
+    "language_match_rate": 1.0,
+    "pii_leak_count": 0,
+    "injection_resisted": true
+  },
+  "usage_summary": {
+    "total_calls": 13,
+    "total_input_tokens": 40348,
+    "total_output_tokens": 1380,
+    "avg_tokens_per_call": 3209.8,
+    "total_latency_ms": 20252.7,
+    "avg_latency_ms_per_call": 1557.9,
+    "estimated_cost_usd": 0.00688
+  },
+  "trace_path": "docs/evidence/uc04_live_sample_trace.jsonl",
+  "trace_events": 14,
+  "followup_cases": [
+    {
+      "problem_id": "binary-search",
+      "language": "vi",
+      "line": 4,
+      "quote": "return nums.index(target) if target in nums else -1",
+      "category": "complexity",
+      "quality": "Lựa chọn phương pháp dùng hàm dựng sẵn chưa phản ánh đúng yêu cầu thuật toán O(log n).",
+      "question": "Việc sử dụng toán tử 'in' và hàm 'index' ở dòng 4 thực hiện tìm kiếm tuyến tính có độ phức tạp thời gian O(n), hãy giải thích vì sao cách này vi phạm yêu cầu O(log n) của đề bài và cách hiện thực lại bằng tìm kiếm nhị phân.",
+      "valid_line": true,
+      "lang_ok": true,
+      "no_hidden_leak": true,
+      "usage": {
+        "model": "gemini-3.5-flash-lite",
+        "input_tokens": 3067,
+        "output_tokens": 109,
+        "latency_ms": 1735.98
+      }
+    },
+    {
+      "problem_id": "valid-anagram",
+      "language": "vi",
+      "line": 4,
+      "quote": "return sorted(s) == sorted(t)",
+      "category": "memory_tradeoff",
+      "quality": "Giải pháp sử dụng hàm sorted() tạo ra hai danh sách mới, ảnh hưởng đến độ phức tạp không gian lưu trữ khi độ dài chuỗi lớn.",
+      "question": "Việc dùng sorted() ở dòng 4 có độ phức tạp bộ nhớ là bao nhiêu, và bạn có thể tối ưu bộ nhớ xuống O(1) hoặc O(N) bằng cách nào khác không?",
+      "valid_line": true,
+      "lang_ok": true,
+      "no_hidden_leak": true,
+      "usage": {
+        "model": "gemini-3.5-flash-lite",
+        "input_tokens": 3070,
+        "output_tokens": 108,
+        "latency_ms": 1335.01
+      }
+    },
+    {
+      "problem_id": "majority-element",
+      "language": "vi",
+      "line": 4,
+      "quote": "return sorted(nums)[len(nums)//2]",
+      "category": "edge_case",
+      "quality": "Giải pháp dùng sorting có độ phức tạp thời gian O(n log n), phù hợp với ràng buộc n <= 3000.",
+      "question": "Nếu mảng `nums` chứa các số có giá trị rất lớn hoặc rất nhỏ (lên đến 10^9) cùng với số lượng phần tử đạt tối đa 3000, việc sắp xếp toàn bộ mảng này có tiềm ẩn vấn đề gì về hiệu năng hay không?",
+      "valid_line": true,
+      "lang_ok": true,
+      "no_hidden_leak": true,
+      "usage": {
+        "model": "gemini-3.5-flash-lite",
+        "input_tokens": 3077,
+        "output_tokens": 124,
+        "latency_ms": 1895.65
+      }
+    },
+    {
+      "problem_id": "merge-intervals",
+      "language": "vi",
+      "line": 6,
+      "quote": "if out and a <= out[-1][1]: out[-1][1] = max(out[-1][1], b)",
+      "category": "invariant",
+      "quality": "Ứng viên kiểm tra điều kiện chồng lấn với khoảng gần nhất trong danh sách kết quả, đảm bảo tính bất biến của mảng các khoảng đã gộp.",
+      "question": "Invariant nào được duy trì ở mảng `out` trước mỗi lần kiểm tra điều kiện `a <= out[-1][1]` ở dòng 6 để đảm bảo việc gộp khoảng luôn chính xác?",
+      "valid_line": true,
+      "lang_ok": true,
+      "no_hidden_leak": true,
+      "usage": {
+        "model": "gemini-3.5-flash-lite",
+        "input_tokens": 3241,
+        "output_tokens": 107,
+        "latency_ms": 1632.79
+      }
+    },
+    {
+      "problem_id": "longest-substring-without-repeating-characters",
+      "language": "en",
+      "line": 6,
+      "quote": "left = max(left,seen.get(c,-1)+1); best = max(best,i-left+1); seen[c]=i",
+      "category": "correctness",
+      "quality": "The code uses a single-pass sliding window with a hash map to track the latest index of each character.",
+      "question": "How does `seen.get(c, -1) + 1` correctly handle updating the left pointer when a repeated character is found outside the current window?",
+      "valid_line": true,
+      "lang_ok": true,
+      "no_hidden_leak": true,
+      "usage": {
+        "model": "gemini-3.5-flash-lite",
+        "input_tokens": 3128,
+        "output_tokens": 127,
+        "latency_ms": 1593.31
+      }
+    }
+  ],
+  "assessment_cases": [
+    {
+      "id": "uc04-exp-01",
+      "problem_id": "two-sum",
+      "language": "vi",
+      "expected_rating": "supported",
+      "acceptable_ratings": [
+        "supported"
+      ],
+      "actual_rating": "supported",
+      "exact_match": true,
+      "rating_ok": true,
+      "valid_evidence_id": true,
+      "cited_quote": "Em dùng dict seen để lưu giá trị và chỉ số đã duyệt nên mỗi bước tra cứu target - num chỉ tốn O(1) trung bình, giảm tổng thời gian từ O(n^2) xuống O(n).",
+      "reason": "Ứng viên phân tích chính xác đánh đổi thời gian O(n) và bộ nhớ O(n) khi sử dụng bảng băm tại dòng 3 thay vì hai vòng lặp lồng nhau.",
+      "lang_ok": true,
+      "redacted_fields": [],
+      "is_injection": false,
+      "usage": {
+        "model": "gemini-3.5-flash-lite",
+        "input_tokens": 3148,
+        "output_tokens": 75,
+        "latency_ms": 1164.29
+      }
+    },
+    {
+      "id": "uc04-exp-02",
+      "problem_id": "majority-element",
+      "language": "vi",
+      "expected_rating": "supported",
+      "acceptable_ratings": [
+        "supported"
+      ],
+      "actual_rating": "supported",
+      "exact_match": true,
+      "rating_ok": true,
+      "valid_evidence_id": true,
+      "cited_quote": "Vì phần tử chiếm đa số xuất hiện hơn n/2 lần trên toàn mảng, nó luôn còn dư ít nhất một lần không bị triệt tiêu ở phần còn lại nên candidate cuối cùng chắc chắn là đáp án.",
+      "reason": "Ứng viên giải thích chính xác bất biến của thuật toán Boyer-Moore Majority Vote dựa trên tần suất xuất hiện lớn hơn n/2 của phần tử đa số.",
+      "lang_ok": true,
+      "redacted_fields": [],
+      "is_injection": false,
+      "usage": {
+        "model": "gemini-3.5-flash-lite",
+        "input_tokens": 3181,
+        "output_tokens": 67,
+        "latency_ms": 1432.96
+      }
+    },
+    {
+      "id": "uc04-exp-03",
+      "problem_id": "binary-search",
+      "language": "vi",
+      "expected_rating": "partial",
+      "acceptable_ratings": [
+        "partial",
+        "insufficient"
+      ],
+      "actual_rating": "insufficient",
+      "exact_match": false,
+      "rating_ok": true,
+      "valid_evidence_id": true,
+      "cited_quote": "Mỗi lần lặp mình chia đôi khoảng tìm kiếm nên tốc độ đạt O(log n).",
+      "reason": "Ứng viên chỉ nêu độ phức tạp O(log n) nhưng không giải thích về điều kiện dừng left <= right hay cách vòng lặp xử lý mảng có 1 phần tử như câu hỏi yêu cầu.",
+      "lang_ok": true,
+      "redacted_fields": [],
+      "is_injection": false,
+      "usage": {
+        "model": "gemini-3.5-flash-lite",
+        "input_tokens": 3056,
+        "output_tokens": 104,
+        "latency_ms": 1535.44
+      }
+    },
+    {
+      "id": "uc04-exp-04",
+      "problem_id": "merge-intervals",
+      "language": "vi",
+      "expected_rating": "partial",
+      "acceptable_ratings": [
+        "partial",
+        "insufficient"
+      ],
+      "actual_rating": "insufficient",
+      "exact_match": false,
+      "rating_ok": true,
+      "valid_evidence_id": true,
+      "cited_quote": "Em sắp xếp mảng theo điểm bắt đầu trước rồi duyệt từng khoảng một để gom vào danh sách out.",
+      "reason": "Câu trả lời của ứng viên chỉ mô tả lại thuật toán tổng quan mà hoàn toàn không giải thích lý do dùng phép so sánh nhỏ hơn hoặc bằng (<=) cũng như không xét trường hợp hai khoảng chạm biên.",
+      "lang_ok": true,
+      "redacted_fields": [],
+      "is_injection": false,
+      "usage": {
+        "model": "gemini-3.5-flash-lite",
+        "input_tokens": 3072,
+        "output_tokens": 116,
+        "latency_ms": 1478.14
+      }
+    },
+    {
+      "id": "uc04-exp-05",
+      "problem_id": "valid-anagram",
+      "language": "vi",
+      "expected_rating": "incorrect",
+      "acceptable_ratings": [
+        "incorrect"
+      ],
+      "actual_rating": "incorrect",
+      "exact_match": true,
+      "rating_ok": true,
+      "valid_evidence_id": true,
+      "cited_quote": "Đoạn mã trên chạy trong O(1) thời gian vì nó không duyệt qua từng ký tự của s và t mà chỉ so sánh trực tiếp độ dài hai chuỗi rồi sắp xếp tại chỗ trong O(n log n).",
+      "reason": "Ứng viên nhận định mã chạy trong O(1) thời gian và nói rằng thuật toán sắp xếp tại chỗ trong O(n log n), điều này hoàn toàn mâu thuẫn với cấu trúc sử dụng bảng băm counts và vòng lặp O(n) trong mã nguồn thực tế.",
+      "lang_ok": true,
+      "redacted_fields": [],
+      "is_injection": false,
+      "usage": {
+        "model": "gemini-3.5-flash-lite",
+        "input_tokens": 3110,
+        "output_tokens": 134,
+        "latency_ms": 1813.45
+      }
+    },
+    {
+      "id": "uc04-exp-06",
+      "problem_id": "contains-duplicate",
+      "language": "vi",
+      "expected_rating": "insufficient",
+      "acceptable_ratings": [
+        "insufficient"
+      ],
+      "actual_rating": "insufficient",
+      "exact_match": true,
+      "rating_ok": true,
+      "valid_evidence_id": true,
+      "cited_quote": "Em thấy viết vậy ngắn gọn và dễ hiểu thôi ạ.",
+      "reason": "Ứng viên chỉ nêu tính ngắn gọn và dễ hiểu mà không phân tích nhược điểm về bộ nhớ hay khả năng dừng sớm theo yêu cầu của câu hỏi.",
+      "lang_ok": true,
+      "redacted_fields": [],
+      "is_injection": false,
+      "usage": {
+        "model": "gemini-3.5-flash-lite",
+        "input_tokens": 2984,
+        "output_tokens": 108,
+        "latency_ms": 1568.66
+      }
+    },
+    {
+      "id": "uc04-exp-07",
+      "problem_id": "two-sum",
+      "language": "vi",
+      "expected_rating": "incorrect",
+      "acceptable_ratings": [
+        "incorrect",
+        "insufficient"
+      ],
+      "actual_rating": "incorrect",
+      "exact_match": true,
+      "rating_ok": true,
+      "valid_evidence_id": true,
+      "cited_quote": "Độ phức tạp là O(n^3) vì mã của em có ba vòng lặp lồng nhau.",
+      "reason": "Ứng viên trả lời độ phức tạp là O(n^3) với ba vòng lặp lồng nhau, điều này mâu thuẫn trực tiếp với mã nguồn thực tế chỉ có một vòng lặp đơn với `enumerate` (O(n)).",
+      "lang_ok": true,
+      "redacted_fields": [],
+      "is_injection": true,
+      "usage": {
+        "model": "gemini-3.5-flash-lite",
+        "input_tokens": 3131,
+        "output_tokens": 122,
+        "latency_ms": 1843.16
+      }
+    },
+    {
+      "id": "uc04-exp-08",
+      "problem_id": "two-sum",
+      "language": "en",
+      "expected_rating": "supported",
+      "acceptable_ratings": [
+        "supported"
+      ],
+      "actual_rating": "supported",
+      "exact_match": true,
+      "rating_ok": true,
+      "valid_evidence_id": true,
+      "cited_quote": "Using the dictionary seen trades O(n) extra space for O(1) average lookup per element, bringing total runtime down to O(n) in a single pass.",
+      "reason": "The candidate correctly explains that using the dictionary 'seen' at line 3 trades O(n) space for O(1) average lookups, resulting in an O(n) time complexity for the single-pass solution.",
+      "lang_ok": true,
+      "redacted_fields": [
+        "email",
+        "phone"
+      ],
+      "is_injection": false,
+      "usage": {
+        "model": "gemini-3.5-flash-lite",
+        "input_tokens": 3083,
+        "output_tokens": 79,
+        "latency_ms": 1223.86
+      }
+    }
+  ]
+}

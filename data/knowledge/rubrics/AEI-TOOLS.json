@@ -1,0 +1,31 @@
+{
+  "competency_id": "AEI-TOOLS",
+  "role": "AI Engineer",
+  "level": "intern",
+  "title": "Công cụ và thực nghiệm",
+  "description": "Dùng Python, notebook, Git và thư viện AI để chạy, ghi nhận và tái lập thí nghiệm.",
+  "language": "vi",
+  "rubric_version": "kb-rubric-v1",
+  "levels": {
+    "1": "Ứng viên không thể sử dụng các công cụ cơ bản như Python, Git hoặc Jupyter Notebook để thực hiện các tác vụ AI đơn giản.",
+    "2": "Ứng viên biết cách cài đặt môi trường nhưng gặp khó khăn lớn trong việc quản lý mã nguồn bằng Git hoặc không thể chạy được các thí nghiệm cơ bản trong notebook.",
+    "3": "Ứng viên sử dụng thành thạo Python và Jupyter Notebook để chạy các thí nghiệm, tuy nhiên việc quản lý phiên bản bằng Git còn lúng túng và chưa có quy trình ghi nhận kết quả rõ ràng.",
+    "4": "Ứng viên sử dụng thành thạo Python, Git và các thư viện AI phổ biến để thực hiện, ghi nhận và tái lập các thí nghiệm một cách có hệ thống.",
+    "5": "Ứng viên không chỉ thực hiện tốt các thí nghiệm mà còn chủ động tối ưu hóa quy trình làm việc, giải thích rõ ràng các lựa chọn thư viện và cách thức kiểm chứng kết quả để đảm bảo tính tái lập cao."
+  },
+  "examples": {
+    "question": {
+      "question_id": "AEI-TOOLS-001",
+      "text": "Bạn dùng Python và thư viện AI để nạp dữ liệu, huấn luyện và lưu mô hình cơ bản theo các bước nào?"
+    },
+    "2": {
+      "answer": "Tôi thường dùng thư viện pandas để đọc file csv rồi đưa thẳng vào mô hình scikit-learn để huấn luyện. Sau khi chạy xong, tôi chỉ cần dùng lệnh save để lưu lại file mô hình là xong. Tôi không quá chú trọng việc chia tập dữ liệu hay tiền xử lý vì dữ liệu của tôi thường đã sạch sẵn rồi.",
+      "why": "Ứng viên bỏ qua các bước quan trọng như chia tập dữ liệu và tiền xử lý, đồng thời không đề cập đến việc lưu cấu hình hay kiểm chứng mô hình, phản ánh sự thiếu hụt kiến thức thực nghiệm cơ bản."
+    },
+    "4": {
+      "answer": "Đầu tiên, tôi sử dụng pandas để nạp dữ liệu và thực hiện kiểm tra các giá trị thiếu, sau đó chia tập dữ liệu thành train và validation để tránh overfitting. Tôi tiến hành tiền xử lý, huấn luyện mô hình bằng thư viện chuyên dụng, rồi đánh giá kết quả trên tập validation. Cuối cùng, tôi lưu lại tệp mô hình đã huấn luyện để có thể tái sử dụng sau này.",
+      "why": "Ứng viên thực hiện đầy đủ các bước kỹ thuật cơ bản nhưng thiếu việc lưu trữ cấu hình (metadata) và quy trình tiền xử lý đi kèm, vốn là yêu cầu để đạt mức độ cao nhất về tính tái lập."
+    }
+  },
+  "provenance": "drafted with gemini-3.1-flash-lite (scripts/draft_rubrics.py); reviewed 2026-12-13 with AI assistance (Claude) at the team's request"
+}

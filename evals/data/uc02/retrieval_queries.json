@@ -1,0 +1,382 @@
+[
+  {
+    "query_id": "RQ-01",
+    "role": "Backend Engineer",
+    "competency_id": "BEJ-API",
+    "level": "junior",
+    "language": "en",
+    "question_type": null,
+    "focus": "Backend Engineer junior: design idempotent POST payment webhook endpoints to handle gateway payload retries, timeout double charging prevention, and HTTP status codes.",
+    "relevant_question_ids": [
+      "BEJ-API-EN-01",
+      "BEJ-API-EN-02",
+      "BEJ-API-EN-03"
+    ],
+    "notes": "Sub-topic: idempotency & webhook retries"
+  },
+  {
+    "query_id": "RQ-02",
+    "role": "Backend Engineer",
+    "competency_id": "BEJ-API",
+    "level": "junior",
+    "language": "en",
+    "question_type": null,
+    "focus": "Backend Engineer junior: JWT access token expiration, refresh token rotation, logout revocation, downgraded role authorization middleware, and HTTP 401 Unauthorized vs 403 Forbidden.",
+    "relevant_question_ids": [
+      "BEJ-API-EN-04",
+      "BEJ-API-EN-05",
+      "BEJ-API-EN-06"
+    ],
+    "notes": "Sub-topic: JWT auth & RBAC"
+  },
+  {
+    "query_id": "RQ-03",
+    "role": "Backend Engineer",
+    "competency_id": "BEJ-API",
+    "level": "junior",
+    "language": "en",
+    "question_type": null,
+    "focus": "Backend Engineer junior: migrate offset-limit page numbers to keyset cursor pagination on large order tables and activity feeds with multi-field filtering and sorting.",
+    "relevant_question_ids": [
+      "BEJ-API-EN-07",
+      "BEJ-API-EN-08",
+      "BEJ-API-EN-09"
+    ],
+    "notes": "Sub-topic: cursor pagination"
+  },
+  {
+    "query_id": "RQ-04",
+    "role": "Backend Engineer",
+    "competency_id": "BEJ-API",
+    "level": "junior",
+    "language": "en",
+    "question_type": "technical",
+    "focus": "Idempotent POST payment webhook endpoint retries and HTTP status codes when original request succeeded vs validation failed.",
+    "relevant_question_ids": [
+      "BEJ-API-EN-01",
+      "BEJ-API-EN-03"
+    ],
+    "notes": "Filtered by question_type=technical"
+  },
+  {
+    "query_id": "RQ-05",
+    "role": "Backend Engineer",
+    "competency_id": "BEJ-API",
+    "level": "junior",
+    "language": "vi",
+    "question_type": null,
+    "focus": "Backend Engineer junior: thiết kế cơ chế idempotency key cho API thanh toán POST, xử lý webhook đối tác gửi lặp lại giao dịch khi retry và khác biệt PUT với POST.",
+    "relevant_question_ids": [
+      "BEJ-API-VI-01",
+      "BEJ-API-VI-02",
+      "BEJ-API-VI-03"
+    ],
+    "notes": "VI sub-topic: idempotency"
+  },
+  {
+    "query_id": "RQ-06",
+    "role": "Backend Engineer",
+    "competency_id": "BEJ-API",
+    "level": "junior",
+    "language": "vi",
+    "question_type": null,
+    "focus": "Backend Engineer junior: xác thực JWT access token, refresh token rotation, thu hồi phiên, kiểm tra phân quyền tài khoản bị thu hồi quyền quản trị và mã 401 với 403.",
+    "relevant_question_ids": [
+      "BEJ-API-VI-04",
+      "BEJ-API-VI-05",
+      "BEJ-API-VI-06"
+    ],
+    "notes": "VI sub-topic: JWT & authorization"
+  },
+  {
+    "query_id": "RQ-07",
+    "role": "Backend Engineer",
+    "competency_id": "BEJ-DATA",
+    "level": "junior",
+    "language": "en",
+    "question_type": null,
+    "focus": "Backend Engineer junior: read PostgreSQL EXPLAIN ANALYZE plans to fix slow sequential scans using composite B-tree index column order and balance INSERT UPDATE write overhead.",
+    "relevant_question_ids": [
+      "BEJ-DATA-EN-01",
+      "BEJ-DATA-EN-02",
+      "BEJ-DATA-EN-03"
+    ],
+    "notes": "Sub-topic: PostgreSQL indexing"
+  },
+  {
+    "query_id": "RQ-08",
+    "role": "Backend Engineer",
+    "competency_id": "BEJ-DATA",
+    "level": "junior",
+    "language": "en",
+    "question_type": null,
+    "focus": "Backend Engineer junior: detect and eliminate ORM N+1 SQL query round trips on one-to-many order listing endpoints using JOIN fetch, selectinload, or joinedload.",
+    "relevant_question_ids": [
+      "BEJ-DATA-EN-04",
+      "BEJ-DATA-EN-05",
+      "BEJ-DATA-EN-06"
+    ],
+    "notes": "Sub-topic: N+1 ORM optimization"
+  },
+  {
+    "query_id": "RQ-09",
+    "role": "Backend Engineer",
+    "competency_id": "BEJ-DATA",
+    "level": "junior",
+    "language": "en",
+    "question_type": null,
+    "focus": "Backend Engineer junior: READ COMMITTED vs SERIALIZABLE isolation levels, concurrent checkout deadlocks, wallet balance race conditions, and SELECT FOR UPDATE.",
+    "relevant_question_ids": [
+      "BEJ-DATA-EN-07",
+      "BEJ-DATA-EN-08",
+      "BEJ-DATA-EN-09"
+    ],
+    "notes": "Sub-topic: transactions & deadlocks"
+  },
+  {
+    "query_id": "RQ-10",
+    "role": "Backend Engineer",
+    "competency_id": "BEJ-DATA",
+    "level": "junior",
+    "language": "vi",
+    "question_type": null,
+    "focus": "Backend Engineer junior: đọc kết quả EXPLAIN ANALYZE trong PostgreSQL để xử lý Sequential Scan, đặt thứ tự cột composite B-tree index và đánh giá chi phí INSERT UPDATE khi đánh quá nhiều index.",
+    "relevant_question_ids": [
+      "BEJ-DATA-VI-01",
+      "BEJ-DATA-VI-02",
+      "BEJ-DATA-VI-03"
+    ],
+    "notes": "VI sub-topic: PostgreSQL index"
+  },
+  {
+    "query_id": "RQ-11",
+    "role": "Backend Engineer",
+    "competency_id": "BEJ-DATA",
+    "level": "junior",
+    "language": "vi",
+    "question_type": null,
+    "focus": "Backend Engineer junior: khắc phục lỗi N+1 query trong ORM khi endpoint trả về đơn hàng bằng joinedload hoặc selectinload cho quan hệ một-nhiều có phân trang.",
+    "relevant_question_ids": [
+      "BEJ-DATA-VI-04",
+      "BEJ-DATA-VI-05",
+      "BEJ-DATA-VI-06"
+    ],
+    "notes": "VI sub-topic: N+1 queries"
+  },
+  {
+    "query_id": "RQ-12",
+    "role": "Backend Engineer",
+    "competency_id": "BEJ-QUALITY",
+    "level": "junior",
+    "language": "en",
+    "question_type": null,
+    "focus": "Backend Engineer junior: organize pytest fixtures with isolated database transactions, stabilize shared mutable CI state, and mock external payment client vs ephemeral test containers.",
+    "relevant_question_ids": [
+      "BEJ-QUALITY-EN-01",
+      "BEJ-QUALITY-EN-02",
+      "BEJ-QUALITY-EN-03"
+    ],
+    "notes": "Sub-topic: pytest & integration isolation"
+  },
+  {
+    "query_id": "RQ-13",
+    "role": "Backend Engineer",
+    "competency_id": "BEJ-QUALITY",
+    "level": "junior",
+    "language": "en",
+    "question_type": null,
+    "focus": "Structured JSON logs with correlation IDs to trace failed requests and prevent sensitive tokens or candidate PII from leaking into exception tracebacks.",
+    "relevant_question_ids": [
+      "BEJ-QUALITY-EN-04",
+      "BEJ-QUALITY-EN-07"
+    ],
+    "notes": "Sub-topic: structured logging & log safety"
+  },
+  {
+    "query_id": "RQ-14",
+    "role": "Data Analyst",
+    "competency_id": "DAS-SQL",
+    "level": "senior",
+    "language": "en",
+    "question_type": null,
+    "focus": "Senior Data Analyst: write SQL cohort retention CTEs using DATE_TRUNC, window functions, segmented weekly retention without double-counting, and ROW_NUMBER vs RANK deduplication.",
+    "relevant_question_ids": [
+      "DAS-SQL-EN-01",
+      "DAS-SQL-EN-02",
+      "DAS-SQL-EN-03"
+    ],
+    "notes": "Sub-topic: cohort retention & ranking"
+  },
+  {
+    "query_id": "RQ-15",
+    "role": "Data Analyst",
+    "competency_id": "DAS-SQL",
+    "level": "senior",
+    "language": "en",
+    "question_type": null,
+    "focus": "Senior Data Analyst: sessionize clickstream events with LAG and SUM, compute ordered 24-hour checkout conversion funnels, and avoid fan-out join inflation with line items.",
+    "relevant_question_ids": [
+      "DAS-SQL-EN-04",
+      "DAS-SQL-EN-05",
+      "DAS-SQL-EN-06"
+    ],
+    "notes": "Sub-topic: sessionization & funnels"
+  },
+  {
+    "query_id": "RQ-16",
+    "role": "Data Analyst",
+    "competency_id": "DAS-SQL",
+    "level": "senior",
+    "language": "en",
+    "question_type": null,
+    "focus": "Senior Data Analyst: BigQuery or Snowflake partition pruning, clustering keys, incremental summary tables to cut 800 GB scan cost, and HyperLogLog approximate COUNT DISTINCT.",
+    "relevant_question_ids": [
+      "DAS-SQL-EN-07",
+      "DAS-SQL-EN-08",
+      "DAS-SQL-EN-09"
+    ],
+    "notes": "Sub-topic: warehouse optimization"
+  },
+  {
+    "query_id": "RQ-17",
+    "role": "Data Analyst",
+    "competency_id": "DAS-METRICS",
+    "level": "senior",
+    "language": "en",
+    "question_type": null,
+    "focus": "Senior Data Analyst: A/B pricing experiment sample size and minimum detectable effect, peeking bias with sequential testing, and Sample Ratio Mismatch SRM root cause.",
+    "relevant_question_ids": [
+      "DAS-METRICS-EN-01",
+      "DAS-METRICS-EN-02",
+      "DAS-METRICS-EN-03"
+    ],
+    "notes": "Sub-topic: A/B experimentation rigor"
+  },
+  {
+    "query_id": "RQ-18",
+    "role": "Data Analyst",
+    "competency_id": "DAS-METRICS",
+    "level": "senior",
+    "language": "en",
+    "question_type": null,
+    "focus": "Senior Data Analyst: pair North Star growth metric with guardrail metrics when search click-through rate rises alongside support tickets, plus leading indicators for 90-day SaaS churn.",
+    "relevant_question_ids": [
+      "DAS-METRICS-EN-04",
+      "DAS-METRICS-EN-05",
+      "DAS-METRICS-EN-06"
+    ],
+    "notes": "Sub-topic: KPI & guardrail frameworks"
+  },
+  {
+    "query_id": "RQ-19",
+    "role": "Data Analyst",
+    "competency_id": "DAS-STORY",
+    "level": "senior",
+    "language": "en",
+    "question_type": null,
+    "focus": "Senior Data Analyst: structure executive decision memo for uncertainty, choose cohort heatmap over stacked bars, and present negative marketing ROI constructively to VP.",
+    "relevant_question_ids": [
+      "DAS-STORY-EN-01",
+      "DAS-STORY-EN-03",
+      "DAS-STORY-EN-04"
+    ],
+    "notes": "Sub-topic: executive storytelling"
+  },
+  {
+    "query_id": "RQ-20",
+    "role": "Data Analyst",
+    "competency_id": "DAS-GOV",
+    "level": "senior",
+    "language": "en",
+    "question_type": null,
+    "focus": "Senior Data Analyst: automated dbt freshness and schema drift checks, single governed semantic layer for MRR, and column-level data lineage before board audits.",
+    "relevant_question_ids": [
+      "DAS-GOV-EN-01",
+      "DAS-GOV-EN-02",
+      "DAS-GOV-EN-05"
+    ],
+    "notes": "Sub-topic: data quality & semantic governance"
+  },
+  {
+    "query_id": "RQ-21",
+    "role": "QA Engineer",
+    "competency_id": "QAJ-DESIGN",
+    "level": "junior",
+    "language": "en",
+    "question_type": null,
+    "focus": "Junior QA Engineer: equivalence partitioning, boundary value analysis for shipping weight tiers or discount percentage, and decision table tests for multi-condition business rules.",
+    "relevant_question_ids": [
+      "QAJ-DESIGN-EN-01",
+      "QAJ-DESIGN-EN-02",
+      "QAJ-DESIGN-EN-03"
+    ],
+    "notes": "Sub-topic: BVA & equivalence partitioning"
+  },
+  {
+    "query_id": "RQ-22",
+    "role": "QA Engineer",
+    "competency_id": "QAJ-DESIGN",
+    "level": "junior",
+    "language": "en",
+    "question_type": null,
+    "focus": "Junior QA Engineer: order lifecycle state transition testing, double-click mobile submit concurrency idempotency, and Unicode timezone leap-year date edge cases.",
+    "relevant_question_ids": [
+      "QAJ-DESIGN-EN-04",
+      "QAJ-DESIGN-EN-05",
+      "QAJ-DESIGN-EN-06"
+    ],
+    "notes": "Sub-topic: state transitions & edge cases"
+  },
+  {
+    "query_id": "RQ-23",
+    "role": "QA Engineer",
+    "competency_id": "QAJ-API",
+    "level": "junior",
+    "language": "en",
+    "question_type": null,
+    "focus": "Junior QA Engineer: Postman or pytest REST API JSON response schema assertions, 200 OK vs 4xx status contract compliance, and pagination sorting filter combinations.",
+    "relevant_question_ids": [
+      "QAJ-API-EN-01",
+      "QAJ-API-EN-02",
+      "QAJ-API-EN-03"
+    ],
+    "notes": "Sub-topic: API schema & contract checks"
+  },
+  {
+    "query_id": "RQ-24",
+    "role": "QA Engineer",
+    "competency_id": "QAJ-API",
+    "level": "junior",
+    "language": "en",
+    "question_type": null,
+    "focus": "Junior QA Engineer: automated API tests for expired JWT tokens, cross-user IDOR authorization, 403 Forbidden negative checks, and dynamic login token chaining.",
+    "relevant_question_ids": [
+      "QAJ-API-EN-04",
+      "QAJ-API-EN-05",
+      "QAJ-API-EN-06"
+    ],
+    "notes": "Sub-topic: API auth & IDOR testing"
+  },
+  {
+    "query_id": "RQ-25",
+    "role": "Backend Engineer",
+    "competency_id": "BEJ-CACHE",
+    "level": "junior",
+    "language": "en",
+    "question_type": null,
+    "focus": "Redis distributed cache TTL and invalidation policies.",
+    "relevant_question_ids": [],
+    "notes": "Empty competency bucket: must return [] cleanly without error"
+  },
+  {
+    "query_id": "RQ-26",
+    "role": "Backend Engineer",
+    "competency_id": "BEM-API",
+    "level": "middle",
+    "language": "vi",
+    "question_type": null,
+    "focus": "API gateway rate limiting and dual-version deprecation.",
+    "relevant_question_ids": [],
+    "notes": "Valid filter with 0 Vietnamese rows at middle level: must return [] cleanly"
+  }
+]

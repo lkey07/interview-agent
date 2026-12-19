@@ -1,0 +1,31 @@
+{
+  "competency_id": "QAJ-AUTOMATION",
+  "role": "QA Engineer",
+  "level": "junior",
+  "title": "UI and CI test automation basics",
+  "description": "Write maintainable automated UI/API tests, handle selectors and waits, and run suites in CI.",
+  "language": "en",
+  "rubric_version": "kb-rubric-v1",
+  "levels": {
+    "1": "The candidate cannot write basic test scripts, fails to identify UI elements, and has no understanding of CI pipelines.",
+    "2": "The candidate struggles with selector strategies and synchronization, often using hardcoded waits, and lacks knowledge of how to integrate tests into a CI environment.",
+    "3": "The candidate writes functional UI/API tests using standard selectors and explicit waits, and understands the basic purpose of running tests in a CI pipeline.",
+    "4": "The candidate creates maintainable tests using robust locators and proper wait conditions, and can configure a simple CI job to execute the test suite.",
+    "5": "The candidate writes clean, modular test code with efficient wait strategies, explains the trade-offs of different selector types, and demonstrates how to troubleshoot test failures within a CI pipeline."
+  },
+  "examples": {
+    "question": {
+      "question_id": "QAJ-AUTOMATION-EN-007",
+      "text": "In an automated test suite, how do you decide which setup steps and assertions belong in API calls versus browser UI interactions?"
+    },
+    "2": {
+      "answer": "I usually just use the browser for everything because it is easier to see what is happening on the screen. Sometimes I might use an API call to set up data if the UI is too slow to load, but I prefer clicking through the login page to make sure the authentication works correctly.",
+      "why": "The candidate recognizes the use of API calls for data setup but incorrectly prioritizes UI interactions for authentication and fails to understand the performance and reliability benefits of API-driven testing."
+    },
+    "4": {
+      "answer": "I use API calls for tasks like authentication, creating test data, and cleaning up the database because it makes the test suite run much faster and more reliably. I reserve the browser UI interactions strictly for testing the critical user journeys and verifying that the page elements render correctly for the user. This approach keeps the tests focused on the actual UI behavior rather than wasting time on repetitive setup steps.",
+      "why": "The candidate correctly identifies the division of labor between API and UI testing but fails to mention the trade-off regarding flakiness compared to UI-based setup."
+    }
+  },
+  "provenance": "drafted with gemini-3.1-flash-lite (scripts/draft_rubrics.py); reviewed 2026-12-13 with AI assistance (Claude) at the team's request"
+}

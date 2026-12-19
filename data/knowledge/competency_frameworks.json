@@ -1,0 +1,614 @@
+{
+  "version": "uc02-v2",
+  "source": "private/catalog/catalog_frameworks.json",
+  "roles": {
+    "AI Engineer": 13,
+    "Backend Engineer": 14,
+    "Data Engineer": 11,
+    "Data Science": 4,
+    "DevOps Engineer": 10,
+    "Frontend Engineer": 10,
+    "Fullstack Engineer": 10,
+    "QA Engineer": 10,
+    "Software Engineer": 4
+  },
+  "competencies": [
+    {
+      "competency_id": "AEI-DATA",
+      "role": "AI Engineer",
+      "level": "intern",
+      "title": "Chuẩn bị dữ liệu",
+      "description": "Làm sạch dữ liệu, chia tập train/validation/test và nhận biết rò rỉ dữ liệu trong bài toán AI cơ bản."
+    },
+    {
+      "competency_id": "AEI-ML",
+      "role": "AI Engineer",
+      "level": "intern",
+      "title": "Nền tảng học máy",
+      "description": "Giải thích bài toán phân loại, hồi quy, chỉ số đánh giá và quy trình huấn luyện mô hình cơ bản."
+    },
+    {
+      "competency_id": "AEI-TOOLS",
+      "role": "AI Engineer",
+      "level": "intern",
+      "title": "Công cụ và thực nghiệm",
+      "description": "Dùng Python, notebook, Git và thư viện AI để chạy, ghi nhận và tái lập thí nghiệm."
+    },
+    {
+      "competency_id": "AEI-GENAI",
+      "role": "AI Engineer",
+      "level": "intern",
+      "title": "Ứng dụng GenAI",
+      "description": "Giải thích cách kết hợp truy xuất với sinh câu trả lời và kiểm tra câu trả lời dựa trên tài liệu."
+    },
+    {
+      "competency_id": "AEJ-ML",
+      "role": "AI Engineer",
+      "level": "junior",
+      "title": "Huấn luyện và đánh giá mô hình",
+      "description": "Xây dựng pipeline huấn luyện, chọn metric, xử lý overfitting và kiểm tra chất lượng trên dữ liệu chưa thấy."
+    },
+    {
+      "competency_id": "AEJ-GENAI",
+      "role": "AI Engineer",
+      "level": "junior",
+      "title": "Ứng dụng GenAI và RAG",
+      "description": "Xử lý tài liệu, chia đoạn, tạo embedding, truy xuất và đánh giá câu trả lời có nguồn trong ứng dụng GenAI."
+    },
+    {
+      "competency_id": "AEJ-DEPLOY",
+      "role": "AI Engineer",
+      "level": "junior",
+      "title": "Triển khai mô hình",
+      "description": "Đóng gói mô hình, xây dựng API suy luận, quản lý phiên bản và theo dõi lỗi hoặc độ trễ cơ bản."
+    },
+    {
+      "competency_id": "AEM-ML",
+      "role": "AI Engineer",
+      "level": "middle",
+      "title": "Thiết kế thực nghiệm ML",
+      "description": "Thiết kế baseline, kiểm soát data leakage, phân tích sai số và so sánh mô hình có thể tái lập."
+    },
+    {
+      "competency_id": "AEM-RETRIEVAL",
+      "role": "AI Engineer",
+      "level": "middle",
+      "title": "Truy xuất và đánh giá RAG",
+      "description": "Thiết kế chunking, hybrid retrieval, reranking và bộ đánh giá retrieval hoặc answer groundedness."
+    },
+    {
+      "competency_id": "AEM-OPS",
+      "role": "AI Engineer",
+      "level": "middle",
+      "title": "Vận hành dịch vụ AI",
+      "description": "Tối ưu độ trễ, throughput, chi phí suy luận; theo dõi drift và triển khai phiên bản an toàn."
+    },
+    {
+      "competency_id": "AES-ARCH",
+      "role": "AI Engineer",
+      "level": "senior",
+      "title": "Kiến trúc hệ thống AI",
+      "description": "Thiết kế kiến trúc AI theo mục tiêu kinh doanh, ràng buộc chi phí, độ trễ, độ tin cậy và khả năng mở rộng."
+    },
+    {
+      "competency_id": "AES-EVAL",
+      "role": "AI Engineer",
+      "level": "senior",
+      "title": "Chiến lược đánh giá",
+      "description": "Xây dựng tiêu chí offline và online, bộ dữ liệu đánh giá, giám sát drift và quy trình ra quyết định cải tiến."
+    },
+    {
+      "competency_id": "AES-SAFETY",
+      "role": "AI Engineer",
+      "level": "senior",
+      "title": "An toàn và quản trị AI",
+      "description": "Quản lý dữ liệu nhạy cảm, chống prompt injection, kiểm soát truy cập, audit và chính sách vận hành mô hình."
+    },
+    {
+      "competency_id": "BEJ-API",
+      "role": "Backend Engineer",
+      "level": "junior",
+      "description": "Thiết kế và sử dụng HTTP API: định tuyến, kiểm tra đầu vào, mã trạng thái, xác thực và phân quyền cơ bản."
+    },
+    {
+      "competency_id": "BEJ-DATA",
+      "role": "Backend Engineer",
+      "level": "junior",
+      "description": "Làm việc với cơ sở dữ liệu quan hệ: truy vấn SQL, chỉ mục, giao dịch và thay đổi lược đồ an toàn."
+    },
+    {
+      "competency_id": "BEJ-QUALITY",
+      "role": "Backend Engineer",
+      "level": "junior",
+      "description": "Xây dựng dịch vụ tin cậy: kiểm thử, xử lý lỗi, quan sát hệ thống và bảo vệ dữ liệu nhạy cảm."
+    },
+    {
+      "competency_id": "BEJ-SYSTEM",
+      "role": "Backend Engineer",
+      "level": "junior",
+      "description": "Giải thích các khối cơ bản của ứng dụng web có tải: cache, load balancer, xử lý đồng thời (race condition) và đánh đổi khi mở rộng."
+    },
+    {
+      "competency_id": "BEJ-GIT",
+      "role": "Backend Engineer",
+      "level": "junior",
+      "description": "Dùng Git khi làm việc nhóm: nhánh, commit, merge và rebase, xử lý xung đột, quy trình review."
+    },
+    {
+      "competency_id": "FEI-WEB",
+      "role": "Frontend Engineer",
+      "level": "intern",
+      "title": "Web fundamentals",
+      "description": "Explain browser behavior, HTML, CSS, JavaScript and basic accessibility."
+    },
+    {
+      "competency_id": "DEJ-WAREHOUSE",
+      "role": "Data Engineer",
+      "level": "junior",
+      "title": "SQL and analytical storage",
+      "description": "Explain analytical SQL, warehouse modeling, columnar formats and partitioning."
+    },
+    {
+      "competency_id": "DEJ-PIPE",
+      "role": "Data Engineer",
+      "level": "junior",
+      "title": "Data pipelines",
+      "description": "Explain ingestion, orchestration, distributed processing and data quality."
+    },
+    {
+      "competency_id": "DOJ-INFRA",
+      "role": "DevOps Engineer",
+      "level": "junior",
+      "title": "Infrastructure fundamentals",
+      "description": "Explain containers, delivery, Linux administration, infrastructure as code and networking."
+    },
+    {
+      "competency_id": "QAI-TEST",
+      "role": "QA Engineer",
+      "level": "intern",
+      "title": "Testing fundamentals",
+      "description": "Explain test design, execution, test modes and defect tracking."
+    },
+    {
+      "competency_id": "FSJ-DESIGN",
+      "role": "Fullstack Engineer",
+      "level": "junior",
+      "title": "Application design",
+      "description": "Explain separation of responsibilities and object-oriented design principles."
+    },
+    {
+      "competency_id": "SEI-FUND",
+      "role": "Software Engineer",
+      "level": "intern",
+      "title": "Lập trình và gỡ lỗi cơ bản",
+      "description": "Giải thích cấu trúc dữ liệu cơ bản, dự đoán hành vi của đoạn mã ngắn và tái hiện lỗi bằng đầu vào tối thiểu."
+    },
+    {
+      "competency_id": "SEJ-FEATURE",
+      "role": "Software Engineer",
+      "level": "junior",
+      "title": "Thiết kế và kiểm thử tính năng",
+      "description": "Xây dựng tính năng có hợp đồng đầu vào rõ, xử lý lỗi dự đoán được và kiểm thử hành vi quan trọng."
+    },
+    {
+      "competency_id": "SEM-RELIABILITY",
+      "role": "Software Engineer",
+      "level": "middle",
+      "title": "Độ tin cậy của dịch vụ",
+      "description": "Thiết kế thay đổi có thể vận hành, phân tích lỗi giữa các thành phần và chọn cơ chế giảm rủi ro dựa trên số liệu."
+    },
+    {
+      "competency_id": "SES-ARCH",
+      "role": "Software Engineer",
+      "level": "senior",
+      "title": "Kiến trúc và quyết định kỹ thuật",
+      "description": "Dẫn dắt quyết định kiến trúc theo ràng buộc kinh doanh, xác định điểm đánh đổi và thiết kế chuyển đổi có thể đảo ngược."
+    },
+    {
+      "competency_id": "DSI-EXPLORE",
+      "role": "Data Science",
+      "level": "intern",
+      "title": "Khám phá và diễn giải dữ liệu",
+      "description": "Kiểm tra dữ liệu thiếu, chọn thống kê mô tả và giải thích giới hạn của kết luận từ một tập dữ liệu."
+    },
+    {
+      "competency_id": "DSJ-VALIDATE",
+      "role": "Data Science",
+      "level": "junior",
+      "title": "Xây dựng và đánh giá mô hình",
+      "description": "Thiết lập baseline, chia tập hợp lý và chọn chỉ số theo chi phí sai lầm của bài toán dự đoán."
+    },
+    {
+      "competency_id": "DSM-EXPERIMENT",
+      "role": "Data Science",
+      "level": "middle",
+      "title": "Thiết kế và phân tích thực nghiệm",
+      "description": "Chuyển câu hỏi kinh doanh thành giả thuyết, thiết kế thí nghiệm và kiểm tra sai lệch trước khi diễn giải kết quả."
+    },
+    {
+      "competency_id": "DSS-DECISION",
+      "role": "Data Science",
+      "level": "senior",
+      "title": "Chiến lược và quyết định dựa trên dữ liệu",
+      "description": "Ưu tiên bài toán theo tác động, thiết kế đánh giá đáng tin cậy và xác định khi nào triển khai, xem xét lại hoặc dừng giải pháp."
+    },
+    {
+      "competency_id": "BEI-HTTP",
+      "role": "Backend Engineer",
+      "level": "intern",
+      "title": "HTTP and REST basics",
+      "description": "Explain HTTP methods, status codes, headers, request parsing and basic API routing."
+    },
+    {
+      "competency_id": "BEI-SQL",
+      "role": "Backend Engineer",
+      "level": "intern",
+      "title": "Relational database fundamentals",
+      "description": "Write basic SQL queries, joins, filters and understand primary and foreign keys."
+    },
+    {
+      "competency_id": "BEI-DEBUG",
+      "role": "Backend Engineer",
+      "level": "intern",
+      "title": "Debugging and code hygiene",
+      "description": "Reproduce backend bugs, read stack traces and logs, and write simple unit tests."
+    },
+    {
+      "competency_id": "BEM-SERVICE",
+      "role": "Backend Engineer",
+      "level": "middle",
+      "title": "Service design and integration",
+      "description": "Design modular service boundaries, idempotent APIs, async messaging and schema migrations."
+    },
+    {
+      "competency_id": "BEM-PERF",
+      "role": "Backend Engineer",
+      "level": "middle",
+      "title": "Performance and data optimization",
+      "description": "Optimize SQL query plans, indexing, caching strategies and connection pooling."
+    },
+    {
+      "competency_id": "BEM-RELIABILITY",
+      "role": "Backend Engineer",
+      "level": "middle",
+      "title": "Reliability and observability",
+      "description": "Implement timeouts, retries, rate limiting, structured logging, metrics and tracing."
+    },
+    {
+      "competency_id": "BES-ARCH",
+      "role": "Backend Engineer",
+      "level": "senior",
+      "title": "Distributed systems architecture",
+      "description": "Lead architectural trade-offs across consistency, partitioning, event-driven flows and service decomposition."
+    },
+    {
+      "competency_id": "BES-SCALE",
+      "role": "Backend Engineer",
+      "level": "senior",
+      "title": "High-scale resilience and capacity",
+      "description": "Design sharding, backpressure, multi-region failover, zero-downtime migrations and capacity planning."
+    },
+    {
+      "competency_id": "BES-SECURITY",
+      "role": "Backend Engineer",
+      "level": "senior",
+      "title": "Security, governance and engineering leadership",
+      "description": "Enforce authN/authZ architecture, data protection, threat modeling and cross-team technical standards."
+    },
+    {
+      "competency_id": "DEI-SQL",
+      "role": "Data Engineer",
+      "level": "intern",
+      "title": "SQL and tabular data basics",
+      "description": "Write SELECT, GROUP BY, JOIN queries and understand schemas, data types and null handling."
+    },
+    {
+      "competency_id": "DEI-INGEST",
+      "role": "Data Engineer",
+      "level": "intern",
+      "title": "Basic data ingestion and ETL",
+      "description": "Read and transform CSV/JSON files with Python or SQL and load structured records reliably."
+    },
+    {
+      "competency_id": "DEI-QUALITY",
+      "role": "Data Engineer",
+      "level": "intern",
+      "title": "Data validation and scripting",
+      "description": "Detect duplicates, missing values and format errors, and debug simple data scripts."
+    },
+    {
+      "competency_id": "DEM-ORCHESTRATION",
+      "role": "Data Engineer",
+      "level": "middle",
+      "title": "Workflow orchestration and backfill",
+      "description": "Build idempotent DAGs, handle retries, incremental loads, backfills and SLA alerting."
+    },
+    {
+      "competency_id": "DEM-MODELING",
+      "role": "Data Engineer",
+      "level": "middle",
+      "title": "Dimensional modeling and lakehouse storage",
+      "description": "Design star schemas, SCDs, partitioning, clustering and Parquet/Iceberg/Delta storage layouts."
+    },
+    {
+      "competency_id": "DEM-STREAMING",
+      "role": "Data Engineer",
+      "level": "middle",
+      "title": "Stream processing and distributed compute",
+      "description": "Handle Kafka/event streams, watermarks, late data, Spark tuning and skew mitigation."
+    },
+    {
+      "competency_id": "DES-ARCH",
+      "role": "Data Engineer",
+      "level": "senior",
+      "title": "Enterprise data platform architecture",
+      "description": "Architect batch/streaming lakehouse platforms, data contracts and compute-storage separation."
+    },
+    {
+      "competency_id": "DES-GOVERNANCE",
+      "role": "Data Engineer",
+      "level": "senior",
+      "title": "Data governance, lineage and security",
+      "description": "Establish data catalogs, PII masking, access controls, lineage and compliance workflows."
+    },
+    {
+      "competency_id": "DES-SCALE",
+      "role": "Data Engineer",
+      "level": "senior",
+      "title": "Large-scale reliability and cost optimization",
+      "description": "Lead multi-terabyte pipeline optimization, disaster recovery, FinOps and cross-team standards."
+    },
+    {
+      "competency_id": "DOI-LINUX",
+      "role": "DevOps Engineer",
+      "level": "intern",
+      "title": "Linux and networking basics",
+      "description": "Navigate Linux shells, permissions, processes, DNS, HTTP and basic network troubleshooting."
+    },
+    {
+      "competency_id": "DOI-GITCI",
+      "role": "DevOps Engineer",
+      "level": "intern",
+      "title": "Git workflows and basic CI",
+      "description": "Use Git branching, pull requests and basic automated build and test pipelines."
+    },
+    {
+      "competency_id": "DOI-CONTAINERS",
+      "role": "DevOps Engineer",
+      "level": "intern",
+      "title": "Container and cloud fundamentals",
+      "description": "Write basic Dockerfiles, run containers locally and understand core cloud compute/storage concepts."
+    },
+    {
+      "competency_id": "DOM-IAC",
+      "role": "DevOps Engineer",
+      "level": "middle",
+      "title": "Infrastructure as Code and automation",
+      "description": "Manage Terraform/Ansible modules, remote state, drift detection and repeatable environment provisioning."
+    },
+    {
+      "competency_id": "DOM-K8S",
+      "role": "DevOps Engineer",
+      "level": "middle",
+      "title": "Kubernetes and delivery pipelines",
+      "description": "Operate Kubernetes workloads, probes, ingress, Helm/GitOps and progressive deployment strategies."
+    },
+    {
+      "competency_id": "DOM-OBSERVABILITY",
+      "role": "DevOps Engineer",
+      "level": "middle",
+      "title": "Monitoring, logging and incident response",
+      "description": "Configure metrics, centralized logs, actionable alerts and troubleshoot production degradations."
+    },
+    {
+      "competency_id": "DOS-ARCH",
+      "role": "DevOps Engineer",
+      "level": "senior",
+      "title": "Cloud platform and multi-region architecture",
+      "description": "Design resilient multi-AZ/multi-region cloud topologies, VPC networking and platform abstractions."
+    },
+    {
+      "competency_id": "DOS-SRE",
+      "role": "DevOps Engineer",
+      "level": "senior",
+      "title": "SRE practices, SLOs and capacity",
+      "description": "Define SLIs/SLOs/error budgets, chaos testing, postmortems and cloud cost optimization."
+    },
+    {
+      "competency_id": "DOS-SECOPS",
+      "role": "DevOps Engineer",
+      "level": "senior",
+      "title": "DevSecOps and compliance governance",
+      "description": "Implement zero-trust IAM, secrets management, supply-chain security and audit compliance."
+    },
+    {
+      "competency_id": "FEJ-COMPONENTS",
+      "role": "Frontend Engineer",
+      "level": "junior",
+      "title": "Component design and state",
+      "description": "Build reusable UI components, manage local/shared state, forms and client-side routing."
+    },
+    {
+      "competency_id": "FEJ-API",
+      "role": "Frontend Engineer",
+      "level": "junior",
+      "title": "Async data fetching and browser APIs",
+      "description": "Integrate REST/GraphQL APIs, handle loading/error states, storage and browser events."
+    },
+    {
+      "competency_id": "FEJ-QUALITY",
+      "role": "Frontend Engineer",
+      "level": "junior",
+      "title": "Responsive UI, accessibility and testing",
+      "description": "Ensure responsive layouts, WCAG accessibility basics and write component/integration tests."
+    },
+    {
+      "competency_id": "FEM-PERF",
+      "role": "Frontend Engineer",
+      "level": "middle",
+      "title": "Web performance and rendering",
+      "description": "Optimize Core Web Vitals, bundle splitting, memoization, virtualization and caching."
+    },
+    {
+      "competency_id": "FEM-STATE",
+      "role": "Frontend Engineer",
+      "level": "middle",
+      "title": "Complex state and data architecture",
+      "description": "Manage server cache synchronization, optimistic updates, complex forms and TypeScript modeling."
+    },
+    {
+      "competency_id": "FEM-TOOLING",
+      "role": "Frontend Engineer",
+      "level": "middle",
+      "title": "Build tooling, testing and SSR",
+      "description": "Configure bundlers, E2E/unit test suites, SSR/hydration workflows and error monitoring."
+    },
+    {
+      "competency_id": "FES-ARCH",
+      "role": "Frontend Engineer",
+      "level": "senior",
+      "title": "Frontend architecture and design systems",
+      "description": "Architect micro-frontends or monorepos, design systems, rendering strategies and API contracts."
+    },
+    {
+      "competency_id": "FES-SECURITY",
+      "role": "Frontend Engineer",
+      "level": "senior",
+      "title": "Client security, reliability and observability",
+      "description": "Prevent XSS/CSRF, enforce CSP, design resilience, RUM telemetry and graceful degradation."
+    },
+    {
+      "competency_id": "FES-STRATEGY",
+      "role": "Frontend Engineer",
+      "level": "senior",
+      "title": "Technical leadership and platform evolution",
+      "description": "Lead framework migrations, accessibility governance, performance budgets and cross-team standards."
+    },
+    {
+      "competency_id": "FSI-WEB",
+      "role": "Fullstack Engineer",
+      "level": "intern",
+      "title": "Frontend and browser fundamentals",
+      "description": "Build basic HTML/CSS/JS views, handle DOM events and understand component state basics."
+    },
+    {
+      "competency_id": "FSI-BACKEND",
+      "role": "Fullstack Engineer",
+      "level": "intern",
+      "title": "Backend API and server basics",
+      "description": "Create simple HTTP endpoints, parse JSON payloads, validate inputs and handle basic errors."
+    },
+    {
+      "competency_id": "FSI-DB",
+      "role": "Fullstack Engineer",
+      "level": "intern",
+      "title": "Database and workflow fundamentals",
+      "description": "Perform basic CRUD SQL queries, use Git workflows and trace simple client-server bugs."
+    },
+    {
+      "competency_id": "FSM-API",
+      "role": "Fullstack Engineer",
+      "level": "middle",
+      "title": "End-to-end API and UI integration",
+      "description": "Design consistent frontend-backend contracts, auth flows, pagination and optimistic UI updates."
+    },
+    {
+      "competency_id": "FSM-DATA",
+      "role": "Fullstack Engineer",
+      "level": "middle",
+      "title": "Data modeling, caching and performance",
+      "description": "Optimize SQL queries, caching layers, SSR/CSR trade-offs and end-to-end latency."
+    },
+    {
+      "competency_id": "FSM-DELIVERY",
+      "role": "Fullstack Engineer",
+      "level": "middle",
+      "title": "Testing, deployment and observability",
+      "description": "Deliver features with integration/E2E tests, safe migrations, feature flags and telemetry."
+    },
+    {
+      "competency_id": "FSS-ARCH",
+      "role": "Fullstack Engineer",
+      "level": "senior",
+      "title": "End-to-end system architecture",
+      "description": "Architect fullstack platforms spanning BFFs, event-driven backends, rendering modes and data stores."
+    },
+    {
+      "competency_id": "FSS-SCALE",
+      "role": "Fullstack Engineer",
+      "level": "senior",
+      "title": "Scalability, security and resilience",
+      "description": "Lead threat modeling, zero-downtime releases, edge caching and high-traffic bottleneck resolution."
+    },
+    {
+      "competency_id": "FSS-LEADERSHIP",
+      "role": "Fullstack Engineer",
+      "level": "senior",
+      "title": "Technical leadership and product trade-offs",
+      "description": "Align engineering architecture with product goals, mentor teams and drive cross-stack standards."
+    },
+    {
+      "competency_id": "QAJ-DESIGN",
+      "role": "QA Engineer",
+      "level": "junior",
+      "title": "Test case design and defect analysis",
+      "description": "Apply boundary value, equivalence partitioning, state transition testing and clear bug reporting."
+    },
+    {
+      "competency_id": "QAJ-API",
+      "role": "QA Engineer",
+      "level": "junior",
+      "title": "API, database and integration testing",
+      "description": "Validate REST endpoints, status codes, schema contracts and verify state via SQL queries."
+    },
+    {
+      "competency_id": "QAJ-AUTOMATION",
+      "role": "QA Engineer",
+      "level": "junior",
+      "title": "UI and CI test automation basics",
+      "description": "Write maintainable automated UI/API tests, handle selectors and waits, and run suites in CI."
+    },
+    {
+      "competency_id": "QAM-FRAMEWORK",
+      "role": "QA Engineer",
+      "level": "middle",
+      "title": "Test automation architecture",
+      "description": "Design scalable test frameworks, fixtures, mocking/contract testing and eliminate test flakiness."
+    },
+    {
+      "competency_id": "QAM-NONFUNC",
+      "role": "QA Engineer",
+      "level": "middle",
+      "title": "Performance, security and compatibility testing",
+      "description": "Execute load/stress testing, basic security/accessibility checks and cross-browser test matrices."
+    },
+    {
+      "competency_id": "QAM-RISK",
+      "role": "QA Engineer",
+      "level": "middle",
+      "title": "Risk-based QA and release quality",
+      "description": "Prioritize regression scope by risk, analyze escaped defects and manage release quality gates."
+    },
+    {
+      "competency_id": "QAS-STRATEGY",
+      "role": "QA Engineer",
+      "level": "senior",
+      "title": "Organization-wide quality strategy",
+      "description": "Define shift-left quality models, test pyramid balance, quality metrics and release readiness policy."
+    },
+    {
+      "competency_id": "QAS-INFRA",
+      "role": "QA Engineer",
+      "level": "senior",
+      "title": "Test infrastructure and distributed quality",
+      "description": "Architect ephemeral test environments, synthetic monitoring, chaos/contract testing and CI speed."
+    },
+    {
+      "competency_id": "QAS-LEADERSHIP",
+      "role": "QA Engineer",
+      "level": "senior",
+      "title": "Quality engineering leadership",
+      "description": "Drive quality culture across squads, mentor QA engineers and evaluate build-vs-buy QA tooling."
+    }
+  ]
+}

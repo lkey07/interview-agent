@@ -1,0 +1,31 @@
+{
+  "competency_id": "AEJ-DEPLOY",
+  "role": "AI Engineer",
+  "level": "junior",
+  "title": "Triển khai mô hình",
+  "description": "Đóng gói mô hình, xây dựng API suy luận, quản lý phiên bản và theo dõi lỗi hoặc độ trễ cơ bản.",
+  "language": "vi",
+  "rubric_version": "kb-rubric-v1",
+  "levels": {
+    "1": "Ứng viên không thể giải thích cách đóng gói mô hình hoặc xây dựng API suy luận, hoàn toàn thiếu kiến thức về quản lý phiên bản và theo dõi hệ thống.",
+    "2": "Ứng viên biết khái niệm cơ bản về API nhưng không thể thực hiện đóng gói mô hình, đồng thời thiếu hiểu biết về cách quản lý phiên bản hoặc theo dõi độ trễ.",
+    "3": "Ứng viên có thể đóng gói mô hình bằng Docker và tạo API suy luận đơn giản, nhưng chưa có phương pháp quản lý phiên bản hoặc theo dõi lỗi hệ thống rõ ràng.",
+    "4": "Ứng viên thực hiện đóng gói mô hình, xây dựng API suy luận ổn định và biết cách quản lý phiên bản, đồng thời có thể thiết lập theo dõi độ trễ cơ bản.",
+    "5": "Ứng viên thành thạo đóng gói mô hình, xây dựng API suy luận tối ưu, quản lý phiên bản chặt chẽ và biết cách thiết lập hệ thống giám sát lỗi cùng độ trễ với các cân nhắc về hiệu năng."
+  },
+  "examples": {
+    "question": {
+      "question_id": "AEJ-DEPLOY-001",
+      "text": "Bạn đóng gói mô hình và tạo một API dự đoán có kiểm tra đầu vào như thế nào?"
+    },
+    "2": {
+      "answer": "Tôi thường sử dụng Flask để tạo một endpoint nhận dữ liệu JSON từ người dùng và trả về kết quả dự đoán từ mô hình đã load sẵn. Tôi chỉ cần gọi hàm model.predict() là xong, còn việc kiểm tra đầu vào thì tôi thường để mặc định vì mô hình sẽ tự báo lỗi nếu dữ liệu không đúng định dạng.",
+      "why": "Ứng viên biết cách tạo API cơ bản nhưng thiếu hoàn toàn kỹ năng đóng gói mô hình và không có cơ chế kiểm tra đầu vào (input validation) chủ động."
+    },
+    "4": {
+      "answer": "Tôi sẽ đóng gói mô hình bằng Docker để đảm bảo môi trường chạy ổn định, sau đó sử dụng FastAPI để xây dựng API vì nó hỗ trợ Pydantic giúp định nghĩa schema đầu vào rất chặt chẽ. Khi nhận dữ liệu, tôi sẽ kiểm tra kiểu dữ liệu và phạm vi giá trị ngay tại tầng API trước khi đưa vào hàm tiền xử lý, đồng thời trả về mã lỗi HTTP 400 nếu dữ liệu không hợp lệ để người dùng biết họ sai ở đâu.",
+      "why": "Ứng viên đã thực hiện tốt việc đóng gói, xây dựng API và kiểm tra đầu vào, nhưng thiếu việc thiết lập hệ thống giám sát độ trễ hoặc lỗi hệ thống sau khi triển khai."
+    }
+  },
+  "provenance": "drafted with gemini-3.1-flash-lite (scripts/draft_rubrics.py); reviewed 2026-12-13 with AI assistance (Claude) at the team's request"
+}

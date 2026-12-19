@@ -1,0 +1,31 @@
+{
+  "competency_id": "DSJ-VALIDATE",
+  "role": "Data Science",
+  "level": "junior",
+  "title": "Xây dựng và đánh giá mô hình",
+  "description": "Thiết lập baseline, chia tập hợp lý và chọn chỉ số theo chi phí sai lầm của bài toán dự đoán.",
+  "language": "vi",
+  "rubric_version": "kb-rubric-v1",
+  "levels": {
+    "1": "Ứng viên không thể thiết lập baseline, không biết cách chia tập dữ liệu hoặc không hiểu về các chỉ số đánh giá cơ bản.",
+    "2": "Ứng viên có thể chia tập dữ liệu nhưng chọn sai chỉ số đánh giá hoặc không hiểu rõ sự khác biệt giữa các loại sai lầm trong bài toán.",
+    "3": "Ứng viên thiết lập được baseline đơn giản, chia tập dữ liệu đúng cách và chọn được chỉ số đánh giá cơ bản phù hợp với bài toán.",
+    "4": "Ứng viên thiết lập baseline hợp lý, thực hiện chia tập dữ liệu tránh rò rỉ thông tin và giải thích được tại sao chỉ số đã chọn phản ánh đúng chi phí sai lầm.",
+    "5": "Ứng viên thiết lập baseline vững chắc, phân tích kỹ lưỡng chiến lược chia tập dữ liệu và biện luận sâu sắc về sự đánh đổi giữa các chỉ số đánh giá dựa trên chi phí thực tế của bài toán."
+  },
+  "examples": {
+    "question": {
+      "question_id": "DSJ-VALIDATE-003-VI",
+      "text": "Bạn sẽ chọn mô hình baseline cho dự đoán giá bán nhà dựa trên nguyên tắc nào?"
+    },
+    "2": {
+      "answer": "Tôi sẽ lấy giá trung bình của các căn nhà trong tập huấn luyện làm baseline, vì mô hình nào muốn dùng được cũng phải tốt hơn cách đoán đơn giản này. Sau đó tôi chia ngẫu nhiên 80/20 và dùng accuracy để xem mô hình dự đoán đúng bao nhiêu phần trăm số căn nhà.",
+      "why": "Ứng viên chọn đúng baseline là giá trung bình, nhưng dùng accuracy cho bài toán hồi quy giá (chỉ số sai cho loại bài toán, không phản ánh chi phí sai lầm theo tiền) và chia ngẫu nhiên mà không cân nhắc rò rỉ theo thời gian, nên ở mức 2."
+    },
+    "4": {
+      "answer": "Tôi sẽ chọn mô hình baseline là một mô hình hồi quy tuyến tính cơ bản hoặc giá trị trung bình của tập train để làm mốc so sánh. Tôi sẽ chia tập dữ liệu theo thời gian để tránh rò rỉ thông tin và sử dụng chỉ số MAE vì nó phản ánh trực tiếp sai số giá trị tiền tệ, giúp dễ dàng giải thích chi phí sai lầm cho các bên liên quan.",
+      "why": "Ứng viên đã đáp ứng được các yêu cầu về baseline, cách chia dữ liệu và chỉ số, nhưng chưa đề cập đến việc phân tích sự đánh đổi giữa các chỉ số đánh giá khác nhau như RMSE hay MAPE."
+    }
+  },
+  "provenance": "drafted with gemini-3.1-flash-lite (scripts/draft_rubrics.py); reviewed 2026-12-13 with AI assistance (Claude) at the team's request"
+}

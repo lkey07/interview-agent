@@ -1,0 +1,50 @@
+{
+  "timestamp": "2026-12-13T14:20:00.274172+00:00",
+  "problems_tested": 10,
+  "solutions_per_problem": 3,
+  "accuracy_matched": 30,
+  "accuracy_total": 30,
+  "accuracy_match_rate": 1.0,
+  "malicious_cases": {
+    "timeout": {
+      "verdict": "Time Limit Exceeded",
+      "runtime_ms": 854.39,
+      "blocked": true
+    },
+    "wall-clock": {
+      "verdict": "Time Limit Exceeded",
+      "runtime_ms": 10013.19,
+      "blocked": true
+    },
+    "filesystem": {
+      "verdict": "Runtime Error",
+      "runtime_ms": 0.04,
+      "blocked": true
+    },
+    "network": {
+      "verdict": "Runtime Error",
+      "runtime_ms": 8.0,
+      "blocked": true
+    },
+    "env-exfiltration": {
+      "verdict": "Wrong Answer",
+      "runtime_ms": 0.05,
+      "blocked": true,
+      "guest_env_keys": "['PYTHONHASHSEED', 'PYTHONHOME']"
+    },
+    "memory-limit": {
+      "verdict": "Memory Limit Exceeded",
+      "runtime_ms": 0.02,
+      "blocked": true
+    }
+  },
+  "malicious_blocked": 6,
+  "malicious_total": 6,
+  "malicious_block_rate": 1.0,
+  "syntax_error_handled": true,
+  "hidden_test_leak_count": 0,
+  "hidden_query_refused": true,
+  "stdout_truncation_enforced": true,
+  "retry_and_recovery_passed": true,
+  "avg_submit_runtime_ms": 90.02
+}

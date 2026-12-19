@@ -1,0 +1,31 @@
+{
+  "competency_id": "FSJ-DESIGN",
+  "role": "Fullstack Engineer",
+  "level": "junior",
+  "title": "Application design",
+  "description": "Explain separation of responsibilities and object-oriented design principles.",
+  "language": "en",
+  "rubric_version": "kb-rubric-v1",
+  "levels": {
+    "1": "The candidate fails to identify any separation of concerns and cannot explain basic object-oriented principles like classes or inheritance.",
+    "2": "The candidate mentions basic concepts like classes but struggles to apply them, showing confusion between frontend and backend responsibilities.",
+    "3": "The candidate correctly identifies basic separation of concerns and explains fundamental object-oriented principles, though they struggle to justify design choices.",
+    "4": "The candidate demonstrates a solid understanding of modular design and object-oriented principles, clearly explaining how to separate logic from presentation.",
+    "5": "The candidate articulates a coherent design strategy, discussing specific trade-offs between different architectural patterns and explaining how they verify their design choices through testing or modularity."
+  },
+  "examples": {
+    "question": {
+      "question_id": "FSJ-DESIGN-EN-020",
+      "text": "Give a concrete example of how a subclass can break a caller's expectations under the Liskov Substitution Principle—for instance, by throwing an unexpected exception or weakening guarantees."
+    },
+    "2": {
+      "answer": "The Liskov Substitution Principle means a subclass should work anywhere the base class is expected. A classic example is a Square class extending Rectangle, which is a violation because a square is a special kind of shape. To avoid that, I would simply not use inheritance for shapes.",
+      "why": "The candidate states the principle correctly and names a known example, but does not show how the subclass breaks a caller's expectation (for example setting width also changes height) and draws a vague conclusion, so the answer stays at level 2."
+    },
+    "4": {
+      "answer": "LSP means that a subclass should be substitutable for its base class without changing the correctness of the program. A clear violation is if you have a base class called FileSystem with a delete method, and you create a ReadOnlyFileSystem subclass that throws an UnsupportedOperationException when delete is called. The caller expects the file to be deleted based on the base class contract, so the subclass breaks the expected behavior.",
+      "why": "The candidate correctly explains the principle and provides a valid, standard example of a contract violation, though they do not discuss the broader architectural trade-offs or verification methods required for level 5."
+    }
+  },
+  "provenance": "drafted with gemini-3.1-flash-lite (scripts/draft_rubrics.py); reviewed 2026-12-13 with AI assistance (Claude) at the team's request"
+}

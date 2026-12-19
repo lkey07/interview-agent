@@ -1,0 +1,31 @@
+{
+  "competency_id": "FSM-DELIVERY",
+  "role": "Fullstack Engineer",
+  "level": "middle",
+  "title": "Testing, deployment and observability",
+  "description": "Deliver features with integration/E2E tests, safe migrations, feature flags and telemetry.",
+  "language": "en",
+  "rubric_version": "kb-rubric-v1",
+  "levels": {
+    "1": "The candidate fails to demonstrate understanding of testing, deployment, or observability, providing irrelevant or incorrect approaches to feature delivery.",
+    "2": "The candidate mentions basic testing or deployment concepts but lacks a cohesive strategy for safe migrations, feature flags, or monitoring, showing significant gaps in production readiness.",
+    "3": "The candidate explains standard testing and deployment practices like unit tests and basic logging, though they struggle to integrate feature flags or observability into a reliable delivery pipeline.",
+    "4": "The candidate describes a robust delivery process using E2E tests, feature flags for safe rollouts, and telemetry for monitoring, demonstrating a clear understanding of how to maintain system stability.",
+    "5": "The candidate articulates a sophisticated delivery strategy, balancing trade-offs between test coverage and speed, while detailing how migrations, feature flags, and distributed tracing ensure system reliability and observability."
+  },
+  "examples": {
+    "question": {
+      "question_id": "FSM-DELIVERY-EN-004",
+      "text": "Explain the expand-and-contract pattern for renaming a database column in production when old and new backend versions run side by side during deployment."
+    },
+    "2": {
+      "answer": "To rename a column, I would just use a standard SQL ALTER TABLE statement to rename it during a maintenance window. If I need to do it without downtime, I would probably just update the code to look for the new column name and hope the database migration finishes quickly enough. I don't really use feature flags for database changes, so I would just deploy the code change and the database change at the same time.",
+      "why": "The candidate fails to explain the multi-step pattern and incorrectly assumes a single-step rename is safe for rolling deployments, showing a lack of production readiness."
+    },
+    "4": {
+      "answer": "I would start by adding the new column as nullable and updating the application to dual-write to both the old and new columns. Once the new column is backfilled with existing data, I would update the application to read from the new column instead. After verifying that everything is stable and the old code is no longer running, I would stop writing to the old column and finally drop it. This approach is necessary because a direct rename would cause immediate errors for any running instances that still expect the old column name.",
+      "why": "The candidate correctly identifies the expand-and-contract phases and the risks of a direct rename, though they omit the specific mention of using feature flags to toggle the read/write logic."
+    }
+  },
+  "provenance": "drafted with gemini-3.1-flash-lite (scripts/draft_rubrics.py); reviewed 2026-12-13 with AI assistance (Claude) at the team's request"
+}

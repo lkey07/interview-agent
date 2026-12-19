@@ -1,0 +1,31 @@
+{
+  "competency_id": "BEJ-SYSTEM",
+  "role": "Backend Engineer",
+  "level": "junior",
+  "title": null,
+  "description": "Giải thích các khối cơ bản của ứng dụng web có tải: cache, load balancer, xử lý đồng thời (race condition) và đánh đổi khi mở rộng.",
+  "language": "vi",
+  "rubric_version": "kb-rubric-v1",
+  "levels": {
+    "1": "Ứng viên không nắm được các thành phần cơ bản của hệ thống web hoặc đưa ra các giải pháp không khả thi về mặt kỹ thuật.",
+    "2": "Ứng viên liệt kê được một vài thành phần như load balancer hoặc cache nhưng giải thích sai lệch về mục đích sử dụng hoặc không hiểu cách chúng tương tác trong hệ thống.",
+    "3": "Ứng viên mô tả đúng vai trò của load balancer, cache và xử lý đồng thời ở mức cơ bản, tuy nhiên chưa làm rõ được các đánh đổi khi hệ thống cần mở rộng.",
+    "4": "Ứng viên trình bày được luồng hoạt động của hệ thống web bao gồm cache, load balancer và xử lý đồng thời, đồng thời nêu được các đánh đổi cơ bản như tính nhất quán so với hiệu năng.",
+    "5": "Ứng viên giải thích tường tận cách kết hợp cache, load balancer và xử lý đồng thời để tối ưu hóa hệ thống, đồng thời phân tích sâu sắc các đánh đổi về độ trễ, tính sẵn sàng và khả năng mở rộng."
+  },
+  "examples": {
+    "question": {
+      "question_id": null,
+      "text": "Khi xây dựng một hệ thống web phục vụ hàng triệu người dùng, làm thế nào để bạn đảm bảo cơ sở dữ liệu không bị quá tải khi có quá nhiều truy vấn đọc dữ liệu cùng lúc?"
+    },
+    "2": {
+      "answer": "Để tránh quá tải cho cơ sở dữ liệu, tôi sẽ sử dụng Load Balancer để chia đều các truy vấn đến nhiều máy chủ khác nhau. Tôi cũng sẽ cài đặt Cache để lưu trữ dữ liệu, nhưng tôi nghĩ Cache chỉ cần lưu mọi thứ người dùng truy cập vào để hệ thống luôn chạy nhanh nhất có thể.",
+      "why": "Ứng viên liệt kê được Load Balancer và Cache nhưng hiểu sai về cách vận hành của Cache khi cho rằng nên lưu mọi thứ mà không đề cập đến chiến lược loại bỏ dữ liệu hay tính nhất quán."
+    },
+    "4": {
+      "answer": "Tôi sẽ sử dụng cơ chế Cache như Redis để lưu trữ các kết quả truy vấn thường xuyên, giúp giảm tải trực tiếp cho database. Đồng thời, tôi sẽ triển khai Read Replicas để tách biệt luồng đọc và ghi, giúp tăng khả năng xử lý truy vấn đọc. Khi dữ liệu trong Cache và Database không đồng nhất, tôi chấp nhận một độ trễ nhỏ để ưu tiên hiệu năng hệ thống thay vì yêu cầu tính nhất quán tuyệt đối ngay lập tức.",
+      "why": "Ứng viên trình bày tốt về Cache và Read Replicas cùng sự đánh đổi giữa tính nhất quán và hiệu năng, nhưng chưa đề cập đến việc xử lý các tình huống race condition khi cập nhật dữ liệu đồng thời."
+    }
+  },
+  "provenance": "drafted with gemini-3.1-flash-lite (scripts/draft_rubrics.py); reviewed 2026-12-13 with AI assistance (Claude) at the team's request"
+}

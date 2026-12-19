@@ -1,0 +1,479 @@
+export type TurnAction = 'follow_up' | 'next_question' | 'next_section' | 'clarify' | 'end';
+
+export interface TranscriptTurn {
+  turn_id: string;
+  role: 'user' | 'assistant';
+  question_id: string;
+  text: string;
+  /** A user turn asking what the question means; it is not graded. */
+  kind?: 'answer' | 'clarification_request' | 'skip' | 'dont_know';
+  /** 'voice': spoken and transcribed by the browser. */
+  input_mode?: AnswerInputMode;
+}
+
+export type AnswerInputMode = 'text' | 'voice';
+
+export interface ApiLogEntry {
+  turn: number;
+  action: string;
+  kind: string;
+  name: string;
+  status: 'ok' | 'error';
+  duration_ms: number;
+  input_tokens: number;
+  output_tokens: number;
+  timestamp: string;
+}
+
+export interface CompactionCheckpointView {
+  meta: {
+    version: number;
+    compacted_up_to_turn: number;
+  };
+  goal: string;
+  covered: {
+    competency_id: string;
+    question_ids: string[];
+    coverage: string;
+    notes: string;
+  }[];
+  open_item?: {
+    question_id: string;
+    follow_ups_used: number;
+    pending_point: string;
+  } | null;
+  do_not_repeat: string[];
+  next_action?: {
+    action: string;
+    competency_id: string;
+    goal: string;
+  } | null;
+  open_risks: {
+    type: string;
+    turn_id: number | string;
+  }[];
+}
+
+export interface ContextStatusView {
+  current_tokens: number;
+  max_tokens: number;
+  utilization_pct: number;
+  is_compacted: boolean;
+  checkpoint_version: number;
+  compacted_turn: number;
+  covered_competencies: string[];
+  threshold_tokens?: number;
+  uncompacted_turns?: number;
+  max_uncompacted_turns?: number;
+  keep_last_n_turns?: number;
+  api_call_count?: number;
+  total_input_tokens?: number;
+  total_output_tokens?: number;
+  checkpoint?: CompactionCheckpointView | null;
+  api_logs?: ApiLogEntry[];
+}
+
+export interface Citation {
+  kind: 'cv' | 'jd' | 'readme';
+  quote: string;
+  label?: string | null;
+  url?: string | null;
+}
+
+export interface CoreSessionView {
+  coding_paused?: boolean;
+  coding_remaining_seconds: number | null;
+  session_id: string;
+  revision: number;
+  status: 'PREPARING' | 'READY' | 'ACTIVE' | 'PAUSED' | 'FINISHING' | 'COMPLETED';
+  /** Session language: picks speech recognition and the reading voice. */
+  language?: 'vi' | 'en';
+  remaining_seconds: number;
+  question_id: string | null;
+  bank_question_id?: string | null;
+  utterance: string | null;
+  progress: { asked: number; total: number };
+  warnings: string[];
+  context_status?: ContextStatusView | null;
+  action: TurnAction | null;
+  reason: string | null;
+  scenario_preview: {
+    scenario_digest: string;
+    duration_min: number;
+    language?: 'vi' | 'en';
+    sections: { competency_id?: string | null; topic: string; question_count: number }[];
+    focused_weak_competencies?: string[];
+  } | null;
+  citations: Citation[];
+  transcript?: TranscriptTurn[];
+  blocked?: boolean;
+  block_reason?: string | null;
+  block_message?: string | null;
+}
+
+export interface CoreFeedbackItem {
+  competency_id: string;
+  text: string;
+  evidence: { turn_id: string; quote: string }[];
+  basis: 'answer_evidence' | 'rubric_validated';
+  kind: 'strength' | 'improvement';
+}
+
+export interface CoreConclusion {
+  status: 'scored' | 'insufficient_evidence' | 'unavailable';
+  scored_count: number;
+  total_count: number;
+  insufficient_evidence_count: number;
+  unavailable_count: number;
+  average_score: number | null;
+  strength: CoreFeedbackItem | null;
+  improvement: CoreFeedbackItem | null;
+}
+
+export interface CodingReview {
+  help?: string;
+  line: number;
+  quote: string;
+  question: string;
+  quality: string;
+  category?: string;
+  focus_label?: string;
+  source_type?: 'llm' | 'ast' | 'ast_pending';
+  answer?: string;
+  feedback?: string;
+  blocked?: boolean;
+  block_reason?: string | null;
+  block_message?: string | null;
+}
+
+export interface CouncilGraderScore {
+  grader_id: string;
+  initial_score: number | null;
+  final_score: number | null;
+  insufficient_evidence: boolean;
+  asked_to_justify: boolean;
+  revised: boolean;
+  rationale: string;
+  justification: string | null;
+  evidence: { turn_id: string; quote: string }[];
+  signals_found: string[];
+  signals_missing: string[];
+  errors_found?: string[];
+  confidence: number;
+  /** Rubric v3: essential points per question and whether the answer covers them. */
+  key_points?: {
+    question_id: string;
+    point: string;
+    coverage: 'covered' | 'partial' | 'missing';
+    quote: string | null;
+  }[];
+}
+
+export interface CouncilCompetency {
+  competency_id: string;
+  grader_scores: CouncilGraderScore[];
+  initial_spread: number | null;
+  final_spread: number | null;
+  justification_round: boolean;
+  final_score: number | null;
+  method: 'median' | 'insufficient_evidence' | 'no_valid_grader';
+  needs_human_review: boolean;
+  review_reasons: string[];
+  moderator_note: string;
+}
+
+export interface CouncilSummary {
+  council_version: string;
+  rubric_version: string;
+  graders: {
+    grader_id: string;
+    role: string;
+    status: 'ok' | 'invalid_output' | 'unavailable';
+    error_code: string | null;
+    corrections: number;
+    model?: string | null;
+  }[];
+  moderator_model?: string | null;
+  competencies: CouncilCompetency[];
+  justification_rounds: number;
+  disagreement_threshold: number;
+  usage: {
+    agent_id: string;
+    model_calls: number;
+    input_tokens: number;
+    output_tokens: number;
+    latency_ms: number;
+  }[];
+  total_model_calls: number;
+  total_input_tokens: number;
+  total_output_tokens: number;
+  wall_time_ms: number;
+}
+
+export interface FeedbackStrength {
+  point: string;
+  evidence: { turn_id: string; quote: string };
+}
+
+export interface MissingSignalItem {
+  expected_signal: string;
+  explanation: string;
+}
+
+export interface StarSampleAnswer {
+  situation: string;
+  task: string;
+  action: string;
+  result: string;
+}
+
+export interface QuestionFeedback {
+  question_id: string;
+  competency_id: string;
+  question_type: 'technical' | 'behavioral' | 'situational';
+  expected_signals: string[];
+  strengths: FeedbackStrength[];
+  missing_points: MissingSignalItem[];
+  sample_answer: string;
+  star_sample_answer?: StarSampleAnswer | null;
+}
+
+export interface ImprovementAction {
+  competency_id: string;
+  goal: string;
+  concrete_actions: string[];
+  practice_focus: string;
+}
+
+export interface ImprovementPlan {
+  summary: string;
+  priority_competencies: string[];
+  action_items: ImprovementAction[];
+  next_session_focus: string;
+}
+
+export interface PracticeFeedback {
+  skill_name: string;
+  skill_version: string;
+  question_feedbacks: QuestionFeedback[];
+  improvement_plan: ImprovementPlan;
+}
+
+export interface CoreReport {
+  coding?: {
+    problem_id?: string;
+    attempt_id?: string;
+    title: string;
+    review?: CodingReview | null;
+    system_error?: boolean;
+    runtime_ms?: number;
+    tests_passed: number;
+    tests_total?: number;
+    submitted?: boolean;
+  }[];
+  summary: string;
+  conclusion?: CoreConclusion | null;
+  competencies: {
+    competency_id: string;
+    status: 'scored' | 'insufficient_evidence' | 'unavailable';
+    score: number | null;
+    evidence: { turn_id: string; quote: string }[];
+    rubric_version: string | null;
+    rubric_level_matched?: string | null;
+    confidence?: number;
+    signals_found?: string[];
+    signals_missing?: string[];
+    needs_human_review?: boolean;
+  }[];
+  council?: CouncilSummary | null;
+  /** competency_id -> readable title. */
+  competency_titles?: Record<string, string>;
+  /** Candidate turn IDs answered by voice (speech recognition), used to mark ASR quotes. */
+  spoken_turn_ids?: string[];
+  question_evaluations: {
+    question_id: string;
+    competency_id: string;
+    question_text: string;
+    status: 'scored' | 'insufficient_evidence' | 'unavailable';
+    accuracy: number | null;
+    completeness: number | null;
+    explanation: number | null;
+    comment: string | null;
+    reason: 'skipped' | 'not_answered' | 'grading_unavailable' | null;
+    evidence: { turn_id: string; quote: string }[];
+  }[];
+  feedback: CoreFeedbackItem[];
+  practice_feedback?: PracticeFeedback | null;
+  warnings: string[];
+}
+
+export interface MemorySessionRecord {
+  session_id: string;
+  date: string;
+  role: string;
+  level: 'intern' | 'junior' | 'middle' | 'senior';
+  scores: Record<string, number>;
+  average_score: number | null;
+}
+
+export interface CandidateMemory {
+  candidate_id: string;
+  target_role: string;
+  target_level: 'intern' | 'junior' | 'middle' | 'senior';
+  weak_competencies: string[];
+  sessions: MemorySessionRecord[];
+  improvement_plan: string;
+  retention_days: number;
+  updated_at: string;
+  expires_at: string;
+}
+
+export interface CompetencyProgressPoint {
+  session_id: string;
+  date: string;
+  score: number;
+}
+
+export interface CompetencyProgressTrend {
+  competency_id: string;
+  latest_score: number;
+  previous_score: number | null;
+  delta: number | null;
+  average_score: number;
+  is_weak: boolean;
+  history: CompetencyProgressPoint[];
+}
+
+export interface ProgressDashboard {
+  candidate_id: string;
+  target_role: string;
+  target_level: 'intern' | 'junior' | 'middle' | 'senior';
+  total_sessions: number;
+  weak_competencies: string[];
+  first_average: number | null;
+  latest_average: number | null;
+  average_delta: number | null;
+  sessions: MemorySessionRecord[];
+  competency_trends: CompetencyProgressTrend[];
+}
+
+export interface TokenUsageSummary {
+  today_input_tokens: number;
+  today_output_tokens: number;
+  today_total_tokens: number;
+  today_model_calls: number;
+  total_input_tokens: number;
+  total_output_tokens: number;
+  total_tokens: number;
+  total_model_calls: number;
+}
+
+export interface AvailableCompetency {
+  competency_id: string;
+  title: string;
+  description: string;
+  role: string;
+  level: 'intern' | 'junior' | 'middle' | 'senior';
+}
+
+export interface MemoryResponse {
+  exists: boolean;
+  memory: CandidateMemory | null;
+  dashboard: ProgressDashboard;
+  usage?: TokenUsageSummary | null;
+  sanitized_pii_types?: string[];
+  available_competencies?: AvailableCompetency[];
+}
+
+export type PracticeRecurrence = 'none' | 'daily' | 'weekly';
+
+export interface PracticeScheduleRequest {
+  title?: string | null;
+  start_at: string;
+  duration_min: number;
+  timezone: string;
+  recurrence: PracticeRecurrence;
+  occurrences: number;
+  reminder_minutes: 0 | 15 | 30 | 60;
+  focus_competencies?: string[];
+  notes?: string | null;
+  session_id?: string | null;
+  approved: boolean;
+}
+
+export interface PracticeScheduleResult {
+  event_uid: string;
+  filename: string;
+  title: string;
+  description: string;
+  start_at_utc: string;
+  end_at_utc: string;
+  timezone: string;
+  duration_min: number;
+  recurrence: PracticeRecurrence;
+  occurrences: number;
+  rrule: string | null;
+  reminder_minutes: number;
+  focus_competencies: string[];
+  ics_content: string;
+  google_calendar_url: string;
+  outlook_calendar_url: string;
+  outlook_supports_recurrence: boolean;
+  sanitized_pii_types: string[];
+}
+
+export interface ChatMessage {
+  id: string;
+  sender: 'agent' | 'candidate';
+  timestamp: string;
+  text: string;
+  wordCount?: number;
+  followUpCount?: number;
+  referencedSpan?: string;
+  guardPassed?: boolean;
+  citations?: Citation[];
+  bankQuestionId?: string | null;
+  /** Turn whose trace is shown under this agent reply. */
+  traceTurnId?: string;
+  /** A candidate answer given by voice. */
+  spoken?: boolean;
+}
+
+export type TraceStatus = 'running' | 'ok' | 'error' | 'timeout' | 'cancelled';
+export type TraceType = 'tool' | 'model' | 'workflow';
+
+/** One raw start or end event as the trace API returns it. */
+export interface TraceEvent {
+  seq: number;
+  span_id: string;
+  parent_id: string | null;
+  operation_id: string;
+  name: string;
+  type: TraceType;
+  status: TraceStatus;
+  duration_ms: number;
+  attempt: number | null;
+  error_code: string | null;
+  timestamp: string;
+}
+
+export interface TraceResponse {
+  events: TraceEvent[];
+  next_cursor: number;
+  has_more: boolean;
+}
+
+/** A start/end pair folded into the step the user sees. */
+export interface TraceStep {
+  spanId: string;
+  parentId: string | null;
+  operationId: string;
+  /** 1-based position of the attempt (re-execution of the turn) this step belongs to. */
+  attempt: number;
+  name: string;
+  type: TraceType;
+  status: TraceStatus;
+  durationMs: number | null;
+  modelAttempt: number | null;
+  depth: number;
+}

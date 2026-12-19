@@ -1,0 +1,31 @@
+{
+  "competency_id": "SES-ARCH",
+  "role": "Software Engineer",
+  "level": "senior",
+  "title": "Kiến trúc và quyết định kỹ thuật",
+  "description": "Dẫn dắt quyết định kiến trúc theo ràng buộc kinh doanh, xác định điểm đánh đổi và thiết kế chuyển đổi có thể đảo ngược.",
+  "language": "vi",
+  "rubric_version": "kb-rubric-v1",
+  "levels": {
+    "1": "Ứng viên không thể đưa ra giải pháp kiến trúc hoặc đề xuất các thiết kế không phù hợp với yêu cầu kinh doanh cơ bản.",
+    "2": "Ứng viên đưa ra giải pháp nhưng thiếu sự cân nhắc về các ràng buộc kinh doanh hoặc không nhận diện được các điểm đánh đổi kỹ thuật quan trọng.",
+    "3": "Ứng viên thiết kế được hệ thống cơ bản đáp ứng yêu cầu, tuy nhiên việc phân tích các điểm đánh đổi (trade-offs) còn sơ sài và thiếu kế hoạch cho tính linh hoạt của kiến trúc.",
+    "4": "Ứng viên thiết kế kiến trúc hệ thống vững chắc, phân tích rõ ràng các điểm đánh đổi giữa hiệu năng và chi phí, đồng thời đề xuất được các phương án chuyển đổi có thể đảo ngược.",
+    "5": "Ứng viên dẫn dắt các quyết định kiến trúc phức tạp dựa trên ràng buộc kinh doanh dài hạn, phân tích sâu sắc các điểm đánh đổi và thiết kế cấu trúc hệ thống có khả năng thích ứng cao với sự thay đổi."
+  },
+  "examples": {
+    "question": {
+      "question_id": "SES-ARCH-EN-021",
+      "text": "You are expanding a payment ledger platform into two geographic regions with strict data-residency laws and a 15-minute RTO. How do you compare active-active versus regional-sharded active-passive architectures?"
+    },
+    "2": {
+      "answer": "I would choose an active-active architecture because it provides the best availability and ensures that users in both regions can access their data with minimal latency. We can simply replicate the database across both regions to ensure that if one goes down, the other takes over immediately to meet the 15-minute RTO.",
+      "why": "Ứng viên đề xuất kiến trúc active-active mà không nhận diện được rằng việc sao chép dữ liệu PII giữa các khu vực sẽ vi phạm luật cư trú dữ liệu, cho thấy sự thiếu hụt nghiêm trọng về ràng buộc kinh doanh."
+    },
+    "4": {
+      "answer": "Given the strict data-residency laws, I would implement a regional-sharded active-passive architecture where each region acts as a self-contained cell to ensure ledger data never leaves its jurisdiction. Within each region, I would use multi-AZ replication with automated failover to satisfy the 15-minute RTO while maintaining deterministic routing to the home region. This approach avoids the complexity of global conflict resolution while keeping the system highly available and compliant.",
+      "why": "Ứng viên đã giải quyết tốt vấn đề cư trú dữ liệu và RTO thông qua kiến trúc regional-sharded, tuy nhiên chưa đề cập đến việc thiết kế các bất biến (invariants) cho sổ cái để đảm bảo tính nhất quán khi xảy ra lỗi."
+    }
+  },
+  "provenance": "drafted with gemini-3.1-flash-lite (scripts/draft_rubrics.py); reviewed 2026-12-13 with AI assistance (Claude) at the team's request"
+}

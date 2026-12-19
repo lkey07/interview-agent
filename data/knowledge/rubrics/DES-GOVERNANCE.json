@@ -1,0 +1,31 @@
+{
+  "competency_id": "DES-GOVERNANCE",
+  "role": "Data Engineer",
+  "level": "senior",
+  "title": "Data governance, lineage and security",
+  "description": "Establish data catalogs, PII masking, access controls, lineage and compliance workflows.",
+  "language": "en",
+  "rubric_version": "kb-rubric-v1",
+  "levels": {
+    "1": "The candidate demonstrates no understanding of data governance, fails to identify PII, and cannot articulate how to manage access or lineage.",
+    "2": "The candidate has a superficial grasp of data governance but lacks knowledge of specific masking techniques or how to implement automated lineage tracking.",
+    "3": "The candidate explains basic PII masking and access control principles but struggles to integrate these into a cohesive, scalable governance framework.",
+    "4": "The candidate designs robust data catalogs and lineage workflows while applying standard PII masking and role-based access controls effectively.",
+    "5": "The candidate architects comprehensive governance frameworks, balancing security compliance with data accessibility, and validates integrity through automated lineage and auditing mechanisms."
+  },
+  "examples": {
+    "question": {
+      "question_id": "DES-GOVERNANCE-EN-003",
+      "text": "When should you use deterministic tokenization versus irreversible hashing for PII fields like email or national ID in analytics tables?"
+    },
+    "2": {
+      "answer": "I would generally use hashing for everything because it is more secure and prevents anyone from seeing the actual PII. Tokenization seems unnecessary for analytics since we usually just need to count unique users or perform joins without needing the original data back.",
+      "why": "The candidate incorrectly claims hashing is always superior and fails to recognize that deterministic tokenization is required when re-identification or cross-dataset joins are necessary for authorized workflows."
+    },
+    "4": {
+      "answer": "I use irreversible salted hashing when the goal is strictly deduplication or counting unique users, as it provides a strong privacy layer that cannot be reversed. For scenarios where we need to join datasets across different systems or potentially re-identify records for specific business use cases, I prefer deterministic tokenization using a secure vault to manage the mapping keys.",
+      "why": "The candidate correctly identifies the use cases for both methods but misses the architectural detail of how to manage the security of the tokenization vault or the auditing of access to those keys."
+    }
+  },
+  "provenance": "drafted with gemini-3.1-flash-lite (scripts/draft_rubrics.py); reviewed 2026-12-13 with AI assistance (Claude) at the team's request"
+}

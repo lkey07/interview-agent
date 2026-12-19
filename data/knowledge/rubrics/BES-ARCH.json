@@ -1,0 +1,31 @@
+{
+  "competency_id": "BES-ARCH",
+  "role": "Backend Engineer",
+  "level": "senior",
+  "title": "Distributed systems architecture",
+  "description": "Lead architectural trade-offs across consistency, partitioning, event-driven flows and service decomposition.",
+  "language": "en",
+  "rubric_version": "kb-rubric-v1",
+  "levels": {
+    "1": "The candidate fails to identify basic distributed system components or provides incorrect solutions that ignore fundamental constraints like network partitioning or consistency requirements.",
+    "2": "The candidate suggests basic architectures but misses critical failure modes or fails to articulate trade-offs between consistency and availability, showing significant gaps in understanding distributed primitives.",
+    "3": "The candidate proposes functional architectures and identifies core trade-offs, though they may struggle to justify service boundaries or handle edge cases in event-driven consistency models.",
+    "4": "The candidate designs robust systems by effectively balancing consistency, availability, and partition tolerance while providing clear reasoning for service decomposition and event-driven patterns.",
+    "5": "The candidate demonstrates mastery by proactively addressing complex failure modes, validating architectural choices through rigorous trade-off analysis, and designing for observability and long-term system evolution."
+  },
+  "examples": {
+    "question": {
+      "question_id": "BES-ARCH-EN-003",
+      "text": "When is a well-structured modular monolith preferable to splitting a backend into microservices?"
+    },
+    "2": {
+      "answer": "A modular monolith is usually just a temporary phase before you have enough traffic to justify microservices. You should stick to a monolith until you hit a specific number of requests per second, at which point you must switch to microservices to handle the load. I do not think there are many other reasons to keep a monolith once the team grows.",
+      "why": "The candidate fails to address domain boundaries or the complexity of distributed systems, incorrectly framing the choice as purely a matter of traffic volume."
+    },
+    "4": {
+      "answer": "A modular monolith is preferable when your team is small or your domain boundaries are still evolving, as it avoids the significant operational tax of distributed systems like network latency and complex observability. It allows you to maintain ACID transactions across modules easily while you define clear internal boundaries. By enforcing strict package separation and separate schemas early on, you ensure that the system remains modular enough to extract into microservices later if the business scale demands it.",
+      "why": "The candidate correctly identifies team size, domain evolution, and the avoidance of distributed system overhead, though they do not explicitly discuss the long-term evolution or specific strategies for managing cross-module data consistency beyond ACID."
+    }
+  },
+  "provenance": "drafted with gemini-3.1-flash-lite (scripts/draft_rubrics.py); reviewed 2026-12-13 with AI assistance (Claude) at the team's request"
+}

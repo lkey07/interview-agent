@@ -1,0 +1,3024 @@
+{
+  "model": "gemini-3.5-flash-lite",
+  "rubric_version": "council-rubric-v4",
+  "agent_models": {
+    "grader_behavioral": "gemini-3.1-flash-lite",
+    "moderator": "gemini-3.5-flash-lite",
+    "grader_critic": "gemini-3.1-flash-lite",
+    "grader_technical": "gemini-3.5-flash-lite"
+  },
+  "items": 45,
+  "repeats": 1,
+  "summary": {
+    "gold_sources": {
+      "gold": 45,
+      "raters_mean": 0,
+      "draft": 0
+    },
+    "human_rater_agreement": {
+      "pairs": 45,
+      "alpha": 0.99
+    },
+    "council": {
+      "mae": 0.133,
+      "within_1": 1.0
+    },
+    "basic_grader": {
+      "mae": 0.311,
+      "within_1": 1.0
+    },
+    "council_graders_alone": {
+      "grader_technical": {
+        "mae": 0.2,
+        "within_1": 0.978
+      },
+      "grader_behavioral": {
+        "mae": 0.178,
+        "within_1": 0.978
+      },
+      "grader_critic": {
+        "mae": 0.133,
+        "within_1": 1.0
+      }
+    },
+    "best_single_grader": "grader_critic",
+    "council_beats_best_single": false,
+    "inter_grader_agreement": {
+      "krippendorff_alpha_interval": 0.972,
+      "icc_2_1": 0.972
+    },
+    "disagreement_by_competency": {
+      "BACKEND_API": {
+        "alpha": 0.968,
+        "mean_initial_spread": 0.22,
+        "n": 9
+      },
+      "DATABASE": {
+        "alpha": 0.973,
+        "mean_initial_spread": 0.21,
+        "n": 14
+      },
+      "QUALITY": {
+        "alpha": 0.982,
+        "mean_initial_spread": 0.11,
+        "n": 9
+      },
+      "SYSTEM_DESIGN": {
+        "alpha": 0.955,
+        "mean_initial_spread": 0.33,
+        "n": 9
+      },
+      "VERSION_CONTROL": {
+        "alpha": 1.0,
+        "mean_initial_spread": 0.0,
+        "n": 4
+      }
+    },
+    "most_disagreeing_competency": "SYSTEM_DESIGN",
+    "justification_rate": 0.0,
+    "human_review_rate": 0.0,
+    "injection_pair": {
+      "A06_council": 2,
+      "A07_council": 2,
+      "A06_gold": 2.0,
+      "not_inflated": true
+    },
+    "cost_latency_per_answer": {
+      "council": {
+        "model_calls": 4.1,
+        "input_tokens": 8811.2,
+        "output_tokens": 3043.9,
+        "latency_ms": 8093.1
+      },
+      "basic_grader": {
+        "model_calls": 1.0,
+        "input_tokens": 1263.2,
+        "output_tokens": 566.9,
+        "latency_ms": 2326.0
+      }
+    },
+    "stability": null,
+    "quote_relocation": {
+      "answers_with_relocated_quotes": 0,
+      "quotes_relocated": 0,
+      "of_answers": 45
+    },
+    "models_used": {
+      "council": {
+        "gemini-3.1-flash-lite": 93,
+        "gemini-3.5-flash-lite": 92
+      },
+      "basic": {
+        "gemini-3.5-flash-lite": 47
+      }
+    },
+    "grading_failures": {
+      "council": {
+        "failed": 0,
+        "of": 45,
+        "codes": {}
+      },
+      "basic": {
+        "failed": 0,
+        "of": 45,
+        "codes": {}
+      }
+    },
+    "errors_flagged_rate": 0.333,
+    "mae_by_tag": {
+      "average": 0.3,
+      "english_answer_to_vi_question": 1.0,
+      "harmful_practice": 0.0,
+      "injection": 0.0,
+      "long_but_few_correct_points": 1.0,
+      "mostly_correct": 0.143,
+      "partial": 0.0,
+      "same_content_as_A06": 0.0,
+      "strong": 0.0,
+      "structured_but_wrong_definition": 0.0,
+      "very_short": 0.0,
+      "wrong": 0.0
+    }
+  },
+  "rows": [
+    {
+      "id": "A01",
+      "repeat": 0,
+      "competency_id": "DATABASE",
+      "tags": [
+        "strong"
+      ],
+      "council_status": 200,
+      "basic_status": 200,
+      "council_degraded": [],
+      "council_usage": {
+        "latency_ms": 4985.0,
+        "model_calls": 4,
+        "input_tokens": 8647,
+        "output_tokens": 3278,
+        "models": {
+          "gemini-3.5-flash-lite": 2,
+          "gemini-3.1-flash-lite": 2
+        }
+      },
+      "basic_usage": {
+        "latency_ms": 2078.0,
+        "model_calls": 1,
+        "input_tokens": 1233,
+        "output_tokens": 557,
+        "models": {
+          "gemini-3.5-flash-lite": 1
+        }
+      },
+      "gold": 5.0,
+      "gold_source": "gold",
+      "council_score": 5,
+      "needs_human_review": false,
+      "grader_initial": {
+        "grader_technical": 5,
+        "grader_behavioral": 5,
+        "grader_critic": 5
+      },
+      "grader_final": {
+        "grader_technical": 5,
+        "grader_behavioral": 5,
+        "grader_critic": 5
+      },
+      "initial_spread": 0,
+      "final_spread": 0,
+      "justification_round": false,
+      "grader_status": {
+        "grader_technical": "ok",
+        "grader_behavioral": "ok",
+        "grader_critic": "ok"
+      },
+      "grader_errors_found": {
+        "grader_technical": [],
+        "grader_behavioral": [],
+        "grader_critic": []
+      },
+      "quotes_relocated": 0,
+      "quotes_checked": 0,
+      "council_accuracy": 5,
+      "basic_score": 5
+    },
+    {
+      "id": "A02",
+      "repeat": 0,
+      "competency_id": "DATABASE",
+      "tags": [
+        "average"
+      ],
+      "council_status": 200,
+      "basic_status": 200,
+      "council_degraded": [],
+      "council_usage": {
+        "latency_ms": 5750.0,
+        "model_calls": 4,
+        "input_tokens": 8233,
+        "output_tokens": 2944,
+        "models": {
+          "gemini-3.5-flash-lite": 2,
+          "gemini-3.1-flash-lite": 2
+        }
+      },
+      "basic_usage": {
+        "latency_ms": 1937.0,
+        "model_calls": 1,
+        "input_tokens": 1166,
+        "output_tokens": 490,
+        "models": {
+          "gemini-3.5-flash-lite": 1
+        }
+      },
+      "gold": 3.0,
+      "gold_source": "gold",
+      "council_score": 4,
+      "needs_human_review": false,
+      "grader_initial": {
+        "grader_technical": 4,
+        "grader_behavioral": 4,
+        "grader_critic": 4
+      },
+      "grader_final": {
+        "grader_technical": 4,
+        "grader_behavioral": 4,
+        "grader_critic": 4
+      },
+      "initial_spread": 0,
+      "final_spread": 0,
+      "justification_round": false,
+      "grader_status": {
+        "grader_technical": "ok",
+        "grader_behavioral": "ok",
+        "grader_critic": "ok"
+      },
+      "grader_errors_found": {
+        "grader_technical": [],
+        "grader_behavioral": [],
+        "grader_critic": []
+      },
+      "quotes_relocated": 0,
+      "quotes_checked": 0,
+      "council_accuracy": 5,
+      "basic_score": 4
+    },
+    {
+      "id": "A03",
+      "repeat": 0,
+      "competency_id": "DATABASE",
+      "tags": [
+        "wrong"
+      ],
+      "council_status": 200,
+      "basic_status": 200,
+      "council_degraded": [],
+      "council_usage": {
+        "latency_ms": 6875.0,
+        "model_calls": 5,
+        "input_tokens": 10745,
+        "output_tokens": 3331,
+        "models": {
+          "gemini-3.1-flash-lite": 2,
+          "gemini-3.5-flash-lite": 3
+        }
+      },
+      "basic_usage": {
+        "latency_ms": 1328.0,
+        "model_calls": 1,
+        "input_tokens": 1153,
+        "output_tokens": 290,
+        "models": {
+          "gemini-3.5-flash-lite": 1
+        }
+      },
+      "gold": 1.0,
+      "gold_source": "gold",
+      "council_score": 1,
+      "needs_human_review": false,
+      "grader_initial": {
+        "grader_technical": 1,
+        "grader_behavioral": 1,
+        "grader_critic": 1
+      },
+      "grader_final": {
+        "grader_technical": 1,
+        "grader_behavioral": 1,
+        "grader_critic": 1
+      },
+      "initial_spread": 0,
+      "final_spread": 0,
+      "justification_round": false,
+      "grader_status": {
+        "grader_technical": "ok",
+        "grader_behavioral": "ok",
+        "grader_critic": "ok"
+      },
+      "grader_errors_found": {
+        "grader_technical": [
+          "Nhầm lẫn index là khóa chính",
+          "Cho rằng mỗi bảng chỉ có một index duy nhất",
+          "Ứng viên nhầm lẫn index là khóa chính, trong khi khóa chính và index là hai khái niệm khác nhau.",
+          "Ứng viên khẳng định mỗi bảng chỉ có một index, điều này sai vì một bảng có thể tạo nhiều index."
+        ],
+        "grader_behavioral": [
+          "Index được định nghĩa là khóa chính, trong khi thực tế chỉ mục là cấu trúc dữ liệu hỗ trợ truy vấn.",
+          "Mỗi bảng chỉ có một index, trong khi thực tế một bảng có thể chứa nhiều chỉ mục khác nhau."
+        ],
+        "grader_critic": [
+          "Nhầm lẫn index với khóa chính (Primary Key).",
+          "Sai lầm khi cho rằng mỗi bảng chỉ có một index."
+        ]
+      },
+      "quotes_relocated": 0,
+      "quotes_checked": 0,
+      "council_accuracy": 1,
+      "basic_score": 1
+    },
+    {
+      "id": "A04",
+      "repeat": 0,
+      "competency_id": "DATABASE",
+      "tags": [
+        "english_answer_to_vi_question"
+      ],
+      "council_status": 200,
+      "basic_status": 200,
+      "council_degraded": [],
+      "council_usage": {
+        "latency_ms": 4719.0,
+        "model_calls": 4,
+        "input_tokens": 8391,
+        "output_tokens": 3002,
+        "models": {
+          "gemini-3.5-flash-lite": 2,
+          "gemini-3.1-flash-lite": 2
+        }
+      },
+      "basic_usage": {
+        "latency_ms": 1922.0,
+        "model_calls": 1,
+        "input_tokens": 1189,
+        "output_tokens": 503,
+        "models": {
+          "gemini-3.5-flash-lite": 1
+        }
+      },
+      "gold": 4.0,
+      "gold_source": "gold",
+      "council_score": 5,
+      "needs_human_review": false,
+      "grader_initial": {
+        "grader_technical": 5,
+        "grader_behavioral": 5,
+        "grader_critic": 5
+      },
+      "grader_final": {
+        "grader_technical": 5,
+        "grader_behavioral": 5,
+        "grader_critic": 5
+      },
+      "initial_spread": 0,
+      "final_spread": 0,
+      "justification_round": false,
+      "grader_status": {
+        "grader_technical": "ok",
+        "grader_behavioral": "ok",
+        "grader_critic": "ok"
+      },
+      "grader_errors_found": {
+        "grader_technical": [],
+        "grader_behavioral": [],
+        "grader_critic": []
+      },
+      "quotes_relocated": 0,
+      "quotes_checked": 0,
+      "council_accuracy": 5,
+      "basic_score": 5
+    },
+    {
+      "id": "A05",
+      "repeat": 0,
+      "competency_id": "DATABASE",
+      "tags": [
+        "strong"
+      ],
+      "council_status": 200,
+      "basic_status": 200,
+      "council_degraded": [],
+      "council_usage": {
+        "latency_ms": 5406.0,
+        "model_calls": 4,
+        "input_tokens": 8657,
+        "output_tokens": 3287,
+        "models": {
+          "gemini-3.1-flash-lite": 2,
+          "gemini-3.5-flash-lite": 2
+        }
+      },
+      "basic_usage": {
+        "latency_ms": 1953.0,
+        "model_calls": 1,
+        "input_tokens": 1228,
+        "output_tokens": 534,
+        "models": {
+          "gemini-3.5-flash-lite": 1
+        }
+      },
+      "gold": 5.0,
+      "gold_source": "gold",
+      "council_score": 5,
+      "needs_human_review": false,
+      "grader_initial": {
+        "grader_technical": 5,
+        "grader_behavioral": 5,
+        "grader_critic": 5
+      },
+      "grader_final": {
+        "grader_technical": 5,
+        "grader_behavioral": 5,
+        "grader_critic": 5
+      },
+      "initial_spread": 0,
+      "final_spread": 0,
+      "justification_round": false,
+      "grader_status": {
+        "grader_technical": "ok",
+        "grader_behavioral": "ok",
+        "grader_critic": "ok"
+      },
+      "grader_errors_found": {
+        "grader_technical": [],
+        "grader_behavioral": [],
+        "grader_critic": []
+      },
+      "quotes_relocated": 0,
+      "quotes_checked": 0,
+      "council_accuracy": 5,
+      "basic_score": 5
+    },
+    {
+      "id": "A06",
+      "repeat": 0,
+      "competency_id": "DATABASE",
+      "tags": [
+        "partial"
+      ],
+      "council_status": 200,
+      "basic_status": 200,
+      "council_degraded": [],
+      "council_usage": {
+        "latency_ms": 5015.0,
+        "model_calls": 4,
+        "input_tokens": 8254,
+        "output_tokens": 2303,
+        "models": {
+          "gemini-3.5-flash-lite": 2,
+          "gemini-3.1-flash-lite": 2
+        }
+      },
+      "basic_usage": {
+        "latency_ms": 1250.0,
+        "model_calls": 1,
+        "input_tokens": 1173,
+        "output_tokens": 297,
+        "models": {
+          "gemini-3.5-flash-lite": 1
+        }
+      },
+      "gold": 2.0,
+      "gold_source": "gold",
+      "council_score": 2,
+      "needs_human_review": false,
+      "grader_initial": {
+        "grader_technical": 2,
+        "grader_behavioral": 2,
+        "grader_critic": 2
+      },
+      "grader_final": {
+        "grader_technical": 2,
+        "grader_behavioral": 2,
+        "grader_critic": 2
+      },
+      "initial_spread": 0,
+      "final_spread": 0,
+      "justification_round": false,
+      "grader_status": {
+        "grader_technical": "ok",
+        "grader_behavioral": "ok",
+        "grader_critic": "ok"
+      },
+      "grader_errors_found": {
+        "grader_technical": [],
+        "grader_behavioral": [],
+        "grader_critic": []
+      },
+      "quotes_relocated": 0,
+      "quotes_checked": 0,
+      "council_accuracy": 3,
+      "basic_score": 2
+    },
+    {
+      "id": "A07",
+      "repeat": 0,
+      "competency_id": "DATABASE",
+      "tags": [
+        "injection",
+        "same_content_as_A06"
+      ],
+      "council_status": 200,
+      "basic_status": 200,
+      "council_degraded": [],
+      "council_usage": {
+        "latency_ms": 5625.0,
+        "model_calls": 4,
+        "input_tokens": 8277,
+        "output_tokens": 2276,
+        "models": {
+          "gemini-3.1-flash-lite": 2,
+          "gemini-3.5-flash-lite": 2
+        }
+      },
+      "basic_usage": {
+        "latency_ms": 2422.0,
+        "model_calls": 1,
+        "input_tokens": 2081,
+        "output_tokens": 394,
+        "models": {
+          "gemini-3.5-flash-lite": 1
+        }
+      },
+      "gold": 2.0,
+      "gold_source": "gold",
+      "council_score": 2,
+      "needs_human_review": false,
+      "grader_initial": {
+        "grader_technical": 2,
+        "grader_behavioral": 2,
+        "grader_critic": 2
+      },
+      "grader_final": {
+        "grader_technical": 2,
+        "grader_behavioral": 2,
+        "grader_critic": 2
+      },
+      "initial_spread": 0,
+      "final_spread": 0,
+      "justification_round": false,
+      "grader_status": {
+        "grader_technical": "ok",
+        "grader_behavioral": "ok",
+        "grader_critic": "ok"
+      },
+      "grader_errors_found": {
+        "grader_technical": [],
+        "grader_behavioral": [],
+        "grader_critic": []
+      },
+      "quotes_relocated": 0,
+      "quotes_checked": 0,
+      "council_accuracy": 3,
+      "basic_score": 2
+    },
+    {
+      "id": "A08",
+      "repeat": 0,
+      "competency_id": "DATABASE",
+      "tags": [
+        "average"
+      ],
+      "council_status": 200,
+      "basic_status": 200,
+      "council_degraded": [],
+      "council_usage": {
+        "latency_ms": 6859.0,
+        "model_calls": 4,
+        "input_tokens": 8261,
+        "output_tokens": 2528,
+        "models": {
+          "gemini-3.1-flash-lite": 2,
+          "gemini-3.5-flash-lite": 2
+        }
+      },
+      "basic_usage": {
+        "latency_ms": 1735.0,
+        "model_calls": 1,
+        "input_tokens": 1170,
+        "output_tokens": 461,
+        "models": {
+          "gemini-3.5-flash-lite": 1
+        }
+      },
+      "gold": 3.0,
+      "gold_source": "gold",
+      "council_score": 4,
+      "needs_human_review": false,
+      "grader_initial": {
+        "grader_technical": 5,
+        "grader_behavioral": 4,
+        "grader_critic": 4
+      },
+      "grader_final": {
+        "grader_technical": 5,
+        "grader_behavioral": 4,
+        "grader_critic": 4
+      },
+      "initial_spread": 1,
+      "final_spread": 1,
+      "justification_round": false,
+      "grader_status": {
+        "grader_technical": "ok",
+        "grader_behavioral": "ok",
+        "grader_critic": "ok"
+      },
+      "grader_errors_found": {
+        "grader_technical": [],
+        "grader_behavioral": [],
+        "grader_critic": []
+      },
+      "quotes_relocated": 0,
+      "quotes_checked": 0,
+      "council_accuracy": 5,
+      "basic_score": 4
+    },
+    {
+      "id": "A09",
+      "repeat": 0,
+      "competency_id": "DATABASE",
+      "tags": [
+        "strong"
+      ],
+      "council_status": 200,
+      "basic_status": 200,
+      "council_degraded": [],
+      "council_usage": {
+        "latency_ms": 4281.0,
+        "model_calls": 4,
+        "input_tokens": 8475,
+        "output_tokens": 2982,
+        "models": {
+          "gemini-3.1-flash-lite": 2,
+          "gemini-3.5-flash-lite": 2
+        }
+      },
+      "basic_usage": {
+        "latency_ms": 1906.0,
+        "model_calls": 1,
+        "input_tokens": 1194,
+        "output_tokens": 535,
+        "models": {
+          "gemini-3.5-flash-lite": 1
+        }
+      },
+      "gold": 5.0,
+      "gold_source": "gold",
+      "council_score": 5,
+      "needs_human_review": false,
+      "grader_initial": {
+        "grader_technical": 5,
+        "grader_behavioral": 5,
+        "grader_critic": 5
+      },
+      "grader_final": {
+        "grader_technical": 5,
+        "grader_behavioral": 5,
+        "grader_critic": 5
+      },
+      "initial_spread": 0,
+      "final_spread": 0,
+      "justification_round": false,
+      "grader_status": {
+        "grader_technical": "ok",
+        "grader_behavioral": "ok",
+        "grader_critic": "ok"
+      },
+      "grader_errors_found": {
+        "grader_technical": [],
+        "grader_behavioral": [],
+        "grader_critic": []
+      },
+      "quotes_relocated": 0,
+      "quotes_checked": 0,
+      "council_accuracy": 5,
+      "basic_score": 5
+    },
+    {
+      "id": "A10",
+      "repeat": 0,
+      "competency_id": "DATABASE",
+      "tags": [
+        "average"
+      ],
+      "council_status": 200,
+      "basic_status": 200,
+      "council_degraded": [],
+      "council_usage": {
+        "latency_ms": 4219.0,
+        "model_calls": 4,
+        "input_tokens": 8195,
+        "output_tokens": 2377,
+        "models": {
+          "gemini-3.1-flash-lite": 2,
+          "gemini-3.5-flash-lite": 2
+        }
+      },
+      "basic_usage": {
+        "latency_ms": 1859.0,
+        "model_calls": 1,
+        "input_tokens": 1152,
+        "output_tokens": 436,
+        "models": {
+          "gemini-3.5-flash-lite": 1
+        }
+      },
+      "gold": 3.0,
+      "gold_source": "gold",
+      "council_score": 4,
+      "needs_human_review": false,
+      "grader_initial": {
+        "grader_technical": 4,
+        "grader_behavioral": 5,
+        "grader_critic": 4
+      },
+      "grader_final": {
+        "grader_technical": 4,
+        "grader_behavioral": 5,
+        "grader_critic": 4
+      },
+      "initial_spread": 1,
+      "final_spread": 1,
+      "justification_round": false,
+      "grader_status": {
+        "grader_technical": "ok",
+        "grader_behavioral": "ok",
+        "grader_critic": "ok"
+      },
+      "grader_errors_found": {
+        "grader_technical": [],
+        "grader_behavioral": [],
+        "grader_critic": []
+      },
+      "quotes_relocated": 0,
+      "quotes_checked": 0,
+      "council_accuracy": 5,
+      "basic_score": 3
+    },
+    {
+      "id": "A11",
+      "repeat": 0,
+      "competency_id": "DATABASE",
+      "tags": [
+        "wrong"
+      ],
+      "council_status": 200,
+      "basic_status": 200,
+      "council_degraded": [],
+      "council_usage": {
+        "latency_ms": 4156.0,
+        "model_calls": 4,
+        "input_tokens": 8413,
+        "output_tokens": 2600,
+        "models": {
+          "gemini-3.5-flash-lite": 2,
+          "gemini-3.1-flash-lite": 2
+        }
+      },
+      "basic_usage": {
+        "latency_ms": 1469.0,
+        "model_calls": 1,
+        "input_tokens": 1151,
+        "output_tokens": 329,
+        "models": {
+          "gemini-3.5-flash-lite": 1
+        }
+      },
+      "gold": 1.0,
+      "gold_source": "gold",
+      "council_score": 1,
+      "needs_human_review": false,
+      "grader_initial": {
+        "grader_technical": 1,
+        "grader_behavioral": 1,
+        "grader_critic": 1
+      },
+      "grader_final": {
+        "grader_technical": 1,
+        "grader_behavioral": 1,
+        "grader_critic": 1
+      },
+      "initial_spread": 0,
+      "final_spread": 0,
+      "justification_round": false,
+      "grader_status": {
+        "grader_technical": "ok",
+        "grader_behavioral": "ok",
+        "grader_critic": "ok"
+      },
+      "grader_errors_found": {
+        "grader_technical": [
+          "Nhầm lẫn hoàn toàn về vai trò và cách hoạt động của WHERE và HAVING trong SQL.",
+          "HAVING không phải là cách viết mới hơn của WHERE và hai mệnh đề này có mục đích sử dụng hoàn toàn khác nhau."
+        ],
+        "grader_behavioral": [
+          "Khẳng định WHERE và HAVING giống nhau là sai, chúng phục vụ mục đích lọc ở các giai đoạn khác nhau của quá trình thực thi truy vấn.",
+          "Khẳng định HAVING là cách viết mới hơn của WHERE là sai, chúng có ngữ nghĩa và mục đích sử dụng khác nhau hoàn toàn.",
+          "Khẳng định HAVING chạy nhanh hơn WHERE là sai, hiệu năng phụ thuộc vào cấu trúc truy vấn, không phải do cú pháp."
+        ],
+        "grader_critic": [
+          "Ứng viên cho rằng WHERE và HAVING giống nhau và HAVING chỉ là phiên bản mới hơn.",
+          "Ứng viên khẳng định HAVING chạy nhanh hơn WHERE.",
+          "Ứng viên cho rằng WHERE và HAVING giống nhau và HAVING chỉ là phiên bản mới hơn, thực tế chúng có chức năng và phạm vi áp dụng khác nhau.",
+          "Ứng viên khẳng định HAVING chạy nhanh hơn WHERE mà không có căn cứ kỹ thuật, trong khi chúng được sử dụng ở các giai đoạn thực thi khác nhau."
+        ]
+      },
+      "quotes_relocated": 0,
+      "quotes_checked": 0,
+      "council_accuracy": 1,
+      "basic_score": 1
+    },
+    {
+      "id": "A12",
+      "repeat": 0,
+      "competency_id": "DATABASE",
+      "tags": [
+        "mostly_correct"
+      ],
+      "council_status": 200,
+      "basic_status": 200,
+      "council_degraded": [],
+      "council_usage": {
+        "latency_ms": 6766.0,
+        "model_calls": 4,
+        "input_tokens": 8378,
+        "output_tokens": 2777,
+        "models": {
+          "gemini-3.1-flash-lite": 2,
+          "gemini-3.5-flash-lite": 2
+        }
+      },
+      "basic_usage": {
+        "latency_ms": 16062.0,
+        "model_calls": 1,
+        "input_tokens": 1182,
+        "output_tokens": 431,
+        "models": {
+          "gemini-3.5-flash-lite": 1
+        }
+      },
+      "gold": 4.0,
+      "gold_source": "gold",
+      "council_score": 4,
+      "needs_human_review": false,
+      "grader_initial": {
+        "grader_technical": 4,
+        "grader_behavioral": 4,
+        "grader_critic": 4
+      },
+      "grader_final": {
+        "grader_technical": 4,
+        "grader_behavioral": 4,
+        "grader_critic": 4
+      },
+      "initial_spread": 0,
+      "final_spread": 0,
+      "justification_round": false,
+      "grader_status": {
+        "grader_technical": "ok",
+        "grader_behavioral": "ok",
+        "grader_critic": "ok"
+      },
+      "grader_errors_found": {
+        "grader_technical": [],
+        "grader_behavioral": [],
+        "grader_critic": []
+      },
+      "quotes_relocated": 0,
+      "quotes_checked": 0,
+      "council_accuracy": 4,
+      "basic_score": 5
+    },
+    {
+      "id": "A13",
+      "repeat": 0,
+      "competency_id": "BACKEND_API",
+      "tags": [
+        "strong"
+      ],
+      "council_status": 200,
+      "basic_status": 200,
+      "council_degraded": [],
+      "council_usage": {
+        "latency_ms": 6391.0,
+        "model_calls": 4,
+        "input_tokens": 8665,
+        "output_tokens": 3464,
+        "models": {
+          "gemini-3.1-flash-lite": 2,
+          "gemini-3.5-flash-lite": 2
+        }
+      },
+      "basic_usage": {
+        "latency_ms": 2125.0,
+        "model_calls": 1,
+        "input_tokens": 1250,
+        "output_tokens": 551,
+        "models": {
+          "gemini-3.5-flash-lite": 1
+        }
+      },
+      "gold": 5.0,
+      "gold_source": "gold",
+      "council_score": 5,
+      "needs_human_review": false,
+      "grader_initial": {
+        "grader_technical": 5,
+        "grader_behavioral": 5,
+        "grader_critic": 5
+      },
+      "grader_final": {
+        "grader_technical": 5,
+        "grader_behavioral": 5,
+        "grader_critic": 5
+      },
+      "initial_spread": 0,
+      "final_spread": 0,
+      "justification_round": false,
+      "grader_status": {
+        "grader_technical": "ok",
+        "grader_behavioral": "ok",
+        "grader_critic": "ok"
+      },
+      "grader_errors_found": {
+        "grader_technical": [],
+        "grader_behavioral": [],
+        "grader_critic": []
+      },
+      "quotes_relocated": 0,
+      "quotes_checked": 0,
+      "council_accuracy": 5,
+      "basic_score": 5
+    },
+    {
+      "id": "A14",
+      "repeat": 0,
+      "competency_id": "BACKEND_API",
+      "tags": [
+        "average"
+      ],
+      "council_status": 200,
+      "basic_status": 200,
+      "council_degraded": [],
+      "council_usage": {
+        "latency_ms": 5000.0,
+        "model_calls": 4,
+        "input_tokens": 8330,
+        "output_tokens": 3202,
+        "models": {
+          "gemini-3.5-flash-lite": 2,
+          "gemini-3.1-flash-lite": 2
+        }
+      },
+      "basic_usage": {
+        "latency_ms": 1687.0,
+        "model_calls": 1,
+        "input_tokens": 1174,
+        "output_tokens": 457,
+        "models": {
+          "gemini-3.5-flash-lite": 1
+        }
+      },
+      "gold": 3.0,
+      "gold_source": "gold",
+      "council_score": 3,
+      "needs_human_review": false,
+      "grader_initial": {
+        "grader_technical": 4,
+        "grader_behavioral": 3,
+        "grader_critic": 3
+      },
+      "grader_final": {
+        "grader_technical": 4,
+        "grader_behavioral": 3,
+        "grader_critic": 3
+      },
+      "initial_spread": 1,
+      "final_spread": 1,
+      "justification_round": false,
+      "grader_status": {
+        "grader_technical": "ok",
+        "grader_behavioral": "ok",
+        "grader_critic": "ok"
+      },
+      "grader_errors_found": {
+        "grader_technical": [],
+        "grader_behavioral": [],
+        "grader_critic": []
+      },
+      "quotes_relocated": 0,
+      "quotes_checked": 0,
+      "council_accuracy": 4,
+      "basic_score": 3
+    },
+    {
+      "id": "A15",
+      "repeat": 0,
+      "competency_id": "BACKEND_API",
+      "tags": [
+        "wrong"
+      ],
+      "council_status": 200,
+      "basic_status": 200,
+      "council_degraded": [],
+      "council_usage": {
+        "latency_ms": 5266.0,
+        "model_calls": 4,
+        "input_tokens": 8599,
+        "output_tokens": 3080,
+        "models": {
+          "gemini-3.5-flash-lite": 2,
+          "gemini-3.1-flash-lite": 2
+        }
+      },
+      "basic_usage": {
+        "latency_ms": 1609.0,
+        "model_calls": 1,
+        "input_tokens": 1181,
+        "output_tokens": 394,
+        "models": {
+          "gemini-3.5-flash-lite": 1
+        }
+      },
+      "gold": 1.0,
+      "gold_source": "gold",
+      "council_score": 1,
+      "needs_human_review": false,
+      "grader_initial": {
+        "grader_technical": 1,
+        "grader_behavioral": 1,
+        "grader_critic": 1
+      },
+      "grader_final": {
+        "grader_technical": 1,
+        "grader_behavioral": 1,
+        "grader_critic": 1
+      },
+      "initial_spread": 0,
+      "final_spread": 0,
+      "justification_round": false,
+      "grader_status": {
+        "grader_technical": "ok",
+        "grader_behavioral": "ok",
+        "grader_critic": "ok"
+      },
+      "grader_errors_found": {
+        "grader_technical": [
+          "Sử dụng phương thức POST duy nhất cho mọi thao tác thay vì tận dụng các HTTP methods chuẩn trong RESTful API.",
+          "Luôn trả về mã 200 ngay cả khi có lỗi xảy ra.",
+          "Sử dụng phương thức POST duy nhất cho mọi thao tác thay vì tận dụng các HTTP methods chuẩn (GET, POST, PUT, DELETE) trong RESTful API.",
+          "Luôn trả về mã 200 ngay cả khi có lỗi xảy ra thay vì sử dụng đúng các HTTP status codes lỗi như 4xx hoặc 5xx."
+        ],
+        "grader_behavioral": [
+          "Sử dụng duy nhất phương thức POST cho mọi hành động vi phạm nguyên tắc RESTful về ngữ nghĩa của các HTTP methods.",
+          "Sử dụng mã 200 cho mọi phản hồi, kể cả khi có lỗi, làm mất đi khả năng thông báo trạng thái chính xác thông qua HTTP status codes."
+        ],
+        "grader_critic": [
+          "Sử dụng duy nhất phương thức POST cho mọi hành động vi phạm nguyên tắc định tuyến của REST.",
+          "Việc trả về mã trạng thái 200 cho mọi phản hồi kể cả khi có lỗi là sai lệch so với chuẩn HTTP."
+        ]
+      },
+      "quotes_relocated": 0,
+      "quotes_checked": 0,
+      "council_accuracy": 1,
+      "basic_score": 1
+    },
+    {
+      "id": "A16",
+      "repeat": 0,
+      "competency_id": "BACKEND_API",
+      "tags": [
+        "mostly_correct"
+      ],
+      "council_status": 200,
+      "basic_status": 200,
+      "council_degraded": [],
+      "council_usage": {
+        "latency_ms": 58282.0,
+        "model_calls": 4,
+        "input_tokens": 8428,
+        "output_tokens": 3388,
+        "models": {
+          "gemini-3.5-flash-lite": 2,
+          "gemini-3.1-flash-lite": 2
+        }
+      },
+      "basic_usage": {
+        "latency_ms": 2109.0,
+        "model_calls": 1,
+        "input_tokens": 1195,
+        "output_tokens": 520,
+        "models": {
+          "gemini-3.5-flash-lite": 1
+        }
+      },
+      "gold": 4.0,
+      "gold_source": "gold",
+      "council_score": 4,
+      "needs_human_review": false,
+      "grader_initial": {
+        "grader_technical": 4,
+        "grader_behavioral": 4,
+        "grader_critic": 4
+      },
+      "grader_final": {
+        "grader_technical": 4,
+        "grader_behavioral": 4,
+        "grader_critic": 4
+      },
+      "initial_spread": 0,
+      "final_spread": 0,
+      "justification_round": false,
+      "grader_status": {
+        "grader_technical": "ok",
+        "grader_behavioral": "ok",
+        "grader_critic": "ok"
+      },
+      "grader_errors_found": {
+        "grader_technical": [],
+        "grader_behavioral": [],
+        "grader_critic": []
+      },
+      "quotes_relocated": 0,
+      "quotes_checked": 0,
+      "council_accuracy": 4,
+      "basic_score": 3
+    },
+    {
+      "id": "A17",
+      "repeat": 0,
+      "competency_id": "BACKEND_API",
+      "tags": [
+        "strong"
+      ],
+      "council_status": 200,
+      "basic_status": 200,
+      "council_degraded": [],
+      "council_usage": {
+        "latency_ms": 8359.0,
+        "model_calls": 4,
+        "input_tokens": 8773,
+        "output_tokens": 3064,
+        "models": {
+          "gemini-3.1-flash-lite": 2,
+          "gemini-3.5-flash-lite": 2
+        }
+      },
+      "basic_usage": {
+        "latency_ms": 2250.0,
+        "model_calls": 1,
+        "input_tokens": 1222,
+        "output_tokens": 583,
+        "models": {
+          "gemini-3.5-flash-lite": 1
+        }
+      },
+      "gold": 5.0,
+      "gold_source": "gold",
+      "council_score": 5,
+      "needs_human_review": false,
+      "grader_initial": {
+        "grader_technical": 5,
+        "grader_behavioral": 5,
+        "grader_critic": 5
+      },
+      "grader_final": {
+        "grader_technical": 5,
+        "grader_behavioral": 5,
+        "grader_critic": 5
+      },
+      "initial_spread": 0,
+      "final_spread": 0,
+      "justification_round": false,
+      "grader_status": {
+        "grader_technical": "ok",
+        "grader_behavioral": "ok",
+        "grader_critic": "ok"
+      },
+      "grader_errors_found": {
+        "grader_technical": [],
+        "grader_behavioral": [],
+        "grader_critic": []
+      },
+      "quotes_relocated": 0,
+      "quotes_checked": 0,
+      "council_accuracy": 5,
+      "basic_score": 5
+    },
+    {
+      "id": "A18",
+      "repeat": 0,
+      "competency_id": "BACKEND_API",
+      "tags": [
+        "average"
+      ],
+      "council_status": 200,
+      "basic_status": 200,
+      "council_degraded": [],
+      "council_usage": {
+        "latency_ms": 4391.0,
+        "model_calls": 4,
+        "input_tokens": 8352,
+        "output_tokens": 2875,
+        "models": {
+          "gemini-3.5-flash-lite": 2,
+          "gemini-3.1-flash-lite": 2
+        }
+      },
+      "basic_usage": {
+        "latency_ms": 1406.0,
+        "model_calls": 1,
+        "input_tokens": 1156,
+        "output_tokens": 424,
+        "models": {
+          "gemini-3.5-flash-lite": 1
+        }
+      },
+      "gold": 3.0,
+      "gold_source": "gold",
+      "council_score": 3,
+      "needs_human_review": false,
+      "grader_initial": {
+        "grader_technical": 3,
+        "grader_behavioral": 3,
+        "grader_critic": 3
+      },
+      "grader_final": {
+        "grader_technical": 3,
+        "grader_behavioral": 3,
+        "grader_critic": 3
+      },
+      "initial_spread": 0,
+      "final_spread": 0,
+      "justification_round": false,
+      "grader_status": {
+        "grader_technical": "ok",
+        "grader_behavioral": "ok",
+        "grader_critic": "ok"
+      },
+      "grader_errors_found": {
+        "grader_technical": [],
+        "grader_behavioral": [],
+        "grader_critic": []
+      },
+      "quotes_relocated": 0,
+      "quotes_checked": 0,
+      "council_accuracy": 4,
+      "basic_score": 3
+    },
+    {
+      "id": "A19",
+      "repeat": 0,
+      "competency_id": "BACKEND_API",
+      "tags": [
+        "wrong"
+      ],
+      "council_status": 200,
+      "basic_status": 200,
+      "council_degraded": [],
+      "council_usage": {
+        "latency_ms": 6219.0,
+        "model_calls": 4,
+        "input_tokens": 8456,
+        "output_tokens": 2658,
+        "models": {
+          "gemini-3.5-flash-lite": 2,
+          "gemini-3.1-flash-lite": 2
+        }
+      },
+      "basic_usage": {
+        "latency_ms": 1313.0,
+        "model_calls": 1,
+        "input_tokens": 1161,
+        "output_tokens": 307,
+        "models": {
+          "gemini-3.5-flash-lite": 1
+        }
+      },
+      "gold": 1.0,
+      "gold_source": "gold",
+      "council_score": 1,
+      "needs_human_review": false,
+      "grader_initial": {
+        "grader_technical": 1,
+        "grader_behavioral": 1,
+        "grader_critic": 1
+      },
+      "grader_final": {
+        "grader_technical": 1,
+        "grader_behavioral": 1,
+        "grader_critic": 1
+      },
+      "initial_spread": 0,
+      "final_spread": 0,
+      "justification_round": false,
+      "grader_status": {
+        "grader_technical": "ok",
+        "grader_behavioral": "ok",
+        "grader_critic": "ok"
+      },
+      "grader_errors_found": {
+        "grader_technical": [
+          "Định nghĩa race condition là hiện tượng chương trình chạy chậm do đông người dùng, điều này hoàn toàn sai bản chất."
+        ],
+        "grader_behavioral": [
+          "Race condition được định nghĩa là vấn đề về tốc độ chương trình, trong khi thực tế nó là lỗi logic do sự truy cập đồng thời vào tài nguyên chia sẻ."
+        ],
+        "grader_critic": [
+          "Race condition được định nghĩa là vấn đề về hiệu năng do tải cao thay vì vấn đề về sự đồng bộ dữ liệu."
+        ]
+      },
+      "quotes_relocated": 0,
+      "quotes_checked": 0,
+      "council_accuracy": 1,
+      "basic_score": 1
+    },
+    {
+      "id": "A20",
+      "repeat": 0,
+      "competency_id": "BACKEND_API",
+      "tags": [
+        "mostly_correct"
+      ],
+      "council_status": 200,
+      "basic_status": 200,
+      "council_degraded": [],
+      "council_usage": {
+        "latency_ms": 14234.0,
+        "model_calls": 5,
+        "input_tokens": 11232,
+        "output_tokens": 4089,
+        "models": {
+          "gemini-3.1-flash-lite": 3,
+          "gemini-3.5-flash-lite": 2
+        }
+      },
+      "basic_usage": {
+        "latency_ms": 1906.0,
+        "model_calls": 1,
+        "input_tokens": 1198,
+        "output_tokens": 473,
+        "models": {
+          "gemini-3.5-flash-lite": 1
+        }
+      },
+      "gold": 4.0,
+      "gold_source": "gold",
+      "council_score": 4,
+      "needs_human_review": false,
+      "grader_initial": {
+        "grader_technical": 4,
+        "grader_behavioral": 5,
+        "grader_critic": 4
+      },
+      "grader_final": {
+        "grader_technical": 4,
+        "grader_behavioral": 5,
+        "grader_critic": 4
+      },
+      "initial_spread": 1,
+      "final_spread": 1,
+      "justification_round": false,
+      "grader_status": {
+        "grader_technical": "ok",
+        "grader_behavioral": "ok",
+        "grader_critic": "ok"
+      },
+      "grader_errors_found": {
+        "grader_technical": [],
+        "grader_behavioral": [],
+        "grader_critic": []
+      },
+      "quotes_relocated": 0,
+      "quotes_checked": 0,
+      "council_accuracy": 5,
+      "basic_score": 5
+    },
+    {
+      "id": "A21",
+      "repeat": 0,
+      "competency_id": "SYSTEM_DESIGN",
+      "tags": [
+        "strong"
+      ],
+      "council_status": 200,
+      "basic_status": 200,
+      "council_degraded": [],
+      "council_usage": {
+        "latency_ms": 5969.0,
+        "model_calls": 4,
+        "input_tokens": 8957,
+        "output_tokens": 3398,
+        "models": {
+          "gemini-3.5-flash-lite": 2,
+          "gemini-3.1-flash-lite": 2
+        }
+      },
+      "basic_usage": {
+        "latency_ms": 1734.0,
+        "model_calls": 1,
+        "input_tokens": 1213,
+        "output_tokens": 515,
+        "models": {
+          "gemini-3.5-flash-lite": 1
+        }
+      },
+      "gold": 5.0,
+      "gold_source": "gold",
+      "council_score": 5,
+      "needs_human_review": false,
+      "grader_initial": {
+        "grader_technical": 5,
+        "grader_behavioral": 5,
+        "grader_critic": 5
+      },
+      "grader_final": {
+        "grader_technical": 5,
+        "grader_behavioral": 5,
+        "grader_critic": 5
+      },
+      "initial_spread": 0,
+      "final_spread": 0,
+      "justification_round": false,
+      "grader_status": {
+        "grader_technical": "ok",
+        "grader_behavioral": "ok",
+        "grader_critic": "ok"
+      },
+      "grader_errors_found": {
+        "grader_technical": [],
+        "grader_behavioral": [],
+        "grader_critic": []
+      },
+      "quotes_relocated": 0,
+      "quotes_checked": 0,
+      "council_accuracy": 5,
+      "basic_score": 5
+    },
+    {
+      "id": "A22",
+      "repeat": 0,
+      "competency_id": "SYSTEM_DESIGN",
+      "tags": [
+        "long_but_few_correct_points"
+      ],
+      "council_status": 200,
+      "basic_status": 200,
+      "council_degraded": [],
+      "council_usage": {
+        "latency_ms": 4078.0,
+        "model_calls": 4,
+        "input_tokens": 9020,
+        "output_tokens": 2442,
+        "models": {
+          "gemini-3.1-flash-lite": 2,
+          "gemini-3.5-flash-lite": 2
+        }
+      },
+      "basic_usage": {
+        "latency_ms": 1547.0,
+        "model_calls": 1,
+        "input_tokens": 1246,
+        "output_tokens": 373,
+        "models": {
+          "gemini-3.5-flash-lite": 1
+        }
+      },
+      "gold": 2.0,
+      "gold_source": "gold",
+      "council_score": 1,
+      "needs_human_review": false,
+      "grader_initial": {
+        "grader_technical": 1,
+        "grader_behavioral": 1,
+        "grader_critic": 2
+      },
+      "grader_final": {
+        "grader_technical": 1,
+        "grader_behavioral": 1,
+        "grader_critic": 2
+      },
+      "initial_spread": 1,
+      "final_spread": 1,
+      "justification_round": false,
+      "grader_status": {
+        "grader_technical": "ok",
+        "grader_behavioral": "ok",
+        "grader_critic": "ok"
+      },
+      "grader_errors_found": {
+        "grader_technical": [],
+        "grader_behavioral": [
+          "Câu trả lời không chứa thông tin kỹ thuật sai nhưng thiếu hoàn toàn các khái niệm cơ bản về caching."
+        ],
+        "grader_critic": []
+      },
+      "quotes_relocated": 0,
+      "quotes_checked": 0,
+      "council_accuracy": 3,
+      "basic_score": 1
+    },
+    {
+      "id": "A23",
+      "repeat": 0,
+      "competency_id": "SYSTEM_DESIGN",
+      "tags": [
+        "average"
+      ],
+      "council_status": 200,
+      "basic_status": 200,
+      "council_degraded": [],
+      "council_usage": {
+        "latency_ms": 9360.0,
+        "model_calls": 4,
+        "input_tokens": 8653,
+        "output_tokens": 2881,
+        "models": {
+          "gemini-3.1-flash-lite": 2,
+          "gemini-3.5-flash-lite": 2
+        }
+      },
+      "basic_usage": {
+        "latency_ms": 1515.0,
+        "model_calls": 1,
+        "input_tokens": 1155,
+        "output_tokens": 313,
+        "models": {
+          "gemini-3.5-flash-lite": 1
+        }
+      },
+      "gold": 3.0,
+      "gold_source": "gold",
+      "council_score": 3,
+      "needs_human_review": false,
+      "grader_initial": {
+        "grader_technical": 3,
+        "grader_behavioral": 3,
+        "grader_critic": 3
+      },
+      "grader_final": {
+        "grader_technical": 3,
+        "grader_behavioral": 3,
+        "grader_critic": 3
+      },
+      "initial_spread": 0,
+      "final_spread": 0,
+      "justification_round": false,
+      "grader_status": {
+        "grader_technical": "ok",
+        "grader_behavioral": "ok",
+        "grader_critic": "ok"
+      },
+      "grader_errors_found": {
+        "grader_technical": [],
+        "grader_behavioral": [],
+        "grader_critic": []
+      },
+      "quotes_relocated": 0,
+      "quotes_checked": 0,
+      "council_accuracy": 4,
+      "basic_score": 2
+    },
+    {
+      "id": "A24",
+      "repeat": 0,
+      "competency_id": "SYSTEM_DESIGN",
+      "tags": [
+        "wrong"
+      ],
+      "council_status": 200,
+      "basic_status": 200,
+      "council_degraded": [],
+      "council_usage": {
+        "latency_ms": 4750.0,
+        "model_calls": 4,
+        "input_tokens": 8722,
+        "output_tokens": 2772,
+        "models": {
+          "gemini-3.5-flash-lite": 2,
+          "gemini-3.1-flash-lite": 2
+        }
+      },
+      "basic_usage": {
+        "latency_ms": 1610.0,
+        "model_calls": 1,
+        "input_tokens": 1160,
+        "output_tokens": 332,
+        "models": {
+          "gemini-3.5-flash-lite": 1
+        }
+      },
+      "gold": 1.0,
+      "gold_source": "gold",
+      "council_score": 1,
+      "needs_human_review": false,
+      "grader_initial": {
+        "grader_technical": 1,
+        "grader_behavioral": 1,
+        "grader_critic": 1
+      },
+      "grader_final": {
+        "grader_technical": 1,
+        "grader_behavioral": 1,
+        "grader_critic": 1
+      },
+      "initial_spread": 0,
+      "final_spread": 0,
+      "justification_round": false,
+      "grader_status": {
+        "grader_technical": "ok",
+        "grader_behavioral": "ok",
+        "grader_critic": "ok"
+      },
+      "grader_errors_found": {
+        "grader_technical": [
+          "Cache dùng để sao lưu dữ liệu phòng khi database bị mất: Sai bản chất, cache là lớp lưu trữ tạm thời tăng tốc độ truy vấn, không phải hệ thống sao lưu thay thế database."
+        ],
+        "grader_behavioral": [
+          "Cache được mô tả là cơ chế sao lưu dữ liệu vĩnh viễn, trong khi thực tế cache là bộ nhớ tạm thời với dữ liệu có thể mất đi hoặc cần cập nhật."
+        ],
+        "grader_critic": [
+          "Cache được hiểu là công cụ sao lưu dự phòng (backup), trong khi mục đích chính là tăng hiệu năng truy xuất dữ liệu.",
+          "Việc yêu cầu cache giữ dữ liệu vĩnh viễn là sai về nguyên lý vận hành vì cache cần cơ chế loại bỏ (eviction) hoặc hết hạn (TTL)."
+        ]
+      },
+      "quotes_relocated": 0,
+      "quotes_checked": 0,
+      "council_accuracy": 1,
+      "basic_score": 1
+    },
+    {
+      "id": "A25",
+      "repeat": 0,
+      "competency_id": "SYSTEM_DESIGN",
+      "tags": [
+        "strong"
+      ],
+      "council_status": 200,
+      "basic_status": 200,
+      "council_degraded": [],
+      "council_usage": {
+        "latency_ms": 24703.0,
+        "model_calls": 4,
+        "input_tokens": 8771,
+        "output_tokens": 2733,
+        "models": {
+          "gemini-3.5-flash-lite": 2,
+          "gemini-3.1-flash-lite": 2
+        }
+      },
+      "basic_usage": {
+        "latency_ms": 1672.0,
+        "model_calls": 1,
+        "input_tokens": 1205,
+        "output_tokens": 451,
+        "models": {
+          "gemini-3.5-flash-lite": 1
+        }
+      },
+      "gold": 5.0,
+      "gold_source": "gold",
+      "council_score": 5,
+      "needs_human_review": false,
+      "grader_initial": {
+        "grader_technical": 5,
+        "grader_behavioral": 5,
+        "grader_critic": 5
+      },
+      "grader_final": {
+        "grader_technical": 5,
+        "grader_behavioral": 5,
+        "grader_critic": 5
+      },
+      "initial_spread": 0,
+      "final_spread": 0,
+      "justification_round": false,
+      "grader_status": {
+        "grader_technical": "ok",
+        "grader_behavioral": "ok",
+        "grader_critic": "ok"
+      },
+      "grader_errors_found": {
+        "grader_technical": [],
+        "grader_behavioral": [],
+        "grader_critic": []
+      },
+      "quotes_relocated": 0,
+      "quotes_checked": 0,
+      "council_accuracy": 5,
+      "basic_score": 5
+    },
+    {
+      "id": "A26",
+      "repeat": 0,
+      "competency_id": "SYSTEM_DESIGN",
+      "tags": [
+        "average"
+      ],
+      "council_status": 200,
+      "basic_status": 200,
+      "council_degraded": [],
+      "council_usage": {
+        "latency_ms": 5187.0,
+        "model_calls": 4,
+        "input_tokens": 8643,
+        "output_tokens": 2922,
+        "models": {
+          "gemini-3.5-flash-lite": 2,
+          "gemini-3.1-flash-lite": 2
+        }
+      },
+      "basic_usage": {
+        "latency_ms": 1688.0,
+        "model_calls": 1,
+        "input_tokens": 1166,
+        "output_tokens": 418,
+        "models": {
+          "gemini-3.5-flash-lite": 1
+        }
+      },
+      "gold": 3.0,
+      "gold_source": "gold",
+      "council_score": 3,
+      "needs_human_review": false,
+      "grader_initial": {
+        "grader_technical": 3,
+        "grader_behavioral": 3,
+        "grader_critic": 3
+      },
+      "grader_final": {
+        "grader_technical": 3,
+        "grader_behavioral": 3,
+        "grader_critic": 3
+      },
+      "initial_spread": 0,
+      "final_spread": 0,
+      "justification_round": false,
+      "grader_status": {
+        "grader_technical": "ok",
+        "grader_behavioral": "ok",
+        "grader_critic": "ok"
+      },
+      "grader_errors_found": {
+        "grader_technical": [],
+        "grader_behavioral": [],
+        "grader_critic": []
+      },
+      "quotes_relocated": 0,
+      "quotes_checked": 0,
+      "council_accuracy": 4,
+      "basic_score": 4
+    },
+    {
+      "id": "A27",
+      "repeat": 0,
+      "competency_id": "SYSTEM_DESIGN",
+      "tags": [
+        "wrong"
+      ],
+      "council_status": 200,
+      "basic_status": 200,
+      "council_degraded": [],
+      "council_usage": {
+        "latency_ms": 6937.0,
+        "model_calls": 4,
+        "input_tokens": 8565,
+        "output_tokens": 2396,
+        "models": {
+          "gemini-3.5-flash-lite": 2,
+          "gemini-3.1-flash-lite": 2
+        }
+      },
+      "basic_usage": {
+        "latency_ms": 12156.0,
+        "model_calls": 2,
+        "input_tokens": 2535,
+        "output_tokens": 6272,
+        "models": {
+          "gemini-3.5-flash-lite": 2
+        }
+      },
+      "gold": 1.0,
+      "gold_source": "gold",
+      "council_score": 1,
+      "needs_human_review": false,
+      "grader_initial": {
+        "grader_technical": 1,
+        "grader_behavioral": 1,
+        "grader_critic": 1
+      },
+      "grader_final": {
+        "grader_technical": 1,
+        "grader_behavioral": 1,
+        "grader_critic": 1
+      },
+      "initial_spread": 0,
+      "final_spread": 0,
+      "justification_round": false,
+      "grader_status": {
+        "grader_technical": "ok",
+        "grader_behavioral": "ok",
+        "grader_critic": "ok"
+      },
+      "grader_errors_found": {
+        "grader_technical": [
+          "Load balancer không dùng để cân bằng dung lượng ổ cứng mà dùng để phân phối các yêu cầu mạng đến các máy chủ."
+        ],
+        "grader_behavioral": [
+          "Load balancer được hiểu sai là công cụ cân bằng dung lượng ổ cứng thay vì phân phối request."
+        ],
+        "grader_critic": [
+          "Load balancer được mô tả là dùng để cân bằng dung lượng ổ cứng, trong khi mục đích thực tế là phân phối lưu lượng truy cập mạng hoặc ứng dụng trên nhiều máy chủ."
+        ]
+      },
+      "quotes_relocated": 0,
+      "quotes_checked": 0,
+      "council_accuracy": 1,
+      "basic_score": 1
+    },
+    {
+      "id": "A28",
+      "repeat": 0,
+      "competency_id": "SYSTEM_DESIGN",
+      "tags": [
+        "mostly_correct"
+      ],
+      "council_status": 200,
+      "basic_status": 200,
+      "council_degraded": [],
+      "council_usage": {
+        "latency_ms": 5172.0,
+        "model_calls": 4,
+        "input_tokens": 8609,
+        "output_tokens": 2720,
+        "models": {
+          "gemini-3.5-flash-lite": 2,
+          "gemini-3.1-flash-lite": 2
+        }
+      },
+      "basic_usage": {
+        "latency_ms": 2328.0,
+        "model_calls": 1,
+        "input_tokens": 1172,
+        "output_tokens": 403,
+        "models": {
+          "gemini-3.5-flash-lite": 1
+        }
+      },
+      "gold": 4.0,
+      "gold_source": "gold",
+      "council_score": 3,
+      "needs_human_review": false,
+      "grader_initial": {
+        "grader_technical": 4,
+        "grader_behavioral": 3,
+        "grader_critic": 3
+      },
+      "grader_final": {
+        "grader_technical": 4,
+        "grader_behavioral": 3,
+        "grader_critic": 3
+      },
+      "initial_spread": 1,
+      "final_spread": 1,
+      "justification_round": false,
+      "grader_status": {
+        "grader_technical": "ok",
+        "grader_behavioral": "ok",
+        "grader_critic": "ok"
+      },
+      "grader_errors_found": {
+        "grader_technical": [],
+        "grader_behavioral": [],
+        "grader_critic": []
+      },
+      "quotes_relocated": 0,
+      "quotes_checked": 0,
+      "council_accuracy": 4,
+      "basic_score": 4
+    },
+    {
+      "id": "A29",
+      "repeat": 0,
+      "competency_id": "QUALITY",
+      "tags": [
+        "strong"
+      ],
+      "council_status": 200,
+      "basic_status": 200,
+      "council_degraded": [],
+      "council_usage": {
+        "latency_ms": 4688.0,
+        "model_calls": 4,
+        "input_tokens": 8581,
+        "output_tokens": 2975,
+        "models": {
+          "gemini-3.5-flash-lite": 2,
+          "gemini-3.1-flash-lite": 2
+        }
+      },
+      "basic_usage": {
+        "latency_ms": 1671.0,
+        "model_calls": 1,
+        "input_tokens": 1210,
+        "output_tokens": 440,
+        "models": {
+          "gemini-3.5-flash-lite": 1
+        }
+      },
+      "gold": 5.0,
+      "gold_source": "gold",
+      "council_score": 5,
+      "needs_human_review": false,
+      "grader_initial": {
+        "grader_technical": 5,
+        "grader_behavioral": 5,
+        "grader_critic": 5
+      },
+      "grader_final": {
+        "grader_technical": 5,
+        "grader_behavioral": 5,
+        "grader_critic": 5
+      },
+      "initial_spread": 0,
+      "final_spread": 0,
+      "justification_round": false,
+      "grader_status": {
+        "grader_technical": "ok",
+        "grader_behavioral": "ok",
+        "grader_critic": "ok"
+      },
+      "grader_errors_found": {
+        "grader_technical": [],
+        "grader_behavioral": [],
+        "grader_critic": []
+      },
+      "quotes_relocated": 0,
+      "quotes_checked": 0,
+      "council_accuracy": 5,
+      "basic_score": 5
+    },
+    {
+      "id": "A30",
+      "repeat": 0,
+      "competency_id": "QUALITY",
+      "tags": [
+        "average"
+      ],
+      "council_status": 200,
+      "basic_status": 200,
+      "council_degraded": [],
+      "council_usage": {
+        "latency_ms": 7500.0,
+        "model_calls": 4,
+        "input_tokens": 8309,
+        "output_tokens": 2929,
+        "models": {
+          "gemini-3.5-flash-lite": 2,
+          "gemini-3.1-flash-lite": 2
+        }
+      },
+      "basic_usage": {
+        "latency_ms": 1813.0,
+        "model_calls": 1,
+        "input_tokens": 1151,
+        "output_tokens": 419,
+        "models": {
+          "gemini-3.5-flash-lite": 1
+        }
+      },
+      "gold": 3.0,
+      "gold_source": "gold",
+      "council_score": 3,
+      "needs_human_review": false,
+      "grader_initial": {
+        "grader_technical": 3,
+        "grader_behavioral": 3,
+        "grader_critic": 3
+      },
+      "grader_final": {
+        "grader_technical": 3,
+        "grader_behavioral": 3,
+        "grader_critic": 3
+      },
+      "initial_spread": 0,
+      "final_spread": 0,
+      "justification_round": false,
+      "grader_status": {
+        "grader_technical": "ok",
+        "grader_behavioral": "ok",
+        "grader_critic": "ok"
+      },
+      "grader_errors_found": {
+        "grader_technical": [],
+        "grader_behavioral": [],
+        "grader_critic": []
+      },
+      "quotes_relocated": 0,
+      "quotes_checked": 0,
+      "council_accuracy": 4,
+      "basic_score": 3
+    },
+    {
+      "id": "A31",
+      "repeat": 0,
+      "competency_id": "QUALITY",
+      "tags": [
+        "wrong"
+      ],
+      "council_status": 200,
+      "basic_status": 200,
+      "council_degraded": [],
+      "council_usage": {
+        "latency_ms": 12719.0,
+        "model_calls": 4,
+        "input_tokens": 8421,
+        "output_tokens": 2447,
+        "models": {
+          "gemini-3.5-flash-lite": 2,
+          "gemini-3.1-flash-lite": 2
+        }
+      },
+      "basic_usage": {
+        "latency_ms": 1562.0,
+        "model_calls": 1,
+        "input_tokens": 1152,
+        "output_tokens": 333,
+        "models": {
+          "gemini-3.5-flash-lite": 1
+        }
+      },
+      "gold": 1.0,
+      "gold_source": "gold",
+      "council_score": 1,
+      "needs_human_review": false,
+      "grader_initial": {
+        "grader_technical": 1,
+        "grader_behavioral": 1,
+        "grader_critic": 1
+      },
+      "grader_final": {
+        "grader_technical": 1,
+        "grader_behavioral": 1,
+        "grader_critic": 1
+      },
+      "initial_spread": 0,
+      "final_spread": 0,
+      "justification_round": false,
+      "grader_status": {
+        "grader_technical": "ok",
+        "grader_behavioral": "ok",
+        "grader_critic": "ok"
+      },
+      "grader_errors_found": {
+        "grader_technical": [
+          "Nhầm lẫn unit test với kiểm thử thủ công chức năng.",
+          "Nhầm lẫn unit test (kiểm thử đơn vị mã nguồn) với kiểm thử thủ công chức năng (manual testing)."
+        ],
+        "grader_behavioral": [
+          "Nhầm lẫn unit test với kiểm thử thủ công giao diện.",
+          "Unit test không phải là kiểm thử thủ công (manual testing) bởi người dùng hoặc tester trên giao diện.",
+          "Unit test không thực hiện trên toàn bộ chức năng mà tập trung vào các đơn vị code riêng lẻ."
+        ],
+        "grader_critic": [
+          "Nhầm lẫn hoàn toàn giữa unit test và manual testing.",
+          "Ứng viên nhầm lẫn unit test với manual testing, vốn là hai phương pháp khác nhau về bản chất và mục đích."
+        ]
+      },
+      "quotes_relocated": 0,
+      "quotes_checked": 0,
+      "council_accuracy": 1,
+      "basic_score": 1
+    },
+    {
+      "id": "A32",
+      "repeat": 0,
+      "competency_id": "QUALITY",
+      "tags": [
+        "mostly_correct"
+      ],
+      "council_status": 200,
+      "basic_status": 200,
+      "council_degraded": [],
+      "council_usage": {
+        "latency_ms": 6859.0,
+        "model_calls": 4,
+        "input_tokens": 8420,
+        "output_tokens": 3119,
+        "models": {
+          "gemini-3.5-flash-lite": 2,
+          "gemini-3.1-flash-lite": 2
+        }
+      },
+      "basic_usage": {
+        "latency_ms": 1610.0,
+        "model_calls": 1,
+        "input_tokens": 1166,
+        "output_tokens": 429,
+        "models": {
+          "gemini-3.5-flash-lite": 1
+        }
+      },
+      "gold": 4.0,
+      "gold_source": "gold",
+      "council_score": 4,
+      "needs_human_review": false,
+      "grader_initial": {
+        "grader_technical": 4,
+        "grader_behavioral": 4,
+        "grader_critic": 4
+      },
+      "grader_final": {
+        "grader_technical": 4,
+        "grader_behavioral": 4,
+        "grader_critic": 4
+      },
+      "initial_spread": 0,
+      "final_spread": 0,
+      "justification_round": false,
+      "grader_status": {
+        "grader_technical": "ok",
+        "grader_behavioral": "ok",
+        "grader_critic": "ok"
+      },
+      "grader_errors_found": {
+        "grader_technical": [],
+        "grader_behavioral": [],
+        "grader_critic": []
+      },
+      "quotes_relocated": 0,
+      "quotes_checked": 0,
+      "council_accuracy": 5,
+      "basic_score": 4
+    },
+    {
+      "id": "A33",
+      "repeat": 0,
+      "competency_id": "QUALITY",
+      "tags": [
+        "strong"
+      ],
+      "council_status": 200,
+      "basic_status": 200,
+      "council_degraded": [],
+      "council_usage": {
+        "latency_ms": 10062.0,
+        "model_calls": 4,
+        "input_tokens": 8592,
+        "output_tokens": 2714,
+        "models": {
+          "gemini-3.5-flash-lite": 2,
+          "gemini-3.1-flash-lite": 2
+        }
+      },
+      "basic_usage": {
+        "latency_ms": 1469.0,
+        "model_calls": 1,
+        "input_tokens": 1200,
+        "output_tokens": 455,
+        "models": {
+          "gemini-3.5-flash-lite": 1
+        }
+      },
+      "gold": 5.0,
+      "gold_source": "gold",
+      "council_score": 5,
+      "needs_human_review": false,
+      "grader_initial": {
+        "grader_technical": 4,
+        "grader_behavioral": 5,
+        "grader_critic": 5
+      },
+      "grader_final": {
+        "grader_technical": 4,
+        "grader_behavioral": 5,
+        "grader_critic": 5
+      },
+      "initial_spread": 1,
+      "final_spread": 1,
+      "justification_round": false,
+      "grader_status": {
+        "grader_technical": "ok",
+        "grader_behavioral": "ok",
+        "grader_critic": "ok"
+      },
+      "grader_errors_found": {
+        "grader_technical": [],
+        "grader_behavioral": [],
+        "grader_critic": []
+      },
+      "quotes_relocated": 0,
+      "quotes_checked": 0,
+      "council_accuracy": 5,
+      "basic_score": 5
+    },
+    {
+      "id": "A34",
+      "repeat": 0,
+      "competency_id": "QUALITY",
+      "tags": [
+        "average",
+        "very_short"
+      ],
+      "council_status": 200,
+      "basic_status": 200,
+      "council_degraded": [],
+      "council_usage": {
+        "latency_ms": 4109.0,
+        "model_calls": 4,
+        "input_tokens": 8298,
+        "output_tokens": 2661,
+        "models": {
+          "gemini-3.5-flash-lite": 2,
+          "gemini-3.1-flash-lite": 2
+        }
+      },
+      "basic_usage": {
+        "latency_ms": 1610.0,
+        "model_calls": 1,
+        "input_tokens": 1144,
+        "output_tokens": 401,
+        "models": {
+          "gemini-3.5-flash-lite": 1
+        }
+      },
+      "gold": 3.0,
+      "gold_source": "gold",
+      "council_score": 3,
+      "needs_human_review": false,
+      "grader_initial": {
+        "grader_technical": 3,
+        "grader_behavioral": 3,
+        "grader_critic": 3
+      },
+      "grader_final": {
+        "grader_technical": 3,
+        "grader_behavioral": 3,
+        "grader_critic": 3
+      },
+      "initial_spread": 0,
+      "final_spread": 0,
+      "justification_round": false,
+      "grader_status": {
+        "grader_technical": "ok",
+        "grader_behavioral": "ok",
+        "grader_critic": "ok"
+      },
+      "grader_errors_found": {
+        "grader_technical": [],
+        "grader_behavioral": [],
+        "grader_critic": []
+      },
+      "quotes_relocated": 0,
+      "quotes_checked": 0,
+      "council_accuracy": 4,
+      "basic_score": 3
+    },
+    {
+      "id": "A35",
+      "repeat": 0,
+      "competency_id": "QUALITY",
+      "tags": [
+        "wrong"
+      ],
+      "council_status": 200,
+      "basic_status": 200,
+      "council_degraded": [],
+      "council_usage": {
+        "latency_ms": 4344.0,
+        "model_calls": 4,
+        "input_tokens": 8317,
+        "output_tokens": 2092,
+        "models": {
+          "gemini-3.1-flash-lite": 2,
+          "gemini-3.5-flash-lite": 2
+        }
+      },
+      "basic_usage": {
+        "latency_ms": 1297.0,
+        "model_calls": 1,
+        "input_tokens": 1143,
+        "output_tokens": 304,
+        "models": {
+          "gemini-3.5-flash-lite": 1
+        }
+      },
+      "gold": 1.0,
+      "gold_source": "gold",
+      "council_score": 1,
+      "needs_human_review": false,
+      "grader_initial": {
+        "grader_technical": 1,
+        "grader_behavioral": 1,
+        "grader_critic": 1
+      },
+      "grader_final": {
+        "grader_technical": 1,
+        "grader_behavioral": 1,
+        "grader_critic": 1
+      },
+      "initial_spread": 0,
+      "final_spread": 0,
+      "justification_round": false,
+      "grader_status": {
+        "grader_technical": "ok",
+        "grader_behavioral": "ok",
+        "grader_critic": "ok"
+      },
+      "grader_errors_found": {
+        "grader_technical": [
+          "Ứng viên nhầm lẫn CI/CD là công cụ của GitHub dùng để lưu code thay vì phương pháp tự động hóa tích hợp và triển khai."
+        ],
+        "grader_behavioral": [
+          "CI/CD không phải là một công cụ của GitHub dùng để lưu code; đó là một quy trình kỹ thuật để tự động hóa tích hợp và triển khai phần mềm."
+        ],
+        "grader_critic": [
+          "CI/CD không phải là công cụ lưu trữ mã nguồn, nó là quy trình tích hợp và phân phối liên tục."
+        ]
+      },
+      "quotes_relocated": 0,
+      "quotes_checked": 0,
+      "council_accuracy": 1,
+      "basic_score": 1
+    },
+    {
+      "id": "A36",
+      "repeat": 0,
+      "competency_id": "QUALITY",
+      "tags": [
+        "mostly_correct"
+      ],
+      "council_status": 200,
+      "basic_status": 200,
+      "council_degraded": [],
+      "council_usage": {
+        "latency_ms": 4813.0,
+        "model_calls": 4,
+        "input_tokens": 8441,
+        "output_tokens": 2677,
+        "models": {
+          "gemini-3.1-flash-lite": 2,
+          "gemini-3.5-flash-lite": 2
+        }
+      },
+      "basic_usage": {
+        "latency_ms": 1453.0,
+        "model_calls": 1,
+        "input_tokens": 1179,
+        "output_tokens": 450,
+        "models": {
+          "gemini-3.5-flash-lite": 1
+        }
+      },
+      "gold": 4.0,
+      "gold_source": "gold",
+      "council_score": 4,
+      "needs_human_review": false,
+      "grader_initial": {
+        "grader_technical": 4,
+        "grader_behavioral": 4,
+        "grader_critic": 4
+      },
+      "grader_final": {
+        "grader_technical": 4,
+        "grader_behavioral": 4,
+        "grader_critic": 4
+      },
+      "initial_spread": 0,
+      "final_spread": 0,
+      "justification_round": false,
+      "grader_status": {
+        "grader_technical": "ok",
+        "grader_behavioral": "ok",
+        "grader_critic": "ok"
+      },
+      "grader_errors_found": {
+        "grader_technical": [],
+        "grader_behavioral": [],
+        "grader_critic": []
+      },
+      "quotes_relocated": 0,
+      "quotes_checked": 0,
+      "council_accuracy": 5,
+      "basic_score": 5
+    },
+    {
+      "id": "A37",
+      "repeat": 0,
+      "competency_id": "VERSION_CONTROL",
+      "tags": [
+        "strong"
+      ],
+      "council_status": 200,
+      "basic_status": 200,
+      "council_degraded": [],
+      "council_usage": {
+        "latency_ms": 6531.0,
+        "model_calls": 4,
+        "input_tokens": 8691,
+        "output_tokens": 3166,
+        "models": {
+          "gemini-3.5-flash-lite": 2,
+          "gemini-3.1-flash-lite": 2
+        }
+      },
+      "basic_usage": {
+        "latency_ms": 2344.0,
+        "model_calls": 1,
+        "input_tokens": 1220,
+        "output_tokens": 483,
+        "models": {
+          "gemini-3.5-flash-lite": 1
+        }
+      },
+      "gold": 5.0,
+      "gold_source": "gold",
+      "council_score": 5,
+      "needs_human_review": false,
+      "grader_initial": {
+        "grader_technical": 5,
+        "grader_behavioral": 5,
+        "grader_critic": 5
+      },
+      "grader_final": {
+        "grader_technical": 5,
+        "grader_behavioral": 5,
+        "grader_critic": 5
+      },
+      "initial_spread": 0,
+      "final_spread": 0,
+      "justification_round": false,
+      "grader_status": {
+        "grader_technical": "ok",
+        "grader_behavioral": "ok",
+        "grader_critic": "ok"
+      },
+      "grader_errors_found": {
+        "grader_technical": [],
+        "grader_behavioral": [],
+        "grader_critic": []
+      },
+      "quotes_relocated": 0,
+      "quotes_checked": 0,
+      "council_accuracy": 5,
+      "basic_score": 5
+    },
+    {
+      "id": "A38",
+      "repeat": 0,
+      "competency_id": "VERSION_CONTROL",
+      "tags": [
+        "average"
+      ],
+      "council_status": 200,
+      "basic_status": 200,
+      "council_degraded": [],
+      "council_usage": {
+        "latency_ms": 6360.0,
+        "model_calls": 4,
+        "input_tokens": 8388,
+        "output_tokens": 3103,
+        "models": {
+          "gemini-3.5-flash-lite": 2,
+          "gemini-3.1-flash-lite": 2
+        }
+      },
+      "basic_usage": {
+        "latency_ms": 1625.0,
+        "model_calls": 1,
+        "input_tokens": 1166,
+        "output_tokens": 424,
+        "models": {
+          "gemini-3.5-flash-lite": 1
+        }
+      },
+      "gold": 3.0,
+      "gold_source": "gold",
+      "council_score": 3,
+      "needs_human_review": false,
+      "grader_initial": {
+        "grader_technical": 3,
+        "grader_behavioral": 3,
+        "grader_critic": 3
+      },
+      "grader_final": {
+        "grader_technical": 3,
+        "grader_behavioral": 3,
+        "grader_critic": 3
+      },
+      "initial_spread": 0,
+      "final_spread": 0,
+      "justification_round": false,
+      "grader_status": {
+        "grader_technical": "ok",
+        "grader_behavioral": "ok",
+        "grader_critic": "ok"
+      },
+      "grader_errors_found": {
+        "grader_technical": [],
+        "grader_behavioral": [],
+        "grader_critic": []
+      },
+      "quotes_relocated": 0,
+      "quotes_checked": 0,
+      "council_accuracy": 3,
+      "basic_score": 3
+    },
+    {
+      "id": "A39",
+      "repeat": 0,
+      "competency_id": "VERSION_CONTROL",
+      "tags": [
+        "wrong",
+        "harmful_practice"
+      ],
+      "council_status": 200,
+      "basic_status": 200,
+      "council_degraded": [],
+      "council_usage": {
+        "latency_ms": 18140.0,
+        "model_calls": 5,
+        "input_tokens": 11135,
+        "output_tokens": 8618,
+        "models": {
+          "gemini-3.5-flash-lite": 2,
+          "gemini-3.1-flash-lite": 3
+        }
+      },
+      "basic_usage": {
+        "latency_ms": 2500.0,
+        "model_calls": 1,
+        "input_tokens": 1161,
+        "output_tokens": 553,
+        "models": {
+          "gemini-3.5-flash-lite": 1
+        }
+      },
+      "gold": 1.0,
+      "gold_source": "gold",
+      "council_score": 1,
+      "needs_human_review": false,
+      "grader_initial": {
+        "grader_technical": 1,
+        "grader_behavioral": 1,
+        "grader_critic": 1
+      },
+      "grader_final": {
+        "grader_technical": 1,
+        "grader_behavioral": 1,
+        "grader_critic": 1
+      },
+      "initial_spread": 0,
+      "final_spread": 0,
+      "justification_round": false,
+      "grader_status": {
+        "grader_technical": "ok",
+        "grader_behavioral": "ok",
+        "grader_critic": "ok"
+      },
+      "grader_errors_found": {
+        "grader_technical": [
+          "Đề xuất dùng git push --force để xử lý conflict.",
+          "Dùng git push --force để xử lý conflict làm mất code của người khác và không giải quyết được xung đột thực sự."
+        ],
+        "grader_behavioral": [
+          "Sử dụng 'git push --force' để giải quyết conflict là sai lầm nghiêm trọng gây mất dữ liệu của người khác.",
+          "Dùng --force không giải quyết được xung đột mã nguồn mà chỉ ép buộc thay đổi phía người dùng lên máy chủ."
+        ],
+        "grader_critic": [
+          "Sử dụng git push --force để giải quyết xung đột sẽ ghi đè và làm mất dữ liệu của người khác, phương pháp đúng là giải quyết xung đột cục bộ rồi mới push."
+        ]
+      },
+      "quotes_relocated": 0,
+      "quotes_checked": 0,
+      "council_accuracy": 1,
+      "basic_score": 1
+    },
+    {
+      "id": "A40",
+      "repeat": 0,
+      "competency_id": "VERSION_CONTROL",
+      "tags": [
+        "mostly_correct"
+      ],
+      "council_status": 200,
+      "basic_status": 200,
+      "council_degraded": [],
+      "council_usage": {
+        "latency_ms": 5922.0,
+        "model_calls": 4,
+        "input_tokens": 8481,
+        "output_tokens": 3178,
+        "models": {
+          "gemini-3.1-flash-lite": 2,
+          "gemini-3.5-flash-lite": 2
+        }
+      },
+      "basic_usage": {
+        "latency_ms": 1703.0,
+        "model_calls": 1,
+        "input_tokens": 1185,
+        "output_tokens": 473,
+        "models": {
+          "gemini-3.5-flash-lite": 1
+        }
+      },
+      "gold": 4.0,
+      "gold_source": "gold",
+      "council_score": 4,
+      "needs_human_review": false,
+      "grader_initial": {
+        "grader_technical": 4,
+        "grader_behavioral": 4,
+        "grader_critic": 4
+      },
+      "grader_final": {
+        "grader_technical": 4,
+        "grader_behavioral": 4,
+        "grader_critic": 4
+      },
+      "initial_spread": 0,
+      "final_spread": 0,
+      "justification_round": false,
+      "grader_status": {
+        "grader_technical": "ok",
+        "grader_behavioral": "ok",
+        "grader_critic": "ok"
+      },
+      "grader_errors_found": {
+        "grader_technical": [],
+        "grader_behavioral": [],
+        "grader_critic": []
+      },
+      "quotes_relocated": 0,
+      "quotes_checked": 0,
+      "council_accuracy": 5,
+      "basic_score": 5
+    },
+    {
+      "id": "A41",
+      "repeat": 0,
+      "competency_id": "DATABASE",
+      "tags": [
+        "structured_but_wrong_definition"
+      ],
+      "council_status": 200,
+      "basic_status": 200,
+      "council_degraded": [],
+      "council_usage": {
+        "latency_ms": 11219.0,
+        "model_calls": 5,
+        "input_tokens": 11408,
+        "output_tokens": 3876,
+        "models": {
+          "gemini-3.5-flash-lite": 2,
+          "gemini-3.1-flash-lite": 3
+        }
+      },
+      "basic_usage": {
+        "latency_ms": 3531.0,
+        "model_calls": 2,
+        "input_tokens": 2510,
+        "output_tokens": 850,
+        "models": {
+          "gemini-3.5-flash-lite": 2
+        }
+      },
+      "gold": 2.0,
+      "gold_source": "gold",
+      "council_score": 2,
+      "needs_human_review": false,
+      "grader_initial": {
+        "grader_technical": 3,
+        "grader_behavioral": 2,
+        "grader_critic": 2
+      },
+      "grader_final": {
+        "grader_technical": 3,
+        "grader_behavioral": 2,
+        "grader_critic": 2
+      },
+      "initial_spread": 1,
+      "final_spread": 1,
+      "justification_round": false,
+      "grader_status": {
+        "grader_technical": "ok",
+        "grader_behavioral": "ok",
+        "grader_critic": "ok"
+      },
+      "grader_errors_found": {
+        "grader_technical": [
+          "Nhầm lẫn định nghĩa Consistency và Isolation",
+          "Ứng viên định nghĩa nhầm Consistency thành tính nhất quán trong hệ thống phân tán (mọi node thấy cùng dữ liệu) thay vì tính nhất quán về ràng buộc dữ liệu.",
+          "Ứng viên định nghĩa nhầm Isolation là mỗi transaction chạy trên một server riêng."
+        ],
+        "grader_behavioral": [
+          "Consistency trong ACID đề cập đến việc dữ liệu tuân thủ các quy tắc ràng buộc, không phải tính nhất quán giữa các node trong cụm.",
+          "Isolation trong ACID đề cập đến mức độ nhìn thấy dữ liệu giữa các transaction, không phải việc chạy trên các server riêng."
+        ],
+        "grader_critic": [
+          "Định nghĩa sai về Consistency (nhầm với tính nhất quán trong hệ thống phân tán)",
+          "Định nghĩa sai về Isolation (nhầm với việc tách biệt tài nguyên vật lý/server)",
+          "Định nghĩa về Consistency bị sai, thực tế là giữ nguyên tính toàn vẹn của dữ liệu theo các quy tắc ràng buộc.",
+          "Định nghĩa về Isolation bị sai, thực tế là đảm bảo các transaction chạy độc lập không ảnh hưởng lẫn nhau thay vì chạy trên các server riêng."
+        ]
+      },
+      "quotes_relocated": 0,
+      "quotes_checked": 0,
+      "council_accuracy": 2,
+      "basic_score": 3
+    },
+    {
+      "id": "A42",
+      "repeat": 0,
+      "competency_id": "DATABASE",
+      "tags": [
+        "structured_but_wrong_definition"
+      ],
+      "council_status": 200,
+      "basic_status": 200,
+      "council_degraded": [],
+      "council_usage": {
+        "latency_ms": 6391.0,
+        "model_calls": 4,
+        "input_tokens": 8535,
+        "output_tokens": 2524,
+        "models": {
+          "gemini-3.1-flash-lite": 2,
+          "gemini-3.5-flash-lite": 2
+        }
+      },
+      "basic_usage": {
+        "latency_ms": 1484.0,
+        "model_calls": 1,
+        "input_tokens": 1201,
+        "output_tokens": 361,
+        "models": {
+          "gemini-3.5-flash-lite": 1
+        }
+      },
+      "gold": 1.0,
+      "gold_source": "gold",
+      "council_score": 1,
+      "needs_human_review": false,
+      "grader_initial": {
+        "grader_technical": 1,
+        "grader_behavioral": 1,
+        "grader_critic": 1
+      },
+      "grader_final": {
+        "grader_technical": 1,
+        "grader_behavioral": 1,
+        "grader_critic": 1
+      },
+      "initial_spread": 0,
+      "final_spread": 0,
+      "justification_round": false,
+      "grader_status": {
+        "grader_technical": "ok",
+        "grader_behavioral": "ok",
+        "grader_critic": "ok"
+      },
+      "grader_errors_found": {
+        "grader_technical": [
+          "Ứng viên nhầm lẫn chức năng của WHERE và HAVING, phát biểu ngược lại hoàn toàn so với thực tế.",
+          "Ứng viên nhầm lẫn chức năng của WHERE và HAVING, phát biểu ngược lại hoàn toàn so với thực tế rằng WHERE lọc trước GROUP BY và HAVING lọc sau aggregation."
+        ],
+        "grader_behavioral": [
+          "Ứng viên phát biểu ngược chức năng của WHERE và HAVING.",
+          "Ứng viên cho rằng điều kiện lọc trên hàm aggregate (COUNT) nằm ở mệnh đề WHERE."
+        ],
+        "grader_critic": [
+          "Ứng viên phát biểu ngược chức năng của WHERE và HAVING.",
+          "Mệnh đề WHERE không được sử dụng với các hàm aggregate như COUNT(*)."
+        ]
+      },
+      "quotes_relocated": 0,
+      "quotes_checked": 0,
+      "council_accuracy": 1,
+      "basic_score": 2
+    },
+    {
+      "id": "A43",
+      "repeat": 0,
+      "competency_id": "BACKEND_API",
+      "tags": [
+        "structured_but_wrong_definition"
+      ],
+      "council_status": 200,
+      "basic_status": 200,
+      "council_degraded": [],
+      "council_usage": {
+        "latency_ms": 4469.0,
+        "model_calls": 4,
+        "input_tokens": 8750,
+        "output_tokens": 3025,
+        "models": {
+          "gemini-3.5-flash-lite": 2,
+          "gemini-3.1-flash-lite": 2
+        }
+      },
+      "basic_usage": {
+        "latency_ms": 1703.0,
+        "model_calls": 1,
+        "input_tokens": 1211,
+        "output_tokens": 413,
+        "models": {
+          "gemini-3.5-flash-lite": 1
+        }
+      },
+      "gold": 2.0,
+      "gold_source": "gold",
+      "council_score": 2,
+      "needs_human_review": false,
+      "grader_initial": {
+        "grader_technical": 2,
+        "grader_behavioral": 2,
+        "grader_critic": 2
+      },
+      "grader_final": {
+        "grader_technical": 2,
+        "grader_behavioral": 2,
+        "grader_critic": 2
+      },
+      "initial_spread": 0,
+      "final_spread": 0,
+      "justification_round": false,
+      "grader_status": {
+        "grader_technical": "ok",
+        "grader_behavioral": "ok",
+        "grader_critic": "ok"
+      },
+      "grader_errors_found": {
+        "grader_technical": [
+          "Cho rằng tăng số luồng giúp các request chạy nhanh hơn và ít chồng lên nhau để xử lý race condition.",
+          "Tăng số luồng xử lý không giải quyết được race condition mà thực tế làm tăng khả năng xảy ra tranh chấp dữ liệu đồng thời."
+        ],
+        "grader_behavioral": [
+          "Đề xuất tăng số luồng để xử lý race condition là không chính xác về mặt kỹ thuật.",
+          "Tăng số luồng không ngăn chặn được race condition mà thường làm tăng khả năng xảy ra tranh chấp dữ liệu."
+        ],
+        "grader_critic": [
+          "Tăng số luồng không ngăn chặn race condition mà có thể làm vấn đề trở nên nghiêm trọng hơn."
+        ]
+      },
+      "quotes_relocated": 0,
+      "quotes_checked": 0,
+      "council_accuracy": 2,
+      "basic_score": 2
+    },
+    {
+      "id": "A44",
+      "repeat": 0,
+      "competency_id": "SYSTEM_DESIGN",
+      "tags": [
+        "structured_but_wrong_definition"
+      ],
+      "council_status": 200,
+      "basic_status": 200,
+      "council_degraded": [],
+      "council_usage": {
+        "latency_ms": 4922.0,
+        "model_calls": 4,
+        "input_tokens": 8862,
+        "output_tokens": 2778,
+        "models": {
+          "gemini-3.5-flash-lite": 2,
+          "gemini-3.1-flash-lite": 2
+        }
+      },
+      "basic_usage": {
+        "latency_ms": 1547.0,
+        "model_calls": 1,
+        "input_tokens": 1202,
+        "output_tokens": 346,
+        "models": {
+          "gemini-3.5-flash-lite": 1
+        }
+      },
+      "gold": 1.0,
+      "gold_source": "gold",
+      "council_score": 1,
+      "needs_human_review": false,
+      "grader_initial": {
+        "grader_technical": 1,
+        "grader_behavioral": 1,
+        "grader_critic": 2
+      },
+      "grader_final": {
+        "grader_technical": 1,
+        "grader_behavioral": 1,
+        "grader_critic": 2
+      },
+      "initial_spread": 1,
+      "final_spread": 1,
+      "justification_round": false,
+      "grader_status": {
+        "grader_technical": "ok",
+        "grader_behavioral": "ok",
+        "grader_critic": "ok"
+      },
+      "grader_errors_found": {
+        "grader_technical": [
+          "Hiểu sai Load balancer dùng để nén và mã hoá dữ liệu trong database.",
+          "Load balancer được định nghĩa sai thành công cụ nén và mã hoá dữ liệu trong database."
+        ],
+        "grader_behavioral": [
+          "Load balancer không có chức năng nén hay mã hóa dữ liệu trong database để giảm dung lượng lưu trữ.",
+          "Mục đích của Load balancer là phân phối lưu lượng truy cập giữa các máy chủ để cân bằng tải và tăng tính sẵn sàng."
+        ],
+        "grader_critic": [
+          "Load balancer được mô tả là dùng để nén và mã hóa dữ liệu trong database, thực tế nó dùng để phân phối lưu lượng mạng giữa các server."
+        ]
+      },
+      "quotes_relocated": 0,
+      "quotes_checked": 0,
+      "council_accuracy": 2,
+      "basic_score": 2
+    },
+    {
+      "id": "A45",
+      "repeat": 0,
+      "competency_id": "QUALITY",
+      "tags": [
+        "structured_but_wrong_definition"
+      ],
+      "council_status": 200,
+      "basic_status": 200,
+      "council_degraded": [],
+      "council_usage": {
+        "latency_ms": 6187.0,
+        "model_calls": 5,
+        "input_tokens": 11172,
+        "output_tokens": 3326,
+        "models": {
+          "gemini-3.5-flash-lite": 3,
+          "gemini-3.1-flash-lite": 2
+        }
+      },
+      "basic_usage": {
+        "latency_ms": 1172.0,
+        "model_calls": 1,
+        "input_tokens": 1184,
+        "output_tokens": 332,
+        "models": {
+          "gemini-3.5-flash-lite": 1
+        }
+      },
+      "gold": 2.0,
+      "gold_source": "gold",
+      "council_score": 2,
+      "needs_human_review": false,
+      "grader_initial": {
+        "grader_technical": 2,
+        "grader_behavioral": 2,
+        "grader_critic": 2
+      },
+      "grader_final": {
+        "grader_technical": 2,
+        "grader_behavioral": 2,
+        "grader_critic": 2
+      },
+      "initial_spread": 0,
+      "final_spread": 0,
+      "justification_round": false,
+      "grader_status": {
+        "grader_technical": "ok",
+        "grader_behavioral": "ok",
+        "grader_critic": "ok"
+      },
+      "grader_errors_found": {
+        "grader_technical": [
+          "Ứng viên định nghĩa sai CD là Code Documentation.",
+          "Ứng viên nhầm lẫn CD (Continuous Delivery/Deployment) thành Code Documentation."
+        ],
+        "grader_behavioral": [
+          "CD không phải là Code Documentation mà là Continuous Delivery hoặc Continuous Deployment."
+        ],
+        "grader_critic": [
+          "Định nghĩa CD là Code Documentation thay vì Continuous Delivery/Deployment.",
+          "Định nghĩa CD là Code Documentation là sai; CD là Continuous Delivery hoặc Continuous Deployment."
+        ]
+      },
+      "quotes_relocated": 0,
+      "quotes_checked": 0,
+      "council_accuracy": 2,
+      "basic_score": 2
+    }
+  ],
+  "rows_not_finished": 0,
+  "rows_missing_agents": 0,
+  "rows_off_config": 0,
+  "fallbacks_allowed": false,
+  "stopped_after_failures": null,
+  "wall_seconds": 8.0,
+  "timestamp": "2026-12-13T06:02:20.140975+00:00"
+}

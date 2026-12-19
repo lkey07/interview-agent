@@ -1,0 +1,31 @@
+{
+  "competency_id": "SEJ-FEATURE",
+  "role": "Software Engineer",
+  "level": "junior",
+  "title": "Thiết kế và kiểm thử tính năng",
+  "description": "Xây dựng tính năng có hợp đồng đầu vào rõ, xử lý lỗi dự đoán được và kiểm thử hành vi quan trọng.",
+  "language": "vi",
+  "rubric_version": "kb-rubric-v1",
+  "levels": {
+    "1": "Ứng viên không thể xác định đầu vào hoặc đầu ra của tính năng, không đề cập đến việc xử lý lỗi hay kiểm thử cơ bản.",
+    "2": "Ứng viên xác định được yêu cầu cơ bản nhưng bỏ sót các trường hợp biên quan trọng và không có kế hoạch kiểm thử cụ thể.",
+    "3": "Ứng viên thiết kế được hợp đồng dữ liệu đơn giản và xử lý được các lỗi phổ biến, tuy nhiên các kịch bản kiểm thử còn sơ sài.",
+    "4": "Ứng viên thiết kế hợp đồng tính năng rõ ràng, xử lý tốt các lỗi dự đoán được và xây dựng được các bộ kiểm thử đơn vị bao phủ các luồng chính.",
+    "5": "Ứng viên thiết kế tính năng với cấu trúc dữ liệu chặt chẽ, xử lý lỗi toàn diện và chủ động đề xuất các kịch bản kiểm thử biên để đảm bảo tính ổn định của hệ thống."
+  },
+  "examples": {
+    "question": {
+      "question_id": "SEJ-FEATURE-001-VI",
+      "text": "Bạn sẽ phân biệt trách nhiệm của lớp API và lớp nghiệp vụ khi xây tính năng tạo đơn hàng như thế nào?"
+    },
+    "2": {
+      "answer": "Lớp API sẽ chịu trách nhiệm tiếp nhận yêu cầu từ người dùng và trả về kết quả cho họ. Sau đó, lớp nghiệp vụ sẽ thực hiện các bước để lưu thông tin đơn hàng vào cơ sở dữ liệu.",
+      "why": "Ứng viên xác định được vai trò cơ bản của API nhưng bỏ sót hoàn toàn việc xác thực dữ liệu đầu vào và tách biệt logic nghiệp vụ để kiểm thử độc lập."
+    },
+    "4": {
+      "answer": "Lớp API đóng vai trò là điểm tiếp nhận, chịu trách nhiệm xử lý các vấn đề về HTTP như mã trạng thái và xác thực định dạng dữ liệu đầu vào cơ bản. Lớp nghiệp vụ sẽ chứa các quy tắc tính toán giá trị đơn hàng và kiểm tra tồn kho, giúp các logic này có thể được kiểm thử độc lập mà không cần phụ thuộc vào giao thức HTTP.",
+      "why": "Ứng viên đã phân biệt tốt trách nhiệm và nhấn mạnh được khả năng kiểm thử độc lập, nhưng chưa đề cập đến việc xử lý lỗi toàn diện hoặc các kịch bản biên cần thiết cho hệ thống."
+    }
+  },
+  "provenance": "drafted with gemini-3.1-flash-lite (scripts/draft_rubrics.py); reviewed 2026-12-13 with AI assistance (Claude) at the team's request"
+}

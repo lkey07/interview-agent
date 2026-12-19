@@ -1,0 +1,31 @@
+{
+  "competency_id": "BEI-DEBUG",
+  "role": "Backend Engineer",
+  "level": "intern",
+  "title": "Debugging and code hygiene",
+  "description": "Reproduce backend bugs, read stack traces and logs, and write simple unit tests.",
+  "language": "en",
+  "rubric_version": "kb-rubric-v1",
+  "levels": {
+    "1": "The candidate is unable to interpret basic stack traces or identify the location of an error in provided code snippets.",
+    "2": "The candidate identifies the general area of a bug but struggles to isolate the root cause or suggests testing methods that do not verify the fix.",
+    "3": "The candidate correctly reads stack traces to find errors and writes basic unit tests, though they may overlook edge cases or fail to explain the debugging process clearly.",
+    "4": "The candidate systematically reproduces bugs using logs, writes effective unit tests for the identified issue, and maintains clean, readable code throughout the process.",
+    "5": "The candidate demonstrates a proactive debugging approach by analyzing logs to identify root causes, writes comprehensive unit tests covering edge cases, and explains the trade-offs of their chosen fix."
+  },
+  "examples": {
+    "question": {
+      "question_id": "BEI-DEBUG-EN-001",
+      "text": "When reading a backend exception stack trace, how do you locate the exact line in your own application code where the error originated versus third-party library frames?"
+    },
+    "2": {
+      "answer": "I usually look at the top of the stack trace to see the error message and the first file path listed. If the path contains the project folder name, I assume that is where the error happened. I don't really pay attention to the library frames because they are usually just noise.",
+      "why": "The candidate correctly identifies looking for project paths but fails to distinguish between the runtime-specific order of frames and incorrectly dismisses the importance of library frames in the call stack."
+    },
+    "4": {
+      "answer": "I start by scanning the stack trace for file paths that match my project structure, ignoring frames that point to node_modules or external library directories. Once I find the first frame belonging to my application code, I examine the line number and the surrounding code to understand the state of the variables at that point. This helps me trace back the execution flow to see how the invalid input or state reached that specific function.",
+      "why": "The candidate correctly explains how to isolate application code from library frames and inspect the execution flow, but misses the level 5 requirement of discussing the trade-offs of the fix or verifying the solution."
+    }
+  },
+  "provenance": "drafted with gemini-3.1-flash-lite (scripts/draft_rubrics.py); reviewed 2026-12-13 with AI assistance (Claude) at the team's request"
+}

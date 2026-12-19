@@ -1,0 +1,31 @@
+{
+  "competency_id": "FSS-ARCH",
+  "role": "Fullstack Engineer",
+  "level": "senior",
+  "title": "End-to-end system architecture",
+  "description": "Architect fullstack platforms spanning BFFs, event-driven backends, rendering modes and data stores.",
+  "language": "en",
+  "rubric_version": "kb-rubric-v1",
+  "levels": {
+    "1": "The candidate fails to demonstrate understanding of system components, offering solutions that are technically incorrect or entirely irrelevant to the requested architecture.",
+    "2": "The candidate shows major gaps in connecting BFFs, backends, and data stores, often proposing patterns that violate fundamental principles of scalability or data consistency.",
+    "3": "The candidate provides a functional architecture that covers basic rendering modes and data storage, though they struggle to explain the trade-offs between synchronous and event-driven communication.",
+    "4": "The candidate designs a coherent system integrating BFFs and event-driven backends, clearly articulating the rationale behind chosen rendering modes and data storage strategies.",
+    "5": "The candidate delivers a robust, scalable architecture that balances complex trade-offs between consistency and availability, while demonstrating how to verify system performance and reliability through observability and testing."
+  },
+  "examples": {
+    "question": {
+      "question_id": "FSS-ARCH-EN-001",
+      "text": "What problem does the Backend-for-Frontend (BFF) pattern solve, and when is a dedicated BFF justified over having web and mobile clients call core domain services directly?"
+    },
+    "2": {
+      "answer": "A BFF is basically just a proxy layer that sits in front of your microservices to handle authentication and routing. You should use one whenever you have a lot of traffic so that you can cache the responses at the edge and reduce the load on your core services. It is really just a way to make sure the frontend doesn't talk directly to the database.",
+      "why": "This answer is level 2 because it incorrectly defines the BFF's primary purpose as a caching proxy and fails to address client-specific data shaping or the problem of chatty communication."
+    },
+    "4": {
+      "answer": "The BFF pattern is used to tailor API responses to the specific needs of different clients, such as mobile versus web, by aggregating data from multiple downstream services into a single payload. It is justified when clients would otherwise need to perform multiple round trips to fetch data or when you need to handle client-specific concerns like cookie termination or token management without cluttering core domain services. By keeping the BFF thin, you ensure that business logic remains in the domain services while the frontend gets exactly the data structure it requires.",
+      "why": "This answer is level 4 because it correctly identifies data aggregation and client-specific logic but misses the nuance of how to avoid duplicating domain logic within the BFF layer."
+    }
+  },
+  "provenance": "drafted with gemini-3.1-flash-lite (scripts/draft_rubrics.py); reviewed 2026-12-13 with AI assistance (Claude) at the team's request"
+}

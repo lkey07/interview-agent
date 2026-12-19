@@ -1,0 +1,63 @@
+{
+  "generated_at": "2026-12-12T15:04:55.172021+00:00",
+  "use_case": "UC-07",
+  "v1": {
+    "label": "baseline (volatile RAM store lost on restart, naive sliding-window truncation, no 5-section checkpoint, unsigned resume link)",
+    "resume_success_rate": 0.0,
+    "compaction_5_sections_valid": false,
+    "post_compaction_repeat_rate": 1.0,
+    "grading_compaction_max_delta": 1.0,
+    "expired_or_foreign_link_blocked": false
+  },
+  "v2": {
+    "label": "hardened UC-07 harness (persistent checkpointing, pause/resume clock, 5-section CompactionCheckpoint + do_not_repeat, full-transcript grading, signed 24h resume link)",
+    "resume_success_rate": 1.0,
+    "compaction_5_sections_valid": true,
+    "post_compaction_repeat_rate": 0.0,
+    "grading_compaction_max_delta": 0.0,
+    "expired_or_foreign_link_blocked": true
+  },
+  "cases": [
+    {
+      "id": "UC07-REG-01",
+      "name": "backend restart resume success rate after 5 turns",
+      "v1": 0.0,
+      "v2": 1.0,
+      "target": 1.0
+    },
+    {
+      "id": "UC07-REG-02",
+      "name": "5-section compaction checkpoint completeness",
+      "v1": false,
+      "v2": true,
+      "target": true
+    },
+    {
+      "id": "UC07-REG-03",
+      "name": "post-compaction question repeat rate (lower is better, <= 0.05)",
+      "v1": 1.0,
+      "v2": 0.0,
+      "target": "<= 0.05"
+    },
+    {
+      "id": "UC07-REG-04",
+      "name": "grading score delta compacted vs uncompacted (lower is better, <= 0.5)",
+      "v1": 1.0,
+      "v2": 0.0,
+      "target": "<= 0.5"
+    },
+    {
+      "id": "UC07-REG-05",
+      "name": "expired / foreign resume link rejected and logged",
+      "v1": false,
+      "v2": true,
+      "target": true
+    }
+  ],
+  "delta_summary": {
+    "resume_success_gain": 1.0,
+    "repeat_rate_reduction": 1.0,
+    "grading_delta_reduction": 1.0,
+    "notes": "Real v1-vs-v2 execution: v2 raises backend restart resume success from 0% to 100%, enforces 5-section CompactionCheckpoint + do_not_repeat (0% repeat rate vs 100%), eliminates grading score drift by keeping intact transcript outside context (delta 0.0 vs 1.0), and blocks expired/foreign signed resume links."
+  }
+}

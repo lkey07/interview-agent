@@ -1,0 +1,31 @@
+{
+  "competency_id": "AEI-ML",
+  "role": "AI Engineer",
+  "level": "intern",
+  "title": "Nền tảng học máy",
+  "description": "Giải thích bài toán phân loại, hồi quy, chỉ số đánh giá và quy trình huấn luyện mô hình cơ bản.",
+  "language": "vi",
+  "rubric_version": "kb-rubric-v1",
+  "levels": {
+    "1": "Ứng viên không thể phân biệt được bài toán phân loại và hồi quy, hoặc đưa ra các định nghĩa sai lệch hoàn toàn về quy trình huấn luyện mô hình.",
+    "2": "Ứng viên có hiểu biết sơ khai nhưng nhầm lẫn giữa các chỉ số đánh giá như Accuracy và MSE, đồng thời không nắm vững các bước cơ bản trong quy trình huấn luyện.",
+    "3": "Ứng viên định nghĩa đúng bài toán phân loại và hồi quy, nêu được các chỉ số cơ bản như Accuracy hoặc MSE nhưng giải thích quy trình huấn luyện còn thiếu sót các bước quan trọng như chia tập dữ liệu.",
+    "4": "Ứng viên giải thích rõ ràng sự khác biệt giữa phân loại và hồi quy, lựa chọn đúng chỉ số đánh giá cho từng bài toán và mô tả được quy trình huấn luyện từ tiền xử lý đến đánh giá.",
+    "5": "Ứng viên trình bày chính xác các khái niệm, phân tích được ưu nhược điểm của từng chỉ số đánh giá trong các trường hợp dữ liệu mất cân bằng và giải thích được cách kiểm chứng mô hình để tránh hiện tượng quá khớp."
+  },
+  "examples": {
+    "question": {
+      "question_id": "AEI-ML-002",
+      "text": "Vì sao accuracy có thể gây hiểu nhầm khi hai lớp dữ liệu mất cân bằng?"
+    },
+    "2": {
+      "answer": "Accuracy là tỉ lệ dự đoán đúng trên tổng số mẫu, nên nếu dữ liệu mất cân bằng thì mô hình chỉ cần dự đoán tất cả là lớp đa số là sẽ có độ chính xác rất cao. Tuy nhiên, tôi nghĩ accuracy vẫn là chỉ số tốt nhất để đánh giá mọi mô hình vì nó cho thấy tổng thể mô hình dự đoán đúng bao nhiêu phần trăm.",
+      "why": "Ứng viên nhận diện được vấn đề dự đoán lớp đa số nhưng lại đưa ra nhận định sai lầm rằng accuracy là chỉ số tốt nhất cho mọi trường hợp, cho thấy sự nhầm lẫn về bản chất chỉ số đánh giá."
+    },
+    "4": {
+      "answer": "Khi dữ liệu mất cân bằng, accuracy dễ gây hiểu nhầm vì mô hình có thể đạt độ chính xác cao bằng cách chỉ dự đoán lớp đa số mà bỏ qua hoàn toàn lớp hiếm. Để khắc phục, chúng ta nên sử dụng các chỉ số như precision, recall hoặc xem xét ma trận nhầm lẫn để đánh giá hiệu quả thực sự trên từng lớp. Điều này giúp hiểu rõ mô hình đang hoạt động như thế nào đối với các trường hợp quan trọng thay vì chỉ nhìn vào con số tổng quát.",
+      "why": "Ứng viên giải thích đúng lý do tại sao accuracy gây hiểu nhầm và đề xuất các chỉ số thay thế phù hợp, nhưng chưa đề cập đến việc phân tích sâu hơn về các trường hợp dữ liệu mất cân bằng nghiêm trọng hoặc cách kiểm chứng để tránh quá khớp."
+    }
+  },
+  "provenance": "drafted with gemini-3.1-flash-lite (scripts/draft_rubrics.py); reviewed 2026-12-13 with AI assistance (Claude) at the team's request"
+}

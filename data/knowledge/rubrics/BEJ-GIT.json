@@ -1,0 +1,31 @@
+{
+  "competency_id": "BEJ-GIT",
+  "role": "Backend Engineer",
+  "level": "junior",
+  "title": null,
+  "description": "Dùng Git khi làm việc nhóm: nhánh, commit, merge và rebase, xử lý xung đột, quy trình review.",
+  "language": "vi",
+  "rubric_version": "kb-rubric-v1",
+  "levels": {
+    "1": "Ứng viên không biết sử dụng các lệnh Git cơ bản hoặc không hiểu quy trình làm việc với mã nguồn.",
+    "2": "Ứng viên biết các lệnh cơ bản như commit và push nhưng thường xuyên gặp lỗi khi xử lý xung đột hoặc không hiểu cách phân nhánh.",
+    "3": "Ứng viên thực hiện được các thao tác cơ bản như tạo nhánh, commit và merge, nhưng còn lúng túng khi giải quyết xung đột phức tạp hoặc quy trình review.",
+    "4": "Ứng viên thành thạo quy trình làm việc với Git, biết cách tạo nhánh, xử lý xung đột và tuân thủ quy trình review mã nguồn một cách rõ ràng.",
+    "5": "Ứng viên nắm vững Git, hiểu rõ sự khác biệt giữa merge và rebase, biết cách quản lý lịch sử commit sạch sẽ và giải thích được quy trình review hiệu quả."
+  },
+  "examples": {
+    "question": {
+      "question_id": null,
+      "text": "Bạn hãy mô tả quy trình làm việc của bạn với Git khi thực hiện một tính năng mới trong một dự án nhóm."
+    },
+    "2": {
+      "answer": "Khi làm tính năng mới, tôi thường tạo một nhánh mới rồi code xong thì commit và push thẳng lên nhánh chính để mọi người cùng thấy. Nếu có lỗi xung đột xảy ra, tôi thường xóa code của mình đi và copy lại từ nhánh chính để cho nhanh.",
+      "why": "Ứng viên biết tạo nhánh và commit nhưng không hiểu quy trình làm việc nhóm chuẩn, đặc biệt là cách xử lý xung đột sai lệch hoàn toàn so với thực tế."
+    },
+    "4": {
+      "answer": "Tôi sẽ tạo một nhánh riêng từ nhánh develop, thực hiện các commit nhỏ có ý nghĩa và sau đó tạo một pull request để đồng nghiệp review. Nếu có xung đột khi merge, tôi sẽ pull code mới nhất về nhánh của mình, giải quyết xung đột cục bộ rồi mới push lại. Sau khi được duyệt và kiểm tra kỹ, tôi sẽ merge nhánh đó vào nhánh chính.",
+      "why": "Ứng viên thể hiện sự thành thạo trong quy trình làm việc, xử lý xung đột đúng cách và tuân thủ quy trình review, nhưng chưa đề cập đến việc sử dụng rebase để giữ lịch sử commit sạch sẽ như yêu cầu của mức 5."
+    }
+  },
+  "provenance": "drafted with gemini-3.1-flash-lite (scripts/draft_rubrics.py); reviewed 2026-12-13 with AI assistance (Claude) at the team's request"
+}

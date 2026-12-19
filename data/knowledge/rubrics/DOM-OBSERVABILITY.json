@@ -1,0 +1,31 @@
+{
+  "competency_id": "DOM-OBSERVABILITY",
+  "role": "DevOps Engineer",
+  "level": "middle",
+  "title": "Monitoring, logging and incident response",
+  "description": "Configure metrics, centralized logs, actionable alerts and troubleshoot production degradations.",
+  "language": "en",
+  "rubric_version": "kb-rubric-v1",
+  "levels": {
+    "1": "The candidate cannot explain basic monitoring concepts or fails to identify how logs and metrics relate to system health.",
+    "2": "The candidate mentions basic tools but struggles to define actionable alerts or lacks a structured approach to troubleshooting production issues.",
+    "3": "The candidate describes how to set up standard metrics and logs, and outlines a basic incident response process, though they struggle with complex troubleshooting scenarios.",
+    "4": "The candidate demonstrates how to configure meaningful alerts and centralized logging, and explains a logical, step-by-step process for diagnosing production degradations.",
+    "5": "The candidate articulates trade-offs in monitoring tool selection, designs high-signal alerting strategies, and explains how to verify system recovery through telemetry and log analysis."
+  },
+  "examples": {
+    "question": {
+      "question_id": "DOM-OBSERVABILITY-EN-004",
+      "text": "In Prometheus, what is a high-cardinality label problem, and why can adding `user_id` or `request_id` as a metric label overload your monitoring stack?"
+    },
+    "2": {
+      "answer": "High cardinality happens when you have too many different values for a label, which makes the monitoring system run slower. If you add user_id to a metric, it just creates a lot of data points that take up more disk space than usual.",
+      "why": "The candidate correctly identifies that high cardinality impacts performance but fails to explain the core technical mechanism of time series explosion in memory."
+    },
+    "4": {
+      "answer": "High cardinality occurs when a label has an extremely large number of unique values, which forces Prometheus to create a new time series for every unique combination of labels. Because each time series is stored in memory and indexed in the TSDB, adding something like user_id creates millions of series that quickly exhaust the server's RAM and cause query performance to collapse.",
+      "why": "The candidate correctly explains the technical impact on memory and storage but does not discuss the trade-offs of using alternative approaches like exemplars or external logging for high-cardinality data."
+    }
+  },
+  "provenance": "drafted with gemini-3.1-flash-lite (scripts/draft_rubrics.py); reviewed 2026-12-13 with AI assistance (Claude) at the team's request"
+}

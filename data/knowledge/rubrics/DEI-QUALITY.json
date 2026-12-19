@@ -1,0 +1,31 @@
+{
+  "competency_id": "DEI-QUALITY",
+  "role": "Data Engineer",
+  "level": "intern",
+  "title": "Data validation and scripting",
+  "description": "Detect duplicates, missing values and format errors, and debug simple data scripts.",
+  "language": "en",
+  "rubric_version": "kb-rubric-v1",
+  "levels": {
+    "1": "The candidate fails to identify basic data quality issues like duplicates or missing values and cannot suggest any debugging approach for simple scripts.",
+    "2": "The candidate recognizes some data quality issues but lacks a systematic approach to validation and struggles to isolate errors within basic data processing scripts.",
+    "3": "The candidate correctly identifies common data quality issues and uses basic print statements or manual checks to debug scripts, though the process is not fully automated.",
+    "4": "The candidate demonstrates a structured approach to identifying duplicates and missing values while using standard debugging techniques like step-through execution or logical assertions.",
+    "5": "The candidate proactively implements automated validation checks for data integrity and explains the trade-offs between different debugging methods, such as logging versus unit testing, for data pipelines."
+  },
+  "examples": {
+    "question": {
+      "question_id": "DEI-QUALITY-EN-007",
+      "text": "How do you distinguish between an exact duplicate row and two records sharing a primary key with different update timestamps when cleaning data?"
+    },
+    "2": {
+      "answer": "I would look at the rows to see if they are identical in every single column. If they match completely, I would just remove the duplicates using a distinct command. I am not sure how to handle the timestamp part, but I would probably just keep the first one I see.",
+      "why": "The candidate correctly identifies how to handle exact duplicates but fails to provide a logical approach for handling records with different timestamps, defaulting to an arbitrary selection."
+    },
+    "4": {
+      "answer": "For exact duplicates where every column is identical, I would use a distinct operation to collapse them into a single record. When records share a primary key but have different timestamps, I would use a window function like ROW_NUMBER partitioned by the key and ordered by the timestamp descending to select the most recent version. This allows me to filter for only the latest state of each record while keeping the historical data if needed.",
+      "why": "The candidate correctly explains the logic for both exact duplicates and versioned records using appropriate technical methods but fails to discuss the automated validation or integrity checks required for level 5."
+    }
+  },
+  "provenance": "drafted with gemini-3.1-flash-lite (scripts/draft_rubrics.py); reviewed 2026-12-13 with AI assistance (Claude) at the team's request"
+}

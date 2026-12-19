@@ -1,0 +1,31 @@
+{
+  "competency_id": "AEM-OPS",
+  "role": "AI Engineer",
+  "level": "middle",
+  "title": "Vận hành dịch vụ AI",
+  "description": "Tối ưu độ trễ, throughput, chi phí suy luận; theo dõi drift và triển khai phiên bản an toàn.",
+  "language": "vi",
+  "rubric_version": "kb-rubric-v1",
+  "levels": {
+    "1": "Ứng viên không nắm được các khái niệm cơ bản về triển khai mô hình hoặc không đưa ra được giải pháp nào cho việc tối ưu hiệu năng và giám sát hệ thống.",
+    "2": "Ứng viên có hiểu biết sơ lược nhưng mắc lỗi nghiêm trọng về kỹ thuật, ví dụ như không phân biệt được sự khác biệt giữa độ trễ và throughput hoặc đề xuất quy trình triển khai thiếu an toàn.",
+    "3": "Ứng viên hiểu các khái niệm cơ bản về tối ưu hóa suy luận và giám sát drift, tuy nhiên giải pháp còn thiếu tính thực tiễn hoặc chưa cân nhắc đầy đủ các yếu tố chi phí và tính ổn định.",
+    "4": "Ứng viên trình bày được quy trình triển khai mô hình an toàn, biết cách áp dụng các kỹ thuật tối ưu như quantization hoặc batching và có phương pháp theo dõi drift hiệu quả.",
+    "5": "Ứng viên phân tích sâu sắc các đánh đổi giữa chi phí, độ trễ và độ chính xác, đồng thời thiết lập được hệ thống giám sát tự động và quy trình triển khai canary/blue-green để đảm bảo tính sẵn sàng cao."
+  },
+  "examples": {
+    "question": {
+      "question_id": "AEM-OPS-001",
+      "text": "Bạn đo và tối ưu độ trễ, throughput và chi phí của dịch vụ suy luận AI như thế nào?"
+    },
+    "2": {
+      "answer": "Để tối ưu, tôi thường chỉ cần tăng số lượng GPU lên để hệ thống chạy nhanh hơn và giảm độ trễ xuống. Tôi không quá quan tâm đến throughput vì miễn là mô hình trả về kết quả nhanh cho một người dùng là được. Nếu chi phí cao, tôi sẽ xóa bớt các file log để tiết kiệm dung lượng lưu trữ.",
+      "why": "Ứng viên mắc lỗi nghiêm trọng khi đánh đồng việc tăng tài nguyên với tối ưu hóa và bỏ qua hoàn toàn khái niệm throughput cũng như các kỹ thuật tối ưu thực tế."
+    },
+    "4": {
+      "answer": "Tôi thường sử dụng các công cụ như Prometheus để đo lường p95 latency và throughput trên tập dữ liệu đại diện để xác định nút thắt cổ chai. Sau đó, tôi áp dụng các kỹ thuật như quantization để giảm kích thước mô hình và batching để tăng hiệu suất xử lý đồng thời. Cuối cùng, tôi sẽ cấu hình lại tài nguyên phần cứng dựa trên chi phí thực tế để đảm bảo dịch vụ vận hành hiệu quả.",
+      "why": "Ứng viên đã nêu được các kỹ thuật quan trọng như p95, quantization và batching, nhưng chưa đề cập đến quy trình triển khai an toàn hoặc giám sát drift để đạt mức 5."
+    }
+  },
+  "provenance": "drafted with gemini-3.1-flash-lite (scripts/draft_rubrics.py); reviewed 2026-12-13 with AI assistance (Claude) at the team's request"
+}

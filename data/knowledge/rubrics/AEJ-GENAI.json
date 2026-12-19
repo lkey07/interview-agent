@@ -1,0 +1,31 @@
+{
+  "competency_id": "AEJ-GENAI",
+  "role": "AI Engineer",
+  "level": "junior",
+  "title": "Ứng dụng GenAI và RAG",
+  "description": "Xử lý tài liệu, chia đoạn, tạo embedding, truy xuất và đánh giá câu trả lời có nguồn trong ứng dụng GenAI.",
+  "language": "vi",
+  "rubric_version": "kb-rubric-v1",
+  "levels": {
+    "1": "Ứng viên không nắm được các khái niệm cơ bản về RAG hoặc đưa ra các giải pháp sai lệch hoàn toàn về kỹ thuật xử lý tài liệu và truy xuất thông tin.",
+    "2": "Ứng viên hiểu sơ lược về RAG nhưng mắc lỗi nghiêm trọng trong việc chia đoạn tài liệu hoặc không biết cách tạo embedding, dẫn đến hệ thống không thể truy xuất dữ liệu.",
+    "3": "Ứng viên trình bày được quy trình RAG cơ bản bao gồm chia đoạn, tạo embedding và truy xuất, nhưng chưa giải thích được cách đánh giá độ chính xác của câu trả lời từ LLM.",
+    "4": "Ứng viên mô tả đúng quy trình RAG hoàn chỉnh, biết cách chọn chiến lược chia đoạn phù hợp và bước đầu áp dụng các phương pháp đánh giá câu trả lời dựa trên nguồn tài liệu.",
+    "5": "Ứng viên giải thích chi tiết quy trình RAG, phân tích được ưu nhược điểm của các mô hình embedding và phương pháp chia đoạn, đồng thời đề xuất được quy trình kiểm chứng câu trả lời bằng các chỉ số đánh giá cụ thể."
+  },
+  "examples": {
+    "question": {
+      "question_id": "AEJ-GENAI-001",
+      "text": "Bạn kết hợp LangChain và mô hình embedding để xử lý tài liệu đầu vào cho RAG như thế nào?"
+    },
+    "2": {
+      "answer": "Tôi thường sử dụng LangChain để load các file văn bản rồi đẩy trực tiếp vào vector database để lưu trữ. Sau đó tôi dùng hàm similarity search để tìm kiếm thông tin cần thiết cho LLM trả lời. Tôi chưa rõ lắm về việc chia đoạn hay tạo embedding như thế nào cho hiệu quả.",
+      "why": "Ứng viên nắm được khái niệm cơ bản về việc sử dụng LangChain để truy xuất nhưng mắc lỗi nghiêm trọng khi bỏ qua bước chia đoạn và tạo embedding, khiến hệ thống không thể hoạt động đúng."
+    },
+    "4": {
+      "answer": "Tôi sẽ sử dụng các TextSplitter của LangChain để chia nhỏ tài liệu thành các đoạn có kích thước phù hợp và gắn thêm metadata để dễ quản lý. Sau đó, tôi dùng các mô hình embedding để chuyển đổi các đoạn này thành vector và lưu vào vector store như Chroma hoặc FAISS. Khi có câu hỏi, hệ thống sẽ truy xuất các đoạn liên quan nhất dựa trên độ tương đồng cosine để đưa vào prompt cho LLM trả lời.",
+      "why": "Ứng viên mô tả đúng quy trình RAG hoàn chỉnh và chiến lược chia đoạn, nhưng chưa đề cập đến việc đánh giá độ chính xác của câu trả lời từ LLM dựa trên nguồn tài liệu."
+    }
+  },
+  "provenance": "drafted with gemini-3.1-flash-lite (scripts/draft_rubrics.py); reviewed 2026-12-13 with AI assistance (Claude) at the team's request"
+}

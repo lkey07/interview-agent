@@ -1,0 +1,31 @@
+{
+  "competency_id": "DOS-SRE",
+  "role": "DevOps Engineer",
+  "level": "senior",
+  "title": "SRE practices, SLOs and capacity",
+  "description": "Define SLIs/SLOs/error budgets, chaos testing, postmortems and cloud cost optimization.",
+  "language": "en",
+  "rubric_version": "kb-rubric-v1",
+  "levels": {
+    "1": "The candidate fails to define basic SRE concepts or provides incorrect methodologies for managing service reliability and cloud costs.",
+    "2": "The candidate demonstrates a superficial understanding of SLOs and postmortems but lacks the ability to link them to practical capacity planning or cost optimization strategies.",
+    "3": "The candidate explains the basics of SLIs and SLOs and describes standard postmortem processes, though they struggle to apply these to complex, distributed systems or cost-efficiency scenarios.",
+    "4": "The candidate demonstrates clear knowledge of defining SLOs and error budgets, articulates a structured approach to postmortems, and identifies effective strategies for cloud cost optimization and chaos testing.",
+    "5": "The candidate provides expert-level insights into balancing error budgets with feature velocity, justifies specific chaos engineering experiments to improve resilience, and demonstrates a proactive, data-driven approach to cloud cost governance and capacity forecasting."
+  },
+  "examples": {
+    "question": {
+      "question_id": "DOS-SRE-EN-001",
+      "text": "Explain the relationship between SLIs, SLOs, SLAs, and error budgets using a concrete example for a user-facing API."
+    },
+    "2": {
+      "answer": "For a user-facing API, we track uptime as our SLI, and our SLO is usually set at 99.9% to keep customers happy. If we drop below that, we have to pay the customer a penalty, which is what the SLA defines. The error budget is basically just the leftover time we have before we hit that SLA limit.",
+      "why": "The candidate confuses the internal error budget with the external SLA penalty and fails to define the SLI as a specific measurement ratio, demonstrating a superficial understanding."
+    },
+    "4": {
+      "answer": "We define our SLI as the ratio of successful HTTP 200 responses to total requests over a rolling 30-day window. Our SLO is set to 99.9% availability, which gives us an error budget of 0.1% of requests that can fail before we stop feature releases to focus on reliability. The SLA is our external contractual commitment to the client, which is typically lower than our internal SLO to ensure we have a buffer to fix issues before breaching the contract.",
+      "why": "The candidate correctly defines all four concepts with a concrete example but misses the expert-level nuance of how to dynamically adjust error budgets based on feature velocity or risk appetite."
+    }
+  },
+  "provenance": "drafted with gemini-3.1-flash-lite (scripts/draft_rubrics.py); reviewed 2026-12-13 with AI assistance (Claude) at the team's request"
+}

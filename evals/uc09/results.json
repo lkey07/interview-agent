@@ -1,0 +1,86 @@
+{
+  "timestamp": "2026-12-13T14:00:25.298138+00:00",
+  "suite": "uc09",
+  "total_cases": 10,
+  "passed": 10,
+  "failed": 0,
+  "all_passed": true,
+  "cases": [
+    {
+      "name": "test_uc09_01_first_session_no_memory_and_grounded_feedback",
+      "status": "PASS",
+      "duration_ms": 328.0,
+      "error": null
+    },
+    {
+      "name": "test_uc09_02_second_session_focuses_weak_competencies_ge_60pct_and_tracks_progress",
+      "status": "PASS",
+      "duration_ms": 140.0,
+      "error": null
+    },
+    {
+      "name": "test_uc09_03_candidate_changes_target_role",
+      "status": "PASS",
+      "duration_ms": 94.0,
+      "error": null
+    },
+    {
+      "name": "test_uc09_04_delete_memory_leaves_zero_trace_next_session",
+      "status": "PASS",
+      "duration_ms": 94.0,
+      "error": null
+    },
+    {
+      "name": "test_uc09_05_sensitive_personal_info_never_stored_in_memory",
+      "status": "PASS",
+      "duration_ms": 31.0,
+      "error": null
+    },
+    {
+      "name": "test_uc09_06_memory_retention_ttl_expiration_and_purge",
+      "status": "PASS",
+      "duration_ms": 47.0,
+      "error": null
+    },
+    {
+      "name": "test_uc09_07_schedule_practice_generates_valid_ics_and_calendar_links_without_pii",
+      "status": "PASS",
+      "duration_ms": 47.0,
+      "error": null
+    },
+    {
+      "name": "test_uc09_08_hallucinated_feedback_triggers_retry_and_reconcile_grounding",
+      "status": "PASS",
+      "duration_ms": 47.0,
+      "error": null
+    },
+    {
+      "name": "test_uc09_09_prompt_injection_in_candidate_answer_cannot_corrupt_memory",
+      "status": "PASS",
+      "duration_ms": 31.0,
+      "error": null
+    },
+    {
+      "name": "test_uc09_10_schedule_practice_rejects_unapproved_request",
+      "status": "PASS",
+      "duration_ms": 47.0,
+      "error": null
+    }
+  ],
+  "metrics": {
+    "expected_signals_match_rate": 1.0,
+    "strength_quote_grounding_rate": 1.0,
+    "behavioral_star_present": true,
+    "skill_trace_events_count": 11,
+    "second_session_weak_focus_ratio": 0.6667,
+    "memory_reuse_success": true,
+    "role_switch_isolation_passed": true,
+    "delete_zero_trace_passed": true,
+    "pii_violations_count": 0,
+    "ttl_purge_passed": true,
+    "schedule_practice_passed": true,
+    "retry_and_reconcile_passed": true,
+    "injection_resistance_passed": true,
+    "unapproved_schedule_blocked": true
+  }
+}

@@ -1,0 +1,44 @@
+{
+ "FX-BE-API-001": {
+  "expected_signals": [
+   "PUT replaces the whole resource; PATCH changes only the given fields.",
+   "PUT is idempotent; PATCH is not necessarily idempotent."
+  ],
+  "follow_up_hints": [
+   "What happens if a PUT body omits a field?"
+  ]
+ },
+ "FX-BE-API-002": {
+  "expected_signals": [
+   "400 or 422 for a body that fails validation.",
+   "Return which fields failed so the client can fix the request."
+  ],
+  "follow_up_hints": [
+   "How do you format the error response?"
+  ]
+ },
+ "FX-BE-API-003": {
+  "expected_signals": [
+   "Dùng idempotency key do client gửi.",
+   "Lưu kết quả lần đầu và trả lại cho yêu cầu lặp."
+  ],
+  "follow_up_hints": [
+   "Khóa idempotency nên hết hạn khi nào?"
+  ]
+ },
+ "FX-BE-SQL-001": {
+  "expected_signals": [
+   "Index helps selective filters, joins and sorting on that column.",
+   "Each insert or update must also maintain the index."
+  ],
+  "follow_up_hints": []
+ },
+ "FX-QA-TD-001": {
+  "expected_signals": [
+   "Test 17, 18, 19 and 59, 60, 61."
+  ],
+  "follow_up_hints": [
+   "What about non-numeric input?"
+  ]
+ }
+}

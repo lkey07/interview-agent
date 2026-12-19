@@ -1,0 +1,31 @@
+{
+  "competency_id": "DOJ-INFRA",
+  "role": "DevOps Engineer",
+  "level": "junior",
+  "title": "Infrastructure fundamentals",
+  "description": "Explain containers, delivery, Linux administration, infrastructure as code and networking.",
+  "language": "en",
+  "rubric_version": "kb-rubric-v1",
+  "levels": {
+    "1": "The candidate demonstrates no understanding of containers, Linux, IaC, or networking, providing irrelevant or factually incorrect information.",
+    "2": "The candidate has major gaps in knowledge, such as failing to explain basic Linux commands, container lifecycles, or the purpose of infrastructure as code.",
+    "3": "The candidate provides basic definitions for containers, Linux administration, and networking, but struggles to connect these concepts or explain how they function in a delivery pipeline.",
+    "4": "The candidate correctly explains containerization, Linux file systems, basic networking protocols, and the benefits of IaC, showing a clear understanding of how these tools integrate.",
+    "5": "The candidate demonstrates a strong grasp of infrastructure fundamentals, including container orchestration basics, Linux troubleshooting, and IaC best practices, while identifying key trade-offs and verification methods."
+  },
+  "examples": {
+    "question": {
+      "question_id": "Q_02461",
+      "text": "What is SSL/TLS and how does an HTTPS handshake work at a high level?"
+    },
+    "2": {
+      "answer": "SSL and TLS are used to make websites secure by encrypting the data sent between the browser and the server. During the handshake, the client sends a request to the server, and the server responds with its public key so the client can encrypt the information. After that, they just start sending the HTTP data back and forth securely.",
+      "why": "The candidate correctly identifies the purpose of encryption but fails to explain the certificate verification process or the derivation of symmetric session keys, demonstrating a major gap in understanding the handshake mechanism."
+    },
+    "4": {
+      "answer": "SSL/TLS provides encryption, authentication, and integrity for network traffic. In the handshake, the client and server exchange random bytes and cipher suites, and the server provides its digital certificate which the client verifies against a trusted CA. They then perform a key exchange to derive a shared symmetric session key, which is used to encrypt all subsequent HTTP traffic.",
+      "why": "The candidate accurately describes the handshake steps and the purpose of the protocol, but fails to mention specific key exchange algorithms like Diffie-Hellman or the trade-offs involved in cipher suite selection."
+    }
+  },
+  "provenance": "drafted with gemini-3.1-flash-lite (scripts/draft_rubrics.py); reviewed 2026-12-13 with AI assistance (Claude) at the team's request"
+}

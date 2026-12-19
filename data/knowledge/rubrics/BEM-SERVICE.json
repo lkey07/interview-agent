@@ -1,0 +1,31 @@
+{
+  "competency_id": "BEM-SERVICE",
+  "role": "Backend Engineer",
+  "level": "middle",
+  "title": "Service design and integration",
+  "description": "Design modular service boundaries, idempotent APIs, async messaging and schema migrations.",
+  "language": "en",
+  "rubric_version": "kb-rubric-v1",
+  "levels": {
+    "1": "The candidate fails to identify service boundaries or demonstrates a fundamental misunderstanding of API idempotency and asynchronous communication.",
+    "2": "The candidate suggests monolithic designs and struggles to explain how to handle message delivery failures or manage schema evolution without downtime.",
+    "3": "The candidate proposes basic service boundaries and identifies the need for idempotency, but lacks depth in error handling strategies or migration safety.",
+    "4": "The candidate designs modular services with clear API contracts, implements idempotent operations, and outlines standard patterns for asynchronous messaging and backward-compatible schema migrations.",
+    "5": "The candidate justifies service boundaries based on domain-driven design, evaluates trade-offs between consistency and availability in async flows, and details robust verification methods for zero-downtime schema migrations."
+  },
+  "examples": {
+    "question": {
+      "question_id": "BEM-SERVICE-EN-003",
+      "text": "How does an `Idempotency-Key` header work on a `POST /payments` endpoint, and what server-side state must be stored to handle concurrent duplicate requests safely?"
+    },
+    "2": {
+      "answer": "The client sends a unique key in the header, and the server checks if that key exists in the database before processing the payment. If the key is found, the server just ignores the request to prevent double charging. I would store the key as a unique index in the database to ensure no two requests can use the same one.",
+      "why": "The candidate correctly identifies the use of a unique key but fails to mention storing the response or handling concurrent requests, which is a core requirement for idempotency."
+    },
+    "4": {
+      "answer": "The client provides an `Idempotency-Key` header, which the server stores alongside the request hash and the resulting response in a cache or database. If a duplicate request arrives with the same key, the server checks if the payload matches the original; if it does, it returns the stored response, and if it is still processing, it returns a 409 Conflict. This ensures that even if a network retry occurs, the user is only charged once and receives the correct outcome.",
+      "why": "The candidate covers the storage of the response and payload validation for concurrent requests but misses the deeper discussion on trade-offs between consistency and availability required for level 5."
+    }
+  },
+  "provenance": "drafted with gemini-3.1-flash-lite (scripts/draft_rubrics.py); reviewed 2026-12-13 with AI assistance (Claude) at the team's request"
+}

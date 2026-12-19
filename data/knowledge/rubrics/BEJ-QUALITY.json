@@ -1,0 +1,31 @@
+{
+  "competency_id": "BEJ-QUALITY",
+  "role": "Backend Engineer",
+  "level": "junior",
+  "title": null,
+  "description": "Xây dựng dịch vụ tin cậy: kiểm thử, xử lý lỗi, quan sát hệ thống và bảo vệ dữ liệu nhạy cảm.",
+  "language": "vi",
+  "rubric_version": "kb-rubric-v1",
+  "levels": {
+    "1": "Ứng viên không thể trình bày các khái niệm cơ bản về kiểm thử, xử lý lỗi hoặc bảo mật dữ liệu, hoặc đưa ra các giải pháp sai lệch nghiêm trọng.",
+    "2": "Ứng viên có hiểu biết rời rạc về kiểm thử và xử lý lỗi, nhưng thiếu khả năng áp dụng vào thực tế hoặc bỏ qua các khía cạnh quan trọng như bảo mật dữ liệu nhạy cảm.",
+    "3": "Ứng viên nắm được các khái niệm cơ bản về viết unit test, xử lý ngoại lệ và logging, tuy nhiên giải thích còn sơ sài và chưa thể hiện được tư duy về tính tin cậy của hệ thống.",
+    "4": "Ứng viên hiểu rõ quy trình kiểm thử, cách xử lý lỗi hiệu quả và các phương pháp bảo mật dữ liệu cơ bản, có khả năng giải thích cách thức vận hành của hệ thống một cách mạch lạc.",
+    "5": "Ứng viên trình bày sâu sắc về chiến lược kiểm thử, cơ chế xử lý lỗi chủ động, kỹ thuật quan sát hệ thống và bảo mật dữ liệu, đồng thời phân tích được các đánh đổi kỹ thuật phù hợp với cấp độ Junior."
+  },
+  "examples": {
+    "question": {
+      "question_id": "BEJ-QUALITY-001",
+      "text": "Bạn phân biệt kiểm thử đơn vị và kiểm thử tích hợp cho một endpoint backend như thế nào?"
+    },
+    "2": {
+      "answer": "Kiểm thử đơn vị là khi mình viết code để test từng hàm nhỏ trong project, còn kiểm thử tích hợp là mình chạy thử toàn bộ hệ thống xem nó có lên được không. Mình thường chỉ tập trung vào việc viết code cho chạy được thôi chứ ít khi quan tâm đến việc bảo mật dữ liệu hay xử lý lỗi phức tạp khi test.",
+      "why": "Ứng viên hiểu sai bản chất của kiểm thử tích hợp là kiểm tra tương tác giữa các thành phần và bỏ qua các khía cạnh quan trọng như bảo mật dữ liệu."
+    },
+    "4": {
+      "answer": "Unit test tập trung kiểm tra logic nghiệp vụ của từng hàm hoặc class riêng lẻ bằng cách mock các phụ thuộc để cô lập môi trường. Ngược lại, integration test sẽ kiểm tra sự tương tác thực tế giữa endpoint với database hoặc các dịch vụ bên ngoài để đảm bảo luồng dữ liệu đi đúng từ đầu đến cuối. Mình thường dùng unit test để đảm bảo tính đúng đắn của logic và integration test để xác nhận hệ thống kết nối ổn định.",
+      "why": "Ứng viên trả lời đúng về định nghĩa và sự khác biệt giữa unit test và integration test nhưng chưa đề cập đến chiến lược kiểm thử chuyên sâu hoặc các đánh đổi kỹ thuật."
+    }
+  },
+  "provenance": "drafted with gemini-3.1-flash-lite (scripts/draft_rubrics.py); reviewed 2026-12-13 with AI assistance (Claude) at the team's request"
+}

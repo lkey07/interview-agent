@@ -1,0 +1,31 @@
+{
+  "competency_id": "FEJ-API",
+  "role": "Frontend Engineer",
+  "level": "junior",
+  "title": "Async data fetching and browser APIs",
+  "description": "Integrate REST/GraphQL APIs, handle loading/error states, storage and browser events.",
+  "language": "en",
+  "rubric_version": "kb-rubric-v1",
+  "levels": {
+    "1": "The candidate fails to fetch data or handle basic browser events, showing no understanding of asynchronous patterns or storage mechanisms.",
+    "2": "The candidate attempts basic API calls but struggles with promise chains, error handling, or managing loading states, often ignoring edge cases.",
+    "3": "The candidate correctly implements basic fetch requests and handles loading and error states, though they lack depth in browser API usage or state synchronization.",
+    "4": "The candidate demonstrates solid knowledge of async/await, effective error handling, and basic browser storage, explaining their implementation clearly.",
+    "5": "The candidate provides robust solutions including race condition prevention, proper error boundaries, and effective browser storage usage, while discussing trade-offs like caching or performance."
+  },
+  "examples": {
+    "question": {
+      "question_id": "FEJ-API-EN-003",
+      "text": "From a frontend developer's perspective, how does integrating a GraphQL endpoint differ from integrating REST endpoints in terms of queries, error handling, and overfetching?"
+    },
+    "2": {
+      "answer": "GraphQL is different because you only have one endpoint instead of many, which helps prevent overfetching since you can ask for exactly the data you need. I usually handle errors by checking the HTTP status code, just like I do with REST APIs, to see if the request was successful.",
+      "why": "The candidate correctly identifies the benefit of reduced overfetching but incorrectly assumes GraphQL uses standard HTTP status codes for error handling, failing to mention the errors array."
+    },
+    "4": {
+      "answer": "With GraphQL, you request specific fields in a single query to avoid overfetching, whereas REST often requires multiple endpoints or returns fixed data structures. Error handling in GraphQL is unique because the server often returns a 200 OK status even when there are issues, so you must check the errors array in the response body. Additionally, caching changes because you no longer rely on specific URLs, requiring a normalized cache approach to manage entities effectively.",
+      "why": "The candidate correctly addresses queries, overfetching, and error handling, but misses the level 5 requirement of discussing trade-offs or performance implications of these approaches."
+    }
+  },
+  "provenance": "drafted with gemini-3.1-flash-lite (scripts/draft_rubrics.py); reviewed 2026-12-13 with AI assistance (Claude) at the team's request"
+}

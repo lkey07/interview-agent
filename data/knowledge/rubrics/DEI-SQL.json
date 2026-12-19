@@ -1,0 +1,31 @@
+{
+  "competency_id": "DEI-SQL",
+  "role": "Data Engineer",
+  "level": "intern",
+  "title": "SQL and tabular data basics",
+  "description": "Write SELECT, GROUP BY, JOIN queries and understand schemas, data types and null handling.",
+  "language": "en",
+  "rubric_version": "kb-rubric-v1",
+  "levels": {
+    "1": "The candidate cannot construct basic SELECT queries and fails to identify table relationships or handle null values correctly.",
+    "2": "The candidate struggles with JOIN syntax and GROUP BY logic, often producing incorrect results due to fundamental misunderstandings of data types.",
+    "3": "The candidate demonstrates a basic ability to write JOINs and aggregations, though they may overlook edge cases like null handling or schema constraints.",
+    "4": "The candidate writes clean, functional SQL queries using appropriate JOINs and grouping, while correctly accounting for schema requirements and null values.",
+    "5": "The candidate writes efficient, readable SQL and proactively validates results, demonstrating a clear understanding of how different join types and data handling choices affect query output."
+  },
+  "examples": {
+    "question": {
+      "question_id": "DEI-SQL-EN-008",
+      "text": "If you place a filter on the right table of a LEFT JOIN inside the WHERE clause instead of the ON clause, how does that change the result?"
+    },
+    "2": {
+      "answer": "If you put the filter in the WHERE clause, it will only show the rows that match because it filters the final result set. If you put it in the ON clause, it just changes how the tables are joined together. I think the result is the same either way, but the WHERE clause is usually faster.",
+      "why": "The candidate correctly identifies that a WHERE clause filters the result set but incorrectly claims the result is the same regardless of the clause used."
+    },
+    "4": {
+      "answer": "Placing the filter in the WHERE clause will effectively turn the LEFT JOIN into an INNER JOIN because it filters out the rows where the right table columns are NULL. If you put that same filter in the ON clause, the LEFT JOIN will still return all rows from the left table, even if there is no match in the right table. This happens because the ON clause is evaluated before the join is finalized.",
+      "why": "The candidate correctly explains the impact on the join type and the behavior of the ON clause but fails to mention how this impacts the specific handling of NULL values for unmatched rows."
+    }
+  },
+  "provenance": "drafted with gemini-3.1-flash-lite (scripts/draft_rubrics.py); reviewed 2026-12-13 with AI assistance (Claude) at the team's request"
+}

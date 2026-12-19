@@ -1,0 +1,63 @@
+name: CI
+
+on:
+  push:
+    branches: [main, "feat/**", "feature/**", "fix/**"]
+  pull_request:
+    branches: [main, "feat/**", "feature/**", "fix/**"]
+
+permissions:
+  contents: read
+
+jobs:
+  lint-and-test:
+    name: Lint, Unit Tests & Evals
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: .
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          cache: pip
+          cache-dependency-path: backend/pyproject.toml
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install ruff pytest pypdf python-dotenv
+          python -m pip install -e ./backend
+
+      - name: Lint with ruff
+        run: python -m ruff check backend evals
+
+      - name: Run backend unit tests
+        run: python -m pytest backend/tests
+
+      - name: Run evaluation suite
+        env:
+          AGENT_API_KEY: ${{ secrets.AGENT_API_KEY }}
+          AGENT_MODEL_NAME: ${{ secrets.AGENT_MODEL_NAME }}
+          AGENT_BASE_URL: ${{ secrets.AGENT_BASE_URL }}
+        run: |
+          if [ -n "$AGENT_API_KEY" ]; then
+            python -m pip install -e './backend[gemini,openai]'
+            python evals/run_evals.py
+          else
+            echo "AGENT_API_KEY secret not configured for PR; running offline tests and validation."
+            python -m pytest backend/tests
+          fi
+
+      - name: Upload evaluation results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: eval-results
+          path: evals/results.json
+          if-no-files-found: ignore
+

@@ -1,0 +1,31 @@
+{
+  "competency_id": "FEM-STATE",
+  "role": "Frontend Engineer",
+  "level": "middle",
+  "title": "Complex state and data architecture",
+  "description": "Manage server cache synchronization, optimistic updates, complex forms and TypeScript modeling.",
+  "language": "en",
+  "rubric_version": "kb-rubric-v1",
+  "levels": {
+    "1": "The candidate is unable to describe state management patterns or fails to provide valid TypeScript interfaces for complex data structures.",
+    "2": "The candidate identifies basic state concepts but struggles to implement cache synchronization or fails to account for race conditions in optimistic updates.",
+    "3": "The candidate explains standard state management and form handling, though they provide limited detail on cache invalidation strategies or TypeScript type safety for nested data.",
+    "4": "The candidate demonstrates a solid grasp of server-state synchronization and optimistic UI patterns, effectively using TypeScript generics to model complex domain data.",
+    "5": "The candidate articulates nuanced trade-offs between local and server state, implementing robust error handling and verification strategies while maintaining strict type safety across complex form architectures."
+  },
+  "examples": {
+    "question": {
+      "question_id": "FEM-STATE-EN-001",
+      "text": "Why do modern frontend architectures separate server cache state from client-only UI state instead of storing all API responses inside a global Redux or Context store?"
+    },
+    "2": {
+      "answer": "I think it is mostly about performance and keeping the global store clean. If you put everything in Redux, the store gets too big and it becomes hard to debug the state transitions. I prefer to keep API data separate so the UI components don't have to wait for the entire global state to update when a single fetch finishes.",
+      "why": "The candidate identifies a performance benefit but fails to mention the core technical requirements of server state like staleness, caching, or background synchronization."
+    },
+    "4": {
+      "answer": "Server state is essentially an asynchronous cache that requires features like background revalidation, deduplication, and retry logic, which are difficult to manage manually in a standard global store. By separating these, we treat API responses as transient data that can become stale, while keeping our UI state—like modal visibility or theme settings—predictable and synchronous. This separation prevents unnecessary re-renders and allows tools to handle cache invalidation automatically without bloating our primary state management logic.",
+      "why": "The candidate correctly identifies the distinction between asynchronous server cache and synchronous UI state, though they stop short of discussing the advanced error handling or verification strategies required for a level 5 rating."
+    }
+  },
+  "provenance": "drafted with gemini-3.1-flash-lite (scripts/draft_rubrics.py); reviewed 2026-12-13 with AI assistance (Claude) at the team's request"
+}

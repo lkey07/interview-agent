@@ -1,0 +1,31 @@
+{
+  "competency_id": "BEJ-DATA",
+  "role": "Backend Engineer",
+  "level": "junior",
+  "title": null,
+  "description": "Làm việc với cơ sở dữ liệu quan hệ: truy vấn SQL, chỉ mục, giao dịch và thay đổi lược đồ an toàn.",
+  "language": "vi",
+  "rubric_version": "kb-rubric-v1",
+  "levels": {
+    "1": "Ứng viên không có kiến thức cơ bản về SQL, không hiểu về chỉ mục, giao dịch hoặc cách thay đổi lược đồ dữ liệu.",
+    "2": "Ứng viên viết được câu truy vấn SQL đơn giản nhưng mắc lỗi nghiêm trọng về cú pháp hoặc tư duy, không hiểu rõ về tác động của chỉ mục và giao dịch.",
+    "3": "Ứng viên viết được câu truy vấn SQL cơ bản, hiểu khái niệm chỉ mục và giao dịch ở mức lý thuyết nhưng chưa giải thích được cách áp dụng thực tế hoặc xử lý lỗi.",
+    "4": "Ứng viên viết được truy vấn SQL tối ưu, hiểu cách sử dụng chỉ mục để tăng hiệu năng và biết cách thực hiện các thay đổi lược đồ cơ bản một cách an toàn.",
+    "5": "Ứng viên thành thạo viết truy vấn SQL phức tạp, giải thích rõ ràng sự đánh đổi khi sử dụng chỉ mục, cơ chế giao dịch ACID và quy trình migration lược đồ an toàn trong môi trường thực tế."
+  },
+  "examples": {
+    "question": {
+      "question_id": "BEJ-DATA-002",
+      "text": "Khi một truy vấn theo điều kiện lọc chạy chậm, bạn kiểm tra và cân nhắc thêm chỉ mục như thế nào?"
+    },
+    "2": {
+      "answer": "Khi truy vấn chạy chậm, tôi sẽ thêm chỉ mục vào các cột nằm trong điều kiện lọc để tăng tốc độ tìm kiếm. Tôi thường cứ thêm chỉ mục vào tất cả các cột đó để đảm bảo dữ liệu được lấy ra nhanh nhất có thể.",
+      "why": "Ứng viên biết về việc thêm chỉ mục nhưng mắc sai lầm nghiêm trọng về tư duy khi đề xuất thêm chỉ mục bừa bãi mà không cân nhắc đến chi phí ghi hay hiệu năng thực tế."
+    },
+    "4": {
+      "answer": "Đầu tiên, tôi sẽ sử dụng lệnh EXPLAIN để xem kế hoạch thực thi của truy vấn, từ đó xác định xem hệ thống đang thực hiện full table scan hay index scan. Sau đó, tôi sẽ kiểm tra tính chọn lọc của các cột trong điều kiện lọc để quyết định tạo chỉ mục phù hợp nhằm giảm thiểu số lượng dòng dữ liệu cần quét.",
+      "why": "Ứng viên đã nêu được cách sử dụng kế hoạch thực thi và đánh giá tính chọn lọc, nhưng thiếu việc đề cập đến sự đánh đổi về chi phí ghi dữ liệu khi thêm chỉ mục."
+    }
+  },
+  "provenance": "drafted with gemini-3.1-flash-lite (scripts/draft_rubrics.py); reviewed 2026-12-13 with AI assistance (Claude) at the team's request"
+}

@@ -1,0 +1,31 @@
+{
+  "competency_id": "DEJ-PIPE",
+  "role": "Data Engineer",
+  "level": "junior",
+  "title": "Data pipelines",
+  "description": "Explain ingestion, orchestration, distributed processing and data quality.",
+  "language": "en",
+  "rubric_version": "kb-rubric-v1",
+  "levels": {
+    "1": "The candidate fails to identify basic pipeline components and provides incorrect or irrelevant explanations for ingestion, orchestration, or data processing.",
+    "2": "The candidate demonstrates a superficial understanding of pipelines but lacks clarity on how orchestration tools interact with ingestion or how to handle basic data quality checks.",
+    "3": "The candidate correctly describes the purpose of ingestion, orchestration, and distributed processing, though explanations of data quality verification are limited or lack specific implementation details.",
+    "4": "The candidate provides a clear, accurate overview of how data moves through a pipeline, explaining the roles of orchestration and distributed processing while identifying standard methods for ensuring data quality.",
+    "5": "The candidate articulates a complete pipeline architecture, clearly explaining trade-offs between batch and streaming ingestion, the necessity of orchestration, and specific techniques for validating data integrity at each stage."
+  },
+  "examples": {
+    "question": {
+      "question_id": "Q_02011",
+      "text": "What is the difference between ETL and ELT architectures?"
+    },
+    "2": {
+      "answer": "ETL stands for Extract, Transform, Load, which is the traditional way to move data. In ELT, you just load the data into the warehouse first. I think ETL is generally better because it cleans the data before it gets to the destination.",
+      "why": "The candidate correctly identifies the basic definitions but fails to explain the architectural difference regarding where the transformation compute happens, incorrectly claiming ETL is inherently better."
+    },
+    "4": {
+      "answer": "In ETL, you extract data from a source, transform it in a separate engine, and then load it into your database. ELT flips this by loading the raw data directly into a cloud warehouse first, where you then use the warehouse's own compute power to perform the transformations. This is usually more efficient in modern cloud environments because it leverages the scalability of the target system to handle complex processing.",
+      "why": "The candidate accurately describes both architectures and the role of compute, but misses the level 5 requirement of discussing the trade-offs between batch and streaming ingestion."
+    }
+  },
+  "provenance": "drafted with gemini-3.1-flash-lite (scripts/draft_rubrics.py); reviewed 2026-12-13 with AI assistance (Claude) at the team's request"
+}

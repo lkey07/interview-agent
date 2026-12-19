@@ -1,0 +1,130 @@
+// Nội dung thông báo hiển thị trước mỗi phiên. Mỗi câu ở đây mô tả hành vi hiện có của hệ thống:
+// khi đổi cách lưu, xoá hoặc gửi dữ liệu ở backend thì sửa file này cùng lúc.
+
+export const recordedText = [
+  'Tài khoản: email, mật khẩu (chỉ lưu dạng băm), trạng thái xác minh, số lần đăng nhập sai, thời điểm khoá tạm và mã OTP gửi qua email (dạng băm)',
+  'Thời điểm bạn đồng ý gần nhất và việc bạn có cho phép trả lời bằng giọng nói',
+  'Nội dung chữ trong CV và mô tả công việc (JD)',
+  'README của kho GitHub có liên kết trong CV',
+  'Phân tích CV theo JD (năng lực có dẫn chứng, điểm còn thiếu hoặc cần làm rõ) và kịch bản câu hỏi',
+  'Câu hỏi, câu trả lời (kèm việc câu trả lời được gõ hay nói, không lưu âm thanh) và thiết lập phiên (vai trò, cấp độ, thời lượng)',
+  'Bài lập trình: mã bạn chạy thử hoặc nộp, phần giải thích và kết quả chạy, gồm đầu vào testcase (kể cả tự thêm) và đầu ra; mã chạy thử bị xoá sau khi chạy xong',
+  'Điểm, nhận xét và hồ sơ tiến bộ qua các phiên',
+  'Kết quả đối chiếu điều bạn kể về kinh nghiệm với CV, JD (khớp, mâu thuẫn hoặc chưa đủ căn cứ), kèm đoạn trích',
+  'Đánh dấu tự động về câu trả lời, ví dụ bỏ qua, không biết hoặc nội dung bất thường',
+  'Khi câu trả lời bị chặn ngay trên trình duyệt: một mã ngẫu nhiên và thời điểm, không kèm nội dung',
+  'Số liệu sử dụng: lượt gọi mô hình AI, số token, thời gian xử lý và lỗi',
+  'Tiến trình xử lý từng lượt trả lời: tên các bước, trạng thái, thời gian và mã lỗi, gắn với mã tài khoản, không kèm nội dung',
+  'Nhật ký kỹ thuật, có chứa mã tài khoản, câu hỏi, câu trả lời và có thể cả trích đoạn CV, JD',
+];
+
+export const purposes = [
+  {
+    title: 'Quản lý tài khoản',
+    text: 'Đăng nhập, xác minh email, đặt lại mật khẩu, khoá tạm khi nhập sai nhiều lần và gắn dữ liệu với bạn.',
+  },
+  {
+    title: 'Soạn câu hỏi',
+    text: 'Dựa trên CV, JD, README GitHub, vai trò, cấp độ bạn chọn và năng lực cần cải thiện từ phiên trước.',
+  },
+  {
+    title: 'Phỏng vấn',
+    text: 'AI đặt câu hỏi và hỏi tiếp theo câu trả lời của bạn.',
+  },
+  {
+    title: 'Đối chiếu với CV, JD',
+    text: 'AI so điều bạn kể về vai trò, quy mô, kinh nghiệm với CV, JD. Chỗ mâu thuẫn có thể được hỏi lại và kết quả được đưa cho bộ chấm.',
+  },
+  {
+    title: 'Chấm và nhận xét',
+    text: 'Cho điểm, chỉ ra điểm mạnh, điểm yếu và gợi ý luyện tập.',
+  },
+  {
+    title: 'Theo dõi tiến bộ',
+    text: 'Giữ điểm và năng lực cần cải thiện theo tài khoản, dùng lại cho phiên sau trên mọi thiết bị bạn đăng nhập.',
+  },
+  {
+    title: 'Chặn lạm dụng',
+    text: 'Chặn nội dung cố điều khiển AI hoặc bộ chấm và đếm số lần chặn.',
+  },
+  {
+    title: 'Vận hành và sửa lỗi',
+    text: 'Nhật ký và số liệu sử dụng dùng để theo dõi hệ thống, tìm lỗi, hiện thống kê token và các bước xử lý từng lượt cho bạn.',
+  },
+];
+
+export type RetentionRow = {
+  data: string;
+  period: string;
+  detail?: string;
+  /** true khi hệ thống chưa tự xoá. */
+  unlimited?: boolean;
+};
+
+export const retention: RetentionRow[] = [
+  {
+    data: 'Tệp CV, JD bạn tải lên',
+    period: 'Xoá ngay',
+    detail: 'sau khi đã đọc xong nội dung',
+  },
+  {
+    data: 'Chữ trích từ CV, JD và README GitHub',
+    period: 'Chưa tự xoá',
+    detail: 'giữ đến khi bạn xoá tài khoản',
+    unlimited: true,
+  },
+  {
+    data: 'Dữ liệu từng phiên (phân tích CV, hội thoại, điểm, báo cáo, mã đã nộp, kết quả chạy, lần bị chặn, số liệu)',
+    period: 'Tối thiểu 90 ngày',
+    detail:
+      'xoá ở lần máy chủ khởi động lại sau mốc này, hoặc sớm hơn khi bạn xoá tài khoản; bản sao trong nhật ký không theo mốc này',
+  },
+  {
+    data: 'Tiến trình xử lý từng lượt trả lời (tên bước, trạng thái, thời gian, mã lỗi)',
+    period: 'Tối thiểu 30 ngày',
+    detail: 'xoá ở lần máy chủ khởi động lại sau mốc này, hoặc sớm hơn khi bạn xoá tài khoản',
+  },
+  {
+    data: 'Hồ sơ tiến bộ',
+    period: 'Hết hạn sau 90 ngày',
+    detail:
+      'tính từ lần cập nhật cuối, đổi được 30–180 ngày; quá hạn thì không dùng lại và bị xoá ở lần đọc sau đó hoặc khi máy chủ khởi động lại',
+  },
+  {
+    data: 'Tài khoản, lần đồng ý và bản ghi mã OTP',
+    period: 'Chưa tự xoá',
+    detail: 'giữ đến khi bạn xoá tài khoản; mã OTP chỉ dùng được trong 10 phút',
+    unlimited: true,
+  },
+  {
+    data: 'Số liệu sử dụng và nhật ký trong cơ sở dữ liệu, có bản sao câu hỏi, câu trả lời và có thể cả trích đoạn CV, JD',
+    period: 'Chưa tự xoá',
+    detail: 'xoá tài khoản chỉ xoá phần có gắn mã tài khoản',
+    unlimited: true,
+  },
+  {
+    data: 'Tệp nhật ký trên máy chủ, có mã tài khoản, bản sao câu hỏi, câu trả lời và có thể cả trích đoạn CV, JD',
+    period: 'Chưa tự xoá',
+    detail: 'xoá tài khoản cũng không xoá tệp này',
+    unlimited: true,
+  },
+  {
+    data: 'Cookie đăng nhập (chứa mã tài khoản và email) trên trình duyệt này',
+    period: '7 ngày',
+    detail: 'đăng xuất thì xoá sớm hơn',
+  },
+  {
+    data: 'Bản nháp mã trên thiết bị của bạn',
+    period: 'Đến khi bạn xoá',
+    detail: 'dữ liệu trang trong trình duyệt; đăng xuất hay xoá tài khoản không xoá bản nháp',
+  },
+];
+
+export const processing = [
+  'Nội dung CV, JD, README GitHub và câu trả lời, cùng vai trò, cấp độ và hồ sơ tiến bộ, được gửi tới các nhà cung cấp mô hình AI bên thứ ba do hệ thống cấu hình (ví dụ Google Gemini); khi bạn gửi phần giải thích bài lập trình, phần đó và mã nộp cũng được gửi. Thời gian họ giữ dữ liệu theo điều khoản của họ.',
+  'Nếu CV có liên kết GitHub, hệ thống gọi tới GitHub để đọc README của kho đó.',
+  'Email của bạn và mã OTP được gửi qua máy chủ thư do hệ thống cấu hình; bên vận hành máy chủ thư có thể lưu lại theo điều khoản của họ.',
+  'Trong CV, JD và câu trả lời, email và số điện thoại được che tự động khi nhận dạng được. Tên, địa chỉ và thông tin khác có thể vẫn còn; README GitHub, mã nộp và phần giải thích bài lập trình được lưu nguyên văn, không che; README còn được gửi nguyên văn tới nhà cung cấp AI để lập chỉ mục. Hãy xoá thông tin nhạy cảm trước khi tải lên.',
+  'Quản trị viên xem được bảng giám sát gộp mọi người dùng: trạng thái, mã lỗi, thời gian xử lý, số token, số lần bị chặn, cùng vai trò và cấp độ của phiên đang chờ duyệt. Bảng này không hiện email hay nội dung phỏng vấn.',
+  'Người vận hành máy chủ và cơ sở dữ liệu có thể đọc dữ liệu đã lưu, gồm email và nội dung phỏng vấn.',
+];

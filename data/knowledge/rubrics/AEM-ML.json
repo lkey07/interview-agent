@@ -1,0 +1,31 @@
+{
+  "competency_id": "AEM-ML",
+  "role": "AI Engineer",
+  "level": "middle",
+  "title": "Thiết kế thực nghiệm ML",
+  "description": "Thiết kế baseline, kiểm soát data leakage, phân tích sai số và so sánh mô hình có thể tái lập.",
+  "language": "vi",
+  "rubric_version": "kb-rubric-v1",
+  "levels": {
+    "1": "Ứng viên không thể đề xuất quy trình thực nghiệm, không nhận diện được các rủi ro về rò rỉ dữ liệu hoặc không có phương pháp phân tích sai số cơ bản.",
+    "2": "Ứng viên có hiểu biết sơ lược về baseline nhưng mắc lỗi nghiêm trọng trong việc phân chia tập dữ liệu gây rò rỉ hoặc thiếu phương pháp đánh giá mô hình có hệ thống.",
+    "3": "Ứng viên thiết lập được baseline và quy trình huấn luyện cơ bản, tuy nhiên giải thích về cách kiểm soát rò rỉ dữ liệu và phân tích sai số còn thiếu chiều sâu hoặc chưa đầy đủ các bước.",
+    "4": "Ứng viên thiết kế được thực nghiệm chuẩn xác, biết cách ngăn chặn rò rỉ dữ liệu qua pipeline và thực hiện phân tích sai số để cải thiện mô hình một cách logic.",
+    "5": "Ứng viên thiết kế thực nghiệm tối ưu với khả năng tái lập cao, giải thích tường tận các đánh đổi giữa các kỹ thuật kiểm soát rò rỉ và sử dụng phân tích sai số để đưa ra quyết định chiến lược cho mô hình."
+  },
+  "examples": {
+    "question": {
+      "question_id": "AEM-ML-003",
+      "text": "Bạn dùng phân tích lỗi theo từng nhóm dữ liệu để ưu tiên cải thiện mô hình như thế nào?"
+    },
+    "2": {
+      "answer": "Tôi thường nhìn vào tập test xem mô hình dự đoán sai ở đâu rồi chọn ra vài mẫu để kiểm tra lại nhãn. Sau đó, tôi sẽ tập trung thu thập thêm dữ liệu cho những nhóm mà mô hình hay đoán sai nhất để cải thiện độ chính xác tổng thể.",
+      "why": "Ứng viên chỉ dựa vào cảm tính cá nhân để chọn mẫu thay vì phân tích hệ thống theo tần suất hoặc mức tác động, thiếu quy trình đánh giá khoa học."
+    },
+    "4": {
+      "answer": "Tôi sẽ phân loại dữ liệu thành các nhóm dựa trên các đặc điểm đầu vào quan trọng, sau đó tính toán tỷ lệ sai số và mức độ ảnh hưởng của từng nhóm đến hiệu suất tổng thể. Tôi ưu tiên cải thiện những nhóm có sai số cao và tần suất xuất hiện lớn, đồng thời đảm bảo rằng các nhóm này có đủ số lượng mẫu đại diện để tránh việc overfitting khi huấn luyện lại.",
+      "why": "Ứng viên đã thực hiện đúng việc phân nhóm, đo lường tần suất và mức tác động, nhưng chưa đề cập đến việc đánh giá chiến lược hoặc các đánh đổi kỹ thuật sâu hơn như ở mức 5."
+    }
+  },
+  "provenance": "drafted with gemini-3.1-flash-lite (scripts/draft_rubrics.py); reviewed 2026-12-13 with AI assistance (Claude) at the team's request"
+}

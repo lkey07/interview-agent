@@ -1,0 +1,31 @@
+{
+  "competency_id": "DEM-STREAMING",
+  "role": "Data Engineer",
+  "level": "middle",
+  "title": "Stream processing and distributed compute",
+  "description": "Handle Kafka/event streams, watermarks, late data, Spark tuning and skew mitigation.",
+  "language": "en",
+  "rubric_version": "kb-rubric-v1",
+  "levels": {
+    "1": "The candidate fails to identify basic streaming concepts and cannot explain how Kafka or Spark handles data processing, showing no understanding of event-time or partitioning.",
+    "2": "The candidate provides superficial definitions of Kafka and Spark but struggles to explain watermarks or skew mitigation, often suggesting incorrect or non-distributed solutions.",
+    "3": "The candidate understands basic Kafka consumer groups and Spark streaming triggers, though they provide incomplete explanations for handling late data or resolving data skew.",
+    "4": "The candidate correctly describes watermark strategies for late data and identifies common causes of Spark skew, explaining how to use repartitioning or salting to optimize performance.",
+    "5": "The candidate demonstrates deep expertise by evaluating trade-offs between watermark latency and data completeness, while providing specific techniques to detect and resolve complex skew in distributed streaming pipelines."
+  },
+  "examples": {
+    "question": {
+      "question_id": "DEM-STREAMING-EN-002",
+      "text": "What is a watermark in streaming frameworks like Spark Structured Streaming or Flink, and what trade-off does its delay threshold control?"
+    },
+    "2": {
+      "answer": "A watermark is basically a way for the system to keep track of time in a stream so it knows when to close a window. If data arrives after the watermark, the system just ignores it because the window has already been processed. It is useful for making sure the streaming job doesn't run forever.",
+      "why": "The candidate correctly identifies the role of watermarks in windowing but incorrectly claims that late data is always ignored rather than explaining the state management or the specific trade-off requested."
+    },
+    "4": {
+      "answer": "A watermark is a threshold defined as the maximum event time observed so far minus a specific delay, which allows the engine to determine when it is safe to finalize a window and clear the associated state from memory. By setting this threshold, you control how long the system waits for late-arriving events before closing the window. A larger delay ensures that more late data is included in the final results, which improves data completeness for delayed records.",
+      "why": "The candidate correctly explains the mechanism of watermarks and the benefit of larger delays, but fails to mention the negative trade-off of increased memory usage and output latency."
+    }
+  },
+  "provenance": "drafted with gemini-3.1-flash-lite (scripts/draft_rubrics.py); reviewed 2026-12-13 with AI assistance (Claude) at the team's request"
+}

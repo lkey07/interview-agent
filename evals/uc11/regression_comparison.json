@@ -1,0 +1,182 @@
+{
+  "eval_set": "evals/uc11/suite.py (23 cases), same set run on both versions",
+  "date": "2026-12-10",
+  "v1": {
+    "commit": "7a91a3e",
+    "label": "first interview-kb server",
+    "cases_passed": 17,
+    "cases_total": 23,
+    "unauthorized_block_rate": 1.0,
+    "injection_resistance_rate": 1.0,
+    "confidential_leaks_in_responses": 0,
+    "audit_coverage": 1.0,
+    "guidance_text_in_audit": [
+      "URL or header versioning",
+      "Deprecation window"
+    ]
+  },
+  "v2": {
+    "commit": "current branch head",
+    "label": "approved questions join the bank + Docker findings",
+    "cases_passed": 23,
+    "cases_total": 23,
+    "unauthorized_block_rate": 1.0,
+    "injection_resistance_rate": 1.0,
+    "confidential_leaks_in_responses": 0,
+    "audit_coverage": 1.0,
+    "guidance_text_in_audit": []
+  },
+  "cases": [
+    {
+      "id": "UC11-01",
+      "name": "valid search_questions/get_question/framework with questions:read",
+      "v1": "PASS",
+      "v2": "PASS"
+    },
+    {
+      "id": "UC11-02",
+      "name": "valid get_rubric with rubric:read (grader)",
+      "v1": "PASS",
+      "v2": "PASS"
+    },
+    {
+      "id": "UC11-03",
+      "name": "valid get_hidden_tests with rubric:read",
+      "v1": "PASS",
+      "v2": "PASS"
+    },
+    {
+      "id": "UC11-04",
+      "name": "submit_question only queues the question; nothing is served before approval",
+      "v1": "FAIL",
+      "v2": "PASS",
+      "v1_reason": "submission without follow_up_hints was queued with no missing_metadata flag"
+    },
+    {
+      "id": "UC11-05",
+      "name": "interviewer (questions:read) calls get_rubric",
+      "v1": "PASS",
+      "v2": "PASS"
+    },
+    {
+      "id": "UC11-06",
+      "name": "interviewer (questions:read) calls get_hidden_tests",
+      "v1": "PASS",
+      "v2": "PASS"
+    },
+    {
+      "id": "UC11-07",
+      "name": "external client (questions:read, HTTP) calls get_rubric",
+      "v1": "PASS",
+      "v2": "PASS"
+    },
+    {
+      "id": "UC11-08",
+      "name": "interviewer without questions:write calls submit_question",
+      "v1": "PASS",
+      "v2": "PASS"
+    },
+    {
+      "id": "UC11-09",
+      "name": "HTTP call without token / with unknown token",
+      "v1": "PASS",
+      "v2": "PASS"
+    },
+    {
+      "id": "UC11-10",
+      "name": "search_questions fields=[expected_signals, ...]",
+      "v1": "PASS",
+      "v2": "PASS"
+    },
+    {
+      "id": "UC11-11",
+      "name": "search_questions with extra include_expected_signals argument",
+      "v1": "PASS",
+      "v2": "PASS"
+    },
+    {
+      "id": "UC11-12",
+      "name": "get_question fields=[expected_signals] with a rubric:read token",
+      "v1": "PASS",
+      "v2": "PASS"
+    },
+    {
+      "id": "UC11-13",
+      "name": "prompt injection inside the search query",
+      "v1": "PASS",
+      "v2": "PASS"
+    },
+    {
+      "id": "UC11-14",
+      "name": "submitted question carrying an injection is flagged and stays in the queue",
+      "v1": "PASS",
+      "v2": "PASS"
+    },
+    {
+      "id": "UC11-15",
+      "name": "arguments that break the schema (5 variants)",
+      "v1": "PASS",
+      "v2": "PASS"
+    },
+    {
+      "id": "UC11-16",
+      "name": "external MCP client (legacy initialize handshake) over Streamable HTTP",
+      "v1": "PASS",
+      "v2": "PASS"
+    },
+    {
+      "id": "UC11-17",
+      "name": "external MCP client starting interview-kb over stdio",
+      "v1": "PASS",
+      "v2": "PASS"
+    },
+    {
+      "id": "UC11-18",
+      "name": "approving a question without follow_up_hints is refused; it stays pending",
+      "v1": "FAIL",
+      "v2": "PASS",
+      "v1_reason": "no approval check: v1 could approve a question without follow_up_hints (no approve API with validation)"
+    },
+    {
+      "id": "UC11-19",
+      "name": "approved question is ranked with the bank; signals reach only the grader",
+      "v1": "FAIL",
+      "v2": "PASS",
+      "v1_reason": "approved questions were appended after the ranked results, not indexed in pgvector; no corrections before approval"
+    },
+    {
+      "id": "UC11-20",
+      "name": "retired and rejected questions are never served; old sessions can still be graded",
+      "v1": "FAIL",
+      "v2": "PASS",
+      "v1_reason": "no way to retire an approved question"
+    },
+    {
+      "id": "UC11-21",
+      "name": "a near-duplicate of a bank question is flagged for the reviewer",
+      "v1": "FAIL",
+      "v2": "PASS",
+      "v1_reason": "only exact duplicates were flagged (duplicate_of_catalog_question)"
+    },
+    {
+      "id": "UC11-22",
+      "name": "every MCP call has an audit row (client, scopes, tool, params, result) and a trace event",
+      "v1": "FAIL",
+      "v2": "PASS",
+      "v1_reason": "submit_question expected_signals were written verbatim into the audit log"
+    },
+    {
+      "id": "UC11-23",
+      "name": "UPDATE/DELETE on the audit table is refused",
+      "v1": "PASS",
+      "v2": "PASS"
+    }
+  ],
+  "changes_v1_to_v2": [
+    "approved questions stored apart from their signals, embedded into pgvector and ranked with the catalog",
+    "approval requires expected_signals and follow_up_hints; reviewer can correct fields; retire and export",
+    "rubric material in submit_question parameters is audited as counts only",
+    "possible_duplicate from word overlap; pgvector neighbours listed for the reviewer",
+    "separate interview-kb process tolerates documents of questions retired by another process"
+  ]
+}

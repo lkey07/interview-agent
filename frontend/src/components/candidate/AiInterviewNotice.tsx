@@ -1,0 +1,200 @@
+'use client';
+
+import Link from 'next/link';
+import { useEffect, useRef, type ReactNode } from 'react';
+import { processing, purposes, recordedText, retention } from '@/lib/data-notice';
+import { audioNotice, BROWSER_SPEECH, type SpeechCapabilities } from '@/lib/speech';
+
+function useHeadingFocus() {
+  const ref = useRef<HTMLHeadingElement>(null);
+  useEffect(() => {
+    window.scrollTo({ top: 0, behavior: 'instant' });
+    ref.current?.focus({ preventScroll: true });
+  }, []);
+  return ref;
+}
+
+function Term({ id, title, children }: { id: string; title: string; children: ReactNode }) {
+  return (
+    <section aria-labelledby={id}>
+      <h2 id={id} className="font-sans text-[13px] font-semibold text-foreground">
+        {title}
+      </h2>
+      <div className="mt-1.5 space-y-1.5">{children}</div>
+    </section>
+  );
+}
+
+const list = 'list-disc space-y-1 pl-5';
+
+type NoticeProps = {
+  sessionLabel: string;
+  /** Where speech runs (backend capabilities): the audio terms depend on it. */
+  speech?: SpeechCapabilities;
+  voiceConsent: boolean;
+  onVoiceConsentChange: (value: boolean) => void;
+  /** Đã có tài liệu được gửi lên trong lần này, không được nói là "chưa lưu gì". */
+  alreadySent: boolean;
+  agreeDisabled?: boolean;
+  onAgree: () => void;
+  onDecline: () => void;
+};
+
+export function AiInterviewNotice({
+  sessionLabel,
+  speech = BROWSER_SPEECH,
+  voiceConsent,
+  onVoiceConsentChange,
+  alreadySent,
+  agreeDisabled = false,
+  onAgree,
+  onDecline,
+}: NoticeProps) {
+  const heading = useHeadingFocus();
+  const audio = audioNotice(speech);
+
+  return (
+    <article className="ui-card rise-in mx-auto max-w-2xl p-5 sm:px-7 sm:py-6">
+      <h1
+        ref={heading}
+        tabIndex={-1}
+        className="text-2xl font-bold tracking-tight text-foreground outline-none"
+      >
+        Bạn sẽ được phỏng vấn bởi AI
+      </h1>
+      <p className="mt-1 text-xs text-muted">Đọc trước mỗi phiên · {sessionLabel}</p>
+      <p className="mt-2 text-[13px] leading-relaxed text-muted sm:text-sm">
+        Không có người phỏng vấn thật. Mô hình AI đặt câu hỏi, hỏi tiếp theo câu trả lời của bạn và
+        chấm điểm. Điểm số và nhận xét có thể sai, hãy xem đó là gợi ý để luyện tập.
+      </p>
+      {/* Bốn ý bắt buộc hiện ngay, không cần cuộn trong khung bên dưới. */}
+      <p className="mt-2 text-[13px] leading-relaxed text-muted sm:text-sm">
+        Tóm tắt: hệ thống ghi lại nội dung chữ và số liệu sử dụng, gắn với tài khoản email của bạn,
+        {audio.summary} dùng để soạn câu hỏi, phỏng vấn, chấm điểm, theo dõi tiến bộ và vận hành;
+        nội dung được gửi tới nhà cung cấp AI bên thứ ba; thời gian lưu tuỳ loại dữ liệu và một số
+        chưa tự xoá.
+      </p>
+
+      <div
+        role="region"
+        tabIndex={0}
+        aria-label="Điều khoản dữ liệu"
+        data-notice-terms=""
+        className="mt-3 h-[30vh] min-h-40 space-y-4 overflow-y-auto rounded-2xl border border-border-strong p-4 text-[13px] leading-relaxed text-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+      >
+        <Term id="notice-data" title="1. Dữ liệu được ghi lại">
+          <p>Văn bản và số liệu:</p>
+          <ul className={list}>
+            {recordedText.map((item) => (
+              <li key={item}>{item}</li>
+            ))}
+          </ul>
+          <p>{audio.detail}</p>
+        </Term>
+
+        <Term id="notice-purpose" title="2. Dùng vào việc gì">
+          <ul className={list}>
+            {purposes.map(({ title, text }) => (
+              <li key={title}>
+                {title}: {text}
+              </li>
+            ))}
+          </ul>
+        </Term>
+
+        <Term id="notice-retention" title="3. Lưu bao lâu">
+          <ul className={list}>
+            {retention.map(({ data, period, detail }) => (
+              <li key={data}>
+                {data}: {period.toLowerCase()}
+                {detail ? ` (${detail})` : ''}.
+              </li>
+            ))}
+          </ul>
+          <p>
+            Đăng nhập rồi vào trang Tiến bộ &amp; Bộ nhớ, bạn xoá được hồ sơ tiến bộ, hoặc xoá tài
+            khoản (cần mật khẩu). Xoá tài khoản sẽ xoá các phiên, bài lập trình, chữ trích từ tài
+            liệu và dữ liệu trong cơ sở dữ liệu gắn với tài khoản; không xoá tệp nhật ký trên máy
+            chủ, bản nháp trên thiết bị hay bản bên thứ ba đang giữ. Chưa xoá riêng được từng phiên
+            hoặc tài liệu, và chưa rút riêng được đồng ý đã ghi.
+          </p>
+        </Term>
+
+        <Term id="notice-processing" title="4. Ai xử lý và xem dữ liệu">
+          <ul className={list}>
+            {processing.map((item) => (
+              <li key={item}>{item}</li>
+            ))}
+          </ul>
+        </Term>
+      </div>
+
+      <label className="mt-3 flex cursor-pointer items-start gap-3 text-sm text-foreground">
+        <input
+          type="checkbox"
+          checked={voiceConsent}
+          onChange={(event) => onVoiceConsentChange(event.target.checked)}
+          className="mt-0.5 h-4 w-4 shrink-0 accent-primary"
+        />
+        <span>
+          Cho phép trả lời bằng giọng nói{' '}
+          <span className="text-muted">(tuỳ chọn, mặc định tắt)</span>
+        </span>
+      </label>
+
+      <p className="mt-2 text-xs text-muted">
+        {alreadySent
+          ? 'Tài liệu đã gửi và đồng ý đã ghi ở lần này có thể vẫn được lưu, kể cả khi bạn từ chối.'
+          : 'Nếu từ chối, không có dữ liệu nào của lần này được lưu. Dữ liệu từ trước vẫn giữ nguyên.'}
+      </p>
+      <div className="mt-3 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+        <button type="button" onClick={onDecline} className="ui-btn ui-btn-secondary">
+          Từ chối
+        </button>
+        <button
+          type="button"
+          onClick={onAgree}
+          disabled={agreeDisabled}
+          className="ui-btn ui-btn-primary px-7"
+        >
+          Đồng ý và tiếp tục
+        </button>
+      </div>
+    </article>
+  );
+}
+
+export function DeclinedNotice({
+  alreadySent,
+  onReview,
+}: {
+  alreadySent: boolean;
+  onReview: () => void;
+}) {
+  const heading = useHeadingFocus();
+
+  return (
+    <section className="ui-card rise-in mx-auto max-w-xl p-6 sm:p-8">
+      <h1
+        ref={heading}
+        tabIndex={-1}
+        className="text-2xl font-bold tracking-tight text-foreground outline-none"
+      >
+        Bạn đã từ chối
+      </h1>
+      <p className="mt-2 text-[13px] leading-relaxed text-muted sm:text-sm">
+        {alreadySent
+          ? 'Phiên phỏng vấn không được tạo. Tài liệu bạn đã gửi và đồng ý đã ghi trong lần này có thể vẫn được lưu; hiện chỉ xoá được bằng cách xoá tài khoản tại trang Tiến bộ & Bộ nhớ.'
+          : 'Phiên phỏng vấn không được tạo. Không có dữ liệu nào của lần này được gửi đi hay được lưu. Tài khoản và dữ liệu từ trước vẫn giữ nguyên.'}
+      </p>
+      <div className="mt-6 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+        <button type="button" onClick={onReview} className="ui-btn ui-btn-secondary">
+          Đọc lại thông báo
+        </button>
+        <Link href="/" className="ui-btn ui-btn-primary">
+          Về trang chủ
+        </Link>
+      </div>
+    </section>
+  );
+}

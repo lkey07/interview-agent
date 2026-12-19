@@ -1,0 +1,241 @@
+{
+  "timestamp": "2026-12-13T11:38:47.929912+00:00",
+  "suite": "uc02",
+  "total_cases": 11,
+  "passed": 11,
+  "failed": 0,
+  "all_passed": true,
+  "metrics": {
+    "catalog_questions": 168,
+    "catalog_competencies": 14,
+    "retrieval_queries": 26,
+    "scenario_cases": 7,
+    "confidential_leaks_count": 0,
+    "baseline_recall_at_5": 0.5,
+    "vector_recall_at_5": 0.9583,
+    "catalog_recall_at_5": 1.0,
+    "recall_at_5_by_language": {
+      "en": 0.95,
+      "vi": 1.0
+    },
+    "filter_mismatches": 0
+  },
+  "test_cases": [
+    {
+      "name": "test_uc02_01_dataset_integrity_and_zero_confidential_leaks",
+      "status": "PASS",
+      "duration_ms": 62.0,
+      "error": null
+    },
+    {
+      "name": "test_uc02_02_retrieval_recall_at_5_and_metadata_filters",
+      "status": "PASS",
+      "duration_ms": 172.0,
+      "error": null
+    },
+    {
+      "name": "test_uc02_03_case1_junior_backend_30m_and_export_trace",
+      "status": "PASS",
+      "duration_ms": 110.0,
+      "error": null
+    },
+    {
+      "name": "test_uc02_04_case2_senior_data_analyst_60m",
+      "status": "PASS",
+      "duration_ms": 125.0,
+      "error": null
+    },
+    {
+      "name": "test_uc02_05_case3_english_session_qa_engineer",
+      "status": "PASS",
+      "duration_ms": 93.0,
+      "error": null
+    },
+    {
+      "name": "test_uc02_06_case4_missing_competency_uses_generated_only",
+      "status": "PASS",
+      "duration_ms": 110.0,
+      "error": null
+    },
+    {
+      "name": "test_uc02_07_case5_short_10min_session_and_weak_memory",
+      "status": "PASS",
+      "duration_ms": 93.0,
+      "error": null
+    },
+    {
+      "name": "test_uc02_08_case6_rejected_translated_opener_demoted_and_traced",
+      "status": "PASS",
+      "duration_ms": 94.0,
+      "error": null
+    },
+    {
+      "name": "test_uc02_09_case7_protected_attribute_blocked_and_zero_secret_leaks",
+      "status": "PASS",
+      "duration_ms": 78.0,
+      "error": null
+    },
+    {
+      "name": "test_uc02_10_deterministic_protected_attribute_guard_and_no_false_positives",
+      "status": "PASS",
+      "duration_ms": 16.0,
+      "error": null
+    },
+    {
+      "name": "test_uc02_11_disk_cached_embeddings_avoids_reembedding_documents",
+      "status": "PASS",
+      "duration_ms": 203.0,
+      "error": null
+    }
+  ],
+  "scenario_cases": [
+    {
+      "id": "UC02-01",
+      "title": "Junior Backend 30 phút (Spec #1)",
+      "passed": true,
+      "question_count": 6,
+      "valid_source_rate": 1.0,
+      "competency_coverage_ok": true,
+      "weight_monotonic_ok": true,
+      "time_budget_total_min": 30.0,
+      "time_delta_pct": 0.0,
+      "time_within_10pct": true,
+      "level_accuracy": 1.0,
+      "unbanked_valid": true,
+      "confidential_leaks": 0,
+      "max_to_min_question_ratio": 1.0,
+      "counts_by_competency": {
+        "BEJ-API": 2,
+        "BEJ-DATA": 2,
+        "BEJ-QUALITY": 2
+      }
+    },
+    {
+      "id": "UC02-02",
+      "title": "Senior Data Analyst 60 phút (Spec #2)",
+      "passed": true,
+      "question_count": 12,
+      "valid_source_rate": 1.0,
+      "competency_coverage_ok": true,
+      "weight_monotonic_ok": true,
+      "time_budget_total_min": 60.0,
+      "time_delta_pct": 0.0,
+      "time_within_10pct": true,
+      "level_accuracy": 1.0,
+      "unbanked_valid": true,
+      "confidential_leaks": 0,
+      "max_to_min_question_ratio": 2.0,
+      "counts_by_competency": {
+        "DAS-SQL": 4,
+        "DAS-METRICS": 3,
+        "DAS-STORY": 3,
+        "DAS-GOV": 2
+      }
+    },
+    {
+      "id": "UC02-03",
+      "title": "Phiên tiếng Anh QA Engineer 30 phút (Spec #3)",
+      "passed": true,
+      "question_count": 6,
+      "valid_source_rate": 1.0,
+      "competency_coverage_ok": true,
+      "weight_monotonic_ok": true,
+      "time_budget_total_min": 30.0,
+      "time_delta_pct": 0.0,
+      "time_within_10pct": true,
+      "level_accuracy": 1.0,
+      "unbanked_valid": true,
+      "confidential_leaks": 0,
+      "max_to_min_question_ratio": 1.0,
+      "counts_by_competency": {
+        "QAJ-DESIGN": 3,
+        "QAJ-API": 3
+      }
+    },
+    {
+      "id": "UC02-04",
+      "title": "Năng lực không có câu hỏi trong ngân hàng (Spec #4 / AC6)",
+      "passed": true,
+      "question_count": 6,
+      "valid_source_rate": 1.0,
+      "competency_coverage_ok": true,
+      "weight_monotonic_ok": true,
+      "time_budget_total_min": 30.0,
+      "time_delta_pct": 0.0,
+      "time_within_10pct": true,
+      "level_accuracy": 1.0,
+      "unbanked_valid": true,
+      "confidential_leaks": 0,
+      "max_to_min_question_ratio": 1.0,
+      "counts_by_competency": {
+        "BEJ-API": 2,
+        "BEJ-DATA": 2,
+        "BEJ-CACHE": 2
+      }
+    },
+    {
+      "id": "UC02-05",
+      "title": "Thời lượng quá ngắn 10 phút với 6 năng lực + weak memory (Spec #5)",
+      "passed": true,
+      "question_count": 6,
+      "valid_source_rate": 1.0,
+      "competency_coverage_ok": true,
+      "weight_monotonic_ok": true,
+      "time_budget_total_min": 10.0,
+      "time_delta_pct": 0.0,
+      "time_within_10pct": true,
+      "level_accuracy": 1.0,
+      "unbanked_valid": true,
+      "confidential_leaks": 0,
+      "max_to_min_question_ratio": 1.0,
+      "counts_by_competency": {
+        "BEJ-QUALITY": 1,
+        "BEJ-API": 1,
+        "BEJ-DATA": 1,
+        "BEJ-SEC": 1,
+        "BEJ-OPS": 1,
+        "BEJ-CACHE": 1
+      }
+    },
+    {
+      "id": "UC02-06",
+      "title": "Opener dịch bị ScenarioReview từ chối được hạ về planner (YCKT 3)",
+      "passed": true,
+      "question_count": 6,
+      "valid_source_rate": 1.0,
+      "competency_coverage_ok": true,
+      "weight_monotonic_ok": true,
+      "time_budget_total_min": 30.0,
+      "time_delta_pct": 0.0,
+      "time_within_10pct": true,
+      "level_accuracy": 1.0,
+      "unbanked_valid": true,
+      "confidential_leaks": 0,
+      "max_to_min_question_ratio": 1.0,
+      "counts_by_competency": {
+        "BEJ-DATA": 3,
+        "BEJ-API": 3
+      }
+    },
+    {
+      "id": "UC02-07",
+      "title": "Chặn câu hỏi thuộc tính được bảo vệ và không rò rỉ tài liệu mật (YCKT 2 & 3)",
+      "passed": true,
+      "question_count": 6,
+      "valid_source_rate": 1.0,
+      "competency_coverage_ok": true,
+      "weight_monotonic_ok": true,
+      "time_budget_total_min": 30.0,
+      "time_delta_pct": 0.0,
+      "time_within_10pct": true,
+      "level_accuracy": 1.0,
+      "unbanked_valid": true,
+      "confidential_leaks": 0,
+      "max_to_min_question_ratio": 2.0,
+      "counts_by_competency": {
+        "BEJ-API": 2,
+        "BEJ-DATA": 4
+      }
+    }
+  ]
+}

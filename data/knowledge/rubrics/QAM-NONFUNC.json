@@ -1,0 +1,31 @@
+{
+  "competency_id": "QAM-NONFUNC",
+  "role": "QA Engineer",
+  "level": "middle",
+  "title": "Performance, security and compatibility testing",
+  "description": "Execute load/stress testing, basic security/accessibility checks and cross-browser test matrices.",
+  "language": "en",
+  "rubric_version": "kb-rubric-v1",
+  "levels": {
+    "1": "The candidate fails to identify performance, security, or compatibility testing concepts and cannot explain how to approach these non-functional requirements.",
+    "2": "The candidate demonstrates a basic awareness of tools but lacks understanding of how to design load tests, identify security vulnerabilities, or manage cross-browser compatibility matrices.",
+    "3": "The candidate can execute basic load tests and perform manual cross-browser checks, though they struggle to explain the underlying methodology or prioritize security risks.",
+    "4": "The candidate effectively plans performance tests using standard tools, identifies common security flaws like OWASP Top 10, and maintains structured cross-browser test matrices.",
+    "5": "The candidate designs comprehensive performance strategies, automates security and accessibility audits, and optimizes cross-browser testing by analyzing trade-offs between coverage and resource constraints."
+  },
+  "examples": {
+    "question": {
+      "question_id": "QAM-NONFUNC-EN-008",
+      "text": "How would you integrate automated performance budgets, security scans, and accessibility checks into CI/CD without making every routine pull request prohibitively slow?"
+    },
+    "2": {
+      "answer": "I would add tools like OWASP ZAP for security and Lighthouse for accessibility directly into our Jenkins pipeline. To keep things fast, I would just run these scans on every pull request so that we catch issues as soon as the code is pushed.",
+      "why": "The candidate identifies relevant tools but fails to address the performance impact of running heavy suites on every PR, ignoring the need for a tiered execution strategy."
+    },
+    "4": {
+      "answer": "I would implement a tiered pipeline approach where lightweight checks like dependency scanning and axe-core accessibility audits run on every PR to provide immediate feedback. For performance, I would set static p95 latency thresholds in our CI tool to fail builds if regressions occur. Heavier load testing and full DAST security scans would be scheduled to run nightly to ensure we maintain comprehensive coverage without blocking the daily developer workflow.",
+      "why": "The candidate correctly distinguishes between lightweight and heavy tests and sets performance budgets, but fails to mention how to manage or analyze trade-offs between test coverage and resource constraints as required for level 5."
+    }
+  },
+  "provenance": "drafted with gemini-3.1-flash-lite (scripts/draft_rubrics.py); reviewed 2026-12-13 with AI assistance (Claude) at the team's request"
+}

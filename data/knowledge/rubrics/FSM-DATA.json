@@ -1,0 +1,31 @@
+{
+  "competency_id": "FSM-DATA",
+  "role": "Fullstack Engineer",
+  "level": "middle",
+  "title": "Data modeling, caching and performance",
+  "description": "Optimize SQL queries, caching layers, SSR/CSR trade-offs and end-to-end latency.",
+  "language": "en",
+  "rubric_version": "kb-rubric-v1",
+  "levels": {
+    "1": "The candidate fails to demonstrate understanding of database schema design, caching strategies, or performance optimization, providing incorrect or irrelevant solutions.",
+    "2": "The candidate shows significant gaps in knowledge, such as suggesting inefficient database queries or failing to identify basic caching needs, leading to potential system bottlenecks.",
+    "3": "The candidate understands basic SQL optimization and caching concepts but struggles to articulate the trade-offs between SSR and CSR or how to measure end-to-end latency.",
+    "4": "The candidate optimizes SQL queries with indexes and query plans, implements appropriate caching layers like Redis with a clear invalidation approach, and explains the performance trade-offs between SSR and CSR for end-to-end latency.",
+    "5": "The candidate demonstrates deep expertise by proactively identifying potential performance bottlenecks, justifying complex caching strategies, and describing rigorous methods for profiling and verifying end-to-end latency."
+  },
+  "examples": {
+    "question": {
+      "question_id": "FSM-DATA-EN-005",
+      "text": "How do HTTP `ETag`, `Cache-Control`, and `Vary` headers reduce repeated payload transfers without risking cached private responses being served to the wrong user?"
+    },
+    "2": {
+      "answer": "You can use the Cache-Control header to set an expiration time for resources so the browser doesn't have to keep requesting them. If you want to make sure users don't see each other's data, you should just set the cache to no-store. I am not really familiar with how ETag or Vary headers help with that specific problem.",
+      "why": "The candidate fails to explain conditional revalidation via ETags and incorrectly suggests disabling caching entirely instead of using private directives, demonstrating a significant gap in performance optimization knowledge."
+    },
+    "4": {
+      "answer": "ETags allow the server to send a 304 Not Modified response if the content hasn't changed, which saves bandwidth. For private user data, we use Cache-Control: private to ensure only the browser caches the response, not intermediate CDNs. The Vary header is also important to ensure that different versions of a response, like those with different encodings, aren't mixed up for the wrong users.",
+      "why": "The candidate correctly explains ETags, private caching, and the role of Vary, but misses the opportunity to mention advanced strategies like stale-while-revalidate which would be expected at level 5."
+    }
+  },
+  "provenance": "drafted with gemini-3.1-flash-lite (scripts/draft_rubrics.py); reviewed 2026-12-13 with AI assistance (Claude) at the team's request"
+}

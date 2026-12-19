@@ -1,0 +1,31 @@
+{
+  "competency_id": "FEM-PERF",
+  "role": "Frontend Engineer",
+  "level": "middle",
+  "title": "Web performance and rendering",
+  "description": "Optimize Core Web Vitals, bundle splitting, memoization, virtualization and caching.",
+  "language": "en",
+  "rubric_version": "kb-rubric-v1",
+  "levels": {
+    "1": "The candidate fails to identify basic performance bottlenecks and provides incorrect or harmful suggestions for optimizing Core Web Vitals or rendering.",
+    "2": "The candidate demonstrates a superficial understanding of performance but suggests ineffective strategies, such as over-memoizing components or ignoring the impact of bundle size on load times.",
+    "3": "The candidate correctly identifies standard performance issues like excessive bundle size or unnecessary re-renders and suggests basic solutions like code splitting and React.memo.",
+    "4": "The candidate provides clear strategies for optimizing Core Web Vitals, implements effective virtualization for large lists, and explains the trade-offs between different caching and memoization techniques.",
+    "5": "The candidate demonstrates deep expertise by analyzing performance metrics to drive architectural decisions, balancing bundle splitting strategies with caching, and validating improvements through profiling tools and real-user monitoring."
+  },
+  "examples": {
+    "question": {
+      "question_id": "FEM-PERF-EN-004",
+      "text": "How does list virtualization (windowing) speed up rendering a 20,000-row table, and what limitations does it introduce for variable row heights, accessibility, or in-page find?"
+    },
+    "2": {
+      "answer": "Virtualization speeds up rendering by only loading the rows that are currently visible on the screen instead of all 20,000 at once. This keeps the DOM small and makes scrolling much smoother. I don't really think there are any major limitations to using it for tables.",
+      "why": "The candidate correctly identifies the primary benefit of reducing DOM nodes but fails to address any of the requested limitations, demonstrating a superficial understanding."
+    },
+    "4": {
+      "answer": "Virtualization works by rendering only the items currently in the viewport plus a small buffer, which drastically reduces the number of DOM nodes and improves initial load time. It introduces complexity with variable row heights because you have to pre-calculate or measure heights to determine scroll position, and it breaks the browser's native Ctrl+F search since hidden rows aren't in the DOM. Accessibility is also tricky because screen readers might not report the full list size correctly unless you manually manage the aria-rowcount attributes.",
+      "why": "The candidate covers the primary mechanism and most limitations but fails to mention the challenge of sticky headers, which is a key technical constraint for complex tables."
+    }
+  },
+  "provenance": "drafted with gemini-3.1-flash-lite (scripts/draft_rubrics.py); reviewed 2026-12-13 with AI assistance (Claude) at the team's request"
+}

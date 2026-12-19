@@ -1,0 +1,31 @@
+{
+  "competency_id": "DOI-GITCI",
+  "role": "DevOps Engineer",
+  "level": "intern",
+  "title": "Git workflows and basic CI",
+  "description": "Use Git branching, pull requests and basic automated build and test pipelines.",
+  "language": "en",
+  "rubric_version": "kb-rubric-v1",
+  "levels": {
+    "1": "The candidate is unable to explain basic Git commands or the purpose of CI pipelines, showing no understanding of version control or automated workflows.",
+    "2": "The candidate understands basic Git add and commit operations but struggles to explain branching strategies or how CI pipelines trigger automated tests.",
+    "3": "The candidate can perform basic Git branching and pull request workflows and explains that CI pipelines run tests on code commits, though they lack detail on pipeline configuration.",
+    "4": "The candidate demonstrates a clear workflow using feature branches and pull requests, and correctly describes how CI pipelines automate build and test stages to ensure code quality.",
+    "5": "The candidate articulates a robust workflow involving feature branching, code reviews via pull requests, and the use of CI to catch integration errors, while explaining the trade-offs of different testing stages."
+  },
+  "examples": {
+    "question": {
+      "question_id": "DOI-GITCI-EN-006",
+      "text": "Why should you never commit API keys or database passwords to a Git repository, even if you delete them in a later commit?"
+    },
+    "2": {
+      "answer": "You should not commit passwords because it is bad practice and they might be visible to other people who have access to the repository. Even if you delete them later, I think they might still be there in the folder history somewhere. It is better to just keep them in a local file that you do not upload.",
+      "why": "The candidate correctly identifies that data remains in history but fails to mention the necessity of rotating compromised credentials or using secure injection methods."
+    },
+    "4": {
+      "answer": "Committing secrets is dangerous because Git keeps a full history of every change, meaning anyone with access to the repo can check out previous commits to retrieve the sensitive information. Once a secret is pushed, it must be considered compromised and rotated immediately. Instead of hardcoding them, you should use environment variables or a secret management service that the CI pipeline can inject during the build process.",
+      "why": "The candidate correctly explains the persistence of Git history and the need for rotation and secret management, but fails to discuss the trade-offs of different testing stages or secret validation methods required for level 5."
+    }
+  },
+  "provenance": "drafted with gemini-3.1-flash-lite (scripts/draft_rubrics.py); reviewed 2026-12-13 with AI assistance (Claude) at the team's request"
+}

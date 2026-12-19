@@ -1,0 +1,31 @@
+{
+  "competency_id": "AES-ARCH",
+  "role": "AI Engineer",
+  "level": "senior",
+  "title": "Kiến trúc hệ thống AI",
+  "description": "Thiết kế kiến trúc AI theo mục tiêu kinh doanh, ràng buộc chi phí, độ trễ, độ tin cậy và khả năng mở rộng.",
+  "language": "vi",
+  "rubric_version": "kb-rubric-v1",
+  "levels": {
+    "1": "Ứng viên không thể đề xuất kiến trúc cơ bản hoặc đưa ra các giải pháp không khả thi về mặt kỹ thuật và kinh doanh.",
+    "2": "Ứng viên đề xuất được kiến trúc sơ khai nhưng bỏ qua các yếu tố quan trọng như chi phí vận hành, độ trễ hoặc khả năng mở rộng hệ thống.",
+    "3": "Ứng viên thiết kế được hệ thống AI cơ bản, giải quyết được mục tiêu kinh doanh nhưng chưa phân tích sâu về các đánh đổi giữa độ trễ và độ tin cậy.",
+    "4": "Ứng viên thiết kế kiến trúc AI hoàn chỉnh, cân đối tốt giữa chi phí và hiệu năng, đồng thời có phương pháp kiểm chứng độ tin cậy của hệ thống.",
+    "5": "Ứng viên thiết kế kiến trúc AI tối ưu, có khả năng mở rộng cao, phân tích sâu sắc các đánh đổi kỹ thuật phức tạp và đưa ra chiến lược giám sát, bảo trì hệ thống dài hạn."
+  },
+  "examples": {
+    "question": {
+      "question_id": "AES-ARCH-001",
+      "text": "Bạn thiết kế kiến trúc ứng dụng AI đáp ứng đồng thời mục tiêu chất lượng, độ trễ và chi phí như thế nào?"
+    },
+    "2": {
+      "answer": "Tôi sẽ sử dụng các mô hình ngôn ngữ lớn mạnh nhất hiện nay thông qua API để đảm bảo chất lượng đầu ra tốt nhất cho người dùng. Để hệ thống chạy được, tôi sẽ triển khai trên một server đơn lẻ với cấu hình mạnh để xử lý các request đến. Nếu hệ thống quá tải, tôi sẽ nâng cấp phần cứng của server đó lên mức cao hơn để đáp ứng nhu cầu.",
+      "why": "Ứng viên tập trung vào chất lượng nhưng bỏ qua hoàn toàn các yếu tố về khả năng mở rộng, chi phí vận hành và chiến lược xử lý độ trễ trong thực tế."
+    },
+    "4": {
+      "answer": "Tôi bắt đầu bằng việc xác định các chỉ số SLO về độ trễ và độ chính xác, sau đó tách hệ thống thành các microservices để dễ dàng scale độc lập. Tôi sẽ sử dụng mô hình nhỏ hơn cho các tác vụ đơn giản để tối ưu chi phí và chỉ gọi mô hình lớn khi cần thiết, đồng thời triển khai cơ chế caching và fallback để đảm bảo tính sẵn sàng. Cuối cùng, tôi thiết lập hệ thống logging để giám sát hiệu năng và độ tin cậy của các thành phần trong thời gian thực.",
+      "why": "Ứng viên đã bao quát được các yếu tố về SLO, tối ưu chi phí, độ trễ và khả năng mở rộng, nhưng chưa đề cập đến chiến lược bảo trì dài hạn hoặc tối ưu hóa sâu hơn cho hệ thống phức tạp."
+    }
+  },
+  "provenance": "drafted with gemini-3.1-flash-lite (scripts/draft_rubrics.py); reviewed 2026-12-13 with AI assistance (Claude) at the team's request"
+}

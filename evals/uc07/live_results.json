@@ -1,0 +1,26 @@
+{
+  "timestamp": "2026-12-12T15:07:32.527061+00:00",
+  "use_case": "UC-07",
+  "status": "ok",
+  "model": "gemini-3.1-flash-lite",
+  "turns_executed": 14,
+  "model_calls": 74,
+  "input_tokens": 154166,
+  "output_tokens": 25300,
+  "total_tokens": 179466,
+  "estimated_cost_usd": 0.019152,
+  "latency_ms": 155628.06,
+  "avg_latency_per_turn_ms": 11116.29,
+  "metrics": {
+    "resume_success_rate": 1.0,
+    "compaction_triggered_count": 14,
+    "compaction_span_avg_ms": 2032.0,
+    "compaction_5_sections_valid": true,
+    "missing_sections": [],
+    "checkpoint_version": 14,
+    "post_compaction_repeat_rate": 0.0,
+    "compacted_seen_in_view": true
+  },
+  "trace_file": "docs/evidence/uc07_live_sample_trace.jsonl",
+  "trace_events_count": 459
+}

@@ -1,0 +1,103 @@
+{
+  "version": "uc02-eval-v1",
+  "competencies": [
+    {
+      "competency_id": "BEJ-API",
+      "role": "Backend Engineer",
+      "level": "junior",
+      "title": "Thiết kế và bảo mật REST API",
+      "description": "Design REST endpoints, HTTP status semantics, idempotency, authentication, validation, and pagination."
+    },
+    {
+      "competency_id": "BEJ-DATA",
+      "role": "Backend Engineer",
+      "level": "junior",
+      "title": "Cơ sở dữ liệu và tối ưu truy vấn",
+      "description": "Model relational schemas, write SQL queries, tune indexes, manage transactions, and prevent deadlocks."
+    },
+    {
+      "competency_id": "BEJ-QUALITY",
+      "role": "Backend Engineer",
+      "level": "junior",
+      "title": "Kiểm thử, xử lý lỗi và vận hành dịch vụ",
+      "description": "Write automated integration tests, structured logging, error handling, and containerized service checks."
+    },
+    {
+      "competency_id": "BEJ-SEC",
+      "role": "Backend Engineer",
+      "level": "junior",
+      "title": "Bảo mật ứng dụng web",
+      "description": "Prevent injection, enforce authorization checks, protect secrets, and validate untrusted user payloads."
+    },
+    {
+      "competency_id": "BEJ-OPS",
+      "role": "Backend Engineer",
+      "level": "junior",
+      "title": "Triển khai Docker và vận hành",
+      "description": "Package services in Docker, configure environment variables safely, and monitor runtime health."
+    },
+    {
+      "competency_id": "BEJ-CACHE",
+      "role": "Backend Engineer",
+      "level": "junior",
+      "title": "Bộ nhớ đệm phân tán",
+      "description": "Design distributed Redis caching, TTL policies, and cache invalidation strategies."
+    },
+    {
+      "competency_id": "BEM-API",
+      "role": "Backend Engineer",
+      "level": "middle",
+      "title": "Kiến trúc API hướng dịch vụ",
+      "description": "Design versioned API gateways, rate-limiting policies, and backward-compatible contracts."
+    },
+    {
+      "competency_id": "DAS-SQL",
+      "role": "Data Analyst",
+      "level": "senior",
+      "title": "Phân tích dữ liệu SQL nâng cao",
+      "description": "Write window functions, cohort retention queries, funnel SQL, and optimize analytical warehouse scans."
+    },
+    {
+      "competency_id": "DAS-METRICS",
+      "role": "Data Analyst",
+      "level": "senior",
+      "title": "Thiết kế chỉ số và thực nghiệm A/B",
+      "description": "Define north-star KPIs, guardrail metrics, A/B test power calculations, and experiment bias checks."
+    },
+    {
+      "competency_id": "DAS-STORY",
+      "role": "Data Analyst",
+      "level": "senior",
+      "title": "Trực quan hóa và thuyết trình dữ liệu",
+      "description": "Build executive dashboards, translate findings into product recommendations, and align stakeholders."
+    },
+    {
+      "competency_id": "DAS-GOV",
+      "role": "Data Analyst",
+      "level": "senior",
+      "title": "Quản trị chất lượng dữ liệu",
+      "description": "Establish data lineage, anomaly detection checks, metric definitions, and PII governance in BI."
+    },
+    {
+      "competency_id": "QAJ-DESIGN",
+      "role": "QA Engineer",
+      "level": "junior",
+      "title": "Thiết kế kịch bản kiểm thử",
+      "description": "Apply boundary value analysis, equivalence partitioning, regression matrices, and edge-case design."
+    },
+    {
+      "competency_id": "QAJ-API",
+      "role": "QA Engineer",
+      "level": "junior",
+      "title": "Kiểm thử API và tự động hóa",
+      "description": "Verify HTTP contracts, status codes, schema assertions, authentication flows, and CI test reliability."
+    },
+    {
+      "competency_id": "QAM-AUTO",
+      "role": "QA Engineer",
+      "level": "middle",
+      "title": "Kiến trúc khung kiểm thử tự động",
+      "description": "Architect parallel end-to-end test frameworks, test data factories, and flaky-test quarantine."
+    }
+  ]
+}

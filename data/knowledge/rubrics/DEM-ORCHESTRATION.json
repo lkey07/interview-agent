@@ -1,0 +1,31 @@
+{
+  "competency_id": "DEM-ORCHESTRATION",
+  "role": "Data Engineer",
+  "level": "middle",
+  "title": "Workflow orchestration and backfill",
+  "description": "Build idempotent DAGs, handle retries, incremental loads, backfills and SLA alerting.",
+  "language": "en",
+  "rubric_version": "kb-rubric-v1",
+  "levels": {
+    "1": "The candidate fails to demonstrate understanding of DAG structure or orchestration concepts, providing incorrect or irrelevant approaches to task scheduling and data consistency.",
+    "2": "The candidate understands basic scheduling but lacks knowledge of idempotency or backfilling, often suggesting manual interventions that would break data integrity.",
+    "3": "The candidate explains how to build basic DAGs and handle retries, but struggles to articulate clear strategies for incremental loads or managing SLA alerts in production environments.",
+    "4": "The candidate demonstrates a solid grasp of idempotent DAG design and incremental loading, clearly explaining how to implement backfills and configure alerting for missed SLAs.",
+    "5": "The candidate provides comprehensive strategies for complex orchestration, discussing trade-offs between different backfill patterns and verifying reliability through robust error handling and automated monitoring."
+  },
+  "examples": {
+    "question": {
+      "question_id": "DEM-ORCHESTRATION-EN-010",
+      "text": "How do you structure a Write-Audit-Publish (WAP) pattern in your orchestration flow so bad data quality checks quarantine a batch before production tables reflect it?"
+    },
+    "2": {
+      "answer": "I would set up a separate staging table where the raw data is loaded first. Once the data is in that table, I would run a script to check for nulls or schema mismatches, and if that script passes, I would just use an INSERT INTO statement to move the data into the production table.",
+      "why": "The candidate correctly identifies the staging table concept but fails to implement an atomic publish mechanism, relying on a manual or simple insert that does not guarantee isolation or atomicity."
+    },
+    "4": {
+      "answer": "I implement the WAP pattern by writing the incoming data to a temporary staging schema or an isolated table partition first. After the write, I trigger a series of automated data quality assertions, such as checking for record counts or specific business logic constraints, and only if those pass do I perform an atomic swap or partition switch to update the production table. This ensures that the production environment is never exposed to corrupted or incomplete data batches.",
+      "why": "The candidate correctly explains the isolation, audit, and atomic publish steps but fails to discuss the trade-offs between different backfill patterns or the specific verification strategies required for the highest level."
+    }
+  },
+  "provenance": "drafted with gemini-3.1-flash-lite (scripts/draft_rubrics.py); reviewed 2026-12-13 with AI assistance (Claude) at the team's request"
+}

@@ -1,0 +1,31 @@
+{
+  "competency_id": "AEJ-ML",
+  "role": "AI Engineer",
+  "level": "junior",
+  "title": "Huấn luyện và đánh giá mô hình",
+  "description": "Xây dựng pipeline huấn luyện, chọn metric, xử lý overfitting và kiểm tra chất lượng trên dữ liệu chưa thấy.",
+  "language": "vi",
+  "rubric_version": "kb-rubric-v1",
+  "levels": {
+    "1": "Ứng viên không thể trình bày các bước cơ bản của pipeline huấn luyện hoặc đưa ra các khái niệm sai lệch hoàn toàn về đánh giá mô hình.",
+    "2": "Ứng viên biết về huấn luyện mô hình nhưng gặp lỗi nghiêm trọng trong việc chọn metric hoặc không có phương pháp xử lý overfitting cơ bản.",
+    "3": "Ứng viên xây dựng được pipeline huấn luyện đơn giản và chọn được metric phù hợp, nhưng giải thích về việc kiểm tra trên dữ liệu mới còn sơ sài.",
+    "4": "Ứng viên thiết lập được pipeline hoàn chỉnh, chọn metric đúng cho bài toán cụ thể và áp dụng các kỹ thuật như validation set để kiểm soát overfitting.",
+    "5": "Ứng viên nắm vững quy trình huấn luyện, giải thích rõ ràng sự đánh đổi giữa các metric, và có tư duy kiểm chứng mô hình chặt chẽ trên dữ liệu chưa thấy để đảm bảo tính tổng quát hóa."
+  },
+  "examples": {
+    "question": {
+      "question_id": "AEJ-ML-003",
+      "text": "Bạn chọn precision, recall hay F1 cho bài toán phát hiện gian lận dựa trên tiêu chí nào?"
+    },
+    "2": {
+      "answer": "Đối với bài toán phát hiện gian lận, em thường chọn sử dụng chỉ số recall vì mục tiêu quan trọng nhất là phải bắt được càng nhiều vụ gian lận càng tốt. Em không quá quan tâm đến precision vì việc báo nhầm một vài giao dịch bình thường là điều có thể chấp nhận được trong hệ thống này.",
+      "why": "Ứng viên nhận diện đúng tầm quan trọng của recall nhưng lại bỏ qua hoàn toàn vai trò của precision và chi phí liên quan đến việc báo nhầm, dẫn đến cái nhìn phiến diện về bài toán."
+    },
+    "4": {
+      "answer": "Trong bài toán phát hiện gian lận, em sẽ ưu tiên chọn F1-score vì đây là bài toán thường gặp tình trạng mất cân bằng dữ liệu nghiêm trọng. F1 giúp cân bằng giữa precision để đảm bảo các cảnh báo là đáng tin cậy và recall để đảm bảo không bỏ sót các giao dịch gian lận thực sự. Việc lựa chọn này giúp hệ thống đạt được hiệu suất ổn định hơn thay vì chỉ tập trung vào một trong hai chỉ số.",
+      "why": "Ứng viên giải thích tốt về việc chọn F1 để cân bằng giữa precision và recall, nhưng chưa phân tích sâu về sự đánh đổi chi phí thực tế giữa việc bỏ sót và báo nhầm theo yêu cầu của mức 5."
+    }
+  },
+  "provenance": "drafted with gemini-3.1-flash-lite (scripts/draft_rubrics.py); reviewed 2026-12-13 with AI assistance (Claude) at the team's request"
+}
