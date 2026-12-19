@@ -18,9 +18,9 @@ const navItems: {
   compactLabel?: string;
 }[] = [
   { key: 'home', href: '/', label: 'Trang chủ' },
-  { key: 'resume', href: '/interview/resume', label: 'Tiếp tục phiên', compactLabel: 'Tiếp tục' },
+  { key: 'resume', href: '/interview/resume', label: 'Lịch sử' },
   { key: 'coach', href: '/coach', label: 'Luyện tập' },
-  { key: 'memory', href: '/memory', label: 'Bộ nhớ' },
+  { key: 'memory', href: '/memory', label: 'Tiến bộ' },
 ];
 
 export function SiteHeader({ active, secondary }: Props) {

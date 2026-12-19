@@ -1028,6 +1028,8 @@ class Citation(Contract):
 class SessionView(Contract):
     coding_paused: bool = False
     coding_remaining_seconds: float | None = None
+    # Length of the coding part, so the candidate knows it before the clock starts.
+    coding_minutes: int | None = None
     session_id: str
     revision: int
     status: str

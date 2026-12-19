@@ -597,3 +597,33 @@ def test_pgvector_rubric_store_idempotent_sync_and_fallback():
     assert fallback_res.method == "vector_rag" and fallback_res.matched_id == "Q1"
     ood_res = rag.retrieve_reference("Cách nấu phở bò Hà Nội", competency_id="DATABASE")
     assert ood_res.method == "insufficient_knowledge" and ood_res.payload is None
+
+
+def test_quote_from_another_answer_does_not_void_the_grading():
+    from evals.uc06.cases import BEHAV, CRITIC, GOOD_ANSWERS, TECH, make_state, run_council
+    from evals.uc06.fakes import ScriptedGrader
+
+    class Misplacing(ScriptedGrader):
+        """Keeps quoting the API answer under the database question, also after a correction."""
+        invented = False
+
+        def _grade(self, payload, fabricate):
+            draft = super()._grade(payload, fabricate)
+            other = GOOD_ANSWERS["q-api-1"][:40] if not self.invented else "Câu không ai nói"
+            for question in draft["questions"]:
+                if question["question_id"] == "q-db-1":
+                    question["evidence"] = [{"turn_id": "u-q-api-1", "quote": other}]
+            return draft
+
+    answers = {"q-db-1": "Em dùng Pydantic để kiểm tra đầu vào.", "q-api-1": GOOD_ANSWERS["q-api-1"]}
+    grader = Misplacing({"DATABASE": 1, "BACKEND_API": 4})
+    _, report = asyncio.run(run_council(make_state(answers), dict.fromkeys((TECH, BEHAV, CRITIC), grader)))
+    scores = {item.competency_id: item.score for item in report.competencies}
+    assert (scores["DATABASE"], scores["BACKEND_API"]) == (1, 4)
+    evaluation = next(item for item in report.question_evaluations if item.question_id == "q-db-1")
+    assert [(e.turn_id, e.quote) for e in evaluation.evidence] == [("u-q-db-1", answers["q-db-1"])]
+
+    grader = Misplacing({"DATABASE": 1, "BACKEND_API": 4})
+    grader.invented = True
+    _, report = asyncio.run(run_council(make_state(answers), dict.fromkeys((TECH, BEHAV, CRITIC), grader)))
+    assert "GRADING_UNAVAILABLE" in report.warnings  # A quote nobody said is never repaired.

@@ -68,12 +68,22 @@ export function AiInterviewNotice({
         chấm điểm. Điểm số và nhận xét có thể sai, hãy xem đó là gợi ý để luyện tập.
       </p>
       {/* Bốn ý bắt buộc hiện ngay, không cần cuộn trong khung bên dưới. */}
-      <p className="mt-2 text-[13px] leading-relaxed text-muted sm:text-sm">
-        Tóm tắt: hệ thống ghi lại nội dung chữ và số liệu sử dụng, gắn với tài khoản email của bạn,
-        {audio.summary} dùng để soạn câu hỏi, phỏng vấn, chấm điểm, theo dõi tiến bộ và vận hành;
-        nội dung được gửi tới nhà cung cấp AI bên thứ ba; thời gian lưu tuỳ loại dữ liệu và một số
-        chưa tự xoá.
-      </p>
+      <dl className="mt-3 space-y-1.5 text-[13px] leading-relaxed text-muted sm:text-sm">
+        {[
+          [
+            'Ghi lại',
+            `nội dung chữ và số liệu sử dụng, gắn với tài khoản email của bạn, ${audio.summary.trim().replace(/[;,.]$/, '')}.`,
+          ],
+          ['Dùng để', 'soạn câu hỏi, phỏng vấn, chấm điểm, theo dõi tiến bộ và vận hành.'],
+          ['Gửi tới', 'nhà cung cấp AI bên thứ ba.'],
+          ['Lưu bao lâu', 'tuỳ loại dữ liệu, phần lớn 90 ngày; một số chưa tự xoá.'],
+        ].map(([term, text]) => (
+          <div key={term}>
+            <dt className="inline font-semibold text-foreground">{term}: </dt>
+            <dd className="inline">{text}</dd>
+          </div>
+        ))}
+      </dl>
 
       <div
         role="region"
@@ -112,11 +122,11 @@ export function AiInterviewNotice({
             ))}
           </ul>
           <p>
-            Đăng nhập rồi vào trang Tiến bộ &amp; Bộ nhớ, bạn xoá được hồ sơ tiến bộ, hoặc xoá tài
-            khoản (cần mật khẩu). Xoá tài khoản sẽ xoá các phiên, bài lập trình, chữ trích từ tài
-            liệu và dữ liệu trong cơ sở dữ liệu gắn với tài khoản; không xoá tệp nhật ký trên máy
-            chủ, bản nháp trên thiết bị hay bản bên thứ ba đang giữ. Chưa xoá riêng được từng phiên
-            hoặc tài liệu, và chưa rút riêng được đồng ý đã ghi.
+            Đăng nhập rồi vào trang Tiến bộ, bạn xoá được hồ sơ tiến bộ, hoặc xoá tài khoản (cần mật
+            khẩu). Xoá tài khoản sẽ xoá các phiên, bài lập trình, chữ trích từ tài liệu và dữ liệu
+            trong cơ sở dữ liệu gắn với tài khoản; không xoá tệp nhật ký trên máy chủ, bản nháp trên
+            thiết bị hay bản bên thứ ba đang giữ. Chưa xoá riêng được từng phiên hoặc tài liệu, và
+            chưa rút riêng được đồng ý đã ghi.
           </p>
         </Term>
 
@@ -184,7 +194,7 @@ export function DeclinedNotice({
       </h1>
       <p className="mt-2 text-[13px] leading-relaxed text-muted sm:text-sm">
         {alreadySent
-          ? 'Phiên phỏng vấn không được tạo. Tài liệu bạn đã gửi và đồng ý đã ghi trong lần này có thể vẫn được lưu; hiện chỉ xoá được bằng cách xoá tài khoản tại trang Tiến bộ & Bộ nhớ.'
+          ? 'Phiên phỏng vấn không được tạo. Tài liệu bạn đã gửi và đồng ý đã ghi trong lần này có thể vẫn được lưu; hiện chỉ xoá được bằng cách xoá tài khoản tại trang Tiến bộ.'
           : 'Phiên phỏng vấn không được tạo. Không có dữ liệu nào của lần này được gửi đi hay được lưu. Tài khoản và dữ liệu từ trước vẫn giữ nguyên.'}
       </p>
       <div className="mt-6 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">

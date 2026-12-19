@@ -241,18 +241,6 @@ body {
   }
 }
 
-.marquee {
-  overflow: hidden;
-}
-.marquee-track {
-  display: flex;
-  width: max-content;
-  animation: marquee 36s linear infinite;
-}
-.marquee:hover .marquee-track {
-  animation-play-state: paused;
-}
-
 .typing-dot {
   animation: typing 1.2s ease-in-out infinite;
 }
@@ -276,11 +264,6 @@ body {
 @keyframes float-soft {
   50% {
     transform: translateY(-8px);
-  }
-}
-@keyframes marquee {
-  to {
-    transform: translateX(-50%);
   }
 }
 @keyframes typing {

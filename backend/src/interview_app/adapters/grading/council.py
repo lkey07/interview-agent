@@ -642,6 +642,27 @@ class _CouncilRun:
         draft.feedback = feedback
         return sum(moves), len(moves)
 
+    @staticmethod
+    def _cite_own_answers(draft: GraderDraft, ctx: dict) -> None:
+        """Last resort after a correction: one misplaced quote must not cost the candidate all scores.
+
+        When somebody answers beside the question, graders keep quoting what they said on the topic under
+        another question. The words are real, only the place is wrong, so the graded answer is cited
+        instead. A quote nobody said is still an invalid output.
+        """
+        turns = ctx["turns"]
+        for item, allowed in (
+            *((q, {q.question_id}) for q in draft.questions),
+            *((c, ctx["questions_of"].get(c.competency_id, set())) for c in [*draft.competencies, *draft.feedback]),
+        ):
+            valid = [e for e in item.evidence if _relocate(e, turns, allowed)]
+            own = next((turn for turn in turns.values() if turn.question_id in allowed), None)
+            if valid:
+                item.evidence = valid
+            elif item.evidence and own and all(any(locate_quote(e.quote, turn.text) for turn in turns.values())
+                                                for e in item.evidence):
+                item.evidence = [Evidence(turn_id=own.turn_id, quote=own.text.strip()[:200].rstrip())]
+
     def _validate_grader(self, draft: GraderDraft, ctx: dict) -> list[str]:
         errors = []
         question_ids = [item.question_id for item in draft.questions]
@@ -791,6 +812,8 @@ class _CouncilRun:
                                 MODERATOR_ID, "error", status="error", detail=code)
                 return run
             moved, checked = self._repair_grader_draft(draft, ctx)
+            if attempt:
+                self._cite_own_answers(draft, ctx)
             round_ = "independent" if attempt == 0 else "correction"
             if moved:
                 # Repaired, not judged: kept apart so the raw citation accuracy can be reported.

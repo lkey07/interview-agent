@@ -1,4 +1,5 @@
 import { ExerciseCard } from '@/components/coach/ExerciseCard';
+import { shortName } from '@/lib/wording';
 import type { CoachApproach, CoachFocus, CoachResponse, RecheckResult } from '@/types/coach';
 
 const APPROACHES: Record<CoachApproach, string> = {
@@ -61,7 +62,7 @@ export function FocusCard({
   return (
     <article className="ui-card min-w-0 space-y-4 p-4 sm:p-6">
       <header>
-        <p className="text-xs text-muted">{focus.title}</p>
+        <p className="text-xs text-muted">{shortName(focus.title)}</p>
         <h3 className="mt-1 text-lg font-semibold leading-snug [overflow-wrap:anywhere]">
           {focus.weak_point}
         </h3>

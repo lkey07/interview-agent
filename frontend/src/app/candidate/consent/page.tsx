@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
-import { ArrowRight, Loader2, RefreshCw } from 'lucide-react';
+import { ArrowRight, Files, Loader2, RefreshCw } from 'lucide-react';
 import { SiteHeader } from '@/components/SiteHeader';
 import { AiInterviewNotice, DeclinedNotice } from '@/components/candidate/AiInterviewNotice';
 import {
@@ -21,6 +21,7 @@ import {
   languageLabel,
   type InterviewLanguage,
 } from '@/lib/interview-options';
+import { shortDate, startHref, type SessionSummary } from '@/lib/sessions';
 import { BROWSER_SPEECH, parseSpeechCapabilities, type SpeechCapabilities } from '@/lib/speech';
 
 type Sources = { cv_id: string; jd_id: string };
@@ -45,6 +46,7 @@ export default function CandidateConsentPage() {
   const [draft, setDraft] = useState<DocumentDraft>(emptyDocumentDraft);
   const [sources, setSources] = useState<Sources | null>(null);
   const [alreadySent, setAlreadySent] = useState(false);
+  const [previous, setPrevious] = useState<SessionSummary | null>(null);
   const [capabilities, setCapabilities] = useState<CapabilitiesCheck>({ status: 'checking' });
   const [checkAttempt, setCheckAttempt] = useState(0);
   const [config, setConfig] = useState<{
@@ -173,6 +175,22 @@ export default function CandidateConsentPage() {
     };
   }, [backendUp]);
 
+  // Practising again should not mean looking for the same two files again.
+  useEffect(() => {
+    if (!backendUp) return;
+    let disposed = false;
+    void fetch('/api/v1/interviews/sessions', { cache: 'no-store' })
+      .then((response) => (response.ok ? response.json() : null))
+      .then((data: { sessions?: SessionSummary[] } | null) => {
+        if (!disposed)
+          setPrevious(data?.sessions?.find((item) => item.cv_id && item.jd_id) ?? null);
+      })
+      .catch(() => undefined);
+    return () => {
+      disposed = true;
+    };
+  }, [backendUp]);
+
   const checking = capabilities.status === 'checking';
   const intakeAvailable = capabilities.status === 'checked' && capabilities.intake;
   const prepareAvailable = capabilities.status === 'checked' && capabilities.prepare;
@@ -191,7 +209,7 @@ export default function CandidateConsentPage() {
   }
 
   const hasDraft = Boolean(draft.cv || draft.jd || draft.jdText.trim());
-  const homeHref = `/?role=${encodeURIComponent(config.role)}&level=${config.level}&duration=${config.duration}&language=${config.language}`;
+  const homeHref = startHref(config).replace('/candidate/consent', '/');
 
   const sessionLabel = [
     config.role,
@@ -237,9 +255,9 @@ export default function CandidateConsentPage() {
   };
 
   // Chỉ gọi được từ bước tải tài liệu, tức là sau khi đã bấm đồng ý.
-  const start = async () => {
+  const start = async (reused?: Sources) => {
     if (inFlight.current || !canContinue) return;
-    if (!hasBothDocuments(draft)) {
+    if (!reused && !hasBothDocuments(draft)) {
       setError('Thêm CV và JD để cá nhân hóa phiên luyện.');
       return;
     }
@@ -264,7 +282,7 @@ export default function CandidateConsentPage() {
         throw new Error(detail?.message || 'Không thể ghi nhận đồng ý.');
       }
 
-      let documents = sources;
+      let documents = reused ?? sources;
       if (!documents) {
         setStage('upload');
         documents = await uploadDocuments(signal);
@@ -411,6 +429,34 @@ export default function CandidateConsentPage() {
               </p>
             </div>
 
+            {previous?.cv_id && previous.jd_id && !hasDraft && (
+              <section className="ui-card flex flex-wrap items-center gap-4 p-5">
+                <span className="ui-icon-tile">
+                  <Files className="h-5 w-5" aria-hidden="true" />
+                </span>
+                <div className="min-w-0 flex-1 basis-60">
+                  <h2 className="font-semibold">Dùng lại CV và mô tả công việc lần trước</h2>
+                  <p className="mt-0.5 text-sm text-muted">
+                    Từ buổi {previous.role} ngày {shortDate(previous.created_at)}. Không cần tải
+                    lại.
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  disabled={busy || !canContinue}
+                  onClick={() =>
+                    void start({ cv_id: previous.cv_id as string, jd_id: previous.jd_id as string })
+                  }
+                  className="ui-btn ui-btn-primary w-full sm:w-auto"
+                >
+                  {busy ? 'Đang tạo phiên…' : 'Dùng lại và tiếp tục'}
+                </button>
+              </section>
+            )}
+            {previous && !hasDraft && (
+              <p className="text-sm font-medium text-muted">Hoặc tải tài liệu khác:</p>
+            )}
+
             <CandidateDocumentUpload
               draft={draft}
               onChange={changeDraft}
@@ -462,7 +508,7 @@ export default function CandidateConsentPage() {
               <div className="flex flex-col gap-2 sm:items-end">
                 <button
                   type="button"
-                  onClick={start}
+                  onClick={() => void start()}
                   disabled={!busy && (!canContinue || !hasBothDocuments(draft))}
                   aria-disabled={busy || undefined}
                   aria-busy={busy || undefined}

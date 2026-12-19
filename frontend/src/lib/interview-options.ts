@@ -19,6 +19,9 @@ export const interviewLevels = [
   { value: 'senior', label: 'Senior' },
 ] as const;
 
+/** Phút. */
+export const durations = [30, 45, 60];
+
 export type InterviewLevel = (typeof interviewLevels)[number]['value'];
 
 export const interviewLanguages = [

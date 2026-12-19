@@ -185,6 +185,21 @@ export const ChatInterviewerPanel: React.FC<ChatInterviewerPanelProps> = ({
   failedTurnId = null,
 }) => {
   const [input, setInput] = useState('');
+  const [draftRead, setDraftRead] = useState(false);
+  const answerRef = useRef<HTMLTextAreaElement>(null);
+  const draftKey = `interview-draft-${sessionId}`;
+
+  // An answer in progress survives a reload or a closed tab's "reopen".
+  useEffect(() => {
+    setInput(sessionStorage.getItem(draftKey) ?? '');
+    setDraftRead(true);
+  }, [draftKey]);
+  useEffect(() => {
+    if (!draftRead) return;
+    if (input) sessionStorage.setItem(draftKey, input);
+    else sessionStorage.removeItem(draftKey);
+  }, [draftRead, draftKey, input]);
+
   const [voiceError, setVoiceError] = useState<string | null>(null);
   const [voiceMode, setVoiceMode] = useState(false);
   const [isListening, setIsListening] = useState(false);
@@ -671,6 +686,13 @@ export const ChatInterviewerPanel: React.FC<ChatInterviewerPanelProps> = ({
     setVoiceMode(true);
   };
 
+  // With a keyboard at hand, the next answer can be typed right away. On a phone this would open
+  // the on-screen keyboard over the question.
+  useEffect(() => {
+    if (active && !disabled && !isStreaming && !voiceMode && matchMedia('(pointer: fine)').matches)
+      answerRef.current?.focus({ preventScroll: true });
+  }, [active, disabled, isStreaming, voiceMode]);
+
   const handleSend = async () => {
     if (!input.trim() || isStreaming || disabled || transcribing) return;
     if (isListening) {
@@ -709,18 +731,10 @@ export const ChatInterviewerPanel: React.FC<ChatInterviewerPanelProps> = ({
             >
               {isAgent ? (
                 <>
-                  <p className="text-xs font-semibold text-muted">AI Interviewer</p>
+                  <p className="text-xs font-semibold text-muted">Người phỏng vấn AI</p>
                   <p className="whitespace-pre-wrap text-pretty text-base leading-relaxed text-foreground [overflow-wrap:anywhere]">
                     {renderInlineCode(message.text)}
                   </p>
-                  {message.bankQuestionId && (
-                    <p className="text-xs text-muted">
-                      Câu hỏi từ ngân hàng ·{' '}
-                      <span className="font-mono font-medium text-foreground">
-                        {message.bankQuestionId}
-                      </span>
-                    </p>
-                  )}
                   {message.referencedSpan && (
                     <p className="text-[13px] leading-relaxed text-muted [overflow-wrap:anywhere]">
                       Đào sâu từ câu trả lời trước: “{message.referencedSpan}”
@@ -772,34 +786,36 @@ export const ChatInterviewerPanel: React.FC<ChatInterviewerPanelProps> = ({
                       })}
                     </ul>
                   )}
-                  {message.traceTurnId && traces[message.traceTurnId] && (
-                    <TraceDisclosure steps={traces[message.traceTurnId]} />
-                  )}
-                  {canSpeak && (
-                    <button
-                      type="button"
-                      onClick={() =>
-                        speakingMessageId === message.id
-                          ? stopSpeaking()
-                          : speakText(message.text, message.id)
-                      }
-                      className={`inline-flex min-h-9 items-center gap-2 rounded text-[13px] underline-offset-4 hover:underline ${
-                        speakingMessageId === message.id
-                          ? 'text-primary'
-                          : 'text-muted hover:text-foreground'
-                      }`}
-                      aria-label={
-                        speakingMessageId === message.id ? 'Dừng đọc câu hỏi' : 'Nghe câu hỏi'
-                      }
-                    >
-                      {speakingMessageId === message.id ? (
-                        <Square className="h-3.5 w-3.5 fill-current" aria-hidden="true" />
-                      ) : (
-                        <Volume2 className="h-4 w-4" aria-hidden="true" />
-                      )}
-                      {speakingMessageId === message.id ? 'Dừng đọc' : 'Nghe câu hỏi'}
-                    </button>
-                  )}
+                  <div className="flex flex-wrap items-start gap-x-5">
+                    {canSpeak && (
+                      <button
+                        type="button"
+                        onClick={() =>
+                          speakingMessageId === message.id
+                            ? stopSpeaking()
+                            : speakText(message.text, message.id)
+                        }
+                        className={`inline-flex min-h-9 items-center gap-2 rounded text-[13px] underline-offset-4 hover:underline ${
+                          speakingMessageId === message.id
+                            ? 'text-primary'
+                            : 'text-muted hover:text-foreground'
+                        }`}
+                        aria-label={
+                          speakingMessageId === message.id ? 'Dừng đọc câu hỏi' : 'Nghe câu hỏi'
+                        }
+                      >
+                        {speakingMessageId === message.id ? (
+                          <Square className="h-3.5 w-3.5 fill-current" aria-hidden="true" />
+                        ) : (
+                          <Volume2 className="h-4 w-4" aria-hidden="true" />
+                        )}
+                        {speakingMessageId === message.id ? 'Dừng đọc' : 'Nghe câu hỏi'}
+                      </button>
+                    )}
+                    {message.traceTurnId && traces[message.traceTurnId] && (
+                      <TraceDisclosure steps={traces[message.traceTurnId]} />
+                    )}
+                  </div>
                 </>
               ) : (
                 <>
@@ -927,6 +943,7 @@ export const ChatInterviewerPanel: React.FC<ChatInterviewerPanelProps> = ({
           )}
 
           <textarea
+            ref={answerRef}
             value={input}
             onChange={(event) => {
               const next = event.target.value;

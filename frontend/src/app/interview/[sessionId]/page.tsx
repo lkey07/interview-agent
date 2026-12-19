@@ -3,13 +3,18 @@
 import { use, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ContextStatusBadge } from '@/components/interview/ContextStatusBadge';
 import Link from 'next/link';
-import { AlertCircle, Loader2, Lightbulb, Award, Code2, MessageSquareText } from 'lucide-react';
+import { AlertCircle, Award, Code2, Cpu, MessageSquareText } from 'lucide-react';
 import { ChatInterviewerPanel } from '@/components/interview/ChatInterviewerPanel';
 import { CodingPanel } from '@/components/interview/CodingPanel';
 import { InterviewReport } from '@/components/interview/InterviewReport';
 import { PlanChanges } from '@/components/interview/PlanChanges';
+import { CodingIntro, GradingPanel } from '@/components/interview/EndPanels';
+import { PreparingPanel } from '@/components/interview/PreparingPanel';
+import { FlowSteps } from '@/components/candidate/FlowSteps';
+import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
 import { ThemeToggle } from '@/components/ThemeToggle';
 import { languageLabel } from '@/lib/interview-options';
+import { readableReport, shortName } from '@/lib/wording';
 import { foldEvents, mergeEvents, watchTurnTrace } from '@/lib/trace';
 import { BROWSER_SPEECH, parseSpeechCapabilities, type SpeechCapabilities } from '@/lib/speech';
 import type {
@@ -41,10 +46,6 @@ function syncMessagesFromView(sessionView: CoreSessionView): ChatMessage[] {
       spoken: turn.role === 'user' && turn.input_mode === 'voice',
       citations:
         turn.role === 'assistant' && idx === lastAssistantIdx ? sessionView.citations : undefined,
-      bankQuestionId:
-        turn.role === 'assistant' && idx === lastAssistantIdx
-          ? sessionView.bank_question_id
-          : undefined,
     }));
   }
   if (sessionView.utterance) {
@@ -55,7 +56,6 @@ function syncMessagesFromView(sessionView: CoreSessionView): ChatMessage[] {
         timestamp: 'Bây giờ',
         text: sessionView.utterance,
         citations: sessionView.citations,
-        bankQuestionId: sessionView.bank_question_id,
       },
     ];
   }
@@ -95,17 +95,19 @@ export default function InterviewSessionPage({
   const [view, setView] = useState<CoreSessionView | null>(null);
   const [report, setReport] = useState<CoreReport | null>(null);
   const [messages, setMessages] = useState<ChatMessage[]>([]);
-  const interviewActive = view?.status === 'ACTIVE' || view?.status === 'PAUSED';
+  const [operation, setOperation] = useState<string | null>(null);
+  // Grading starts with the request that ends the interview, long before its answer arrives.
+  const ending = operation === 'finish';
+  const interviewActive = (view?.status === 'ACTIVE' || view?.status === 'PAUSED') && !ending;
   const remainingSeconds = useCountdown(
     interviewActive ? view.remaining_seconds : null,
     view?.status === 'ACTIVE',
   );
-  const codingPhase = view?.status === 'FINISHING' || view?.status === 'COMPLETED';
+  const codingPhase = ending || view?.status === 'FINISHING' || view?.status === 'COMPLETED';
   const codingRemainingSeconds = useCountdown(
     view?.coding_remaining_seconds ?? null,
     codingPhase && !view?.coding_paused,
   );
-  const [operation, setOperation] = useState<string | null>(null);
   const busy = operation !== null;
   const paused = view?.status === 'PAUSED' || !!view?.coding_paused || operation === 'pause';
   const pauseDialog = useRef<HTMLDialogElement>(null);
@@ -123,6 +125,8 @@ export default function InterviewSessionPage({
   } | null>(null);
   const [creatingLink, setCreatingLink] = useState(false);
   const [guardWarning, setGuardWarning] = useState<string | null>(null);
+  const [confirmingFinish, setConfirmingFinish] = useState(false);
+  const [isAdmin, setIsAdmin] = useState(false);
   const [voiceInputAllowed, setVoiceInputAllowed] = useState(false);
   const [speech, setSpeech] = useState<SpeechCapabilities>(BROWSER_SPEECH);
   const [activeTab, setActiveTab] = useState<SessionTab>('chat');
@@ -136,12 +140,6 @@ export default function InterviewSessionPage({
   } | null>(null);
   const autoPrepareAttempts = useRef(0);
   const [prepareNeedsRetry, setPrepareNeedsRetry] = useState(false);
-  const [tip, setTip] = useState(0);
-  const tips = [
-    'Chọn một dự án trong CV mà bạn hiểu rõ. Bạn đã chịu trách nhiệm phần nào và kết quả cụ thể là gì?',
-    'Nghĩ về một quyết định kỹ thuật khó. Bạn đã cân nhắc những phương án nào trước khi chọn?',
-    'Nhớ lại một lỗi bạn từng xử lý. Dấu hiệu nào đã giúp bạn tìm ra nguyên nhân?',
-  ];
   const autoFinishAttempts = useRef(0);
   const gradingInFlight = useRef(false);
   const [backgroundGrading, setBackgroundGrading] = useState(false);
@@ -179,14 +177,16 @@ export default function InterviewSessionPage({
     if (['ACTIVE', 'PAUSED', 'FINISHING', 'COMPLETED'].includes(view.status)) {
       return [
         { key: 'chat', label: 'Phỏng vấn' },
-        ...(view.status === 'FINISHING' || view.status === 'COMPLETED'
-          ? [{ key: 'sandbox' as const, label: 'Bài lập trình' }]
+        ...(codingPhase
+          ? [
+              { key: 'report' as const, label: 'Kết quả' },
+              { key: 'sandbox' as const, label: 'Bài lập trình' },
+            ]
           : []),
-        ...(report ? [{ key: 'report' as const, label: 'Kết quả tổng hợp' }] : []),
       ];
     }
     return [];
-  }, [view, report]);
+  }, [view, codingPhase]);
 
   useEffect(() => {
     if (visibleTabs.length > 0 && !visibleTabs.some((t) => t.key === activeTab)) {
@@ -196,68 +196,83 @@ export default function InterviewSessionPage({
 
   const codingExpired = codingPhase && codingRemainingSeconds === 0;
 
+  const completed = view?.status === 'COMPLETED';
+  const codingStarted = view?.coding_remaining_seconds != null;
+  // The coding part has its result too.
+  const codingDone = !!report && !report.coding_pending;
+
   const loadReport = useCallback(
-    async (signal?: AbortSignal, automatic = false) => {
+    async (signal: AbortSignal): Promise<CoreReport | null> => {
       try {
         const response = await fetch(`${base}/report`, { cache: 'no-store', signal });
         const data = await response.json();
-        if (signal?.aborted) return false;
-        if (response.status === 202) {
-          if (!automatic) {
-            setWaitingForReport(true);
-            setNotice(
-              data.status === 'CODING_PENDING'
-                ? 'Đang chờ chấm xong bài lập trình. Báo cáo tổng hợp sẽ tự mở ngay khi sẵn sàng.'
-                : 'Hội đồng AI đang hoàn tất chấm điểm phần phỏng vấn. Báo cáo tổng hợp sẽ tự mở ngay khi sẵn sàng.',
-            );
-          }
-          return false;
-        }
-        if (!response.ok) throw new Error(data.message || 'Không thể tải kết quả tổng hợp.');
-        const next = data as CoreReport;
-        // Let the candidate finish the explanation while coding time remains; always unlock on timeout or manual open.
-        if (
-          automatic &&
-          !codingExpired &&
-          next.coding?.some((item) => item.review && !item.review.answer)
-        )
-          return true;
+        if (signal.aborted || response.status === 202) return null;
+        if (!response.ok) throw new Error(data.message || 'Không thể tải kết quả.');
+        const next = readableReport(data as CoreReport);
         setReport(next);
-        setWaitingForReport(false);
-        setActiveTab('report');
-        setNotice(null);
-        return true;
+        return next;
       } catch (error) {
-        if (!signal?.aborted) {
-          setWaitingForReport(false);
-          setNotice(error instanceof Error ? error.message : 'Không thể tải kết quả tổng hợp.');
-        }
-        return false;
+        if (!signal.aborted)
+          setNotice(error instanceof Error ? error.message : 'Không thể tải kết quả.');
+        return null;
       }
     },
-    [base, codingExpired],
+    [base],
   );
 
+  // The interview result opens by itself, unless the candidate is busy with the coding part.
   useEffect(() => {
-    if ((!codingExpired && !waitingForReport) || paused || report) return;
+    if (!completed || report || ending) return;
+    const controller = new AbortController();
+    void loadReport(controller.signal).then((next) => {
+      if (next) setActiveTab((tab) => (tab === 'sandbox' ? tab : 'report'));
+    });
+    return () => controller.abort();
+  }, [completed, report, ending, loadReport]);
+
+  // The coding result follows once the time is up or the candidate asks for it.
+  useEffect(() => {
+    if (!completed || !codingStarted || codingDone || paused) return;
+    if (!codingExpired && !waitingForReport) return;
     const controller = new AbortController();
     let timer: ReturnType<typeof setTimeout>;
-    const checkReport = async () => {
-      const ready = await loadReport(controller.signal, !waitingForReport);
-      if (!ready && !controller.signal.aborted) timer = setTimeout(checkReport, 2000);
+    const check = async () => {
+      const next = await loadReport(controller.signal);
+      if (controller.signal.aborted) return;
+      if (next && !next.coding_pending) {
+        if (waitingForReport) setActiveTab('report');
+        setWaitingForReport(false);
+        setNotice(null);
+      } else timer = setTimeout(check, 2000);
     };
-    void checkReport();
+    void check();
     return () => {
       controller.abort();
       clearTimeout(timer);
     };
-  }, [codingExpired, waitingForReport, loadReport, paused, report]);
+  }, [completed, codingStarted, codingDone, codingExpired, waitingForReport, paused, loadReport]);
+
+  const openResult = () => {
+    if (codingDone) {
+      setActiveTab('report');
+      return;
+    }
+    setWaitingForReport(true);
+    setNotice(
+      completed
+        ? 'Đang chấm bài lập trình. Kết quả sẽ tự mở khi xong.'
+        : 'AI đang chấm phần phỏng vấn. Kết quả sẽ tự mở khi xong.',
+    );
+  };
 
   useEffect(() => {
     // The backend's record of the latest consent decides; it also refuses voice turns without it.
     void fetch('/api/v1/auth/me', { cache: 'no-store' })
       .then((response) => (response.ok ? response.json() : null))
-      .then((data) => setVoiceInputAllowed(Boolean(data?.user?.speech_consent)))
+      .then((data) => {
+        setVoiceInputAllowed(Boolean(data?.user?.speech_consent));
+        setIsAdmin(data?.user?.role === 'admin');
+      })
       .catch(() => setVoiceInputAllowed(false));
     void fetch('/api/v1/interviews/capabilities', { cache: 'no-store' })
       .then((response) => (response.ok ? response.json() : null))
@@ -299,22 +314,14 @@ export default function InterviewSessionPage({
         }
         setView(current);
         setMessages(syncMessagesFromView(current));
-        if (current.status === 'FINISHING' || current.status === 'COMPLETED') {
-          if (current.coding_remaining_seconds != null) setActiveTab('sandbox');
-          if (
-            current.status === 'COMPLETED' &&
-            !current.coding_paused &&
-            current.coding_remaining_seconds !== 0
-          ) {
-            await loadReport(undefined, true);
-          }
-        }
+        if (current.status === 'FINISHING' || current.status === 'COMPLETED')
+          setActiveTab(current.coding_remaining_seconds ? 'sandbox' : 'report');
       } catch (error) {
         setNotice(error instanceof Error ? error.message : 'Không thể tải phiên.');
       }
     };
     void load();
-  }, [base, loadReport]);
+  }, [base]);
 
   const refreshView = useCallback(async () => {
     const response = await fetch(base, { cache: 'no-store' });
@@ -408,16 +415,12 @@ export default function InterviewSessionPage({
             timestamp: 'Bây giờ',
             text: next.utterance!,
             citations: next.citations,
-            bankQuestionId: next.bank_question_id,
           },
         ]);
       }
       if (action === 'pause' || action === 'resume') pauseChannel.current?.postMessage('refresh');
       if (action === 'resume') setResumeLink(null);
       if (action === 'start_coding') setActiveTab('sandbox');
-      if (action === 'finish' && next.status === 'COMPLETED' && view.status !== 'FINISHING') {
-        setActiveTab('chat');
-      }
     } catch (error) {
       if (action === 'prepare') setPrepareNeedsRetry(true);
       setNotice(error instanceof Error ? error.message : 'Không thể xử lý phiên.');
@@ -458,16 +461,6 @@ export default function InterviewSessionPage({
     },
     [base, refreshView],
   );
-
-  const selectTab = (tab: SessionTab) => {
-    if (tab === 'report') {
-      void loadReport();
-    } else if (tab === 'sandbox' && view?.coding_remaining_seconds == null) {
-      void control('start_coding');
-    } else {
-      setActiveTab(tab);
-    }
-  };
 
   useEffect(() => {
     if (
@@ -614,7 +607,6 @@ export default function InterviewSessionPage({
                   timestamp: 'Bây giờ',
                   text: next.utterance,
                   citations: next.citations,
-                  bankQuestionId: next.bank_question_id,
                   traceTurnId: turnId,
                 },
               ]
@@ -673,22 +665,21 @@ export default function InterviewSessionPage({
     }
   };
 
-  const codingActive = codingPhase && activeTab === 'sandbox' && !report;
+  const codingActive = codingPhase && codingStarted && activeTab === 'sandbox' && !codingDone;
   const displayedSeconds = codingActive ? codingRemainingSeconds : remainingSeconds;
   const codingPassed = report?.coding?.reduce((sum, item) => sum + item.tests_passed, 0) ?? 0;
   const codingTotal =
     report?.coding?.reduce((sum, item) => sum + (item.tests_total ?? item.tests_passed), 0) ?? 0;
-  const timerLabel = codingActive ? 'Thời gian lập trình' : 'Thời gian phỏng vấn';
 
   const timeLow = displayedSeconds !== null && displayedSeconds <= 60;
 
   const timer = (
     <span
       role="timer"
-      aria-label={timerLabel}
+      aria-label={codingActive ? 'Thời gian lập trình còn lại' : 'Thời gian phỏng vấn còn lại'}
       className={`whitespace-nowrap ${timeLow ? 'font-semibold text-danger' : 'font-semibold text-foreground'}`}
     >
-      {timerLabel}{' '}
+      Còn{' '}
       <span className="text-base tabular-nums">
         {displayedSeconds === null
           ? '—:—'
@@ -697,8 +688,46 @@ export default function InterviewSessionPage({
     </span>
   );
 
+  const brandClass =
+    'inline-flex min-h-10 items-center gap-2 rounded-full pr-2 text-sm font-semibold text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary';
+  const brand = (
+    <>
+      <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-primary-light text-primary">
+        <Cpu className="h-4 w-4" aria-hidden="true" />
+      </span>
+      <span className="hidden sm:inline">Interview Agent</span>
+    </>
+  );
+  const topicNames = new Map(
+    view?.scenario_preview?.sections.map((section) => [section.competency_id, section.topic]) ?? [],
+  );
+  const focusTopics = (view?.scenario_preview?.focused_weak_competencies ?? []).flatMap((id) => {
+    const topic = topicNames.get(id);
+    return topic ? [shortName(topic)] : [];
+  });
+
   return (
     <div className="app-backdrop min-h-screen text-foreground">
+      <ConfirmDialog
+        open={confirmingFinish}
+        title="Kết thúc phỏng vấn sớm?"
+        confirmLabel="Kết thúc và chấm điểm"
+        cancelLabel="Trả lời tiếp"
+        onCancel={() => setConfirmingFinish(false)}
+        onConfirm={() => {
+          setConfirmingFinish(false);
+          setActiveTab('report');
+          void control('finish');
+        }}
+      >
+        {view && (
+          <p>
+            Bạn đang ở câu {view.progress.asked}/{view.progress.total}. Các câu chưa trả lời sẽ
+            không được chấm, và bạn không trả lời tiếp buổi này được nữa.
+          </p>
+        )}
+        <p>Nếu chỉ cần nghỉ, hãy chọn Tạm dừng ở góc trên.</p>
+      </ConfirmDialog>
       <dialog
         ref={pauseDialog}
         closedby="none"
@@ -708,10 +737,11 @@ export default function InterviewSessionPage({
         className="m-auto w-[min(92vw,26rem)] rounded-2xl border border-border-strong bg-surface p-6 text-foreground shadow-lift backdrop:bg-background"
       >
         <h2 id="pause-title" className="text-lg font-semibold">
-          Phiên đang tạm ngừng
+          Đang tạm dừng
         </h2>
-        <p id="pause-description" className="mt-2 text-sm text-muted">
-          Chọn Tiếp tục để quay lại bài đang làm.
+        <p id="pause-description" className="mt-2 text-sm leading-relaxed text-muted">
+          Đồng hồ đã dừng và câu trả lời của bạn đã được lưu. Bạn có thể rời đi rồi mở lại từ trang
+          Lịch sử.
         </p>
         {notice && (
           <p role="alert" className="mt-3 text-sm text-danger">
@@ -745,14 +775,19 @@ export default function InterviewSessionPage({
           >
             {operation === 'resume' ? 'Đang tiếp tục…' : 'Tiếp tục'}
           </button>
+          {operation !== 'pause' && (
+            <Link href="/interview/resume" className="ui-btn ui-btn-secondary">
+              Rời đi, làm tiếp sau
+            </Link>
+          )}
           {view?.status === 'PAUSED' && (
             <button
               type="button"
               disabled={busy || creatingLink}
               onClick={() => void createResumeLink()}
-              className="ui-btn ui-btn-secondary px-4 text-xs"
+              className="min-h-9 rounded text-[13px] text-muted underline underline-offset-4 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
             >
-              {creatingLink ? 'Đang tạo liên kết…' : 'Tạo liên kết tiếp tục (24h)'}
+              {creatingLink ? 'Đang tạo liên kết…' : 'Lấy liên kết để làm tiếp trên máy khác'}
             </button>
           )}
         </div>
@@ -768,23 +803,34 @@ export default function InterviewSessionPage({
             activeTab === 'sandbox' ? 'max-w-[1440px]' : 'max-w-4xl'
           }`}
         >
-          <div className="flex items-center gap-2">
-            <span className="text-sm font-semibold text-foreground">Interview Agent</span>
-            {view && (
-              <span className="rounded-md bg-secondary px-2 py-0.5 text-xs font-medium text-foreground">
-                {languageLabel(sessionLanguage)}
-              </span>
-            )}
-          </div>
+          {view?.status === 'ACTIVE' ? (
+            // Leaving while the clock runs would cost time, so this pauses and offers the way out.
+            <button
+              type="button"
+              disabled={busy}
+              onClick={() => void control('pause')}
+              className={brandClass}
+              aria-label="Tạm dừng và rời phòng phỏng vấn"
+            >
+              {brand}
+            </button>
+          ) : (
+            <Link href="/" className={brandClass} aria-label="Interview Agent, về trang chủ">
+              {brand}
+            </Link>
+          )}
           <div className="ml-auto flex flex-wrap items-center justify-end gap-3 text-sm text-muted">
-            {view && ['ACTIVE', 'PAUSED'].includes(view.status) && (
+            {view && interviewActive && (
               <span className="tabular-nums">
                 {`Câu ${view.progress.asked}/${view.progress.total}`}
-                {(view.plan_change_count ?? 0) > 0 && ' · đã điều chỉnh theo câu trả lời'}
+                {(view.plan_change_count ?? 0) > 0 && (
+                  <span className="hidden sm:inline"> · đã điều chỉnh theo câu trả lời</span>
+                )}
               </span>
             )}
             {interviewActive && timer}
-            {(view?.status === 'ACTIVE' || (codingActive && (codingRemainingSeconds ?? 0) > 0)) && (
+            {((view?.status === 'ACTIVE' && !ending) ||
+              (codingActive && (codingRemainingSeconds ?? 0) > 0)) && (
               <button
                 type="button"
                 disabled={busy}
@@ -794,10 +840,20 @@ export default function InterviewSessionPage({
                 Tạm dừng
               </button>
             )}
-            <ContextStatusBadge status={view?.context_status} />
+            {isAdmin && <ContextStatusBadge status={view?.context_status} />}
             <ThemeToggle variant="inline" />
           </div>
         </div>
+        {view && interviewActive && (
+          <div aria-hidden="true" className="h-1 bg-secondary">
+            <div
+              className="h-full bg-primary transition-[width] duration-500"
+              style={{
+                width: `${(100 * (view.progress.asked - 1)) / Math.max(1, view.progress.total)}%`,
+              }}
+            />
+          </div>
+        )}
       </header>
 
       <main
@@ -817,69 +873,22 @@ export default function InterviewSessionPage({
           </p>
         )}
         {!view && !notice && <p className="text-sm text-muted">Đang tải phiên phỏng vấn…</p>}
+        {view && ['PREPARING', 'READY'].includes(view.status) && <FlowSteps current={2} />}
         {view?.status === 'PREPARING' && (
-          <section aria-labelledby="prepare-title" className="ui-card rise-in overflow-hidden">
-            <div className="grid sm:grid-cols-[3fr_2fr]">
-              <div className="space-y-4 p-5 sm:p-6">
-                <span
-                  className={`inline-flex ${prepareNeedsRetry ? 'text-warning' : 'text-primary'}`}
-                >
-                  {prepareNeedsRetry ? (
-                    <AlertCircle className="h-5 w-5" aria-hidden="true" />
-                  ) : (
-                    <Loader2 aria-hidden="true" className="h-5 w-5 motion-safe:animate-spin" />
-                  )}
-                </span>
-                <div role="status">
-                  <h2 id="prepare-title" className="text-lg font-semibold tracking-tight">
-                    {prepareNeedsRetry
-                      ? 'Kịch bản chưa sẵn sàng'
-                      : 'Đang chuẩn bị kịch bản phỏng vấn'}
-                  </h2>
-                  <p className="mt-2 text-sm leading-relaxed text-muted">
-                    {prepareNeedsRetry
-                      ? 'Bạn có thể thử chuẩn bị lại với CV và JD đã tải lên.'
-                      : 'Hệ thống đang chuẩn bị câu hỏi dựa trên CV và mô tả công việc. Bạn sẽ được xem kịch bản trước khi bắt đầu.'}
-                  </p>
-                </div>
-                {prepareNeedsRetry && (
-                  <button
-                    type="button"
-                    disabled={busy}
-                    onClick={() => {
-                      autoPrepareAttempts.current = 1;
-                      setPrepareNeedsRetry(false);
-                      void control('prepare');
-                    }}
-                    className="ui-btn ui-btn-primary px-7"
-                  >
-                    Thử lại
-                  </button>
-                )}
-              </div>
-              <aside className="flex flex-col items-start justify-between gap-4 border-t border-border-strong p-5 sm:border-l sm:border-t-0 sm:p-6">
-                <h3 className="flex items-center gap-2 text-sm font-semibold">
-                  <Lightbulb className="h-4 w-4 shrink-0 text-primary" aria-hidden="true" />
-                  Khởi động trước phỏng vấn
-                </h3>
-                <p aria-live="polite" className="text-sm leading-relaxed">
-                  {tips[tip]}
-                </p>
-                <button
-                  type="button"
-                  onClick={() => setTip((i) => (i + 1) % tips.length)}
-                  className="min-h-9 rounded text-sm text-muted underline underline-offset-4 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
-                >
-                  Gợi ý khác
-                </button>
-              </aside>
-            </div>
-          </section>
+          <PreparingPanel
+            failed={prepareNeedsRetry}
+            busy={busy}
+            onRetry={() => {
+              autoPrepareAttempts.current = 1;
+              setPrepareNeedsRetry(false);
+              void control('prepare');
+            }}
+          />
         )}
         {view?.status === 'READY' && (
           <section className="ui-card rise-in space-y-4 p-5 sm:p-6">
             <div>
-              <h2 className="text-lg font-semibold">Duyệt kịch bản phỏng vấn</h2>
+              <h2 className="text-lg font-semibold">Buổi phỏng vấn đã sẵn sàng</h2>
               <p className="mt-1 text-sm text-muted">
                 {view.scenario_preview?.duration_min ?? 0} phút ·{' '}
                 {view.scenario_preview?.sections.reduce(
@@ -889,18 +898,16 @@ export default function InterviewSessionPage({
                 câu hỏi chính · {languageLabel(sessionLanguage)}
               </p>
               <p className="mt-1 text-sm text-muted">
-                AI có thể thêm, bỏ hoặc đổi thứ tự câu hỏi tùy theo câu trả lời của bạn.
+                Đồng hồ chạy khi bạn bấm bắt đầu. AI có thể thêm, bỏ hoặc đổi thứ tự câu hỏi tùy
+                theo câu trả lời của bạn.
               </p>
             </div>
-            {view.scenario_preview?.focused_weak_competencies &&
-              view.scenario_preview.focused_weak_competencies.length > 0 && (
-                <p className="rounded-lg border border-border-strong px-3.5 py-2.5 text-[13px] leading-relaxed text-muted [overflow-wrap:anywhere]">
-                  Kịch bản ưu tiên từ bộ nhớ dài hạn (≥ 60% câu hỏi):{' '}
-                  <span className="font-mono font-semibold text-foreground">
-                    {view.scenario_preview.focused_weak_competencies.join(', ')}
-                  </span>
-                </p>
-              )}
+            {focusTopics.length > 0 && focusTopics.length < topicNames.size && (
+              <p className="rounded-xl bg-primary-light px-3.5 py-2.5 text-[13px] leading-relaxed">
+                Hỏi nhiều hơn về phần bạn đang luyện:{' '}
+                <span className="font-semibold">{focusTopics.join(', ')}</span>
+              </p>
+            )}
             {(view.scenario_preview?.code_repositories?.length ?? 0) > 0 && (
               <p className="rounded-lg border border-border-strong px-3.5 py-2.5 text-[13px] leading-relaxed text-muted [overflow-wrap:anywhere]">
                 AI đã đọc mã nguồn và có thể hỏi về code trong:{' '}
@@ -921,7 +928,7 @@ export default function InterviewSessionPage({
                           `QUESTION_BANK_MISSING:${section.competency_id}`,
                         ) && (
                           <span className="mt-1 block text-[13px] text-warning">
-                            Ngân hàng chưa có câu phù hợp. Phần này dùng câu hỏi do AI tạo.
+                            Câu hỏi phần này do AI tự soạn.
                           </span>
                         )}
                     </span>
@@ -932,14 +939,17 @@ export default function InterviewSessionPage({
             ) : (
               <p className="text-sm text-warning">Kịch bản chưa sẵn sàng.</p>
             )}
-            <div className="flex justify-end">
+            <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+              <Link href="/interview/resume" className="ui-btn ui-btn-secondary">
+                Để sau
+              </Link>
               <button
                 type="button"
                 disabled={busy || !view.scenario_preview}
                 onClick={() => void control('start')}
                 className="ui-btn ui-btn-primary w-full px-7 sm:w-auto"
               >
-                Xác nhận và bắt đầu
+                {operation === 'start' ? 'Đang bắt đầu…' : 'Bắt đầu phỏng vấn'}
               </button>
             </div>
           </section>
@@ -948,8 +958,10 @@ export default function InterviewSessionPage({
           <section aria-label="Không gian phỏng vấn" className="space-y-4">
             <div
               role="tablist"
-              aria-label="Chế độ phỏng vấn"
-              className="flex flex-wrap gap-1 rounded-xl border border-border-strong bg-surface p-1"
+              aria-label="Các phần của buổi phỏng vấn"
+              className={`gap-1 rounded-xl border border-border-strong bg-surface p-1 ${
+                visibleTabs.length > 1 ? 'flex' : 'hidden'
+              }`}
             >
               {visibleTabs.map((tab, index) => {
                 const icon =
@@ -972,7 +984,7 @@ export default function InterviewSessionPage({
                     aria-controls={`${tab.key}-panel`}
                     aria-selected={activeTab === tab.key}
                     tabIndex={activeTab === tab.key ? 0 : -1}
-                    onClick={() => selectTab(tab.key)}
+                    onClick={() => setActiveTab(tab.key)}
                     onKeyDown={(event) => {
                       let nextIdx = -1;
                       if (event.key === 'ArrowRight') nextIdx = (index + 1) % visibleTabs.length;
@@ -983,11 +995,11 @@ export default function InterviewSessionPage({
                       if (nextIdx >= 0) {
                         event.preventDefault();
                         const nextTab = visibleTabs[nextIdx].key;
-                        selectTab(nextTab);
+                        setActiveTab(nextTab);
                         tabRefs.current[nextTab]?.focus();
                       }
                     }}
-                    className={`inline-flex min-h-11 flex-1 items-center justify-center gap-2 whitespace-nowrap rounded-lg px-3.5 text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary sm:flex-auto ${
+                    className={`inline-flex min-h-11 flex-1 items-center justify-center gap-1.5 rounded-lg px-1.5 text-[13px] leading-tight transition-colors sm:gap-2 sm:px-3.5 sm:text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary sm:flex-auto ${
                       activeTab === tab.key
                         ? 'bg-primary-light font-semibold text-primary'
                         : 'text-muted hover:bg-item-hover hover:text-foreground'
@@ -1024,34 +1036,17 @@ export default function InterviewSessionPage({
                     liveTurnId={liveTurnId}
                     failedTurnId={failedTurnId}
                   >
-                    {['FINISHING', 'COMPLETED'].includes(view.status) && (
+                    {codingPhase && (
                       <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border-strong p-3 sm:p-4">
-                        <div>
-                          <p className="text-sm font-medium text-foreground">
-                            Đã kết thúc phần phỏng vấn
-                          </p>
-                          {view.status === 'FINISHING' &&
-                            (gradingStalled ? (
-                              <div role="status" className="mt-0.5 text-xs text-warning">
-                                {gradingStalledNotice}
-                              </div>
-                            ) : (
-                              <p className="mt-0.5 flex items-center gap-1.5 text-xs text-muted">
-                                <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
-                                Hệ thống đang chấm điểm phần phỏng vấn ở nền — bạn có thể làm bài
-                                lập trình ngay.
-                              </p>
-                            ))}
-                        </div>
+                        <p className="text-sm font-medium text-foreground">
+                          Bạn đã xong phần phỏng vấn.
+                        </p>
                         <button
                           type="button"
-                          disabled={busy}
-                          onClick={() => selectTab('sandbox')}
+                          onClick={() => setActiveTab('report')}
                           className="ui-btn ui-btn-primary w-full sm:w-auto"
                         >
-                          {operation === 'start_coding'
-                            ? 'Đang mở bài lập trình…'
-                            : 'Chuyển sang bài lập trình'}
+                          Xem kết quả
                         </button>
                       </div>
                     )}
@@ -1067,101 +1062,73 @@ export default function InterviewSessionPage({
                 aria-labelledby="sandbox-tab"
                 className="space-y-3"
               >
-                {view.status === 'FINISHING' &&
-                  (gradingStalled ? (
-                    <div
-                      role="status"
-                      className="rounded-xl border border-border-strong bg-surface px-4 py-2.5 text-xs text-warning"
-                    >
-                      {gradingStalledNotice}
-                    </div>
-                  ) : (
-                    <p
-                      role="status"
-                      className="flex items-center gap-2 rounded-xl border border-border-strong bg-surface px-4 py-2.5 text-xs text-muted"
-                    >
-                      <Loader2
-                        className="h-3.5 w-3.5 shrink-0 animate-spin text-primary"
-                        aria-hidden="true"
-                      />
-                      <span>
-                        Hội đồng AI đang chấm điểm phần phỏng vấn ở nền. Bạn có thể làm bài lập
-                        trình bình thường; kết quả sẽ tự động gộp vào báo cáo tổng hợp.
-                      </span>
-                    </p>
-                  ))}
-                <CodingPanel
-                  key={sessionId}
-                  sessionId={sessionId}
-                  paused={paused}
-                  remainingSeconds={codingRemainingSeconds}
-                  timer={codingActive ? timer : null}
-                  onViewReport={() => {
-                    void loadReport();
-                  }}
-                />
+                {!codingStarted ? (
+                  <CodingIntro
+                    minutes={view.coding_minutes}
+                    opening={operation === 'start_coding'}
+                    disabled={busy}
+                    onStart={() => void control('start_coding')}
+                    onSkip={() => setActiveTab('report')}
+                  />
+                ) : (
+                  <CodingPanel
+                    key={sessionId}
+                    sessionId={sessionId}
+                    paused={paused}
+                    remainingSeconds={codingRemainingSeconds}
+                    timer={codingActive ? timer : null}
+                    onViewReport={openResult}
+                  />
+                )}
               </div>
             )}
 
-            {report && (
+            {codingPhase && (
               <div
                 id="report-panel"
                 role="tabpanel"
                 aria-labelledby="report-tab"
                 hidden={activeTab !== 'report'}
+                className="space-y-4"
               >
-                <PlanChanges changes={view?.plan_changes ?? []} />
-                <InterviewReport
-                  report={report}
-                  sessionId={sessionId}
-                  codingPassed={codingPassed}
-                  codingTotal={codingTotal}
-                />
+                {report ? (
+                  <>
+                    <InterviewReport
+                      report={report}
+                      sessionId={sessionId}
+                      codingPassed={codingPassed}
+                      codingTotal={codingTotal}
+                      onOpenCoding={() => setActiveTab('sandbox')}
+                      onRegrade={() => {
+                        setReport(null);
+                        void control('finish');
+                      }}
+                    />
+                    <PlanChanges changes={view?.plan_changes ?? []} />
+                  </>
+                ) : (
+                  <GradingPanel
+                    stalled={gradingStalled ? gradingStalledNotice : null}
+                    onOpenCoding={
+                      codingStarted || ending ? undefined : () => setActiveTab('sandbox')
+                    }
+                  />
+                )}
               </div>
             )}
           </section>
         )}
 
-        {view && ['ACTIVE', 'PAUSED'].includes(view.status) && (
+        {view && interviewActive && (
           <div className="flex justify-end">
             <button
               type="button"
               disabled={busy}
-              onClick={() => void control('finish')}
+              onClick={() => setConfirmingFinish(true)}
               className="ui-btn ui-btn-secondary"
             >
-              Kết thúc phần phỏng vấn
+              Kết thúc sớm
             </button>
-          </div>
-        )}
-
-        {view?.status === 'COMPLETED' && (
-          <div className="flex flex-wrap justify-end gap-3">
-            {!report && codingExpired && (
-              <button
-                type="button"
-                onClick={() => void loadReport(undefined, false)}
-                className="ui-btn ui-btn-primary px-6"
-              >
-                Xem kết quả tổng hợp
-              </button>
-            )}
-            <Link href="/memory" className="ui-btn ui-btn-secondary text-primary">
-              Xem Tiến bộ & Bộ nhớ
-            </Link>
-            {report && (
-              <Link href="/coach" className="ui-btn ui-btn-primary px-6">
-                Luyện điểm yếu
-              </Link>
-            )}
-          </div>
-        )}
-
-        {report && activeTab === 'report' && (
-          <div className="flex justify-end">
-            <Link href="/" className="ui-btn ui-btn-primary px-7">
-              Tạo phiên mới
-            </Link>
           </div>
         )}
       </main>
