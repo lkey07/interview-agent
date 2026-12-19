@@ -23,6 +23,7 @@ from .errors import CoreError
 from .observability import RUN_ACTIONS, RunMeasurement
 from .ports import (
     Clock,
+    CodePort,
     CodingSandboxPort,
     ContextPort,
     FeedbackPort,
@@ -67,6 +68,7 @@ class CoreDependencies:
     memory: MemoryPort | None = None
     feedback: FeedbackPort | None = None
     readme: ReadmePort | None = None
+    code: CodePort | None = None
     coding_duration_seconds: Callable[[SessionState], int] | None = None
     coding_report: Callable[[SessionState], list[dict] | None] | None = None
     coding_sandbox: CodingSandboxPort | None = None
@@ -180,6 +182,7 @@ class CoreService:
                     question_count=len(section.questions),
                 ) for section in state.scenario.sections],
                 focused_weak_competencies=list(state.memory_weak_competencies),
+                code_repositories=sorted({finding.repository for finding in state.code_findings.values()}),
             )
         context_status = self.build_context_status(state, include_admin_logs=False)
         kind_by_source = {source.source_id: source.kind for source in state.source_scope.sources}
@@ -197,7 +200,8 @@ class CoreService:
                 continue
             chunk = chunks.get((ref.source_id, ref.version, ref.chunk_id))
             citations.append(Citation(kind=kind_by_source[ref.source_id], quote=ref.quote,
-                                      label=chunk.label if chunk else None, url=chunk.url if chunk else None))
+                                      label=chunk.label if chunk else None, url=chunk.url if chunk else None,
+                                      code=chunk.text if chunk and kind_by_source[ref.source_id] == 'code' else None))
         # A bank question asked as written shows its code; a personalized one shows its citations.
         as_written = asking and not asking.personalized and asking not in state.added_questions
         bank_question_id = asking.bank_question_id if as_written else None

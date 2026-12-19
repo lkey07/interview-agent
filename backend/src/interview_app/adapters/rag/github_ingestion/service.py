@@ -11,6 +11,7 @@ from .evidence import is_question_worthy, title_depth
 from .fetch import GitHubReadmeClient, ReadmeFetchError
 from .links import (
     GitHubRepo,
+    extract_github_profiles,
     extract_github_repos,
     parse_github_repo,
     scan_github_links,
@@ -67,10 +68,17 @@ class GitHubIngestionService:
         self.embedding_retry_delay = embedding_retry_delay
         self.rate_limit_retry_delay = rate_limit_retry_delay
 
-    def ingest_cv(self, owner_id: str, cv_id: str) -> CvIngestionResult:
-        """Read the already-indexed owner's CV, then process only repos linked there."""
+    def ingest_cv(self, owner_id: str, cv_id: str, links: str = "") -> CvIngestionResult:
+        """Read the already-indexed owner's CV, then process only repos linked there.
+
+        ``links``: GitHub links found in the file itself (links.document_links). A CV that links only
+        a profile gets the profile's own recent repositories.
+        """
         cv_text = self.repository.load_cv_text(owner_id, cv_id)
-        repos, invalid = scan_github_links(cv_text)
+        repos, invalid = scan_github_links(cv_text + "\n" + links)
+        if not repos:
+            repos = [repo for user in extract_github_profiles(links)[:1]
+                     for repo in self.github.recent_repositories(user, cv_text)]
         errors = tuple(RepoIngestionResult(link, None, "failed", error_code="INVALID_GITHUB_URL",
                                            message="Link GitHub trong CV không dẫn đến repo hợp lệ.")
                        for link in invalid)

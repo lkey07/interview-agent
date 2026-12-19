@@ -12,6 +12,7 @@ An AI platform for practising technical interviews. Upload a CV and a job descri
 ## Features
 
 - **Personalised interview plan:** matches the CV (and linked GitHub READMEs) against the job description, then picks questions from a 1,187-question bank covering 9 roles and 4 levels.
+- **Code investigator agent:** reads the candidate's public GitHub repositories before the interview. It explores files with tools, traces the logic and picks passages worth discussing. The candidate, the interviewer and the graders all see the same code, pinned to a commit.
 - **Adaptive interviewer agent:** keeps a working assessment of each skill and revises its own question plan after every answer, adding, dropping or reordering questions within limits enforced in code. It probes vague answers and checks claims against the CV. Supports pause, resume and optional voice.
 - **Coding sandbox:** runs code in WASI Python inside a container with no internet access, scores it on public and hidden tests, then asks about specific lines of the solution.
 - **Grading council:** three independent graders (technical, behavioural, critic) score in parallel. A moderator reconciles them and flags large disagreements for human review.

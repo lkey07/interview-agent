@@ -74,10 +74,12 @@ export interface ContextStatusView {
 }
 
 export interface Citation {
-  kind: 'cv' | 'jd' | 'readme';
+  kind: 'cv' | 'jd' | 'readme' | 'code';
   quote: string;
   label?: string | null;
   url?: string | null;
+  /** The whole passage when the question is about the candidate's code. */
+  code?: string | null;
 }
 
 /** One change the interviewer made to the approved question plan. */
@@ -111,6 +113,7 @@ export interface CoreSessionView {
     language?: 'vi' | 'en';
     sections: { competency_id?: string | null; topic: string; question_count: number }[];
     focused_weak_competencies?: string[];
+    code_repositories?: string[];
   } | null;
   citations: Citation[];
   transcript?: TranscriptTurn[];

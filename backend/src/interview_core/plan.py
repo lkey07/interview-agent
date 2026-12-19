@@ -44,10 +44,20 @@ class RevisePlanArgs(BaseModel):
         'A new question on the current competency, asked next. One aspect only, in the session language.'))
     based_on: str | None = Field(default=None, description=(
         'question_id returned by search_question_bank this turn when add_question tests the same thing.'))
+    code_chunk_id: str | None = Field(default=None, description=(
+        'code_chunk_id from unused_code when add_question is about that code; it is shown to the candidate.'))
 
 
 def upcoming(state):
     return state.questions[state.question_index + 1:]
+
+
+def unused_code(state):
+    """Passages the investigator found for the current competency that no question shows yet."""
+    shown = {ref.chunk_id for q in state.questions for ref in q.source_refs}
+    return [chunk for chunk in state.chunks if chunk.ref.chunk_id not in shown
+            and (finding := state.code_findings.get(chunk.ref.chunk_id))
+            and finding.competency_id == state.current_question.competency_id]
 
 
 def plan_view(state, remaining_seconds: float) -> dict:
@@ -59,6 +69,9 @@ def plan_view(state, remaining_seconds: float) -> dict:
                      for q in upcoming(state)],
         'your_assessments': {key: value.model_dump() for key, value in state.assessments.items()},
         'questions_you_can_still_add': MAX_ADDED_QUESTIONS - len(state.added_questions),
+        'unused_code': [{'code_chunk_id': chunk.ref.chunk_id, 'label': chunk.label, 'code': chunk.text,
+                         **state.code_findings[chunk.ref.chunk_id].model_dump(include={'observation', 'question_angle'})}
+                        for chunk in unused_code(state)],
     }
 
 
@@ -78,9 +91,13 @@ def _new_question(state, args, remaining_seconds, bank_question_ids) -> Question
     planned = {' '.join(q.text.casefold().split()) for q in state.questions}
     if ' '.join(text.casefold().split()) in planned or is_exact_repeated_question(text, state):
         raise PlanRejected('add_question repeats a question that is already planned or asked.')
+    code = next((chunk for chunk in unused_code(state) if chunk.ref.chunk_id == args.code_chunk_id), None)
+    if args.code_chunk_id and code is None:
+        raise PlanRejected('code_chunk_id must be one of unused_code in the interview plan, or null.')
     current = state.current_question
     return Question(question_id=f'added-{len(state.added_questions) + 1}', competency_id=current.competency_id,
-                    type=current.type, source='generated', based_on=args.based_on, text=text)
+                    type=current.type, source='generated', based_on=args.based_on, text=text,
+                    source_refs=[code.ref] if code else [])
 
 
 def revise_plan(state, args: RevisePlanArgs, *, remaining_seconds: float, bank_question_ids=frozenset()) -> None:

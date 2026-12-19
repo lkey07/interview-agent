@@ -23,7 +23,8 @@ class CallContext(Contract):
 
 # 'readme': the README of a GitHub repository linked in the CV, at a pinned commit. It is the
 # candidate's own description of that project, so planning treats it as part of the CV side.
-SourceKind = Literal['cv', 'jd', 'readme']
+# 'code': passages of such a repository that the investigator agent chose (interview_core.investigation).
+SourceKind = Literal['cv', 'jd', 'readme', 'code']
 
 
 class SourceVersion(Contract):
@@ -44,6 +45,9 @@ class SourceRef(Contract):
 
 
 class EvidenceChunk(Contract):
+    # Code keeps the indentation of its first line.
+    model_config = ConfigDict(extra='forbid', str_strip_whitespace=False)
+
     ref: SourceRef
     text: str = Field(min_length=1)
     # Where the chunk sits (e.g. repository and README section). Context only: quotes must come
@@ -77,6 +81,17 @@ class SourceBundle(Contract):
     documents: list[SourceDocument] = Field(default_factory=list)
     code: str | None = None
     retryable: bool = False
+
+
+class CodeFinding(Contract):
+    """A passage of the candidate's repository the investigator found worth asking about."""
+    repository: str
+    path: str
+    start_line: int = Field(ge=1)
+    end_line: int = Field(ge=1)
+    competency_id: str
+    observation: str = Field(min_length=1, max_length=600)
+    question_angle: str = Field(min_length=1, max_length=400)
 
 
 class ReadmeSelection(Contract):
@@ -340,6 +355,8 @@ class GradeQuestion(Contract):
     competency_id: str
     text: str
     type: QuestionType = 'technical'
+    # The candidate's own code shown with the question, so the answer can be judged against it.
+    code: str | None = None
     expected_signals: list[str] = Field(default_factory=list)
 
 
@@ -813,6 +830,8 @@ class SessionState(Contract):
     plan_changes: list[PlanChange] = Field(default_factory=list)
     # competency_id -> the interviewer's current belief.
     assessments: dict[str, AnswerAssessment] = Field(default_factory=dict)
+    # chunk_id -> what the investigator noticed there. The code itself is in chunks.
+    code_findings: dict[str, CodeFinding] = Field(default_factory=dict)
 
     @property
     def questions(self) -> list[Question]:
@@ -841,6 +860,8 @@ class ScenarioPreview(Contract):
     duration_min: int
     sections: list[ScenarioPreviewSection]
     focused_weak_competencies: list[str] = Field(default_factory=list)
+    # Repositories whose code the investigator read and found something to ask about.
+    code_repositories: list[str] = Field(default_factory=list)
 
 
 class ContextStatusView(Contract):
@@ -863,10 +884,14 @@ class ContextStatusView(Contract):
 
 
 class Citation(Contract):
+    model_config = ConfigDict(extra='forbid', str_strip_whitespace=False)
+
     kind: SourceKind
     quote: str = Field(min_length=1)
     label: str | None = None
     url: str | None = None
+    # The full passage when the question is about the candidate's code.
+    code: str | None = None
 
 
 class SessionView(Contract):

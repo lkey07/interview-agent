@@ -46,7 +46,7 @@ def _state(**overrides):
 def test_view_exposes_current_question_citations():
     view = SERVICE.view(_state())
     assert [c.model_dump() for c in view.citations] == [
-        {'kind': 'jd', 'quote': 'Yêu cầu 2 năm kinh nghiệm Python', 'label': None, 'url': None}
+        {'kind': 'jd', 'quote': 'Yêu cầu 2 năm kinh nghiệm Python', 'label': None, 'url': None, 'code': None}
     ]
 
 

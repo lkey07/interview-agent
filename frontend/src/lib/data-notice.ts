@@ -5,7 +5,7 @@ export const recordedText = [
   'Tài khoản: email, mật khẩu (chỉ lưu dạng băm), trạng thái xác minh, số lần đăng nhập sai, thời điểm khoá tạm và mã OTP gửi qua email (dạng băm)',
   'Thời điểm bạn đồng ý gần nhất và việc bạn có cho phép trả lời bằng giọng nói',
   'Nội dung chữ trong CV và mô tả công việc (JD)',
-  'README của kho GitHub có liên kết trong CV',
+  'README và các đoạn mã được chọn để hỏi, từ kho GitHub công khai có liên kết trong CV',
   'Phân tích CV theo JD (năng lực có dẫn chứng, điểm còn thiếu hoặc cần làm rõ) và kịch bản câu hỏi',
   'Câu hỏi, câu trả lời (kèm việc câu trả lời được gõ hay nói, không lưu âm thanh) và thiết lập phiên (vai trò, cấp độ, thời lượng)',
   'Bài lập trình: mã bạn chạy thử hoặc nộp, phần giải thích và kết quả chạy, gồm đầu vào testcase (kể cả tự thêm) và đầu ra; mã chạy thử bị xoá sau khi chạy xong',
@@ -25,7 +25,7 @@ export const purposes = [
   },
   {
     title: 'Soạn câu hỏi',
-    text: 'Dựa trên CV, JD, README GitHub, vai trò, cấp độ bạn chọn và năng lực cần cải thiện từ phiên trước.',
+    text: 'Dựa trên CV, JD, README và mã nguồn GitHub, vai trò, cấp độ bạn chọn và năng lực cần cải thiện từ phiên trước.',
   },
   {
     title: 'Phỏng vấn',
@@ -121,8 +121,8 @@ export const retention: RetentionRow[] = [
 ];
 
 export const processing = [
-  'Nội dung CV, JD, README GitHub và câu trả lời, cùng vai trò, cấp độ và hồ sơ tiến bộ, được gửi tới các nhà cung cấp mô hình AI bên thứ ba do hệ thống cấu hình (ví dụ Google Gemini); khi bạn gửi phần giải thích bài lập trình, phần đó và mã nộp cũng được gửi. Thời gian họ giữ dữ liệu theo điều khoản của họ.',
-  'Nếu CV có liên kết GitHub, hệ thống gọi tới GitHub để đọc README của kho đó.',
+  'Nội dung CV, JD, README GitHub, các tệp mã nguồn AI mở ra đọc và câu trả lời, cùng vai trò, cấp độ và hồ sơ tiến bộ, được gửi tới các nhà cung cấp mô hình AI bên thứ ba do hệ thống cấu hình (ví dụ Google Gemini); khi bạn gửi phần giải thích bài lập trình, phần đó và mã nộp cũng được gửi. Thời gian họ giữ dữ liệu theo điều khoản của họ.',
+  'Nếu CV có liên kết GitHub, hệ thống tải README và mã nguồn của kho công khai đó (tối đa 3 kho) để AI đọc và đặt câu hỏi; mã không được chạy, chỉ các đoạn dùng để hỏi được lưu cùng phiên. Nếu CV chỉ có liên kết trang cá nhân, hệ thống lấy các kho công khai gần đây của bạn. Mật khẩu và khoá truy cập trong mã được che khi nhận dạng được.',
   'Email của bạn và mã OTP được gửi qua máy chủ thư do hệ thống cấu hình; bên vận hành máy chủ thư có thể lưu lại theo điều khoản của họ.',
   'Trong CV, JD và câu trả lời, email và số điện thoại được che tự động khi nhận dạng được. Tên, địa chỉ và thông tin khác có thể vẫn còn; README GitHub, mã nộp và phần giải thích bài lập trình được lưu nguyên văn, không che; README còn được gửi nguyên văn tới nhà cung cấp AI để lập chỉ mục. Hãy xoá thông tin nhạy cảm trước khi tải lên.',
   'Quản trị viên xem được bảng giám sát gộp mọi người dùng: trạng thái, mã lỗi, thời gian xử lý, số token, số lần bị chặn, cùng vai trò và cấp độ của phiên đang chờ duyệt. Bảng này không hiện email hay nội dung phỏng vấn.',

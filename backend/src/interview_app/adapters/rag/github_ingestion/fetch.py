@@ -65,7 +65,7 @@ class GitHubReadmeClient:
         self.timeout = timeout
         self.opener = build_opener(_NoRedirect)
 
-    def _get(self, path: str, *, missing_code: str) -> dict:
+    def _get(self, path: str, *, missing_code: str, kind: type = dict):
         headers = {
             "Accept": "application/vnd.github+json",
             "User-Agent": "nhom-14-readme-ingestion",
@@ -80,8 +80,8 @@ class GitHubReadmeClient:
                 if len(data) > MAX_README_BYTES * 2:
                     raise ReadmeFetchError("README_TOO_LARGE", "README vượt giới hạn xử lý.")
                 result = json.loads(data)
-                if not isinstance(result, dict):
-                    raise ValueError("Expected a JSON object")
+                if not isinstance(result, kind):
+                    raise ValueError("Unexpected JSON type")
                 return result
         except HTTPError as exc:
             if exc.code == 401:
@@ -97,6 +97,19 @@ class GitHubReadmeClient:
             raise ReadmeFetchError("GITHUB_UNAVAILABLE", "Không kết nối được GitHub; hãy thử lại sau.") from exc
         except (ValueError, UnicodeError) as exc:
             raise ReadmeFetchError("GITHUB_INVALID_RESPONSE", "Phản hồi từ GitHub không hợp lệ.") from exc
+
+    def recent_repositories(self, user: str, cv_text: str, limit: int = 3) -> list[GitHubRepo]:
+        """The user's own public repositories, those the CV names first, then the most recently pushed."""
+        try:
+            rows = self._get(f"/users/{quote(user)}/repos?per_page=100&sort=pushed", missing_code="REPOSITORY_UNAVAILABLE",
+                             kind=list)
+        except ReadmeFetchError:
+            return []
+        own = [row["name"] for row in rows if isinstance(row, dict) and isinstance(row.get("name"), str)
+               and row.get("language") and not row.get("fork") and not row.get("archived")]
+        words = " ".join(re.findall(r"[a-z0-9]+", cv_text.casefold()))
+        own.sort(key=lambda name: " ".join(re.findall(r"[a-z0-9]+", name.casefold())) not in words)
+        return [GitHubRepo(owner=user, name=name) for name in own[:limit]]
 
     def fetch(self, repo: GitHubRepo) -> FetchedReadme:
         try:
@@ -135,7 +148,7 @@ class GitHubReadmeClient:
 
     # -- without the REST API -------------------------------------------------------------------
 
-    def _download(self, url: str, *, user_agent: str, limit: int) -> bytes | None:
+    def download(self, url: str, *, user_agent: str, limit: int) -> bytes | None:
         """The response body, or None for 404. Redirects are not followed."""
         request = Request(url, headers={"User-Agent": user_agent})
         try:
@@ -157,7 +170,7 @@ class GitHubReadmeClient:
         url = (f"https://github.com/{quote(repo.owner)}/{quote(repo.name)}.git/info/refs"
                "?service=git-upload-pack")
         # github.com serves the smart protocol to git clients.
-        refs = self._download(url, user_agent="git/2.43.0 (nhom-14-readme-ingestion)", limit=MAX_REFS_BYTES)
+        refs = self.download(url, user_agent="git/2.43.0 (nhom-14-readme-ingestion)", limit=MAX_REFS_BYTES)
         if refs is None:
             raise ReadmeFetchError("REPOSITORY_UNAVAILABLE", "Repo không tồn tại hoặc không công khai.")
         match = _HEAD_REF.search(refs[:MAX_REFS_BYTES])
@@ -169,7 +182,7 @@ class GitHubReadmeClient:
         commit_sha = self.head_commit(repo)
         base = f"https://raw.githubusercontent.com/{quote(repo.owner)}/{quote(repo.name)}/{commit_sha}/"
         for name in README_NAMES:
-            raw = self._download(base + quote(name), user_agent="nhom-14-readme-ingestion",
+            raw = self.download(base + quote(name), user_agent="nhom-14-readme-ingestion",
                                  limit=MAX_README_BYTES)
             if raw is not None:
                 return FetchedReadme(repo=repo, path=name, commit_sha=commit_sha, markdown=_decode(raw))

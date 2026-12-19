@@ -1,5 +1,5 @@
 from contextlib import AbstractAsyncContextManager
-from typing import Any, Protocol, TypeVar
+from typing import TYPE_CHECKING, Any, Protocol, TypeVar
 
 from langchain_core.messages import BaseMessage
 from pydantic import BaseModel
@@ -26,6 +26,9 @@ from .contracts import (
 )
 from .prompt_guard import PromptGuardResult
 
+if TYPE_CHECKING:
+    from .investigation import CodeRepository
+
 T = TypeVar('T', bound=BaseModel)
 
 
@@ -42,6 +45,12 @@ class ReadmePort(Protocol):
 
 class ProfileSearchPort(Protocol):
     async def search(self, ctx: CallContext, scope: SourceScope, query: str, limit: int) -> list[EvidenceChunk]: ...
+
+
+class CodePort(Protocol):
+    # Source files of the repositories linked in the CV, each at one commit, secrets masked.
+    # An empty list when the CV links none or none can be read.
+    async def load_repositories(self, ctx: CallContext, cv_id: str) -> list['CodeRepository']: ...
 
 
 class KnowledgePort(Protocol):

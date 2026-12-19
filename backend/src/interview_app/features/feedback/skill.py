@@ -559,6 +559,7 @@ class InterviewFeedbackService:
                     "competency_id": q.competency_id,
                     "type": q.type,
                     "question": q.text,
+                    **({"code": q.code} if q.code else {}),
                     "expected_signals": signals_by_question[q.question_id],
                     "evaluation": (
                         eval_by_qid[q.question_id].model_dump(mode="json")

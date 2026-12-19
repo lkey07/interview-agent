@@ -40,6 +40,11 @@ const LABELS: Record<string, { running: string; done: string }> = {
     running: 'Đang tìm trong ngân hàng câu hỏi…',
     done: 'Tìm trong ngân hàng câu hỏi',
   },
+  investigate_code: { running: 'Đang đọc mã nguồn GitHub…', done: 'Đọc mã nguồn GitHub' },
+  list_files: { running: 'Đang xem cấu trúc kho mã…', done: 'Xem cấu trúc kho mã' },
+  read_file: { running: 'Đang mở tệp mã nguồn…', done: 'Mở tệp mã nguồn' },
+  search_code: { running: 'Đang tìm trong mã nguồn…', done: 'Tìm trong mã nguồn' },
+  report_findings: { running: 'Đang chọn đoạn mã đáng hỏi…', done: 'Chọn đoạn mã đáng hỏi' },
   revise_plan: {
     running: 'Đang điều chỉnh kế hoạch phỏng vấn…',
     done: 'Điều chỉnh kế hoạch phỏng vấn',

@@ -22,8 +22,9 @@ from .contracts import (
     SourceDocument,
 )
 from .errors import CoreError
+from .investigation import MAX_STEPS, investigate
 from .language import has_vietnamese_diacritics
-from .llm import external
+from .llm import Budget, external
 from .openers import (
     choose_openers,
     merge_openers,
@@ -43,14 +44,14 @@ from .sources import (
     interleave_by_source,
     plan_source_mix,
     profile_ref_issues,
-    readme_usage_issue,
     rejection_summary,
     repair_invalid_bank_sources,
+    repository_usage_issue,
     source_balance_issues,
     source_kinds,
     validate_bank,
     validate_profile,
-    validate_readme_documents,
+    validate_repository_documents,
     validate_scenario,
     validate_scenario_review,
     validate_sources,
@@ -65,6 +66,8 @@ class PreparationPayload(TypedDict):
 FOCUS_MAX_CHARS = 800
 # README chunks are optional context: a slow GitHub/embedding lookup must not use up the session budget.
 README_TIMEOUT_S = 20
+# The investigator reads code while the profile and bank steps run, so most of this costs no extra wait.
+INVESTIGATION_TIMEOUT_S = 60
 # Bank anchors wanted per main question before rows in the other language are added.
 BANK_ANCHORS_PER_QUESTION = 2
 # One main question per 5 minutes, follow-ups included: 30/45/60 minutes -> 6/9/12 questions.
@@ -252,7 +255,7 @@ class PreparationWorkflow:
                     await invoke_tool('select_readme', select, ctx, state.config.cv_id, focus))
                 documents = [SourceDocument.model_validate(item) for item in
                              await redactor.structure([d.model_dump(mode='json') for d in raw.documents])]
-                documents = validate_readme_documents(documents, holder['bundle'])
+                documents = validate_repository_documents(documents, holder['bundle'])
             except Exception as exc:
                 if isinstance(exc, CoreError) and exc.code == 'DEADLINE_EXCEEDED':
                     raise
@@ -270,6 +273,26 @@ class PreparationWorkflow:
             # Without per-competency matches (e.g. ranking unavailable) one slot still asks about
             # the repository; the planner picks the README chunk that fits it best.
             return (matched, [], MAX_README_QUESTIONS, True) if matched else (list(required), [], 1, False)
+
+        async def attach_code(required):
+            """Add the code passages the investigator chose; return the competencies they test, best first."""
+            task = holder.get('investigation')
+            if task is None:
+                return []
+            # Leave the planner enough time, whatever the investigator is still doing.
+            await asyncio.wait({task}, timeout=min(INVESTIGATION_TIMEOUT_S, max(1, budget.remaining - 60)))
+            if not task.done():
+                return []
+            documents, findings = task.result()
+            findings = {key: finding for key, finding in findings.items() if finding.competency_id in required}
+            for document in documents:
+                document.chunks = [c for c in document.chunks if c.ref.chunk_id in findings]
+            documents = validate_repository_documents([d for d in documents if d.chunks], holder['bundle'])
+            holder['bundle'].documents.extend(documents)
+            state.chunks.extend(c for d in documents for c in d.chunks)
+            state.source_scope.sources.extend(d.source for d in documents)
+            state.code_findings = holder['code_findings'] = findings
+            return list(dict.fromkeys(finding.competency_id for finding in findings.values()))
 
         async def opening_bank_questions(allocation, bank):
             """Opening questions for the planned bank slots; rows in another language are translated
@@ -329,6 +352,11 @@ class PreparationWorkflow:
                         holder['memory'] = await external(memory_port.memory_read(ctx.owner_id), budget)
                 except Exception:
                     holder['memory_warnings'] = ['MEMORY_UNAVAILABLE']
+            if getattr(self.d, 'code', None) is not None and hasattr(self.d.model, 'invoke_tools'):
+                holder['investigation'] = asyncio.create_task(investigate(
+                    state, holder['framework'], bundle.model_copy(deep=True), ctx,
+                    Budget(max_requests=MAX_STEPS + 1, max_tools=40, timeout=INVESTIGATION_TIMEOUT_S),
+                    self.settings, self.d))
             return {'status': 'loaded'}
 
         async def plan(payload):
@@ -465,6 +493,7 @@ class PreparationWorkflow:
             # After the bank search, so README lookup only uses tool budget the bank did not need.
             readme_competencies, readme_warnings, readme_slots, readme_matched = await attach_readme(
                 {key: focus[key] for key in required if key in focus}, required)
+            code_competencies = await attach_code(required)
             openers, opener_warnings = await opening_bank_questions(allocation, bank)
             allocation = with_openers(allocation, openers)
             verbatim_ids = {q.question_id for qs in openers.values() for q in qs if q.source != 'generated'}
@@ -510,18 +539,24 @@ class PreparationWorkflow:
                     'weak_competencies': active_weak,
                     'improvement_plan': mem.improvement_plan,
                 }
+            if holder.get('code_findings'):
+                data['code_findings'] = [
+                    {'chunk_id': key, **finding.model_dump(include={'competency_id', 'observation', 'question_angle'})}
+                    for key, finding in holder['code_findings'].items()]
             data['config']['require_grounded_questions'] = self.settings.require_grounded_questions
             kinds = source_kinds(holder['bundle'])
             cv_competencies = (
                 {e.competency_id for e in state.profile.evidence_in_cv if e.strength == 'strong'}
                 | (set(readme_competencies) if readme_matched else set())
+                | set(code_competencies)
             )
             source_plan = plan_source_mix(
                 allocation, kinds, readme_competencies, readme_slots, cv_competencies=cv_competencies,
+                code_competencies=code_competencies,
             )
             if source_plan:
                 data['source_plan'] = source_plan
-            imbalanced = readme_unused = False
+            imbalanced, unused = False, []
             for attempt in range(4):
                 planned = None
                 if planned_allocation:
@@ -551,10 +586,11 @@ class PreparationWorkflow:
                     if imbalance and can_retry:
                         raise CoreError('SCENARIO_SOURCE_IMBALANCE', detail=imbalance)
                     imbalanced = bool(imbalance)
-                    readme_issue = readme_usage_issue(scenario, kinds, source_plan, state.chunks)
-                    if readme_issue and can_retry:
-                        raise CoreError('SCENARIO_README_UNUSED', detail=readme_issue)
-                    readme_unused = bool(readme_issue)
+                    issues = {kind: issue for kind in ('code', 'readme') if (
+                        issue := repository_usage_issue(kind, scenario, kinds, source_plan, state.chunks))}
+                    unused = [f'SCENARIO_{kind.upper()}_UNUSED' for kind in issues]
+                    if unused and can_retry:
+                        raise CoreError(unused[0], detail=next(iter(issues.values())))
                     interleave_by_source(scenario, kinds)
                     scenario.question_order = 'bank_first'
                 except CoreError as exc:
@@ -621,6 +657,7 @@ class PreparationWorkflow:
                     ]
                     source_plan = plan_source_mix(
                         allocation, kinds, readme_competencies, readme_slots, cv_competencies=cv_competencies,
+                        code_competencies=code_competencies,
                     )
                     if source_plan:
                         data['source_plan'] = source_plan
@@ -636,8 +673,7 @@ class PreparationWorkflow:
 
             if imbalanced:
                 warnings.append('SCENARIO_SOURCE_IMBALANCE')
-            if readme_unused:
-                warnings.append('SCENARIO_README_UNUSED')
+            warnings.extend(unused)
             state.scenario = scenario
             state.scenario_topics = {
                 item.competency_id: item.title or item.description for item in holder['framework'].competencies
@@ -651,4 +687,8 @@ class PreparationWorkflow:
         graph.add_edge(START, 'load_sources')
         graph.add_edge('load_sources', 'plan')
         graph.add_edge('plan', END)
-        return (await graph.compile().ainvoke({'status': 'new'}))['status']
+        try:
+            return (await graph.compile().ainvoke({'status': 'new'}))['status']
+        finally:
+            if 'investigation' in holder:
+                holder['investigation'].cancel()

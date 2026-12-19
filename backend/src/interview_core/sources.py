@@ -262,16 +262,16 @@ def validate_sources(bundle, config):
     return SourceScope(sources=[d.source for d in bundle.documents])
 
 
-def validate_readme_documents(documents, bundle):
-    """README chunks may join an already validated CV/JD bundle.
+def validate_repository_documents(documents, bundle):
+    """README and code chunks may join an already validated CV/JD bundle.
 
-    A README document holds only the chunks selected for this session, so it is not
+    Such a document holds only the chunks selected for this session, so it is not
     'complete'; it must still be redacted, internally consistent and use its own IDs.
     """
     taken = {d.source.source_id for d in bundle.documents}
     accepted = []
     for doc in documents:
-        if doc.source.kind != 'readme' or doc.source.source_id in taken:
+        if doc.source.kind not in ('readme', 'code') or doc.source.source_id in taken:
             raise CoreError('INVALID_README_SOURCE')
         if not doc.redacted:
             raise CoreError('SOURCE_NOT_REDACTED')
@@ -561,8 +561,9 @@ def validate_scenario_review(scenario, review, gaps, fixed_question_ids=frozense
 # ask every CV question first and leave the JD for the end. A README of a repository linked in
 # the CV describes the candidate's own project, so it counts on the CV side of that balance.
 SOURCE_ORDER = ('cv', 'jd')
-BALANCE_SIDE = {'cv': 'cv', 'jd': 'jd', 'readme': 'cv'}
-# At most this many CV-side question slots are planned on a README; the CV itself stays primary.
+# So do passages of its code.
+BALANCE_SIDE = {'cv': 'cv', 'jd': 'jd', 'readme': 'cv', 'code': 'cv'}
+# At most this many CV-side question slots are planned on a README or code; the CV itself stays primary.
 MAX_README_QUESTIONS = 2
 
 
@@ -586,7 +587,8 @@ def question_side(question, kinds: dict[str, str]) -> str | None:
 
 def plan_source_mix(allocation, kinds: dict[str, str],
                     readme_competencies=(), max_readme: int = MAX_README_QUESTIONS,
-                    *, cv_competencies: set[str] | None = None) -> dict[str, list[str]]:
+                    *, cv_competencies: set[str] | None = None,
+                    code_competencies=()) -> dict[str, list[str]]:
     """Target source per personalized question slot, alternating CV/JD across the scenario.
 
     Sections without CV evidence are planned on JD only so the planner never grafts an
@@ -606,7 +608,22 @@ def plan_source_mix(allocation, kinds: dict[str, str],
             else:
                 plan[item.competency_id] = [present[(index + slot) % 2] for slot in range(slots)]
                 index += slots
-    remaining = min(max_readme, MAX_README_QUESTIONS) if 'readme' in kinds.values() else 0
+    # Code comes before READMEs: what the candidate built says more than how they describe it.
+    code_slots = 0
+    for competency_id in dict.fromkeys(code_competencies):
+        slots = plan.get(competency_id, [])
+        if code_slots < MAX_README_QUESTIONS and 'cv' in slots:
+            slots[slots.index('cv')] = 'code'
+            code_slots += 1
+    first = next((key for key in code_competencies if key in plan), None)
+    if not code_slots and first:
+        # The alternation left only JD slots there: trade places with a CV slot elsewhere.
+        donor = next((slots for slots in plan.values() if 'cv' in slots), None)
+        if donor:
+            donor[donor.index('cv')] = 'jd'
+        plan[first][0] = 'code'
+        code_slots = 1
+    remaining = min(max_readme, MAX_README_QUESTIONS - code_slots) if 'readme' in kinds.values() else 0
     for competency_id in dict.fromkeys(readme_competencies):
         slots = plan.get(competency_id, [])
         if remaining and 'cv' in slots:
@@ -657,21 +674,22 @@ def source_balance_issues(scenario, kinds: dict[str, str],
     }
 
 
-def readme_usage_issue(scenario, kinds: dict[str, str], source_plan: dict[str, list[str]],
-                       chunks) -> dict | None:
-    """README slots were planned but no question cites a README: what the planner should fix."""
-    planned = {key: [index for index, kind in enumerate(slots) if kind == 'readme']
-               for key, slots in source_plan.items() if 'readme' in slots}
-    if not planned or any(kinds.get(ref.source_id) == 'readme'
+def repository_usage_issue(kind: str, scenario, kinds: dict[str, str], source_plan: dict[str, list[str]],
+                           chunks) -> dict | None:
+    """Slots of this kind were planned but no question cites such a chunk: what the planner should fix."""
+    planned = {key: [index for index, planned_kind in enumerate(slots) if planned_kind == kind]
+               for key, slots in source_plan.items() if kind in slots}
+    if not planned or any(kinds.get(ref.source_id) == kind
                           for q in scenario.questions for ref in q.source_refs):
         return None
     return {
-        'readme_slots': planned,
-        'readme_chunks': [{'source_id': c.ref.source_id, 'version': c.ref.version, 'chunk_id': c.ref.chunk_id,
-                           'label': c.label} for c in chunks if kinds.get(c.ref.source_id) == 'readme'],
-        'fix': 'Ground at least one personalized question of a section in readme_slots in a README chunk: '
-               'put that chunk first in source_refs, quote its text, and ask about the design decision, '
-               'component, data flow or result it describes and the candidate\'s part in it.',
+        f'{kind}_slots': planned,
+        f'{kind}_chunks': [{'source_id': c.ref.source_id, 'version': c.ref.version, 'chunk_id': c.ref.chunk_id,
+                           'label': c.label} for c in chunks if kinds.get(c.ref.source_id) == kind],
+        'fix': f'Ground at least one personalized question of a section in {kind}_slots in one of these chunks: '
+               'put that chunk first in source_refs, quote its text, and ask about '
+               + ('what that code does and the decision behind it, following code_findings.' if kind == 'code' else
+                  'the design decision, component, data flow or result it describes and the candidate\'s part in it.'),
     }
 
 

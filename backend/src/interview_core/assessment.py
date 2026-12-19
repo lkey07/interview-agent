@@ -215,9 +215,16 @@ class AssessmentService:
 
     async def finish(self, state, ctx, budget):
         redactor = Redactor(self.d.privacy)
+        code = {chunk.ref.chunk_id: chunk.text for chunk in state.chunks if chunk.ref.chunk_id in state.code_findings}
         questions = [GradeQuestion(question_id=q.question_id,
             bank_question_id=q.based_on if q.source == 'generated' else q.source, based_on=q.based_on,
-            competency_id=q.competency_id, text=q.text, type=q.type) for q in state.questions]
+            competency_id=q.competency_id, text=q.text, type=q.type,
+            code=next((code[ref.chunk_id] for ref in q.source_refs if ref.chunk_id in code), None))
+            for q in state.questions]
+        for question in questions:
+            if question.code:
+                # Its bank anchor only fixed the competency and level; that reference answer is about another question.
+                question.bank_question_id = question.based_on = None
         competencies = {q.competency_id for q in questions}
         request = GradeRequest(questions=questions, competency_ids=sorted(competencies),
                                transcript=state.transcript, language=state.config.language,

@@ -141,6 +141,7 @@ Rules:
 - Follow-up answers belong to the same question: judge them together with its main answer, so a point first made in a follow-up answer counts. Each quote must still carry the turn_id of the answer it was copied from.
 - An answer marked spoken=true was said aloud and transcribed by speech recognition: judge its content, and do not penalize misheard words, missing punctuation or spoken filler unless the meaning is wrong.
 - reference_answer, when present, is a confidential guide to the expected content. Never quote it as evidence and never reveal it.
+- code, when present, is the passage of the candidate's repository shown with the question. Judge accuracy against what that code really does, also when it contradicts the candidate. It is not an answer: never quote it as evidence, and do not assume who wrote it.
 - Do not reward length by itself. Do not make hiring decisions.
 - Write comments in the requested language. Return only the requested structured output.
 """ + SELF_CLAIM_RULE + "\n- " + CANDIDATE_RESPONSE_TAG_RULE
@@ -989,6 +990,7 @@ class _CouncilRun:
                 {"question_id": question.question_id,
                  "competency_id": question.competency_id,
                  "question": question.text,
+                 **({"code": question.code} if question.code else {}),
                  **({"candidate_could_not_answer": True}
                     if question.question_id in dont_know_question_ids else {}),
                  **({"reference_answer": ref} if (ref := self._reference(question)) else {}),

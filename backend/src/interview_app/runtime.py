@@ -14,7 +14,9 @@ from starlette.datastructures import UploadFile
 
 from interview_app.adapters.identity.local import LocalIdentity
 from interview_app.adapters.rag.context import RetrievedContext
+from interview_app.adapters.rag.github_ingestion.code import GitHubCodeReader
 from interview_app.adapters.rag.github_ingestion.evidence import ReadmeEvidence
+from interview_app.adapters.rag.github_ingestion.links import document_links
 from interview_app.adapters.rag.github_ingestion.service import GitHubIngestionService
 from interview_app.adapters.rag.github_ingestion.storage import ReadmeRepository
 from interview_app.adapters.rag.ingesting import IngestionPipeline
@@ -81,6 +83,7 @@ class DocumentIntake:
         intake_id = f"intake-{uuid4().hex}"
         cv_id, jd_id = f"{intake_id}-cv", f"{intake_id}-jd"
         indexed_ids = []
+        cv_links = ''
         try:
             pipeline = IngestionPipeline(self.engine, self.vector_store)
             with TemporaryDirectory(prefix="intake-intake-") as directory:
@@ -89,6 +92,8 @@ class DocumentIntake:
                 ):
                     path = Path(directory) / f"{kind}{suffix}"
                     path.write_bytes(content)
+                    if kind == "cv":
+                        cv_links = await asyncio.to_thread(document_links, path)
                     ids = await asyncio.to_thread(
                         pipeline.ingest_document, path, kind,
                         owner_id=principal.owner_id, source_id=source_id,
@@ -105,7 +110,7 @@ class DocumentIntake:
 
         # README intake is optional when the CV contains no GitHub repository.
         try:
-            await asyncio.to_thread(self.github.ingest_cv, principal.owner_id, cv_id)
+            await asyncio.to_thread(self.github.ingest_cv, principal.owner_id, cv_id, cv_links)
         except Exception:
             pass
         return {"cv_id": cv_id, "jd_id": jd_id}
@@ -181,6 +186,7 @@ def build_app():
         search=search,
         knowledge=kb.interviewer,
         readme=ReadmeEvidence(readmes, vector_store),
+        code=GitHubCodeReader(readmes),
         model=model,
         memory=memory,
         feedback=feedback,

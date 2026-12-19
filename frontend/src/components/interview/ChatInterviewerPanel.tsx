@@ -41,19 +41,53 @@ function encodePromptHeader(text: string): string {
   return btoa(binary);
 }
 
-const CITATION_LABELS: Record<Citation['kind'], string> = { cv: 'CV', jd: 'JD', readme: 'GitHub' };
+const CITATION_LABELS: Record<Citation['kind'], string> = {
+  cv: 'CV',
+  jd: 'JD',
+  readme: 'GitHub',
+  code: 'GitHub',
+};
 
 /** Shared default: a new object on every render would re-run the scroll effect each time. */
 const NO_TRACES: Record<string, TraceStep[]> = {};
 
-/** Repository and README section of a GitHub citation, without the generic prefix. */
+/** Repository and README section or file of a GitHub citation, without the generic prefix. */
 function citationContext(citation: Citation): string | null {
-  return citation.label ? citation.label.replace(/^GitHub README · /, '') : null;
+  return citation.label ? citation.label.replace(/^GitHub (README|code) · /, '') : null;
 }
 
 /** Only links the backend builds to README lines on github.com are opened. */
 function citationLink(citation: Citation): string | null {
   return citation.url && citation.url.startsWith('https://github.com/') ? citation.url : null;
+}
+
+/** The candidate's own code a question is about: always visible, because answering needs it. */
+function QuestionCode({ citation }: { citation: Citation }) {
+  const link = citationLink(citation);
+  return (
+    <figure className="overflow-hidden rounded-lg border border-border-strong">
+      <figcaption className="flex flex-wrap items-center justify-between gap-x-3 border-b border-border-strong bg-item-hover px-3 py-1.5 text-xs text-muted">
+        <span className="[overflow-wrap:anywhere]">{citationContext(citation)}</span>
+        {link && (
+          <a
+            href={link}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="underline underline-offset-2 hover:text-foreground"
+          >
+            Xem trên GitHub ↗
+          </a>
+        )}
+      </figcaption>
+      <pre
+        tabIndex={0}
+        aria-label="Đoạn mã của câu hỏi"
+        className="max-h-80 overflow-auto p-3 font-mono text-xs leading-relaxed text-foreground"
+      >
+        {citation.code}
+      </pre>
+    </figure>
+  );
 }
 
 type RecognitionAlternative = { transcript: string };
@@ -692,9 +726,15 @@ export const ChatInterviewerPanel: React.FC<ChatInterviewerPanelProps> = ({
                       Đào sâu từ câu trả lời trước: “{message.referencedSpan}”
                     </p>
                   )}
+                  {message.citations
+                    ?.filter((citation) => citation.code)
+                    .map((citation, index) => (
+                      <QuestionCode key={index} citation={citation} />
+                    ))}
                   {message.citations && message.citations.length > 0 && (
                     <ul className="flex flex-wrap gap-1.5">
                       {message.citations.map((citation, index) => {
+                        if (citation.code) return null;
                         const citationId = `${message.id}-${index}`;
                         const isOpen = openCitation === citationId;
                         const context = citationContext(citation);

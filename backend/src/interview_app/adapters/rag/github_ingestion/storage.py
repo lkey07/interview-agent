@@ -49,6 +49,14 @@ class ReadmeRepository:
                 WHERE owner_id=:owner_id AND cv_id=:cv_id AND repo_url=:repo_url
             """), {"owner_id": owner_id, "cv_id": cv_id, "repo_url": repo_url}).mappings().first()
 
+    def list_repositories(self, owner_id: str, cv_id: str) -> list[tuple[str, str]]:
+        """(source_id, repo_url) of every repository recorded for the CV, with or without a README."""
+        with self.engine.connect() as connection:
+            return [tuple(row) for row in connection.execute(text("""
+                SELECT source_id, repo_url FROM github_readme_sources
+                WHERE owner_id=:owner_id AND cv_id=:cv_id ORDER BY created_at, source_id
+            """), {"owner_id": owner_id, "cv_id": cv_id})]
+
     def _source_id(self, owner_id: str, cv_id: str, repo_url: str) -> str:
         key = json.dumps([owner_id, cv_id, repo_url.lower()], ensure_ascii=False)
         return "readme-" + hashlib.sha256(key.encode("utf-8")).hexdigest()

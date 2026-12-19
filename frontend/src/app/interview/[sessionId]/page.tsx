@@ -901,6 +901,14 @@ export default function InterviewSessionPage({
                   </span>
                 </p>
               )}
+            {(view.scenario_preview?.code_repositories?.length ?? 0) > 0 && (
+              <p className="rounded-lg border border-border-strong px-3.5 py-2.5 text-[13px] leading-relaxed text-muted [overflow-wrap:anywhere]">
+                AI đã đọc mã nguồn và có thể hỏi về code trong:{' '}
+                <span className="font-mono font-semibold text-foreground">
+                  {view.scenario_preview?.code_repositories?.join(', ')}
+                </span>
+              </p>
+            )}
             {view.scenario_preview?.sections.length ? (
               <ol className="divide-y divide-border-strong rounded-lg border border-border-strong">
                 {view.scenario_preview.sections.map((section, index) => (

@@ -19,6 +19,7 @@ from interview_core.contracts import ControlInput, Principal
 from interview_core.errors import CoreError
 from interview_core.ports import (
     Clock,
+    CodePort,
     ContextPort,
     FeedbackPort,
     GradingPort,
@@ -221,6 +222,7 @@ def create_application(
     search: ProfileSearchPort | None = None,
     knowledge: KnowledgePort | None = None,
     readme: ReadmePort | None = None,
+    code: CodePort | None = None,
     model: ModelPort | None = None,
     grader: GradingPort | None = None,
     memory: MemoryPort | None = None,
@@ -284,7 +286,7 @@ def create_application(
     dependencies = CoreDependencies(
         store=store, privacy=privacy, clock=clock, source=source, search=search,
         knowledge=knowledge, model=model, grader=grader, context=context, trace=trace,
-        memory=memory, feedback=feedback, readme=readme, turn_trace=turn_trace,
+        memory=memory, feedback=feedback, readme=readme, code=code, turn_trace=turn_trace,
         prompt_guard=prompt_guard,
     )
     service = CoreService(settings, dependencies)
