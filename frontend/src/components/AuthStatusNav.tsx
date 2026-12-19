@@ -81,7 +81,7 @@ export function AuthStatusNav({ items, active, children }: Props) {
     <>
       <nav
         aria-label="Điều hướng chính"
-        className="col-span-2 col-start-1 row-start-2 flex items-center gap-0.5 min-[360px]:gap-1 md:col-span-1 md:col-start-2 md:row-start-1"
+        className="col-span-2 col-start-1 row-start-2 flex items-center gap-0.5 overflow-x-auto min-[360px]:gap-1 md:col-span-1 md:col-start-2 md:row-start-1"
       >
         {links.map(({ key, href, label, compactLabel }) => (
           <Link
@@ -107,7 +107,8 @@ export function AuthStatusNav({ items, active, children }: Props) {
           <>
             <span
               title={user.email}
-              className="ui-chip hidden min-w-0 max-w-[170px] md:inline-flex"
+              // Với admin, thanh đã đủ liên kết nên không còn chỗ cho email (nút đăng xuất vẫn ghi).
+              className={`ui-chip hidden min-w-0 max-w-[170px] ${user.role === 'admin' ? '' : 'md:inline-flex'}`}
             >
               <span className="truncate">{user.email}</span>
             </span>

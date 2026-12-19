@@ -1,0 +1,553 @@
+"""The coach agent: works on the candidate's weak points across interviews until they are gone.
+
+After an interview it looks at what went wrong, picks a way to work on it, writes exercises and
+leaves a question for the next interview. That interview decides whether it worked: the score comes
+from the graders, never from the coach. When a weak point stays, the coach has to try another way.
+"""
+
+import asyncio
+import json
+import re
+import secrets
+from collections.abc import Awaitable, Callable, Iterator
+from difflib import SequenceMatcher
+from statistics import fmean
+from typing import Any, Literal, get_args
+from uuid import uuid4
+
+from langchain_core.messages import HumanMessage
+from pydantic import BaseModel, Field, model_validator
+
+from .agent_loop import InvalidToolUse, declare_tool, run_agent
+from .answers import answers_question, is_skip_turn
+from .contracts import (
+    CandidateMemory,
+    CoachApproach,
+    CoachExercise,
+    CoachFocus,
+    CoachPlan,
+    ExerciseAttempt,
+    QueuedTopic,
+    ReadingLink,
+    RecheckResult,
+    ReferencePassage,
+    SessionState,
+)
+from .errors import CoreError
+from .fact_checking import RUN_PYTHON, SEARCH_DOCS, RunPython, SearchDocs
+from .language import has_vietnamese_diacritics, has_vietnamese_prose
+from .llm import Budget
+from .memory_guard import iso_from_timestamp
+from .ports import SANDBOX_BUSY
+from .privacy import Redactor
+from .prompt_guard import wrap_candidate_response
+from .prompting import prompt, structured
+from .quotes import locate_quote
+from .sources import has_protected_attribute_question
+
+MAX_ACTIVE = 2
+SOLVED_SCORE = 4.0
+IMPROVED_BY = 0.5
+# Compared with when the candidate named the weakness and no answer was ever graded.
+ASSUMED_BASELINE = 2.5
+MAX_STEPS = 14
+# After this many reviews the coach's wording is accepted as it is.
+MAX_REVIEWS = 8
+DEFAULT_DAYS = 3
+TIMEOUT_S = 180
+PAST_SESSIONS = 3
+
+APPROACHES: dict[str, str] = {
+    'foundations': 'go back to the simpler idea underneath that is missing',
+    'worked_example': 'study one complete, explained solution, then redo a variation alone',
+    'contrast': 'put it side by side with what the candidate confuses it with',
+    'hands_on': 'write and run code that shows the behaviour',
+    'scenario': 'decide what to do in a concrete failure or design situation',
+    'teach_back': 'explain it to a beginner in their own words, with an example',
+}
+assert set(APPROACHES) == set(get_args(CoachApproach))
+
+_THIRD_PERSON = re.compile(r'\b(?:ứng viên|the candidate)\b', re.IGNORECASE)
+_INTERNAL = re.compile(r'\b(?:teach[_-]back|hands_on|worked_example|sandbox|focus_id|recheck)\b', re.IGNORECASE)
+
+_TIMING = re.compile(r'\b(?:perf_counter|timeit|time\.time|monotonic|process_time)\b')
+
+# Loads an earlier interview of this candidate, or None when it no longer exists.
+LoadSession = Callable[[str], Awaitable[SessionState | None]]
+
+
+class _ReadHistory(BaseModel):
+    competency_id: str
+
+
+class _Exercise(BaseModel):
+    kind: Literal['explain', 'code']
+    task: str = Field(min_length=20, max_length=1_500, description='Complete instructions for the candidate.')
+    minutes: int = Field(ge=3, le=45)
+    solution: str = Field(min_length=20, max_length=3_000, description=(
+        'explain: a model answer. code: only the working code, without tests.'))
+    checklist: list[str] = Field(default_factory=list, max_length=4, description=(
+        'explain: the 2 to 4 facts a good answer must contain, one each. code: leave empty.'))
+    starter_code: str = Field(default='', max_length=2_000, description='code: what the candidate starts from.')
+    tests: str = Field(default='', max_length=2_000, description=(
+        "code: assert statements with messages, run directly below the candidate's code."))
+
+    @model_validator(mode='after')
+    def clean_code(self):
+        """Models sometimes escape code twice, which turns its line breaks into text."""
+        if self.kind == 'code':
+            self.checklist = []
+            for name in ('solution', 'starter_code', 'tests'):
+                code = getattr(self, name)
+                if '\n' not in code and '\\n' in code:
+                    setattr(self, name, code.replace('\\n', '\n').replace('\\"', '"').replace("\\'", "'"))
+        return self
+
+
+class _WeakPoint(BaseModel):
+    focus_id: str | None = Field(default=None, description=(
+        'Copied from open_weak_points, or from solved_before when that weak point is back. Null for a new one.'))
+    competency_id: str
+    weak_point: str = Field(min_length=10, max_length=400, description=(
+        'The single idea that is missing or wrong. Two ideas are two weak points.'))
+    quote: str = Field(default='', max_length=500, description=(
+        'New weak point: copied verbatim from the answer that shows it. Empty when nothing was answered on it.'))
+    approach: CoachApproach
+    reason: str = Field(min_length=10, max_length=500, description='To the candidate: why this way, and what changed.')
+    reading: list[str] = Field(default_factory=list, max_length=2, description='passage_id values from search_docs.')
+    exercises: list[_Exercise] = Field(min_length=1, max_length=3)
+    recheck_question: str = Field(min_length=15, max_length=500, description=(
+        'One new interview question that only someone who has understood the weak point answers well.'))
+    recheck_points: list[str] = Field(min_length=2, max_length=4, description='What a good answer to it contains.')
+
+
+class _Review(BaseModel):
+    several_ideas: bool
+    gives_it_away: bool
+    off_target: bool
+    fair_points: list[int]
+    quiz_exercises: list[int]
+    useful_passages: list[str]
+    advice: str = Field(default='', max_length=300)
+
+
+class _Queued(BaseModel):
+    competency_id: str
+    reason: str = Field(min_length=5, max_length=300)
+
+
+class _Finish(BaseModel):
+    summary: str = Field(min_length=20, max_length=900, description=(
+        'To the candidate: where they stand, what they work on now and why, what changed since last time.'))
+    queue: list[_Queued] = Field(default_factory=list, max_length=6, description='Weak competencies for later, in order.')
+    next_interview_in_days: int = Field(ge=1, le=21)
+
+
+_READ_HISTORY = declare_tool('read_history', 'Earlier questions, answers and scores of one competency.', _ReadHistory)
+_SAVE_WEAK_POINT = declare_tool('save_weak_point', (
+    'Save one weak point with its exercises and the question for the next interview. Call it once per weak point.'), _WeakPoint)
+_FINISH_PLAN = declare_tool('finish_plan', 'End the work after every weak point is saved.', _Finish)
+
+
+# -- what an interview showed ------------------------------------------------------------------
+
+def question_score(report, question_id: str) -> float | None:
+    """The graders' score of one answer, from 1 to 5; None when it was not answered or not graded."""
+    item = next((e for e in report.question_evaluations if e.question_id == question_id), None)
+    return round(fmean((item.accuracy, item.completeness, item.explanation)), 2) if item and item.status == 'scored' else None
+
+
+def answers_of(state: SessionState, question_id: str) -> list[str]:
+    return [turn.text for turn in state.transcript if turn.question_id == question_id and answers_question(turn)
+            and turn.text.strip() and not is_skip_turn(turn)]
+
+
+def apply_rechecks(plan: CoachPlan, state: SessionState, memory: CandidateMemory) -> None:
+    """Record what this interview says about each open weak point. The coach has no part in this."""
+    levels = {item.competency_id: item.score for item in state.report.competencies if item.status == 'scored'}
+    for focus in plan.active:
+        question = next((q for q in state.questions if q.recheck == focus.focus_id), None)
+        score = question_score(state.report, question.question_id) if question else None
+        if score is None:
+            if levels.get(focus.competency_id, 0) >= SOLVED_SCORE:
+                focus.status = 'solved'
+            continue
+        # A weak point that came back starts over from the answer that showed it.
+        before = focus.rechecks[-1].score if focus.rechecks and focus.rechecks[-1].outcome != 'solved' else focus.baseline
+        focus.rechecks.append(RecheckResult(
+            session_id=state.session_id, at=plan.updated_at, question=question.text, score=score, approach=focus.approach,
+            outcome='solved' if score >= SOLVED_SCORE else 'improved' if score - before >= IMPROVED_BY else 'stuck'))
+        if score >= SOLVED_SCORE:
+            focus.status = 'solved'
+    for focus in plan.active:  # The candidate took it off the list, or the whole competency is fine by now.
+        if focus.competency_id not in memory.weak_competencies:
+            focus.status = 'closed'
+
+
+def evidence(state: SessionState, competency_ids: set[str]) -> list[dict]:
+    """Questions, answers and what the graders said about them."""
+    practice = state.report.practice_feedback
+    missing = {item.question_id: [point.expected_signal for point in item.missing_points]
+               for item in (practice.question_feedbacks if practice else [])}
+    comments = {item.question_id: item.comment for item in state.report.question_evaluations}
+    asked = {turn.question_id for turn in state.transcript}
+    return [{
+        'question_id': q.question_id, 'competency_id': q.competency_id, 'question': q.text,
+        'answer': [wrap_candidate_response(text) for text in answers_of(state, q.question_id)] or 'no answer',
+        'score': question_score(state.report, q.question_id), 'comment': comments.get(q.question_id),
+        'missing': missing.get(q.question_id, []),
+        'verified': [{'statement': check.claim, 'verdict': check.verdict, 'explanation': check.explanation}
+                     for check in state.report.fact_checks if check.question_id == q.question_id],
+    } for q in state.questions if q.competency_id in competency_ids and q.question_id in asked]
+
+
+def may_use(focus: CoachFocus) -> set[str]:
+    """Ways still open for a weak point. One that was practised and did not help is not repeated."""
+    everything = set(APPROACHES)
+    if not focus.rechecks or focus.rechecks[-1].outcome != 'stuck' or not any(e.attempts for e in focus.exercises):
+        return everything
+    return everything - {result.approach for result in focus.rechecks} or everything - {focus.approach}
+
+
+# -- the agent ---------------------------------------------------------------------------------
+
+class Coach:
+    def __init__(self, plan: CoachPlan, state: SessionState, memory: CandidateMemory, ctx, settings, budget, dependencies, *,
+                 load: LoadSession, doc_sources: list[str]):
+        self.plan, self.state, self.memory, self.ctx, self.d = plan, state, memory, ctx, dependencies
+        self.settings, self.budget = settings, budget
+        self.load, self.doc_sources = load, doc_sources
+        self.sandbox = getattr(dependencies, 'coding_sandbox', None)
+        self.topics = state.scenario_topics
+        self.weak = set(memory.weak_competencies) & set(self.topics)
+        self.open = {focus.focus_id: focus for focus in plan.active}
+        self.read = [state]  # The interviews the agent has seen; its quotes come from these.
+        self.passages: dict[str, ReferencePassage] = {}
+        self.saved: dict[str, CoachFocus] = {}
+        self.unsaved: str | None = None  # The weak point whose last version was rejected.
+        self.ending: _Finish | None = None
+        self.reviews = 0
+        # Calls of one response run together, but the end of the work has to see what was saved before it.
+        self.saving = asyncio.Lock()
+
+    @property
+    def earlier(self) -> list[str]:
+        return [item.session_id for item in self.memory.sessions
+                if (item.role, item.level) == (self.plan.role, self.plan.level)
+                and item.session_id != self.state.session_id][-PAST_SESSIONS:]
+
+    @property
+    def tools(self) -> list:
+        return [*([_READ_HISTORY] if self.earlier else []), *([SEARCH_DOCS] if self.doc_sources else []),
+                *([RUN_PYTHON] if self.sandbox else []), _SAVE_WEAK_POINT, _FINISH_PLAN]
+
+    def brief(self) -> dict:
+        return {
+            'language': self.plan.language, 'role': self.plan.role, 'level': self.plan.level,
+            'approaches': APPROACHES, 'documentation': self.doc_sources,
+            'weak_competencies': [{
+                'competency_id': key, 'about': self.topics[key],
+                'scores_so_far': [item.scores[key] for item in self.memory.sessions if key in item.scores],
+            } for key in self.memory.weak_competencies if key in self.weak],
+            'latest_interview': evidence(self.state, self.weak),
+            'open_weak_points': [{
+                'focus_id': focus.focus_id, 'competency_id': focus.competency_id, 'weak_point': focus.weak_point,
+                'approach': focus.approach, 'allowed_approaches': sorted(may_use(focus)),
+                'practice': [{'task': e.task, 'done': e.passed, 'attempts': len(e.attempts),
+                              'still_missing': e.attempts[-1].missing if e.attempts and not e.passed else []}
+                             for e in focus.exercises],
+                'rechecks': [r.model_dump(include={'question', 'score', 'outcome', 'approach'}) for r in focus.rechecks]
+                            or 'not asked again yet',
+            } for focus in self.open.values()],
+            'solved_before': [focus.model_dump(include={'focus_id', 'competency_id', 'weak_point'})
+                              for focus in self.plan.focuses if focus.status == 'solved'],
+            'new_weak_points_you_can_add': MAX_ACTIVE - len(self.open),
+        }
+
+    async def use(self, name: str, args: dict) -> tuple[Any, bool]:
+        if name == 'read_history':
+            return await self._read_history(_ReadHistory.model_validate(args).competency_id), False
+        if name == 'search_docs':
+            return await self._search(SearchDocs.model_validate(args)), False
+        if name == 'run_python':
+            return {'output': await self.sandbox.run_script(self.ctx, RunPython.model_validate(args).code)}, False
+        async with self.saving:
+            if name == 'save_weak_point':
+                return await self._save(_WeakPoint.model_validate(args)), False
+            self._finish(_Finish.model_validate(args))
+            return {'saved': True}, True
+
+    async def _read_history(self, competency_id: str) -> dict:
+        if competency_id not in self.weak:
+            raise InvalidToolUse(f'Choose a weak competency: {", ".join(sorted(self.weak))}.')
+        loaded = {state.session_id for state in self.read}
+        for session_id in self.earlier:
+            if session_id not in loaded and (state := await self.load(session_id)) and state.report:
+                self.read.append(state)
+        return {'interviews': [evidence(state, {competency_id}) for state in self.read if state is not self.state]}
+
+    async def _search(self, args: SearchDocs) -> dict:
+        if args.source and args.source not in self.doc_sources:
+            raise InvalidToolUse(f'Unknown source. Choose from: {", ".join(self.doc_sources)}, or null.')
+        found = []
+        for passage in await self.d.reference.search(args.keywords, args.source, 4):
+            passage_id = f'p{len(self.passages) + 1}'
+            self.passages[passage_id] = passage
+            found.append({'passage_id': passage_id, 'source': passage.source, 'title': passage.title, 'text': passage.text})
+        return {'passages': found}
+
+    # -- saving one weak point -----------------------------------------------------------------
+
+    async def _save(self, item: _WeakPoint) -> dict:
+        old = self.open.get(item.focus_id)
+        if item.competency_id not in self.weak or (old and item.competency_id != old.competency_id):
+            raise InvalidToolUse(f'Wrong competency_id for this weak point. Choose from: {", ".join(sorted(self.weak))}.')
+        # Saving a new weak point again corrects it.
+        again = next((focus for focus in self.saved.values() if focus.focus_id == item.focus_id or (
+            not old and focus.focus_id not in self.open and _repeats(item.weak_point, [focus.weak_point]))), None)
+        new = [key for key in self.saved if key not in self.open]
+        if not old and not again and len(new) >= MAX_ACTIVE - len(self.open):
+            raise InvalidToolUse(f'At most {MAX_ACTIVE} weak points are open at a time. Work on these first: '
+                                 f'{", ".join([*self.open, *new])}. Put the competency in the queue.')
+        # A weak point that was solved and is back keeps its history.
+        before = old or next((focus for focus in self.plan.focuses if focus.focus_id not in self.open
+                              and focus.competency_id == item.competency_id
+                              and (focus.focus_id == item.focus_id or _repeats(item.weak_point, [focus.weak_point]))), None)
+        past = [*before.past_tasks, *(e.task for e in before.exercises)] if before else []
+        shown = (old.quote, old.baseline) if old else self._shown_by(item)
+        self.unsaved = item.weak_point
+        rejected = {n: problem for n, e in enumerate(item.exercises) if (problem := await self._exercise_problem(e, past))}
+        good = [e for n, e in enumerate(item.exercises) if n not in rejected]
+        if good:
+            item.exercises = good  # One exercise that works is enough; the agent is told about the others.
+        problems = [problem for problem in (
+            *self._text_problems(item, before, past), None if shown else
+            'quote must be copied verbatim from one answer on this competency that you were shown.',
+            None if good else 'An explain exercise is fine too.') if problem]
+        if problems:
+            problems = [*rejected.values(), *problems]
+        if not problems:  # The review is a model call, so it comes last.
+            problems = await self._review(item)
+        if problems:
+            raise InvalidToolUse('Not saved. ' + ' '.join(problems))
+        focus = CoachFocus(
+            focus_id=known.focus_id if (known := before or again) else f'focus-{uuid4().hex[:8]}',
+            competency_id=item.competency_id, title=self.topics[item.competency_id], weak_point=item.weak_point,
+            quote=shown[0], baseline=shown[1], approach=item.approach, reason=item.reason,
+            reading=[ReadingLink(title=f'{found.source} · {re.sub(r" #(?= |$)", "", found.title)}', url=found.url)
+                     for found in {self.passages[key].url: self.passages[key] for key in item.reading}.values()],
+            exercises=[CoachExercise(exercise_id=f'ex-{uuid4().hex[:8]}', **e.model_dump()) for e in item.exercises],
+            recheck_question=item.recheck_question, recheck_points=item.recheck_points,
+            rechecks=before.rechecks if before else [], past_tasks=past)
+        self.saved[focus.focus_id], self.unsaved = focus, None
+        return {'saved': True, 'focus_id': focus.focus_id, 'exercises_left_out': list(rejected.values()),
+                'still_to_save': sorted(self.open.keys() - self.saved.keys())}
+
+    def _text_problems(self, item: _WeakPoint, old: CoachFocus | None, past: list[str]) -> Iterator[str | None]:
+        yield self._not_for_candidate(item.weak_point, item.reason, item.recheck_question, *(e.task for e in item.exercises))
+        if old and item.approach not in may_use(old):
+            yield f'"{item.approach}" was practised and did not help. Choose from: {", ".join(sorted(may_use(old)))}.'
+        if unknown := [key for key in item.reading if key not in self.passages]:
+            yield f'Unknown passage_id: {", ".join(unknown)}. Only use results of search_docs.'
+        if item.approach == 'hands_on' and self.sandbox and all(e.kind != 'code' for e in item.exercises):
+            yield 'hands_on needs at least one code exercise.'
+        if has_protected_attribute_question(item.recheck_question):
+            yield 'recheck_question must not touch a protected personal attribute.'
+        known = [*(q.text for q in self.state.questions), *(e.task for e in item.exercises), *past,
+                 *([old.recheck_question, *(r.question for r in old.rechecks)] if old else [])]
+        if _repeats(item.recheck_question, known):
+            yield ('recheck_question repeats a question or exercise the candidate already knows. '
+                   'Ask about the same idea in a new situation.')
+
+    def _not_for_candidate(self, *texts: str) -> str | None:
+        for text in texts:
+            if _THIRD_PERSON.search(text):
+                return f'Speak to the candidate directly, not about them: "{text[:60]}".'
+            if found := _INTERNAL.search(text):
+                return f'Leave out "{found.group()}": the candidate does not know this word. Say it in plain language.'
+            if self.plan.language == 'vi' and not has_vietnamese_diacritics(text):
+                return f'Write this in Vietnamese with full diacritics: "{text[:60]}".'
+            if self.plan.language == 'en' and has_vietnamese_prose(text):
+                return f'Write this in English: "{text[:60]}".'
+        return None
+
+    def _shown_by(self, item: _WeakPoint) -> tuple[str, float] | None:
+        """The candidate's own words behind a new weak point, and the score that answer got."""
+        answered = False
+        for state in self.read:
+            for question in state.questions:
+                score = question_score(state.report, question.question_id)
+                if question.competency_id != item.competency_id or score is None:
+                    continue
+                for text in answers_of(state, question.question_id):
+                    answered = True
+                    if exact := locate_quote(item.quote, text):
+                        return exact, score
+        return None if answered or item.quote.strip() else ('', ASSUMED_BASELINE)
+
+    async def _exercise_problem(self, exercise: _Exercise, past: list[str]) -> str | None:
+        """An exercise is only given when its solution passes its tests and the starting point does not."""
+        if _repeats(exercise.task, past):
+            return 'An exercise was given before. Write a different one.'
+        if exercise.kind == 'explain':
+            return None if len(exercise.checklist) >= 2 else 'An explain exercise needs a checklist of 2 to 4 facts.'
+        if self.sandbox is None:
+            return 'Code cannot be run here. Give an explain exercise.'
+        if len(re.findall(r'\bassert\b', exercise.tests)) < 2:
+            return 'A code exercise needs at least two assert statements, so that a fixed answer cannot pass.'
+        if _TIMING.search(exercise.solution + exercise.tests):
+            return ('Measured times differ from run to run. Check something that is always the same, such as results, '
+                    'EXPLAIN QUERY PLAN or the number of steps.')
+        passed, output = await run_tests(self.sandbox, self.ctx, exercise.solution, exercise.tests)
+        if output == SANDBOX_BUSY:
+            return 'The code could not be run. Give an explain exercise instead.'
+        if not passed:
+            return f'Your own solution fails your tests: {output[-400:]}'
+        passed, _ = await run_tests(self.sandbox, self.ctx, exercise.starter_code, exercise.tests)
+        return 'The starter code already passes the tests, so there is nothing to do.' if passed else None
+
+    async def _review(self, item: _WeakPoint) -> list[str]:
+        """A second look at what rules cannot judge. Returns what to correct, and drops from ``item`` the reading that
+        does not help and the points its question does not ask for."""
+        if self.reviews >= MAX_REVIEWS:
+            return []
+        self.reviews += 1
+        try:
+            review = await structured(self.d.model, 'coach_review', {
+                'weak_point': item.weak_point, 'question': item.recheck_question,
+                'points': [{'number': number, 'point': point} for number, point in enumerate(item.recheck_points)],
+                'exercises': [{'number': number, 'kind': e.kind, 'task': e.task, 'solution': e.solution}
+                              for number, e in enumerate(item.exercises)],
+                'passages': [{'id': key, 'title': self.passages[key].title, 'text': self.passages[key].text}
+                             for key in item.reading],
+            }, _Review, self.settings, self.budget, Redactor(self.d.privacy))
+        except CoreError:
+            return []  # The plan is worth more than this extra check.
+        item.reading = [key for key in item.reading if key in review.useful_passages]
+        quizzes = [n for n in review.quiz_exercises if n in range(len(item.exercises)) and item.exercises[n].kind == 'code']
+        fair = [point for number, point in enumerate(item.recheck_points) if number in review.fair_points]
+        item.recheck_points = fair or item.recheck_points
+        problems = [text for wrong, text in (
+            (review.several_ideas, 'weak_point joins several ideas. Keep the most harmful one and save the other separately.'),
+            (review.gives_it_away, 'recheck_question gives the answer away. Describe a situation and ask what they would do.'),
+            (review.off_target or not fair, 'recheck_question and recheck_points do not show whether this weak point is gone.'),
+            (quizzes, 'A code exercise only returns a memorised answer. Let it do the thing, or use an explain exercise.'),
+        ) if wrong]
+        return [*problems, review.advice] if problems else []
+
+    # -- the whole plan ------------------------------------------------------------------------
+
+    def _finish(self, ending: _Finish) -> None:
+        missing = sorted(self.open.keys() - self.saved.keys())
+        if missing:
+            raise InvalidToolUse(f'Not solved yet, so save new work for: {", ".join(missing)}.')
+        if not self.saved:
+            raise InvalidToolUse('Save at least one weak point first.')
+        if self.unsaved:
+            rejected, self.unsaved = self.unsaved, None
+            raise InvalidToolUse(f'"{rejected}" is not saved. Correct it, with an explain exercise if code does not work '
+                                 'out, or call finish_plan again to leave it out.')
+        if problem := self._not_for_candidate(ending.summary, *(item.reason for item in ending.queue)):
+            raise InvalidToolUse(problem)
+        self.ending = ending
+
+    def result(self) -> CoachPlan | None:
+        """The plan with everything that was saved, even when the agent ran out of time before finishing."""
+        if not self.saved:
+            return None
+        saved = dict(self.saved)
+        focuses = [saved.pop(focus.focus_id, focus) for focus in self.plan.focuses] + list(saved.values())
+        busy = {focus.competency_id for focus in focuses if focus.status == 'active'}
+        queue = {item.competency_id: QueuedTopic(
+            competency_id=item.competency_id, title=self.topics[item.competency_id], reason=item.reason)
+            for item in (self.ending.queue if self.ending else []) if item.competency_id in self.weak - busy}
+        return self.plan.model_copy(update={
+            'focuses': focuses, 'queue': list(queue.values()), 'summary': self.ending.summary if self.ending else '',
+            'next_interview_in_days': self.ending.next_interview_in_days if self.ending else DEFAULT_DAYS})
+
+
+def _repeats(text: str, others: list[str]) -> bool:
+    key = ' '.join(text.casefold().split())
+    return any(SequenceMatcher(None, key, ' '.join(other.casefold().split()), autojunk=False).ratio() > 0.85
+               for other in others)
+
+
+async def run_tests(sandbox, ctx, code: str, tests: str) -> tuple[bool, str]:
+    """Run tests below the code. The random last line only appears when every assertion held."""
+    done = secrets.token_hex(8)
+    output = await sandbox.run_script(ctx, f'{code}\n\n{tests}\n\nprint({done!r})')
+    return output.rstrip().endswith(done), output.replace(done, '').strip()
+
+
+async def review(plan: CoachPlan, states: list[SessionState], memory: CandidateMemory, ctx, settings, dependencies, *,
+                 load: LoadSession) -> CoachPlan:
+    """Learn from finished interviews (oldest first) and return the plan for the time until the next one."""
+    plan = plan.model_copy(deep=True)
+    plan.updated_at = iso_from_timestamp(dependencies.clock.now())
+    for state in states:
+        apply_rechecks(plan, state, memory)
+        plan.reviewed.append(state.session_id)
+    state = states[-1]
+    plan.language = state.config.language
+    budget = Budget(max_requests=3 * MAX_STEPS, max_tools=40, timeout=TIMEOUT_S, request_timeout=60)
+    reference = getattr(dependencies, 'reference', None)
+    coach = Coach(plan, state, memory, ctx, settings, budget, dependencies, load=load,
+                  doc_sources=await reference.sources() if reference else [])
+    if not coach.weak:
+        plan.queue, plan.next_interview_in_days, plan.summary = [], None, ''
+        return plan
+    redact = dependencies.privacy.redact_text
+    messages = prompt('coach', json.loads(await redact(json.dumps(coach.brief(), ensure_ascii=False))))
+    failure = CoreError('COACH_PLAN_INVALID', status=502, retryable=True)
+    try:
+        async with asyncio.timeout(TIMEOUT_S):
+            for _ in range(2):
+                await run_agent(dependencies.model, messages, coach.tools, coach.use, budget=budget, redact=redact,
+                                max_steps=MAX_STEPS)
+                if coach.ending:
+                    break
+                # Some models write the plan as text instead of submitting it.
+                messages.append(HumanMessage(content='The plan is not finished. Use the tools to save the weak points '
+                                                     'and then call finish_plan.'))
+    except (CoreError, TimeoutError) as exc:
+        failure = exc
+    result = coach.result()
+    if result is None:
+        raise failure
+    return result
+
+
+# -- exercises ---------------------------------------------------------------------------------
+
+class _Point(BaseModel):
+    number: int
+    quote: str | None = Field(default=None, description=(
+        'Copied verbatim from the answer where it makes this point correctly; null if it does not.'))
+    hint: str = Field(default='', max_length=300, description=(
+        'When missing: a short question that leads there without giving it away.'))
+
+
+class _Checked(BaseModel):
+    points: list[_Point]
+    feedback: str = Field(min_length=1, max_length=600)
+
+
+async def check_answer(exercise: CoachExercise, answer: str, language: str, ctx, settings, dependencies) -> ExerciseAttempt:
+    """Check one attempt: code by running it, an explanation point by point with quotes from it."""
+    at = iso_from_timestamp(dependencies.clock.now())
+    if exercise.kind == 'code':
+        passed, output = await run_tests(dependencies.coding_sandbox, ctx, answer, exercise.tests)
+        if output == SANDBOX_BUSY:
+            raise CoreError('SANDBOX_BUSY', status=503, retryable=True)
+        return ExerciseAttempt(at=at, answer=answer, passed=passed, feedback=output[-1_500:])
+    answer = await dependencies.privacy.redact_text(answer)
+    reply = await structured(dependencies.model, 'exercise_check', {
+        'language': language, 'task': exercise.task,
+        'points': [{'number': number, 'point': point} for number, point in enumerate(exercise.checklist)],
+        'answer': wrap_candidate_response(answer)}, _Checked, settings,
+        Budget(max_requests=3, timeout=45, request_timeout=20), Redactor(dependencies.privacy))
+    found = {point.number: point for point in reply.points}
+    missing = [(found[number].hint if number in found else '') or point
+               for number, point in enumerate(exercise.checklist)
+               if number not in found or not locate_quote(found[number].quote, answer)]
+    return ExerciseAttempt(at=at, answer=answer, passed=not missing, feedback=reply.feedback, missing=missing)

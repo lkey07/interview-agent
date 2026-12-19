@@ -21,6 +21,7 @@ from pydantic import BaseModel, Field, ValidationError
 from interview_core.contracts import CallContext, SandboxRunRequest, SandboxRunResult
 from interview_core.errors import CoreError
 from interview_core.llm import Budget, external
+from interview_core.ports import SANDBOX_BUSY
 from interview_core.telemetry import record_event, span
 
 from .bank import PROBLEMS, VERSION, validate_custom_input
@@ -203,7 +204,7 @@ class PostgresCodingSandboxAdapter:
                     printed, error = with_result.get("stdout") or "", with_result.get("error") or ""
                     return "\n".join(part for part in (printed, error) if part) or "(nothing was printed)"
                 await asyncio.sleep(self.poll_interval)
-            return "The sandbox is busy; the script did not run."
+            return SANDBOX_BUSY
         finally:
             await asyncio.to_thread(execute, "DELETE FROM coding_submissions WHERE id = CAST(:id AS uuid)")
 

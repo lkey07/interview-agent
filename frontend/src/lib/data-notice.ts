@@ -10,6 +10,7 @@ export const recordedText = [
   'Câu hỏi, câu trả lời (kèm việc câu trả lời được gõ hay nói, không lưu âm thanh) và thiết lập phiên (vai trò, cấp độ, thời lượng)',
   'Bài lập trình: mã bạn chạy thử hoặc nộp, phần giải thích và kết quả chạy, gồm đầu vào testcase (kể cả tự thêm) và đầu ra; mã chạy thử bị xoá sau khi chạy xong',
   'Điểm, nhận xét và hồ sơ tiến bộ qua các phiên',
+  'Lộ trình luyện tập: điểm yếu kèm trích đoạn câu trả lời của bạn, bài luyện, bài bạn làm và kết quả kiểm tra',
   'Kết quả đối chiếu điều bạn kể về kinh nghiệm với CV, JD (khớp, mâu thuẫn hoặc chưa đủ căn cứ), kèm đoạn trích',
   'Đánh dấu tự động về câu trả lời, ví dụ bỏ qua, không biết hoặc nội dung bất thường',
   'Khi câu trả lời bị chặn ngay trên trình duyệt: một mã ngẫu nhiên và thời điểm, không kèm nội dung',
@@ -42,6 +43,10 @@ export const purposes = [
   {
     title: 'Theo dõi tiến bộ',
     text: 'Giữ điểm và năng lực cần cải thiện theo tài khoản, dùng lại cho phiên sau trên mọi thiết bị bạn đăng nhập.',
+  },
+  {
+    title: 'Huấn luyện',
+    text: 'AI đọc câu trả lời và điểm của các phiên để lập lộ trình, ra bài luyện, kiểm tra bài làm và chọn câu hỏi lại ở phiên sau.',
   },
   {
     title: 'Chặn lạm dụng',
@@ -84,7 +89,7 @@ export const retention: RetentionRow[] = [
     detail: 'tự xoá mỗi ngày một lần, hoặc sớm hơn khi bạn xoá tài khoản',
   },
   {
-    data: 'Hồ sơ tiến bộ',
+    data: 'Hồ sơ tiến bộ và lộ trình luyện tập',
     period: 'Hết hạn sau 90 ngày',
     detail:
       'tính từ lần cập nhật cuối, đổi được 30–180 ngày; quá hạn thì không dùng lại và bị xoá ở lần đọc sau đó hoặc khi máy chủ khởi động lại',
@@ -119,10 +124,10 @@ export const retention: RetentionRow[] = [
 ];
 
 export const processing = [
-  'Nội dung CV, JD, README GitHub, các tệp mã nguồn AI mở ra đọc và câu trả lời, cùng vai trò, cấp độ và hồ sơ tiến bộ, được gửi tới các nhà cung cấp mô hình AI bên thứ ba do hệ thống cấu hình (ví dụ Google Gemini); khi bạn gửi phần giải thích bài lập trình, phần đó và mã nộp cũng được gửi. Thời gian họ giữ dữ liệu theo điều khoản của họ.',
+  'Nội dung CV, JD, README GitHub, các tệp mã nguồn AI mở ra đọc và câu trả lời, cùng vai trò, cấp độ, hồ sơ tiến bộ và bài luyện bạn làm, được gửi tới các nhà cung cấp mô hình AI bên thứ ba do hệ thống cấu hình (ví dụ Google Gemini); khi bạn gửi phần giải thích bài lập trình, phần đó và mã nộp cũng được gửi. Thời gian họ giữ dữ liệu theo điều khoản của họ.',
   'Nếu CV có liên kết GitHub, hệ thống tải README và mã nguồn của kho công khai đó (tối đa 3 kho) để AI đọc và đặt câu hỏi; mã không được chạy, chỉ các đoạn dùng để hỏi được lưu cùng phiên. Nếu CV chỉ có liên kết trang cá nhân, hệ thống lấy các kho công khai gần đây của bạn. Mật khẩu và khoá truy cập trong mã được che khi nhận dạng được.',
   'Email của bạn và mã OTP được gửi qua máy chủ thư do hệ thống cấu hình; bên vận hành máy chủ thư có thể lưu lại theo điều khoản của họ.',
-  'Trong CV, JD và câu trả lời, email và số điện thoại được che tự động khi nhận dạng được. Tên, địa chỉ và thông tin khác có thể vẫn còn; README GitHub, mã nộp và phần giải thích bài lập trình được lưu nguyên văn, không che; README còn được gửi nguyên văn tới nhà cung cấp AI để lập chỉ mục. Hãy xoá thông tin nhạy cảm trước khi tải lên.',
+  'Trong CV, JD và câu trả lời, email và số điện thoại được che tự động khi nhận dạng được. Tên, địa chỉ và thông tin khác có thể vẫn còn; README GitHub, mã nộp (cả trong bài luyện) và phần giải thích bài lập trình được lưu nguyên văn, không che; README còn được gửi nguyên văn tới nhà cung cấp AI để lập chỉ mục. Hãy xoá thông tin nhạy cảm trước khi tải lên.',
   'Quản trị viên xem được bảng giám sát gộp mọi người dùng: trạng thái, mã lỗi, thời gian xử lý, số token, số lần bị chặn, cùng vai trò và cấp độ của phiên đang chờ duyệt. Bảng này không hiện email hay nội dung phỏng vấn.',
   'Người vận hành máy chủ và cơ sở dữ liệu có thể đọc dữ liệu đã lưu, gồm email và nội dung phỏng vấn.',
 ];

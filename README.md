@@ -17,6 +17,7 @@ An AI platform for practising technical interviews. Upload a CV and a job descri
 - **Coding sandbox:** runs code in WASI Python inside a container with no internet access, scores it on public and hidden tests, then asks about specific lines of the solution.
 - **Fact checker agent:** before grading, verifies technical statements with tools. It searches 50,000 passages of official documentation, runs Python in the sandbox and reads more of the candidate's code. Every conclusion needs a verbatim quote and links to its source.
 - **Grading council:** two graders score independently, and a third decides only where they differ, which gives the same median with fewer calls. A moderator writes the feedback and flags large disagreements for human review.
+- **Long-term coach agent:** after each interview it names the weak points behind the low scores, quotes the answers that show them, and writes exercises with links to official documentation. Code exercises are only given once their solution passes its tests in the sandbox. The next interview asks about every weak point again and the independent graders score it; when practice did not help, the coach has to switch to another way of working on it.
 - **Progress tracking:** editable long-term memory, per-skill progress charts, and a practice schedule exported as `.ics`.
 - **Guardrails and observability:** PII redaction before LLM calls, prompt-injection detection, and an admin dashboard for traces, tokens, cost and latency.
 

@@ -220,10 +220,11 @@ class AssessmentService:
         questions = [GradeQuestion(question_id=q.question_id,
             bank_question_id=q.based_on if q.source == 'generated' else q.source, based_on=q.based_on,
             competency_id=q.competency_id, text=q.text, type=q.type,
-            code=next((code[ref.chunk_id] for ref in q.source_refs if ref.chunk_id in code), None))
+            code=next((code[ref.chunk_id] for ref in q.source_refs if ref.chunk_id in code), None),
+            expected_signals=state.recheck_points.get(q.recheck, []))
             for q in state.questions]
         for question in questions:
-            if question.code:
+            if question.code or question.expected_signals:
                 # Its bank anchor only fixed the competency and level; that reference answer is about another question.
                 question.bank_question_id = question.based_on = None
         if state.fact_checks is None:

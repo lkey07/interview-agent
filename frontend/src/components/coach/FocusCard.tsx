@@ -1,0 +1,132 @@
+import { ExerciseCard } from '@/components/coach/ExerciseCard';
+import type { CoachApproach, CoachFocus, CoachResponse, RecheckResult } from '@/types/coach';
+
+const APPROACHES: Record<CoachApproach, string> = {
+  foundations: 'Ôn lại nền tảng',
+  worked_example: 'Học từ ví dụ mẫu',
+  contrast: 'So sánh hai khái niệm',
+  hands_on: 'Tự tay viết và chạy thử',
+  scenario: 'Xử lý tình huống',
+  teach_back: 'Giảng lại cho người khác',
+};
+
+const OUTCOMES: Record<RecheckResult['outcome'], { label: string; tone: string }> = {
+  solved: { label: 'Đã khắc phục', tone: 'text-success' },
+  improved: { label: 'Có tiến bộ', tone: 'text-primary' },
+  stuck: { label: 'Chưa tiến bộ', tone: 'text-warning' },
+};
+
+const score = (value: number) => `${value.toLocaleString('vi-VN', { maximumFractionDigits: 1 })}/5`;
+
+/** What each interview said about this weak point, with the way of practising in between. */
+function History({ focus }: { focus: CoachFocus }) {
+  const cameBack = focus.status === 'active' && focus.rechecks.at(-1)?.outcome === 'solved';
+  const found = focus.quote && (
+    <li>
+      <p className="font-medium">
+        {cameBack ? 'Lỗi cũ quay lại' : 'Lúc phát hiện'}: {score(focus.baseline)}
+      </p>
+      <p className="text-muted [overflow-wrap:anywhere]">Bạn nói: “{focus.quote}”</p>
+    </li>
+  );
+  return (
+    <ol className="space-y-2.5 border-l-2 border-border-strong pl-4 text-[13px] leading-relaxed">
+      {!cameBack && found}
+      {focus.rechecks.map((result) => (
+        <li key={result.session_id}>
+          <p>
+            <span className={`font-semibold ${OUTCOMES[result.outcome].tone}`}>
+              {OUTCOMES[result.outcome].label}: {score(result.score)}
+            </span>{' '}
+            <span className="text-muted">
+              sau khi luyện theo cách “{APPROACHES[result.approach].toLowerCase()}”
+            </span>
+          </p>
+          <p className="text-muted [overflow-wrap:anywhere]">Câu hỏi lại: {result.question}</p>
+        </li>
+      ))}
+      {cameBack && found}
+    </ol>
+  );
+}
+
+export function FocusCard({
+  focus,
+  onChecked,
+}: {
+  focus: CoachFocus;
+  onChecked: (response: CoachResponse) => void;
+}) {
+  const changed = focus.rechecks.length > 0 && focus.rechecks.at(-1)?.approach !== focus.approach;
+  return (
+    <article className="ui-card min-w-0 space-y-4 p-4 sm:p-6">
+      <header>
+        <p className="text-xs text-muted">{focus.title}</p>
+        <h3 className="mt-1 text-lg font-semibold leading-snug [overflow-wrap:anywhere]">
+          {focus.weak_point}
+        </h3>
+      </header>
+
+      <History focus={focus} />
+
+      <div className="rounded-2xl bg-primary-light p-4 text-sm leading-relaxed">
+        <p className="font-semibold text-primary">
+          {changed ? 'Đổi cách luyện' : 'Cách luyện'}: {APPROACHES[focus.approach]}
+        </p>
+        <p className="mt-1">{focus.reason}</p>
+      </div>
+
+      {focus.reading.length > 0 && (
+        <div className="text-sm">
+          <h4 className="font-semibold">Đọc trước</h4>
+          <ul className="mt-1 space-y-1">
+            {focus.reading.map((link) => (
+              <li key={link.url} className="[overflow-wrap:anywhere]">
+                <a
+                  href={link.url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="text-primary underline underline-offset-4"
+                >
+                  {link.title} ↗
+                </a>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+
+      <ol className="space-y-3">
+        {focus.exercises.map((exercise, index) => (
+          <ExerciseCard
+            key={exercise.exercise_id}
+            exercise={exercise}
+            number={index + 1}
+            onChecked={onChecked}
+          />
+        ))}
+      </ol>
+    </article>
+  );
+}
+
+/** A weak point that needs no more work: one line, the history behind it on demand. */
+export function DoneFocus({ focus }: { focus: CoachFocus }) {
+  return (
+    <li className="rounded-2xl border border-border-strong p-4 text-sm">
+      <details>
+        <summary className="cursor-pointer leading-relaxed [overflow-wrap:anywhere]">
+          <span
+            className={`font-semibold ${focus.status === 'solved' ? 'text-success' : 'text-muted'}`}
+          >
+            {focus.status === 'solved' ? 'Đã khắc phục' : 'Đã khép lại'}:
+          </span>{' '}
+          {focus.weak_point}
+        </summary>
+        <div className="mt-3">
+          <History focus={focus} />
+        </div>
+      </details>
+    </li>
+  );
+}

@@ -31,7 +31,7 @@ MAX_CHECKS = 8
 SCRIPT_CHARS = 4_000
 
 
-class _SearchDocs(BaseModel):
+class SearchDocs(BaseModel):
     keywords: str = Field(min_length=2, max_length=200, description='English keywords, as the documentation words it.')
     source: str | None = Field(default=None, description='One documentation, or null for all.')
 
@@ -41,7 +41,7 @@ class _SearchDocs(BaseModel):
         return ' '.join(map(str, value)) if isinstance(value, list) else value
 
 
-class _RunPython(BaseModel):
+class RunPython(BaseModel):
     code: str = Field(min_length=1, max_length=SCRIPT_CHARS, description=(
         'Python 3.12 script that prints what you need to see. Standard library only, no network or files.'))
 
@@ -73,8 +73,8 @@ class _Report(BaseModel):
     checks: list[_Check] = Field(max_length=MAX_CHECKS)
 
 
-_SEARCH_DOCS = declare_tool('search_docs', 'Search official documentation.', _SearchDocs)
-_RUN_PYTHON = declare_tool('run_python', 'Run a short Python script in an isolated sandbox.', _RunPython)
+SEARCH_DOCS = declare_tool('search_docs', 'Search official documentation.', SearchDocs)
+RUN_PYTHON = declare_tool('run_python', 'Run a short Python script in an isolated sandbox.', RunPython)
 _REPORT = declare_tool('report_fact_checks', 'Submit the verified statements. Ends the work when all are valid.', _Report)
 
 
@@ -99,8 +99,8 @@ class FactChecker:
 
     @property
     def tools(self) -> list:
-        return [*([_SEARCH_DOCS] if self.doc_sources else []),
-                *([_RUN_PYTHON] if getattr(self.d, 'coding_sandbox', None) is not None else []),
+        return [*([SEARCH_DOCS] if self.doc_sources else []),
+                *([RUN_PYTHON] if getattr(self.d, 'coding_sandbox', None) is not None else []),
                 *(CODE_TOOLS if self.code else []), _REPORT]
 
     def _keep(self, found: _Found) -> str:
@@ -110,9 +110,9 @@ class FactChecker:
 
     async def use(self, name: str, args: dict) -> tuple[Any, bool]:
         if name == 'search_docs':
-            return await self._search(_SearchDocs.model_validate(args)), False
+            return await self._search(SearchDocs.model_validate(args)), False
         if name == 'run_python':
-            code = _RunPython.model_validate(args).code
+            code = RunPython.model_validate(args).code
             output = await self.d.coding_sandbox.run_script(self.ctx, code)
             return {'evidence_id': self._keep(_Found('run', 'Python', output, script=code)), 'output': output}, False
         if name == 'report_fact_checks':
@@ -125,7 +125,7 @@ class FactChecker:
             'code', f'{repository.name} · {args["path"]}', repository.files[args['path']],
             f'{repository.url}/blob/{repository.commit_sha}/{url_quote(args["path"])}'))}
 
-    async def _search(self, args: _SearchDocs) -> dict:
+    async def _search(self, args: SearchDocs) -> dict:
         if args.source and args.source not in self.doc_sources:
             raise InvalidToolUse(f'Unknown source. Choose from: {", ".join(self.doc_sources)}, or null.')
         passages = await self.d.reference.search(args.keywords, args.source, 4)

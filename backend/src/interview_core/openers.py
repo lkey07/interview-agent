@@ -7,12 +7,37 @@ another language is translated in one small call. The planner then writes only t
 personalized questions, and the two are merged per competency.
 """
 
-from .contracts import BankQuestion, Question, Scenario, Section, SectionAllocation
+from .contracts import (
+    BankQuestion,
+    CoachFocus,
+    Question,
+    Scenario,
+    Section,
+    SectionAllocation,
+)
 from .language import has_vietnamese_diacritics, has_vietnamese_prose
 
 
 def _key(text: str) -> str:
     return ' '.join(text.casefold().split())
+
+
+class RecheckQuestion(BankQuestion):
+    """The coach's question about an earlier weak point, in the place of a bank question."""
+    # Only fixes the type; the graders get the coach's own reference (SessionState.recheck_points).
+    anchor_id: str | None
+
+
+def recheck_questions(focuses: list[CoachFocus], language: str, bank: list[BankQuestion]) -> dict[str, list[BankQuestion]]:
+    questions: dict[str, list[BankQuestion]] = {}
+    for focus in focuses:
+        rows = [q for q in bank if q.competency_id == focus.competency_id]
+        anchor = next((q for q in rows if q.type == 'technical'), rows[0] if rows else None)
+        questions.setdefault(focus.competency_id, []).append(RecheckQuestion(
+            question_id=focus.focus_id, competency_id=focus.competency_id, language=language, text=focus.recheck_question,
+            level=anchor.level if anchor else 'junior', type=anchor.type if anchor else 'technical',
+            bank_version='coach', anchor_id=anchor.question_id if anchor else None))
+    return questions
 
 
 def choose_openers(allocation: list[SectionAllocation], bank: list[BankQuestion],
@@ -56,16 +81,20 @@ def opening_questions(chosen: dict[str, list[BankQuestion]], translations: dict[
     questions, number = {}, 0
     for competency_id, rows in chosen.items():
         for row in rows:
+            recheck = isinstance(row, RecheckQuestion)
             if row.language == language:
                 source, based_on, text = row.question_id, None, row.text
             elif row.question_id in translations:
                 source, based_on, text = 'generated', row.question_id, translations[row.question_id]
             else:
                 continue
+            if recheck:
+                source, based_on = 'generated', row.anchor_id
             number += 1
             questions.setdefault(competency_id, []).append(Question(
                 question_id=f'opening-{number}', competency_id=competency_id, type=row.type,
-                source=source, based_on=based_on, source_refs=[], text=text))
+                source=source, based_on=based_on, source_refs=[], text=text,
+                recheck=row.question_id if recheck else None))
     return questions
 
 

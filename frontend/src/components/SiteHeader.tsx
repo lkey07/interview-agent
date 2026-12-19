@@ -4,7 +4,7 @@ import type { ReactNode } from 'react';
 import { AuthStatusNav } from '@/components/AuthStatusNav';
 import { ThemeToggle } from '@/components/ThemeToggle';
 
-type NavItem = 'home' | 'resume' | 'memory' | 'login' | 'observability' | 'knowledge';
+type NavItem = 'home' | 'resume' | 'coach' | 'memory' | 'login' | 'observability' | 'knowledge';
 
 type Props = {
   active?: NavItem;
@@ -19,6 +19,7 @@ const navItems: {
 }[] = [
   { key: 'home', href: '/', label: 'Trang chủ' },
   { key: 'resume', href: '/interview/resume', label: 'Tiếp tục phiên', compactLabel: 'Tiếp tục' },
+  { key: 'coach', href: '/coach', label: 'Luyện tập' },
   { key: 'memory', href: '/memory', label: 'Bộ nhớ' },
 ];
 

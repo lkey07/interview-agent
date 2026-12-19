@@ -1149,6 +1149,11 @@ export default function InterviewSessionPage({
             <Link href="/memory" className="ui-btn ui-btn-secondary text-primary">
               Xem Tiến bộ & Bộ nhớ
             </Link>
+            {report && (
+              <Link href="/coach" className="ui-btn ui-btn-primary px-6">
+                Luyện điểm yếu
+              </Link>
+            )}
           </div>
         )}
 
