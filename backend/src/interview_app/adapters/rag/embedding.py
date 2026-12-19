@@ -1,3 +1,4 @@
+import time
 import unicodedata
 
 from dotenv import load_dotenv
@@ -35,7 +36,7 @@ def convert(source_uri, filename, document_type, source_sha256, chunks, known_na
             "injection_detected": injected or getattr(chunk, "hidden_text", False),
         }
         if owner_id is not None and source_id is not None:
-            metadata.update(owner_id=owner_id, source_id=source_id,
+            metadata.update(owner_id=owner_id, source_id=source_id, ingested_at=time.time(),
                             version=source_sha256, chunk_count=len(chunks), redacted=True,
                             application_id=source_id[:-3])
         docs.append(Document(page_content=redacted.text, metadata=metadata))

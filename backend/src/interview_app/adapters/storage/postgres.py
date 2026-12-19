@@ -2,7 +2,6 @@
 
 import asyncio
 import json
-import time
 from contextlib import asynccontextmanager
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
@@ -38,9 +37,9 @@ class PostgresOperation:
         values = {"id": state.session_id, "owner_id": self.owner_id, "state": state.model_dump_json()}
         with self.store.engine.begin() as db:
             if self.state is None:
-                saved = db.execute(text(f"""
-                    INSERT INTO interview_sessions (id, owner_id, state, created_at)
-                    VALUES (:id, :owner_id, CAST(:state AS jsonb), {self.store.session_now_sql})
+                saved = db.execute(text("""
+                    INSERT INTO interview_sessions (id, owner_id, state)
+                    VALUES (:id, :owner_id, CAST(:state AS jsonb))
                     ON CONFLICT DO NOTHING
                 """), values)
             else:
@@ -50,11 +49,9 @@ class PostgresOperation:
                     WHERE id = :id AND owner_id = :owner_id
                       AND COALESCE(CAST(state->>'revision' AS integer), 0) = :base_revision
                 """), {**values, "base_revision": self.base_revision})
-            receipt = db.execute(text(f"""
-                INSERT INTO interview_receipts
-                    (owner_id, session_scope, action, key, fingerprint, result, created_at)
-                VALUES (:owner_id, :session_scope, :action, :key,
-                        :fingerprint, CAST(:result AS jsonb), {self.store.receipt_now_sql})
+            receipt = db.execute(text("""
+                INSERT INTO interview_receipts (owner_id, session_scope, action, key, fingerprint, result)
+                VALUES (:owner_id, :session_scope, :action, :key, :fingerprint, CAST(:result AS jsonb))
                 ON CONFLICT DO NOTHING
             """), {
                 "owner_id": self.owner_id, "session_scope": self.session_scope,
@@ -74,98 +71,6 @@ class PostgresSessionStore:
         self.engine = engine
         # (owner, session) -> its lock and how many requests use or wait for it.
         self._locks: dict[tuple[str, str], tuple[asyncio.Lock, int]] = {}
-        with self.engine.begin() as db:
-            db.execute(text("""
-                CREATE TABLE IF NOT EXISTS interview_sessions (
-                    id TEXT PRIMARY KEY,
-                    owner_id TEXT NOT NULL,
-                    state JSONB NOT NULL,
-                    created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
-                )
-            """))
-            db.execute(text("""
-                CREATE TABLE IF NOT EXISTS interview_receipts (
-                    owner_id TEXT NOT NULL,
-                    session_scope TEXT NOT NULL,
-                    action TEXT NOT NULL,
-                    key TEXT NOT NULL,
-                    fingerprint TEXT NOT NULL,
-                    result JSONB NOT NULL,
-                    created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
-                    PRIMARY KEY (owner_id, session_scope, action, key)
-                )
-            """))
-            db.execute(text("""
-                CREATE TABLE IF NOT EXISTS interview_run_observations (
-                    id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
-                    session_id TEXT NOT NULL REFERENCES interview_sessions(id) ON DELETE CASCADE,
-                    run_id TEXT NOT NULL,
-                    action TEXT NOT NULL,
-                    started_at DOUBLE PRECISION NOT NULL,
-                    observation JSONB NOT NULL
-                )
-            """))
-            db.execute(text("""
-                CREATE INDEX IF NOT EXISTS interview_run_observations_run
-                ON interview_run_observations (run_id, started_at)
-            """))
-            db.execute(text("""
-                CREATE INDEX IF NOT EXISTS interview_run_observations_started
-                ON interview_run_observations (started_at)
-            """))
-            db.execute(text("""
-                CREATE INDEX IF NOT EXISTS interview_run_observations_session_prepare
-                ON interview_run_observations (session_id, started_at DESC) WHERE action = 'prepare'
-            """))
-            db.execute(text("""
-                CREATE TABLE IF NOT EXISTS interview_model_usage_checks (
-                    observation_id BIGINT NOT NULL REFERENCES interview_run_observations(id) ON DELETE CASCADE,
-                    generation_id TEXT NOT NULL,
-                    next_check TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
-                    attempts INTEGER NOT NULL DEFAULT 0,
-                    status TEXT NOT NULL DEFAULT 'pending',
-                    result JSONB,
-                    PRIMARY KEY (observation_id, generation_id)
-                )
-            """))
-            db.execute(text("""
-                CREATE INDEX IF NOT EXISTS interview_model_usage_checks_due
-                ON interview_model_usage_checks (next_check) WHERE status = 'pending'
-            """))
-            db.execute(text("""
-                ALTER TABLE interview_receipts
-                ADD COLUMN IF NOT EXISTS created_at TIMESTAMPTZ
-                NOT NULL DEFAULT CURRENT_TIMESTAMP
-            """))
-            types = {row[0]: row[1] for row in db.execute(text("""
-                SELECT table_name, data_type
-                FROM information_schema.columns
-                WHERE table_name IN ('interview_sessions', 'interview_receipts')
-                  AND table_schema = current_schema()
-                  AND column_name = 'created_at'
-            """)).all()}
-            self.session_is_timestamp = types['interview_sessions'].startswith('timestamp')
-            self.receipt_is_timestamp = types['interview_receipts'].startswith('timestamp')
-            self.session_now_sql = (
-                'CURRENT_TIMESTAMP' if self.session_is_timestamp
-                else 'EXTRACT(EPOCH FROM CURRENT_TIMESTAMP)'
-            )
-            self.receipt_now_sql = (
-                'CURRENT_TIMESTAMP' if self.receipt_is_timestamp
-                else 'EXTRACT(EPOCH FROM CURRENT_TIMESTAMP)'
-            )
-            cutoff = time.time() - 90 * 86400
-            session_cutoff = 'to_timestamp(:cutoff)' if self.session_is_timestamp else ':cutoff'
-            receipt_cutoff = 'to_timestamp(:cutoff)' if self.receipt_is_timestamp else ':cutoff'
-            db.execute(text(f"DELETE FROM interview_sessions WHERE created_at < {session_cutoff}"),
-                       {"cutoff": cutoff})
-            db.execute(text(f"DELETE FROM interview_receipts WHERE created_at < {receipt_cutoff}"),
-                       {"cutoff": cutoff})
-            db.execute(text("""
-                DELETE FROM interview_receipts
-                WHERE session_scope <> ''
-                  AND session_scope NOT IN (SELECT id FROM interview_sessions)
-            """))
 
     @staticmethod
     def _get_owned(db: Connection, session_id: str, owner_id: str) -> SessionState:
@@ -291,10 +196,9 @@ class PostgresSessionStore:
             groups: dict[str, list[RunAttempt]] = {}
             for run_id, observation, usage in rows:
                 groups.setdefault(run_id, []).append(self._hydrate_attempt(observation, usage))
-            created_ts = 'EXTRACT(EPOCH FROM s.created_at)' if self.session_is_timestamp else 's.created_at'
-            approvals = db.execute(text(f"""
+            approvals = db.execute(text("""
                 SELECT s.state->'config'->>'role' AS role, s.state->'config'->>'level' AS level,
-                       CAST({created_ts} AS double precision) AS created_at, prepared.ready_at
+                       CAST(EXTRACT(EPOCH FROM s.created_at) AS double precision) AS created_at, prepared.ready_at
                 FROM interview_sessions s
                 LEFT JOIN LATERAL (
                     SELECT CAST(o.observation->>'ended_at' AS double precision) AS ready_at
@@ -307,7 +211,7 @@ class PostgresSessionStore:
                     AND s.state->'scenario' IS NOT NULL AND s.state->'scenario' <> 'null'::jsonb
                     AND (CAST(:owner_id AS text) IS NULL OR s.owner_id = :owner_id)
                     AND (CAST(:session_id AS text) IS NULL OR s.id = :session_id)
-                ORDER BY COALESCE(prepared.ready_at, {created_ts}), s.id
+                ORDER BY COALESCE(prepared.ready_at, EXTRACT(EPOCH FROM s.created_at)), s.id
             """), {"owner_id": owner_id, "session_id": session_id}).mappings()
             approval_entries = [dict(row) for row in approvals]
         return groups, approval_entries
@@ -316,7 +220,6 @@ class PostgresSessionStore:
         self, since: float, *, owner_id: str | None = None,
     ) -> tuple[list[dict], dict[str, dict[str, list[RunAttempt]]]]:
         """Read sessions (joined with auth_users if present) and their runs in the time window."""
-        created_ts = 'EXTRACT(EPOCH FROM s.created_at)' if self.session_is_timestamp else 's.created_at'
         with self.engine.connect() as db:
             has_auth_users = bool(db.execute(text("SELECT to_regclass('auth_users')")).scalar())
             user_select = "u.email AS owner_email, u.is_verified AS owner_verified" if has_auth_users else (
@@ -338,7 +241,7 @@ class PostgresSessionStore:
                         AND s.state->'scenario' IS NOT NULL
                         AND s.state->'scenario' <> 'null'::jsonb
                     ) AS awaiting_approval,
-                    CAST({created_ts} AS double precision) AS created_at,
+                    CAST(EXTRACT(EPOCH FROM s.created_at) AS double precision) AS created_at,
                     prepared.ready_at AS ready_at
                 FROM interview_sessions s
                 {user_join}
@@ -351,7 +254,7 @@ class PostgresSessionStore:
                 ) prepared ON TRUE
                 WHERE (CAST(:owner_id AS text) IS NULL OR s.owner_id = :owner_id)
                     AND (
-                        CAST({created_ts} AS double precision) >= :since
+                        CAST(EXTRACT(EPOCH FROM s.created_at) AS double precision) >= :since
                         OR EXISTS (
                             SELECT 1 FROM interview_run_observations o
                             WHERE o.session_id = s.id AND o.started_at >= :since
@@ -362,7 +265,7 @@ class PostgresSessionStore:
                             AND s.state->'scenario' <> 'null'::jsonb
                         )
                     )
-                ORDER BY CAST({created_ts} AS double precision) DESC, s.id
+                ORDER BY CAST(EXTRACT(EPOCH FROM s.created_at) AS double precision) DESC, s.id
             """), {"since": since, "owner_id": owner_id}).mappings()
             sessions = [dict(row) for row in session_rows]
 
@@ -396,7 +299,6 @@ class PostgresSessionStore:
         self, session_id: str,
     ) -> tuple[dict, dict[str, list[RunAttempt]], dict[str, list[dict]]] | None:
         """Read complete session metadata, all runs, and turn trace spans for one session."""
-        created_ts = 'EXTRACT(EPOCH FROM s.created_at)' if self.session_is_timestamp else 's.created_at'
         with self.engine.connect() as db:
             has_auth_users = bool(db.execute(text("SELECT to_regclass('auth_users')")).scalar())
             user_select = "u.email AS owner_email, u.is_verified AS owner_verified" if has_auth_users else (
@@ -418,7 +320,7 @@ class PostgresSessionStore:
                         AND s.state->'scenario' IS NOT NULL
                         AND s.state->'scenario' <> 'null'::jsonb
                     ) AS awaiting_approval,
-                    CAST({created_ts} AS double precision) AS created_at,
+                    CAST(EXTRACT(EPOCH FROM s.created_at) AS double precision) AS created_at,
                     prepared.ready_at AS ready_at,
                     s.state AS _state
                 FROM interview_sessions s

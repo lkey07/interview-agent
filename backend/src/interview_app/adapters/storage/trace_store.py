@@ -18,29 +18,6 @@ class PostgresTraceSink:
         if engine.dialect.name != "postgresql":
             raise ValueError("PostgreSQL is required for trace storage")
         self.engine = engine
-        with self.engine.begin() as db:
-            db.execute(text("""
-                CREATE TABLE IF NOT EXISTS agent_traces (
-                    id BIGSERIAL PRIMARY KEY,
-                    user_id TEXT,
-                    session_id TEXT NOT NULL,
-                    run_id TEXT NOT NULL,
-                    node TEXT NOT NULL,
-                    name TEXT NOT NULL,
-                    kind TEXT NOT NULL,
-                    status TEXT NOT NULL,
-                    duration_ms DOUBLE PRECISION NOT NULL DEFAULT 0,
-                    input_tokens INTEGER NOT NULL DEFAULT 0,
-                    output_tokens INTEGER NOT NULL DEFAULT 0,
-                    details JSONB NOT NULL DEFAULT '{}'::jsonb,
-                    error TEXT,
-                    created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
-                )
-            """))
-            db.execute(text("""
-                CREATE INDEX IF NOT EXISTS idx_agent_traces_user_created
-                ON agent_traces (user_id, created_at DESC)
-            """))
 
     def _insert_sync(self, event: TraceEvent) -> None:
         with self.engine.begin() as db:

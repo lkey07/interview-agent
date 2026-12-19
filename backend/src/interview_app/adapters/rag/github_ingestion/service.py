@@ -139,6 +139,7 @@ class GitHubIngestionService:
                     "source_id": source_id,
                     "chunk_id": chunk_id,
                     "document_type": "readme",
+                    "ingested_at": time.time(),
                     "commit_sha": readme.commit_sha,
                     "repo_url": repo.url,
                     "source_url": self.repository_url(readme, chunk),

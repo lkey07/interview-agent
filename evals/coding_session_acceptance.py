@@ -8,6 +8,7 @@ import httpx
 from sqlalchemy import create_engine, text
 
 from interview_app.adapters.storage.postgres import PostgresSessionStore
+from interview_app.database import upgrade
 from interview_app.features.coding.api import assigned
 from interview_app.features.coding.review import make_review
 from interview_app.main import create_application
@@ -257,6 +258,7 @@ with base.begin() as db:
     db.execute(text(f"CREATE SCHEMA {schema}"))
 engine = create_engine(database, connect_args={"options": "-c search_path=" + schema})
 try:
+    upgrade(engine)
     asyncio.run(verify(PostgresSessionStore(engine)))
 finally:
     engine.dispose()

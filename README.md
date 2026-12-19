@@ -89,6 +89,10 @@ docker compose up -d --build
 
 Open <http://localhost:3000> and sign in with `ADMIN_EMAIL` and `ADMIN_PASSWORD`. Registering new accounts also needs the `MAIL_*` SMTP settings. All options are described in [`.env.example`](.env.example).
 
+## Database
+
+The backend applies pending [Alembic](https://alembic.sqlalchemy.org/) migrations when it starts, also on databases created before migrations were introduced. To add one, run `alembic revision -m "what changes"` in `backend/`. Interviews and the CV text they use are deleted after 90 days, agent traces after 30.
+
 ## Tests
 
 ```bash

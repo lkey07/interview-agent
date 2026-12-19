@@ -27,6 +27,7 @@ from interview_app.adapters.storage.memory_store import PostgresMemoryStore
 from interview_app.adapters.storage.postgres import PostgresSessionStore
 from interview_app.adapters.storage.trace import SqlTraceStore
 from interview_app.adapters.storage.trace_store import PostgresTraceSink
+from interview_app.database import upgrade
 from interview_app.features.feedback import InterviewFeedbackService
 from interview_app.features.interview_kb.wiring import build_kb_runtime
 from interview_app.features.knowledge.signals import QuestionSignalsStore
@@ -38,7 +39,7 @@ from interview_core.config import CompactorSettings, CoreSettings, PromptGuardSe
 from interview_core.errors import CoreError
 from interview_core.llm import LLMClient
 from interview_core.prompt_guard import OnnxPromptGuard
-from interview_core.telemetry import CompositeTraceSink, JsonlTraceSink, set_active_sink
+from interview_core.telemetry import set_active_sink
 
 logger = get_logger(__name__)
 
@@ -131,6 +132,7 @@ def build_app():
     )
     model = LLMClient(settings)
     engine = create_engine(os.environ["DATABASE_URL"], pool_size=5, max_overflow=10)
+    upgrade(engine)
     vector_store = create_vector_store(
         engine, os.getenv("INTERVIEW_VECTOR_COLLECTION", "interview_sources_gemini")
     )
@@ -152,7 +154,7 @@ def build_app():
     store = PostgresSessionStore(engine)
     memory = PostgresMemoryStore(engine)
     signals_store = QuestionSignalsStore(vector_store=question_store)
-    trace = CompositeTraceSink([JsonlTraceSink(), PostgresTraceSink(engine)])
+    trace = PostgresTraceSink(engine)
     set_active_sink(trace)
     feedback_model = LLMClient(replace(settings, request_timeout=max(60.0, settings.request_timeout)))
     feedback = InterviewFeedbackService(
@@ -165,7 +167,6 @@ def build_app():
     source = IngestedSourcePort(engine)
     search = ScopedProfileSearch(source, VectorGateway(vector_store))
     readmes = ReadmeRepository(engine, store)
-    readmes.ensure_schema()
     # The live per-turn view is a separate channel from ``trace`` above.
     try:
         turn_store = SqlTraceStore(engine)

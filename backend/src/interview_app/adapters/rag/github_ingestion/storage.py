@@ -4,7 +4,6 @@ import bisect
 import hashlib
 import json
 from dataclasses import dataclass
-from pathlib import Path
 from urllib.parse import quote
 from uuid import NAMESPACE_URL, uuid5
 
@@ -33,13 +32,6 @@ class ReadmeRepository:
     def __init__(self, engine, session_store):
         self.engine = engine
         self.session_store = session_store
-
-    def ensure_schema(self) -> None:
-        statements = Path(__file__).with_name("schema.sql").read_text(encoding="utf-8").split(";")
-        with self.engine.begin() as connection:
-            for statement in statements:
-                if statement.strip():
-                    connection.execute(text(statement))
 
     def existing_source(self, owner_id: str, cv_id: str, repo_url: str):
         with self.engine.connect() as connection:

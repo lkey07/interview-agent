@@ -265,52 +265,6 @@ class PostgresAuthStore:
         if engine.dialect.name != "postgresql":
             raise ValueError("PostgreSQL is required for auth storage")
         self.engine = engine
-        with self.engine.begin() as db:
-            db.execute(text("""
-                CREATE TABLE IF NOT EXISTS auth_users (
-                    id TEXT PRIMARY KEY,
-                    email TEXT UNIQUE NOT NULL,
-                    password_hash TEXT NOT NULL,
-                    is_verified BOOLEAN NOT NULL DEFAULT FALSE,
-                    failed_login_attempts INTEGER NOT NULL DEFAULT 0,
-                    locked_until DOUBLE PRECISION,
-                    created_at DOUBLE PRECISION NOT NULL,
-                    updated_at DOUBLE PRECISION NOT NULL,
-                    token_version INTEGER NOT NULL DEFAULT 1,
-                    consented_at DOUBLE PRECISION,
-                    speech_consent BOOLEAN NOT NULL DEFAULT FALSE,
-                    role TEXT NOT NULL DEFAULT 'member'
-                )
-            """))
-            db.execute(text("""
-                ALTER TABLE auth_users
-                ADD COLUMN IF NOT EXISTS token_version INTEGER NOT NULL DEFAULT 1
-            """))
-            db.execute(text("""
-                ALTER TABLE auth_users
-                ADD COLUMN IF NOT EXISTS consented_at DOUBLE PRECISION
-            """))
-            db.execute(text("""
-                ALTER TABLE auth_users
-                ADD COLUMN IF NOT EXISTS speech_consent BOOLEAN NOT NULL DEFAULT FALSE
-            """))
-            db.execute(text("""
-                ALTER TABLE auth_users
-                ADD COLUMN IF NOT EXISTS role TEXT NOT NULL DEFAULT 'member'
-            """))
-            db.execute(text("""
-                CREATE TABLE IF NOT EXISTS auth_otps (
-                    email TEXT NOT NULL,
-                    purpose TEXT NOT NULL,
-                    code_hash TEXT NOT NULL,
-                    expires_at DOUBLE PRECISION NOT NULL,
-                    attempts INTEGER NOT NULL DEFAULT 0,
-                    sent_at DOUBLE PRECISION NOT NULL,
-                    send_window_start DOUBLE PRECISION NOT NULL,
-                    send_count INTEGER NOT NULL DEFAULT 1,
-                    PRIMARY KEY (email, purpose)
-                )
-            """))
 
     @staticmethod
     def _row_to_user(row) -> AuthUser:

@@ -6,7 +6,6 @@ import json
 import logging
 import time
 from datetime import UTC, datetime
-from pathlib import Path
 from typing import Any, Literal
 from uuid import NAMESPACE_URL, UUID, uuid4, uuid5
 
@@ -273,8 +272,6 @@ def needs_review_enrichment(review: dict[str, Any] | None, language: str = "vi")
 def coding_router(store, identity, clock, model=None, privacy=None, prompt_guard=None, coding_sandbox=None):
     engine = store.engine
     sandbox_port = coding_sandbox or PostgresCodingSandboxAdapter(engine, clock)
-    with engine.begin() as db:
-        db.exec_driver_sql(Path(__file__).with_name("schema.sql").read_text())
     router = APIRouter(prefix="/api/v1/coding/{session_id}")
 
     async def user(request):

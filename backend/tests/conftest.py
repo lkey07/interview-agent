@@ -7,6 +7,7 @@ import pytest
 from sqlalchemy import create_engine, text
 
 from interview_app.adapters.storage.postgres import PostgresSessionStore
+from interview_app.database import upgrade
 
 # Some tests build a real LLM client without calling it; the client only needs a non-empty key.
 os.environ.setdefault("LLM_API_KEY", "test-placeholder")
@@ -27,8 +28,9 @@ def memory_store():
     test_engine = create_engine(
         database_url,
         pool_pre_ping=True,
-        connect_args={"options": f"-csearch_path={schema}"},
+        connect_args={"options": f"-csearch_path={schema},public"},
     )
+    upgrade(test_engine)
     try:
         yield PostgresSessionStore(test_engine)
     finally:

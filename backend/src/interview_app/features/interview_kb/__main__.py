@@ -52,6 +52,7 @@ def main(argv=None) -> int:
     # stdout belongs to the protocol on stdio.
     logging.basicConfig(stream=sys.stderr, level=logging.INFO)
 
+    from interview_app.database import upgrade
     from interview_app.features.knowledge.catalog import load_catalog
     from interview_core.telemetry import JsonlTraceSink, set_active_sink
 
@@ -61,7 +62,10 @@ def main(argv=None) -> int:
 
     set_active_sink(JsonlTraceSink(os.getenv("INTERVIEW_KB_TRACE_PATH", "logs/interview_kb_traces.jsonl")))
     catalog = load_catalog()
-    service, audit, _ = build_service(catalog=catalog, knowledge=_knowledge(catalog), engine=default_engine())
+    engine = default_engine()
+    if engine.dialect.name == "postgresql":
+        upgrade(engine)
+    service, audit, _ = build_service(catalog=catalog, knowledge=_knowledge(catalog), engine=engine)
     registry, _ = TokenRegistry.from_env()
 
     if args.transport == "stdio":

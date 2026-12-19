@@ -104,34 +104,11 @@ class PostgresMemoryStore:
     ) -> None:
         if engine.dialect.name != "postgresql":
             raise ValueError("PostgreSQL is required for candidate memory storage")
-        from sqlalchemy import text
 
         self.engine = engine
         self.clock = clock
         self.retention_days = retention_days
         self._lock = asyncio.Lock()
-        with self.engine.begin() as db:
-            db.execute(text("""
-                CREATE TABLE IF NOT EXISTS candidate_memories (
-                    candidate_id TEXT PRIMARY KEY,
-                    data JSONB NOT NULL,
-                    updated_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
-                    expires_at TIMESTAMPTZ NOT NULL
-                )
-            """))
-            db.execute(text("""
-                CREATE TABLE IF NOT EXISTS memory_audit_logs (
-                    id BIGSERIAL PRIMARY KEY,
-                    candidate_id TEXT NOT NULL,
-                    action TEXT NOT NULL,
-                    details JSONB NOT NULL DEFAULT '{}'::jsonb,
-                    created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
-                )
-            """))
-            db.execute(
-                text("DELETE FROM candidate_memories WHERE expires_at <= to_timestamp(:now_ts)"),
-                {"now_ts": self._now()},
-            )
 
     def _now(self) -> float:
         return self.clock.now() if self.clock is not None else time.time()

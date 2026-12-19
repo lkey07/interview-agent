@@ -69,20 +69,19 @@ export const retention: RetentionRow[] = [
   },
   {
     data: 'Chữ trích từ CV, JD và README GitHub',
-    period: 'Chưa tự xoá',
-    detail: 'giữ đến khi bạn xoá tài khoản',
-    unlimited: true,
+    period: '90 ngày',
+    detail:
+      'xoá cùng buổi phỏng vấn dùng chúng, hoặc sớm hơn khi bạn xoá tài khoản; tải lên mà không phỏng vấn thì xoá sau 1–2 ngày',
   },
   {
     data: 'Dữ liệu từng phiên (phân tích CV, hội thoại, điểm, báo cáo, mã đã nộp, kết quả chạy, lần bị chặn, số liệu)',
-    period: 'Tối thiểu 90 ngày',
-    detail:
-      'xoá ở lần máy chủ khởi động lại sau mốc này, hoặc sớm hơn khi bạn xoá tài khoản; bản sao trong nhật ký không theo mốc này',
+    period: '90 ngày',
+    detail: 'tự xoá mỗi ngày một lần, hoặc sớm hơn khi bạn xoá tài khoản',
   },
   {
     data: 'Tiến trình xử lý từng lượt trả lời (tên bước, trạng thái, thời gian, mã lỗi)',
-    period: 'Tối thiểu 30 ngày',
-    detail: 'xoá ở lần máy chủ khởi động lại sau mốc này, hoặc sớm hơn khi bạn xoá tài khoản',
+    period: '30 ngày',
+    detail: 'tự xoá mỗi ngày một lần, hoặc sớm hơn khi bạn xoá tài khoản',
   },
   {
     data: 'Hồ sơ tiến bộ',
@@ -97,10 +96,9 @@ export const retention: RetentionRow[] = [
     unlimited: true,
   },
   {
-    data: 'Số liệu sử dụng và nhật ký trong cơ sở dữ liệu, có bản sao câu hỏi, câu trả lời và có thể cả trích đoạn CV, JD',
-    period: 'Chưa tự xoá',
-    detail: 'xoá tài khoản chỉ xoá phần có gắn mã tài khoản',
-    unlimited: true,
+    data: 'Nhật ký hoạt động của AI trong cơ sở dữ liệu, có bản sao câu hỏi, câu trả lời và có thể cả trích đoạn CV, JD',
+    period: '30 ngày',
+    detail: 'xoá tài khoản thì phần có gắn mã tài khoản bị xoá ngay',
   },
   {
     data: 'Tệp nhật ký trên máy chủ, có mã tài khoản, bản sao câu hỏi, câu trả lời và có thể cả trích đoạn CV, JD',

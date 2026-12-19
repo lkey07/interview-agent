@@ -105,30 +105,22 @@ audit = Table(
     Index("ix_kb_audit_client", "client_id", "seq"),
 )
 
-_APPEND_ONLY = {
-    "postgresql": [
-        """CREATE OR REPLACE FUNCTION kb_mcp_audit_append_only() RETURNS trigger AS $$
-           BEGIN RAISE EXCEPTION 'kb_mcp_audit is append-only'; END; $$ LANGUAGE plpgsql""",
-        "DROP TRIGGER IF EXISTS kb_mcp_audit_no_change ON kb_mcp_audit",
-        """CREATE TRIGGER kb_mcp_audit_no_change BEFORE UPDATE OR DELETE ON kb_mcp_audit
-           FOR EACH ROW EXECUTE FUNCTION kb_mcp_audit_append_only()""",
-    ],
-    "sqlite": [
-        """CREATE TRIGGER IF NOT EXISTS kb_mcp_audit_no_update BEFORE UPDATE ON kb_mcp_audit
-           BEGIN SELECT RAISE(ABORT, 'kb_mcp_audit is append-only'); END""",
-        """CREATE TRIGGER IF NOT EXISTS kb_mcp_audit_no_delete BEFORE DELETE ON kb_mcp_audit
-           BEGIN SELECT RAISE(ABORT, 'kb_mcp_audit is append-only'); END""",
-    ],
-}
+_SQLITE_APPEND_ONLY = [
+    """CREATE TRIGGER IF NOT EXISTS kb_mcp_audit_no_update BEFORE UPDATE ON kb_mcp_audit
+       BEGIN SELECT RAISE(ABORT, 'kb_mcp_audit is append-only'); END""",
+    """CREATE TRIGGER IF NOT EXISTS kb_mcp_audit_no_delete BEFORE DELETE ON kb_mcp_audit
+       BEGIN SELECT RAISE(ABORT, 'kb_mcp_audit is append-only'); END""",
+]
 
 
 def ensure_schema(engine: Engine) -> None:
+    """Tables for a laptop run or the evals on SQLite; PostgreSQL gets them from the migrations."""
+    if engine.dialect.name == "postgresql":
+        return
     metadata.create_all(engine, tables=[submissions, approved_questions, approved_guidance, audit])
-    statements = _APPEND_ONLY.get(engine.dialect.name, [])
-    if statements:
-        with engine.begin() as conn:
-            for statement in statements:
-                conn.execute(sql_text(statement))
+    with engine.begin() as conn:
+        for statement in _SQLITE_APPEND_ONLY:
+            conn.execute(sql_text(statement))
 
 
 class SubmissionQueue:

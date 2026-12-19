@@ -12,6 +12,7 @@ import httpx
 from interview_core.llm import usage_count
 
 from .adapters.storage.postgres import PostgresSessionStore
+from .retention import run_daily
 
 logger = logging.getLogger(__name__)
 MAX_CHECKS = 6
@@ -70,6 +71,9 @@ async def usage_lifespan(store, settings, _app, *, memory=None):
         except ValueError:
             interval = 3600.0
         tasks.append(asyncio.create_task(_run_memory_purge(memory, interval)))
+
+    if isinstance(store, PostgresSessionStore):
+        tasks.append(asyncio.create_task(run_daily(store.engine)))
 
     endpoint = urlsplit(settings.base_url)
     if (isinstance(store, PostgresSessionStore) and settings.api_key

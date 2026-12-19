@@ -27,6 +27,7 @@ gemini = ["langchain-google-genai>=4,<5"]
 openai = ["langchain-openai>=1,<2"]
 rag = [
     "sqlalchemy>=2,<3",
+    "alembic>=1.14,<2",
     "langchain-postgres",
     "docling",
     "pypdfium2",
@@ -42,5 +43,4 @@ include = ["interview_core*", "interview_app*"]
 
 [tool.setuptools.package-data]
 interview_core = ["prompts/*.txt"]
-"interview_app.adapters.rag.github_ingestion" = ["schema.sql"]
-"interview_app.features.coding" = ["schema.sql"]
+"interview_app.migrations" = ["script.py.mako"]

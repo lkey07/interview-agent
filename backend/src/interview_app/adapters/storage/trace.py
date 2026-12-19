@@ -1,8 +1,7 @@
 """Persistent turn-trace sink: display metadata of each turn, readable while the turn runs.
 
-Every event is committed on its own connection and transaction. The session store keeps
-one transaction open for the whole command, so trace rows written inside it would stay
-invisible until the turn is over.
+Every event is committed on its own connection and transaction, so it can be read while the
+turn is still running.
 
 Not to be confused with ``trace_store.PostgresTraceSink`` (table ``agent_traces``), which keeps
 one record per operation for usage accounting. This store holds the start/end span events the
@@ -11,7 +10,6 @@ candidate's step list is built from.
 
 import asyncio
 import time
-from contextlib import suppress
 
 from sqlalchemy import (
     BigInteger,
@@ -29,8 +27,6 @@ from sqlalchemy import (
 from sqlalchemy.engine import Engine
 
 from interview_core.telemetry import SpanEvent, TraceEventView, sanitize_event
-
-RETENTION_SECONDS = 30 * 86400
 
 metadata = MetaData()
 trace_events = Table(
@@ -60,13 +56,8 @@ class SqlTraceStore:
 
     def __init__(self, engine: Engine):
         self.engine = engine
-        metadata.create_all(engine)
-        self._purge_expired()
-
-    def _purge_expired(self) -> None:
-        with suppress(Exception), self.engine.begin() as db:
-            db.execute(delete(trace_events).where(
-                trace_events.c.created_at < time.time() - RETENTION_SECONDS))
+        if engine.dialect.name != "postgresql":  # PostgreSQL gets its tables from the migrations.
+            metadata.create_all(engine)
 
     def _insert(self, row: dict) -> None:
         with self.engine.begin() as db:

@@ -54,6 +54,7 @@ from .adapters.storage.memory_store import (
 from .adapters.storage.postgres import PostgresSessionStore
 from .api.auth import register_auth_routes
 from .api.memory import register_memory_routes
+from .database import upgrade
 from .features.auth.mail import MailPort, SmtpMailService
 from .features.auth.service import (
     AuthService,
@@ -248,7 +249,9 @@ def create_application(
     if store is None:
         from sqlalchemy import create_engine
 
-        store = PostgresSessionStore(create_engine(os.environ["DATABASE_URL"], pool_pre_ping=True))
+        engine = create_engine(os.environ["DATABASE_URL"], pool_pre_ping=True)
+        upgrade(engine)
+        store = PostgresSessionStore(engine)
     clock = clock or LocalClock()
     settings = settings or CoreSettings(mode="demo")
     if grader is None and model is not None:
