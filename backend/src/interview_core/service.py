@@ -78,6 +78,11 @@ class CoreDependencies:
     prompt_guard: PromptGuardPort | None = None
 
 
+# A turn's model call normally takes 1-3 s. One that hangs is abandoned for a fallback model
+# while the candidate waits, instead of after the 30 s allowed for long outputs.
+TURN_REQUEST_TIMEOUT_S = 12
+
+
 class CoreService:
     def __init__(self, settings: CoreSettings, dependencies: CoreDependencies):
         self.settings, self.d = settings, dependencies
@@ -426,8 +431,10 @@ class CoreService:
             user_turn = Turn(turn_id=body.client_turn_id, role='user',
                              question_id=body.answer_to_question_id, text=answer,
                              input_mode=body.input_mode)
+            budget = self.budget()
+            budget.request_timeout = TURN_REQUEST_TIMEOUT_S
             block_result = await InterviewWorkflow(self.settings, self.d).answer(
-                state, answer, ctx, self.budget(), user_turn=user_turn,
+                state, answer, ctx, budget, user_turn=user_turn,
             )
             if block_result is not None and block_result.blocked:
                 view_extra['blocked'] = True

@@ -1,6 +1,6 @@
-"""ContextPort that retrieves owner-scoped CV/JD evidence for each answer."""
+"""ContextPort that retrieves CV/JD evidence for each answer when the documents are too long to send whole."""
 
-from interview_core.context import FullHistoryContext
+from interview_core.context import FullHistoryContext, profile_documents
 from interview_core.errors import CoreError
 from interview_core.telemetry import record_event
 
@@ -15,6 +15,8 @@ class RetrievedContext:
         self.fallback = FullHistoryContext(keep_last_n_turns=keep_last_n_turns)
 
     async def build(self, state, ctx, budget, *, keep_last_n_turns: int | None = None):
+        if profile_documents(state):
+            return await self.fallback.build(state, ctx, budget, keep_last_n_turns=keep_last_n_turns)
         recent = next((turn.text for turn in reversed(state.transcript) if turn.role == "user"), "")
         hits = []
         if recent and state.source_scope.sources:

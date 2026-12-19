@@ -1,25 +1,29 @@
+"""Cut a CV or JD into passages that keep lines whole and sections together."""
+
+import re
 from textwrap import wrap
 
-from docling.chunking import HierarchicalChunker
-from docling_core.transforms.chunker import BaseChunk, DocChunk
+PASSAGE_CHARS = 1200
+_MARKDOWN_HEADING = re.compile(r"^#{1,6}\s+")
 
-from interview_app.utils.logging_config import get_logger
 
-logger = get_logger(__name__)
+def _is_heading(line: str) -> bool:
+    return bool(_MARKDOWN_HEADING.match(line)) or (len(line) <= 60 and line.isupper())
 
-chunker = HierarchicalChunker()
 
-def chunk_document(document) -> list[BaseChunk]:
-    logger.info("Starting document chunking")
-
-    try: 
-        chunks = [DocChunk(text=part, meta=chunk.meta)
-                  for chunk in chunker.chunk(dl_doc=document)
-                  for part in wrap(chunk.text, width=1200, break_long_words=True,
-                                   break_on_hyphens=False)]
-        logger.info("Document chunking completed")
-        return chunks
-    
-    except Exception:
-        logger.exception("Document chunking failed")
-        raise
+def split_passages(text: str, size: int = PASSAGE_CHARS) -> list[str]:
+    """Passages of at most ``size`` characters, cut between lines and preferably before a heading."""
+    passages: list[list[str]] = [[]]
+    length = 0
+    lines = [part for line in text.splitlines()
+             for part in (wrap(line, size, break_on_hyphens=False) if len(line) > size else [line.rstrip()])]
+    for line in lines:
+        if passages[-1] and (length + len(line) + 1 > size or (_is_heading(line) and length >= size // 2)):
+            # A heading at the very end belongs to what follows it.
+            moved = [passages[-1].pop()] if len(passages[-1]) > 1 and _is_heading(passages[-1][-1]) else []
+            passages.append(moved)
+            length = sum(len(item) + 1 for item in moved)
+        passages[-1].append(line)
+        length += len(line) + 1
+    joined = ("\n".join(_MARKDOWN_HEADING.sub("", line) for line in passage).strip() for passage in passages)
+    return [re.sub(r"\n{3,}", "\n\n", passage) for passage in joined if passage]

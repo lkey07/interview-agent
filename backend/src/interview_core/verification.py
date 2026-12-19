@@ -1,5 +1,6 @@
 from contextlib import nullcontext
 
+from .context import profile_documents
 from .contracts import ClaimCheck, EvidenceChunk, SourceRef
 from .errors import CoreError
 from .llm import external
@@ -104,7 +105,8 @@ async def verify_claim(request, state, ctx, budget, settings, dependencies, *, c
         except CoreError as exc:
             if exc.code != 'CONTEXT_BUDGET_EXCEEDED':
                 raise
-        if check is not None and check.status != 'insufficient_evidence':
+        # With the whole CV and JD just examined, a search could only return the same passages.
+        if check is not None and (check.status != 'insufficient_evidence' or profile_documents(state)):
             return check
     if not dependencies.search:
         return check or ClaimCheck(claim=request.claim, turn_id=request.turn_id,

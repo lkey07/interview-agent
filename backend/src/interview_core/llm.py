@@ -21,6 +21,8 @@ class Budget:
     max_tools: int = 4
     max_corrections: int = 6
     timeout: float = 60
+    # Give up on one hanging model call after this long, sooner than the client's own limit.
+    request_timeout: float = float('inf')
     requests: int = 0
     tools: int = 0
     corrections: int = 0
@@ -426,7 +428,7 @@ class LLMClient:
                     runnable = runnables[model_name] = runnable_for(provider)
                 # One turn-trace span per attempt: a retry or fallback is its own start/end pair.
                 async with span('model_call', step or 'agent_model', details={'attempt': attempt + 1}) as handle:
-                    async with asyncio.timeout(min(self.request_timeout, budget.remaining)):
+                    async with asyncio.timeout(min(self.request_timeout, budget.request_timeout, budget.remaining)):
                         calling_provider = True
                         result = await runnable.ainvoke(messages, config={'callbacks': []})
                     usage = getattr(result.get('raw') if isinstance(result, dict) else result,

@@ -11,6 +11,7 @@ from pydantic import BaseModel, Field, ValidationError
 
 from .answers import is_clarification_request, looks_like_self_claim
 from .config import CompactorSettings
+from .context import profile_documents
 from .contracts import (
     BankQuestion,
     ClaimRequest,
@@ -136,7 +137,8 @@ def build_interview_tools(state, dependencies, latest_user_turn, answer: str) ->
             ),
             args_schema=_VerifyClaimArgs,
         ))
-    if getattr(dependencies, 'search', None) is not None and state.source_scope.sources:
+    if (getattr(dependencies, 'search', None) is not None and state.source_scope.sources
+            and not profile_documents(state)):  # Otherwise the agent already has both documents.
         tools.append(StructuredTool.from_function(
             func=_noop,
             name='search_cv_jd',

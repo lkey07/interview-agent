@@ -1,12 +1,12 @@
 import hashlib
 from pathlib import Path
-from textwrap import wrap
 from types import SimpleNamespace
 
 from dotenv import load_dotenv
 from langchain_postgres import PGVector
 from sqlalchemy import text
 
+from interview_app.adapters.rag.chunking import split_passages
 from interview_app.adapters.rag.embedding import add_document
 from interview_app.adapters.rag.hidden_text import visible_text
 from interview_app.utils.logging_config import get_logger
@@ -33,8 +33,7 @@ def _extract_pdf_chunks(path: Path) -> list[SimpleNamespace]:
                     text_page.close()
             finally:
                 page.close()
-            for part in wrap(content, width=1200, replace_whitespace=False,
-                             break_long_words=True, break_on_hyphens=False):
+            for part in split_passages(content):
                 chunks.append(SimpleNamespace(text=f"Trang {page_number + 1}:\n{part}",
                                               hidden_text=hidden > 0))
     finally:
@@ -109,14 +108,12 @@ class IngestionPipeline:
             # Process the document
             if path.suffix.lower() == ".txt":
                 content = path.read_text(encoding="utf-8-sig").strip()
-                chunks = [SimpleNamespace(text=content[index:index + 1200])
-                          for index in range(0, len(content), 1200)]
+                chunks = [SimpleNamespace(text=part) for part in split_passages(content)]
             elif path.suffix.lower() == ".pdf":
                 chunks = _extract_pdf_chunks(path)
             else:
-                from .chunking import chunk_document
-                from .parsing import load_document
-                chunks = chunk_document(load_document(path))
+                from .parsing import load_markdown
+                chunks = [SimpleNamespace(text=part) for part in split_passages(load_markdown(path))]
 
             ids = add_document(
                 vector_store = self.vector_store,

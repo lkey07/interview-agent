@@ -29,6 +29,11 @@ def prompt_messages(phase, static_data, dynamic_data):
 async def ensure_budget(model, messages, schema, settings, budget):
     from .llm import external
     schema_message = HumanMessage(content=json.dumps(schema.model_json_schema()))
+    # Counting is a network call. Text has fewer tokens than half its characters, so a prompt
+    # that is small even by that measure needs no exact count.
+    characters = sum(len(str(message.content)) for message in [*messages, schema_message])
+    if characters / 2 + settings.output_reserve <= settings.input_tokens:
+        return
     tokens = await external(model.count_tokens(messages + [schema_message]), budget)
     if tokens + settings.output_reserve > settings.input_tokens:
         raise CoreError('CONTEXT_BUDGET_EXCEEDED')

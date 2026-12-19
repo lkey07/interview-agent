@@ -30,3 +30,8 @@ def load_document(file_path: str | Path):
     except Exception:
         logger.exception("Document conversion failed")
         raise
+
+
+def load_markdown(file_path: str | Path) -> str:
+    """The document as Markdown: unlike docling's chunks, it keeps headings with the text below them."""
+    return load_document(file_path).export_to_markdown(escape_html=False, escape_underscores=False)

@@ -26,7 +26,7 @@ from .answers import (
 )
 from .compactor import count_tokens, generate_compaction_checkpoint, should_compact
 from .config import CompactorSettings
-from .context import FullHistoryContext
+from .context import FullHistoryContext, profile_documents
 from .contracts import AnswerAssessment, ClaimRequest, Turn, TurnDecision
 from .decisions import (
     ANSWER_KIND_TASK,
@@ -185,7 +185,8 @@ class TurnLoop:
             operation = self.context.build(snapshot, self.ctx, self.budget, keep_last_n_turns=self.cfg.keep_last_n_turns)
         else:
             operation = self.context.build(snapshot, self.ctx, self.budget)
-        retrieving = not essential and not reuse_chunks and self.d.context is not None
+        retrieving = (not essential and not reuse_chunks and self.d.context is not None
+                      and not profile_documents(self.state))
         async with span('tool_call' if retrieving else 'step',
                         'retrieve_context' if retrieving else 'build_context'):
             messages = await external(operation, self.budget)
