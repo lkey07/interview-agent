@@ -58,10 +58,10 @@ Eval offline case 18 kiểm tra các điều trên; v3 không đổi (không g�
 
 Buổi phỏng vấn thật ngày 20/12/2026 cho thấy hai lỗi. Câu "bạn chẩn đoán **và** giảm overfitting ra sao" được 5/5/5 dù câu trả lời không có phần chẩn đoán: grader tính ý "so sánh learning curve" là `covered` với trích dẫn "Em so sánh các lần thử trên validation". Năng lực có hai câu 5/5/5 và 1/1/1 lại được 2. `council-rubric-v5` (mặc định) giữ toàn bộ v4 và thêm:
 
-- **Câu hỏi nhiều phần, được kiểm tra bằng code:** grader liệt kê từng phần của câu hỏi (`parts`) kèm trích dẫn trả lời cho phần đó. Trích dẫn không có trong câu trả lời thì phần đó tính là chưa trả lời (khi chấm thử, cả ba grader trích chính câu hỏi cho phần bị bỏ sót). Trần `completeness` theo tỉ lệ phần đã trả lời dùng cùng thang với key points, và nhận xét ghi rõ phần chưa trả lời.
+- **Câu hỏi nhiều phần, được kiểm tra bằng code:** trước khi chấm, một lượt gọi model riêng (`interview_core/answer_parts.py`, chạy song song với trợ lý kiểm chứng) tách câu hỏi thành từng phần và tìm trích dẫn trả lời cho mỗi phần. Phần không có trích dẫn thật là chưa trả lời: trần `completeness` theo tỉ lệ phần đã trả lời dùng cùng thang với key points, và nhận xét ghi rõ phần còn thiếu. Làm việc này ngay trong lượt chấm thì không đáng tin: grader trích chính câu hỏi hoặc câu trả lời của phần khác.
 - **Điểm năng lực đi theo điểm câu, được kiểm tra bằng code:** năng lực có từ hai câu trở lên được một trong hai số nguyên quanh trung bình các câu. Năng lực có một câu giữ điểm tổng thể của grader, vì bộ điểm chuẩn chỉ kiểm chứng trường hợp này.
 
-Đo ngày 21/12/2026 trên 45 câu có điểm chuẩn (chỉ grader, không moderator): MAE 0,156, bằng v4 trên cùng các câu; quy tắc theo phần không hạ điểm câu nào trong bộ này. Chấm lại phiên thật ở trên: câu overfitting được 5/3/5, hai câu "dùng AI nên không nắm rõ, bỏ qua nhé" cùng được 1/1/1.
+Đo ngày 21/12/2026 trên 45 câu có điểm chuẩn (chỉ grader, không moderator): MAE 0,156, bằng v4 trên cùng các câu. Bước tách phần chỉ báo thiếu ở những câu thiếu thật trong bộ này. Chấm lại phiên thật ở trên: câu overfitting có độ đầy đủ 3 thay vì 5 và nhận xét ghi rõ thiếu phần chẩn đoán, hai câu "dùng AI nên không nắm rõ, bỏ qua nhé" cùng được 1/1/1.
 
 Báo cáo hiện mô tả của thang chung 1–5. Mô tả mức trong rubric năng lực nói về lỗi cụ thể ("không có phương pháp xử lý overfitting cơ bản") mà ứng viên có thể không mắc.
 

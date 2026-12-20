@@ -1,7 +1,9 @@
+import asyncio
 import hashlib
 import json
 import statistics
 
+from .answer_parts import check_parts
 from .answers import (
     answers_question,
     dont_know_only_competencies,
@@ -228,13 +230,16 @@ class AssessmentService:
                 # Its bank anchor only fixed the competency and level; that reference answer is about another question.
                 question.bank_question_id = question.based_on = None
         if state.fact_checks is None:
-            state.fact_checks = await check_facts(state, questions, ctx, self.settings, self.d)
+            state.fact_checks, state.part_coverage = await asyncio.gather(
+                check_facts(state, questions, ctx, self.settings, self.d),
+                check_parts(state, questions, ctx, self.settings, self.d))
         competencies = {q.competency_id for q in questions}
         request = GradeRequest(questions=questions, competency_ids=sorted(competencies),
                                transcript=state.transcript, language=state.config.language,
                                role=state.config.role, level=state.config.level,
                                competency_descriptions=state.scenario_topics,
-                               claim_checks=state.claim_checks, fact_checks=state.fact_checks)
+                               claim_checks=state.claim_checks, fact_checks=state.fact_checks,
+                               part_coverage=state.part_coverage or [])
         request = GradeRequest.model_validate(await redactor.structure(request.model_dump()))
         mapping = {q.question_id: q.competency_id for q in questions}
         answers_by_question = {

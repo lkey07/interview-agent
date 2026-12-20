@@ -52,6 +52,7 @@ from interview_core.contracts import (
     Evidence,
     GradeRequest,
     GradingOutcome,
+    PartCoverage,
     PublicFeedbackItem,
     QuestionEvaluation,
 )
@@ -200,11 +201,9 @@ Competency rubric (when a competency carries one):
 # quote was accepted as coverage; and a competency with questions at 5 and 1 scored 2.
 _RUBRIC_V5 = _RUBRIC_V4 + """
 
-Parts of the question (mandatory, enforced):
-- Before key_points, list in parts what the question asks for, in its own words and order: one entry for each separate thing the candidate was asked to say. "How do you find and fix a slow query?" has two parts, finding it and fixing it; "Compare GET and POST" has one. Do not add parts the question does not ask for. Only the text under "question" counts: what follow_up_prompts asked about is never a part, though an answer to one may answer a part.
-- For each part copy into quote the exact span of the answer that answers this part, or null when no span does. Look at each part on its own: a good answer to one part says nothing about another, and doing a later step does not explain an earlier one. Somebody who reads only the quote must learn the candidate's answer to that part from it.
-- completeness follows the parts too, on the same scale as the key points: with one of two parts unanswered it is at most 3.
-- The same test applies to the quotes of key_points: a quote that only shares a word with the point does not cover it.
+Unanswered parts (enforced):
+- unanswered_parts, when present, names what the question asked for and the answer says nothing about; this was checked before. Treat these parts as missing key points, do not call the answer complete in comments, signals or feedback, and give completeness at most 3 when half of the question is open.
+- A quote covers a key point only if somebody who reads nothing but the quote learns that point from it; sharing a word with it is not enough.
 
 Competencies with several questions (enforced):
 - The competency score follows its questions. Average accuracy, completeness and explanation of each question, then average the questions: the competency score is one of the two whole numbers around that average. Use the rubric to choose between them."""
@@ -273,16 +272,8 @@ class _KeyPoint(Contract):
                               description="Verbatim span of the answer covering the point; required unless missing")
 
 
-class _QuestionPart(Contract):
-    part: str = Field(min_length=1, max_length=300)
-    quote: str | None = Field(default=None, max_length=600,
-                              description="Verbatim span of the answer that answers this part; null if there is none")
-
-
 class _QuestionDraft(Contract):
     question_id: str
-    parts: list[_QuestionPart] = Field(default_factory=list, max_length=6,
-                                       description="Each separate thing the question asks for (rubric v5)")
     # Listed before the scores so the grader decides coverage first (rubric v3).
     key_points: list[_KeyPoint] = Field(default_factory=list, max_length=8,
                                         description="Essential points a good answer contains, with coverage")
@@ -517,6 +508,7 @@ class _CouncilRun:
         self.reserved_after_graders = council.reserved_after_graders
         self._total_requests_used = 0
         self._questions_of: dict[str, set[str]] = {}
+        self._part_coverage: dict[str, PartCoverage] = {}
         self._language = "vi"
         self._trace: list[CouncilTraceEntry] = []
         self._usage: dict[str, CouncilAgentUsage] = {}
@@ -639,14 +631,11 @@ class _CouncilRun:
             if not self.coverage_rule:
                 continue
             answers = [turn.text for turn in turns.values() if turn.question_id == item.question_id]
-            if self.parts_rule and item.parts:
-                # Graders like to quote the question itself for a part that nobody answered.
-                open_parts = [part.part for part in item.parts
-                              if not (part.quote and any(locate_quote(part.quote, text) for text in answers))]
-                item.completeness = min(item.completeness, _ceiling(1 - len(open_parts) / len(item.parts)))
-                if 0 < len(open_parts) < len(item.parts):
-                    note = "Phần chưa trả lời: " if ctx.get("language") == "vi" else "Not answered: "
-                    item.comment = f"{item.comment.rstrip()} {note}{'; '.join(open_parts)}."[:800]
+            coverage = self._part_coverage.get(item.question_id)
+            if coverage is not None and coverage.unanswered:
+                item.completeness = min(item.completeness, _ceiling(1 - len(coverage.unanswered) / coverage.parts))
+                note = "Phần chưa trả lời: " if ctx.get("language") == "vi" else "Not answered: "
+                item.comment = f"{item.comment.rstrip()} {note}{'; '.join(coverage.unanswered)}."[:800]
             for point in item.key_points:
                 if point.coverage == "missing":
                     continue
@@ -1061,6 +1050,8 @@ class _CouncilRun:
         turns = {turn.turn_id: turn for qid in answered_question_ids for turn in grouped[qid]}
         dont_know_question_ids = _dont_know_question_ids(grouped)
         self._questions_of = questions_of
+        if self.parts_rule:
+            self._part_coverage = {item.question_id: item for item in request.part_coverage}
         await self._prefetch_references(ctx_call, request, answered_question_ids)
         await self._prefetch_rubrics(ctx_call, request, answered_competencies)
         ctx = {"answered_question_ids": answered_question_ids, "answered_competencies": answered_competencies,
@@ -1091,6 +1082,8 @@ class _CouncilRun:
                  "question": question.text,
                  **({"code": question.code} if question.code else {}),
                  **verified_facts_for(request, question.question_id),
+                 **({"unanswered_parts": coverage.unanswered}
+                    if (coverage := self._part_coverage.get(question.question_id)) and coverage.unanswered else {}),
                  **({"candidate_could_not_answer": True}
                     if question.question_id in dont_know_question_ids else {}),
                  **({"reference_answer": ref} if (ref := self._reference(question)) else {}),
