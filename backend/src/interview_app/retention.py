@@ -46,6 +46,7 @@ _STEPS = {
         WHERE g.created_at < now() - interval '1 day'
           AND NOT EXISTS ({_USED_BY_A_SESSION.format(owner="g.owner_id", document="g.cv_id")})
     """,
+    "usage": "DELETE FROM ai_usage WHERE created_at < now() - interval '1 day'",
     "agent traces": "DELETE FROM agent_traces WHERE created_at < now() - make_interval(days => :trace_days)",
     "turn traces": """
         DELETE FROM interview_trace_events

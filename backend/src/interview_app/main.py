@@ -34,6 +34,7 @@ from interview_core.ports import (
     SessionStore,
     SourcePort,
     TraceSink,
+    UsagePort,
 )
 from interview_core.service import CoreDependencies, CoreService
 from interview_core.telemetry import record_event
@@ -245,6 +246,7 @@ def create_application(
     require_auth: bool = False,
     speech_settings: SpeechSettings | None = None,
     kb=None,
+    usage: UsagePort | None = None,
 ) -> FastAPI:
     """Wire adapters into the core without changing its API or implementation."""
     identity = identity or LocalIdentity(require_strong_secret=require_auth)
@@ -296,7 +298,7 @@ def create_application(
         store=store, privacy=privacy, clock=clock, source=source, search=search,
         knowledge=knowledge, model=model, grader=grader, context=context, trace=trace,
         memory=memory, feedback=feedback, readme=readme, code=code, reference=reference, turn_trace=turn_trace,
-        prompt_guard=prompt_guard,
+        prompt_guard=prompt_guard, usage=usage,
     )
     service = CoreService(settings, dependencies)
     app = FastAPI(title="Interview Agent Backend", version="0.1.0", lifespan=partial(usage_lifespan, store, settings, memory=memory))
@@ -338,7 +340,7 @@ def create_application(
     transcriber, synthesizer = speech_settings.build()
     if transcriber is not None or synthesizer is not None:
         register_speech_routes(app, transcriber=transcriber, synthesizer=synthesizer, identity=identity,
-                               privacy=privacy, trace=trace)
+                               privacy=privacy, trace=trace, usage=usage)
 
     if isinstance(store, PostgresSessionStore):
         from .features.coding.agent import PostgresCodingSandboxAdapter
@@ -494,6 +496,8 @@ def create_application(
         principal = await identity.resolve(authorization[7:])
         if intake is None:
             raise CoreError("SOURCE_INTAKE_UNAVAILABLE", status=501)
+        if usage is not None:
+            await usage.take(principal, "upload")
         result = await intake.ingest(principal, request)
         if not isinstance(result, dict) or not all(
             isinstance(result.get(key), str) and result[key].strip()
