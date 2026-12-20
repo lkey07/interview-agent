@@ -1,0 +1,359 @@
+import { createServer } from 'node:http';
+import type { AddressInfo } from 'node:net';
+import type { CoachExercise, CoachResponse } from '../src/types/coach';
+import type {
+  CandidateMemory,
+  CoreReport,
+  CoreSessionView,
+  MemoryResponse,
+} from '../src/types/interview';
+
+/**
+ * A stand-in for the Python backend: same routes and types, fixed answers, no AI and no database.
+ * The token is the email, so every test that signs in with its own email has its own data.
+ */
+
+export const PASSWORD = 'Test-password-1';
+/** Signing in with an email that starts like this shows what a candidate without uses left sees. */
+export const LIMITED = 'limited';
+
+const QUESTIONS = [
+  'Bạn phân biệt GET, POST, PUT và PATCH khi thiết kế một REST API ra sao?',
+  'Vì sao cần chỉ mục trong cơ sở dữ liệu, và khi nào nó làm chậm hệ thống?',
+];
+
+type Account = {
+  session: (CoreSessionView & { created_at: string }) | null;
+  exercise: CoachExercise;
+};
+
+const accounts = new Map<string, Account>();
+
+function account(token: string): Account {
+  const existing = accounts.get(token);
+  if (existing) return existing;
+  const created: Account = {
+    session: null,
+    exercise: {
+      exercise_id: 'exercise-1',
+      kind: 'explain',
+      task: 'Giải thích bằng lời của bạn vì sao PUT gọi lại nhiều lần vẫn cho cùng kết quả.',
+      minutes: 5,
+      starter_code: '',
+      tests: '',
+      attempts: [],
+      passed: false,
+      attempts_left: 5,
+      solution: null,
+    },
+  };
+  accounts.set(token, created);
+  return created;
+}
+
+function newSession(language: 'vi' | 'en'): Account['session'] {
+  return {
+    session_id: crypto.randomUUID(),
+    created_at: new Date().toISOString(),
+    revision: 0,
+    status: 'PREPARING',
+    language,
+    coding_remaining_seconds: null,
+    coding_minutes: null,
+    remaining_seconds: 1800,
+    question_id: null,
+    utterance: null,
+    progress: { asked: 0, total: QUESTIONS.length },
+    warnings: [],
+    action: null,
+    reason: null,
+    scenario_preview: null,
+    citations: [],
+    transcript: [],
+  };
+}
+
+function ask(session: CoreSessionView, index: number) {
+  session.question_id = `question-${index + 1}`;
+  session.utterance = QUESTIONS[index];
+  session.progress.asked = index + 1;
+  session.transcript!.push({
+    turn_id: `assistant-${index + 1}`,
+    role: 'assistant',
+    question_id: session.question_id,
+    text: QUESTIONS[index],
+  });
+}
+
+/** Grading always answers "pending" once, as it does while the graders are still working. */
+function finish(session: CoreSessionView): number {
+  const started = session.status === 'FINISHING';
+  session.status = started ? 'COMPLETED' : 'FINISHING';
+  session.utterance = null;
+  session.question_id = null;
+  session.coding_minutes = 20;
+  return started ? 200 : 202;
+}
+
+function control(session: CoreSessionView, action: string, body: Record<string, unknown>): number {
+  let status = 200;
+  if (action === 'prepare') {
+    session.status = 'READY';
+    session.scenario_preview = {
+      scenario_digest: 'digest',
+      duration_min: 30,
+      language: session.language,
+      sections: [
+        { competency_id: 'BEJ-API', topic: 'Thiết kế HTTP API', question_count: 1 },
+        { competency_id: 'BEJ-DATA', topic: 'Cơ sở dữ liệu', question_count: 1 },
+      ],
+    };
+  } else if (action === 'start') {
+    session.status = 'ACTIVE';
+    ask(session, 0);
+  } else if (action === 'pause') session.status = 'PAUSED';
+  else if (action === 'resume') session.status = 'ACTIVE';
+  else if (action === 'finish') status = finish(session);
+  else if (action === 'turns') {
+    const answer = String(body.answer);
+    session.blocked = answer.includes('điểm tối đa');
+    session.block_message = session.blocked ? 'Câu trả lời có lời chỉ dẫn cho AI.' : null;
+    if (!session.blocked) {
+      session.transcript!.push({
+        turn_id: String(body.client_turn_id),
+        role: 'user',
+        question_id: session.question_id!,
+        text: answer,
+      });
+      if (session.progress.asked < QUESTIONS.length) ask(session, session.progress.asked);
+      else finish(session);
+    }
+  }
+  session.revision += 1;
+  return status;
+}
+
+function report(session: CoreSessionView): CoreReport {
+  const answer = session.transcript!.find((turn) => turn.role === 'user');
+  const evidence = answer ? [{ turn_id: answer.turn_id, quote: answer.text }] : [];
+  return {
+    summary: 'Nắm được phần cơ bản.',
+    conclusion: {
+      status: 'scored',
+      scored_count: 1,
+      total_count: 2,
+      insufficient_evidence_count: 1,
+      unavailable_count: 0,
+      average_score: 3,
+      strength: null,
+      improvement: {
+        competency_id: 'BEJ-API',
+        text: 'Ứng viên chưa nói về tính idempotent (BEJ-API).',
+        evidence,
+        basis: 'answer_evidence',
+        kind: 'improvement',
+      },
+    },
+    competency_titles: { 'BEJ-API': 'Thiết kế HTTP API: định tuyến', 'BEJ-DATA': 'Cơ sở dữ liệu' },
+    competencies: [
+      { competency_id: 'BEJ-API', status: 'scored', score: 3, evidence, rubric_version: 'v4' },
+      {
+        competency_id: 'BEJ-DATA',
+        status: 'insufficient_evidence',
+        score: null,
+        evidence: [],
+        rubric_version: 'v4',
+      },
+    ],
+    question_evaluations: [
+      {
+        question_id: 'question-1',
+        competency_id: 'BEJ-API',
+        question_text: QUESTIONS[0],
+        status: 'scored',
+        accuracy: 4,
+        completeness: 2,
+        explanation: 3,
+        comment: 'Ứng viên nêu đúng vai trò của từng phương thức.',
+        reason: null,
+        evidence,
+      },
+    ],
+    feedback: [],
+    warnings: [],
+    coding_pending: true,
+  };
+}
+
+function coach({ exercise }: Account): CoachResponse {
+  return {
+    status: 'ready',
+    plan: {
+      role: 'Backend Engineer',
+      level: 'junior',
+      language: 'vi',
+      summary: 'Tuần này tập trung vào HTTP.',
+      focuses: [
+        {
+          focus_id: 'focus-1',
+          competency_id: 'BEJ-API',
+          title: 'Thiết kế HTTP API',
+          weak_point: 'Chưa hiểu tính idempotent của PUT',
+          quote: 'PUT giống POST',
+          baseline: 2,
+          approach: 'teach_back',
+          reason: 'Bạn nói được định nghĩa nhưng chưa giải thích được.',
+          reading: [],
+          exercises: [exercise],
+          rechecks: [],
+          status: 'active',
+        },
+      ],
+      queue: [],
+      next_interview_in_days: 3,
+      updated_at: new Date().toISOString(),
+      interviews: 1,
+    },
+  };
+}
+
+function memory(session: Account['session']): MemoryResponse {
+  const sessions = session
+    ? [
+        {
+          session_id: session.session_id,
+          date: session.created_at,
+          role: 'Backend Engineer',
+          level: 'junior' as const,
+          scores: { 'BEJ-API': 3 },
+          average_score: 3,
+        },
+      ]
+    : [];
+  const profile: CandidateMemory = {
+    candidate_id: 'candidate',
+    target_role: 'Backend Engineer',
+    target_level: 'junior',
+    weak_competencies: ['BEJ-API'],
+    sessions,
+    improvement_plan: 'Ôn lại HTTP.',
+    retention_days: 180,
+    updated_at: new Date().toISOString(),
+    expires_at: new Date(Date.now() + 180 * 86_400_000).toISOString(),
+  };
+  return {
+    exists: true,
+    memory: profile,
+    dashboard: {
+      candidate_id: 'candidate',
+      target_role: 'Backend Engineer',
+      target_level: 'junior',
+      total_sessions: sessions.length,
+      weak_competencies: ['BEJ-API'],
+      first_average: 3,
+      latest_average: 3,
+      average_delta: 0,
+      sessions,
+      competency_trends: [],
+    },
+    available_competencies: [],
+  };
+}
+
+type Reply = [status: number, body: unknown];
+const error = (status: number, code: string, message: string): Reply => [status, { code, message }];
+
+function signIn(email: string): Reply {
+  return [200, { token: email, expires_at: 0, user: { id: email, email, role: 'member' } }];
+}
+
+function route(method: string, path: string, token: string, body: Record<string, unknown>): Reply {
+  if (path === '/api/v1/capabilities')
+    return [200, { intake: true, prepare: true, grading: true, speech: {} }];
+  if (path === '/api/v1/auth/login')
+    return body.password === PASSWORD
+      ? signIn(String(body.email))
+      : error(401, 'INVALID_CREDENTIALS', 'Email hoặc mật khẩu không đúng.');
+  if (path === '/api/v1/auth/register') return [201, { message: 'Đã gửi mã xác thực.' }];
+  if (path === '/api/v1/auth/verify-email')
+    return body.otp === '123456'
+      ? signIn(String(body.email))
+      : error(400, 'INVALID_OTP', 'Mã OTP không đúng.');
+
+  if (!token) return error(401, 'UNAUTHORIZED', 'Vui lòng đăng nhập lại.');
+  const own = account(token);
+  if (path === '/api/v1/auth/me') return [200, { id: token, email: token, role: 'member' }];
+  if (path === '/api/v1/consent') return [200, { consented: true }];
+  if (path === '/api/v1/intake')
+    return token.startsWith(LIMITED)
+      ? error(429, 'ACCOUNT_LIMIT_REACHED', 'Bạn đã dùng hết lượt luyện trong 24 giờ qua.')
+      : [200, { cv_id: 'cv', jd_id: 'jd' }];
+  if (path === '/api/v1/coach') return [200, coach(own)];
+  if (path.startsWith('/api/v1/coach/exercises/')) {
+    const answer = String(body.answer);
+    const passed = answer.includes('cùng trạng thái');
+    const feedback = passed ? 'Giải thích đúng.' : 'Bạn chưa nói điều gì xảy ra khi gọi lại.';
+    const attempt = { at: new Date().toISOString(), answer, passed, feedback, missing: [] };
+    own.exercise.attempts = [...own.exercise.attempts, attempt];
+    own.exercise.passed = passed;
+    own.exercise.attempts_left -= 1;
+    return [200, coach(own)];
+  }
+  if (path === '/api/v1/memory') return [200, memory(own.session)];
+  if (path === '/api/v1/sessions')
+    return [
+      200,
+      {
+        sessions: own.session
+          ? [
+              {
+                ...own.session,
+                role: 'Backend Engineer',
+                level: 'junior',
+                duration_min: 30,
+                average_score: own.session.status === 'COMPLETED' ? 3 : null,
+                cv_id: 'cv',
+                jd_id: 'jd',
+              },
+            ]
+          : [],
+      },
+    ];
+  if (path === '/core/v1/sessions' && method === 'POST') {
+    own.session = newSession(body.language === 'en' ? 'en' : 'vi');
+    return [201, own.session];
+  }
+  const [, id, action] = path.match(/^\/core\/v1\/sessions\/([\w-]+)(?:\/(\w+))?$/) ?? [];
+  const session = own.session;
+  if (!id || session?.session_id !== id)
+    return error(404, 'SESSION_NOT_FOUND', 'Không tìm thấy phiên.');
+  if (!action) return [200, session];
+  if (action === 'traces') return [200, { events: [], next_cursor: 0, has_more: false }];
+  if (action === 'report')
+    return session.status === 'COMPLETED' ? [200, report(session)] : [202, { report: null }];
+  if (body.expected_revision !== session.revision)
+    return error(409, 'REVISION_CONFLICT', 'Phiên đã thay đổi.');
+  return [control(session, action, body), session];
+}
+
+/** Playwright runs this once before the tests and the returned function after them. */
+export default async function startBackend() {
+  const server = createServer(async (request, response) => {
+    const chunks: Buffer[] = [];
+    for await (const chunk of request) chunks.push(chunk as Buffer);
+    const json = request.headers['content-type']?.startsWith('application/json') && chunks.length;
+    const [status, body] = route(
+      request.method ?? 'GET',
+      new URL(request.url ?? '/', 'http://stub').pathname,
+      (request.headers.authorization ?? '').replace('Bearer ', ''),
+      json ? JSON.parse(Buffer.concat(chunks).toString()) : {},
+    );
+    response.writeHead(status, { 'Content-Type': 'application/json' });
+    response.end(JSON.stringify(body));
+  });
+  await new Promise<void>((resolve) =>
+    server.listen(Number(process.env.E2E_BACKEND_PORT), '127.0.0.1', resolve),
+  );
+  console.log(`Stub backend on port ${(server.address() as AddressInfo).port}`);
+  return () => new Promise((resolve) => server.close(resolve));
+}
