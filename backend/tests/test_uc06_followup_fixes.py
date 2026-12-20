@@ -452,3 +452,46 @@ def test_key_points_need_verbatim_quotes_and_bound_explanation():
     draft["questions"][0]["explanation"] = 3
     errors = run._validate_grader(GraderDraft.model_validate(draft), _grader_ctx())
     assert any("explanation must be at most 2" in e for e in errors)
+
+
+# -- questions with several parts (council-rubric-v5) ----------------------------------------------
+
+FIXES = "I add an index on the filtered columns and stop selecting columns nobody reads."
+
+
+def _repaired_parts(parts, rubric="council-rubric-v5", language="en"):
+    """Completeness and comment after the adapter applied the rules to a grader that gave 5."""
+    from interview_app.adapters.grading.council import GraderDraft
+
+    evidence = [{"turn_id": "u1", "quote": FIXES}]
+    draft = GraderDraft.model_validate({
+        "questions": [{"question_id": "Q-01", "parts": parts, "accuracy": 5, "completeness": 5, "explanation": 5,
+                       "comment": "Good answer.", "evidence": evidence,
+                       "key_points": [{"point": "index", "coverage": "covered", "quote": "add an index"},
+                                      {"point": "columns", "coverage": "covered", "quote": "stop selecting columns"}]}],
+        "competencies": [{"competency_id": "ops", "insufficient_evidence": False, "score": 5, "rationale": "Good.",
+                          "evidence": evidence, "confidence": 0.8}],
+        "feedback": []})
+    ctx = {**_grader_ctx(language), "proven_errors": {},
+           "turns": {"u1": Turn(turn_id="u1", role="user", question_id="Q-01", text=FIXES)}}
+    _council_run(rubric)._repair_grader_draft(draft, ctx)
+    return draft.questions[0].completeness, draft.questions[0].comment
+
+
+def test_a_part_without_an_answer_limits_completeness_and_is_named():
+    fixing = {"part": "how to fix it", "quote": "I add an index on the filtered columns"}
+    # Graders quoted the question, or nothing, for the part that was left out.
+    for quote in (None, "How do you find", "I read the execution plan"):
+        completeness, comment = _repaired_parts([{"part": "how to find it", "quote": quote}, fixing])
+        assert completeness == 3 and comment == "Good answer. Not answered: how to find it."
+    vietnamese = _repaired_parts([{"part": "cách tìm", "quote": None}, fixing], language="vi")
+    assert vietnamese[1] == "Good answer. Phần chưa trả lời: cách tìm."
+
+
+def test_a_fully_answered_question_keeps_its_completeness():
+    both = [{"part": "how to fix it", "quote": "I add an index on the filtered columns"},
+            {"part": "what else", "quote": "stop selecting columns nobody reads"}]
+    assert _repaired_parts(both) == (5, "Good answer.")
+    assert _repaired_parts([]) == (5, "Good answer.")
+    assert _repaired_parts([{"part": "how to find it", "quote": None}, both[0]], rubric="council-rubric-v4") \
+        == (5, "Good answer.")

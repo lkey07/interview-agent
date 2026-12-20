@@ -16,7 +16,7 @@ Loại câu `code` của đề được tách thành bài tập trong `coding_ex
 
 Mỗi rubric được soạn qua [`scripts/draft_rubrics.py`](../../scripts/draft_rubrics.py) trong hai lượt gọi model: lượt đầu viết 5 mức chỉ từ mô tả năng lực, để mô tả mức áp được cho mọi câu của năng lực chứ không bám vào một câu hỏi; lượt sau viết hai câu trả lời ví dụ (mức 2 và mức 4) cho một câu kỹ thuật của năng lực, theo đúng các mức đó. Câu hỏi của 45 câu trả lời có điểm chuẩn không được dùng làm ví dụ.
 
-Rubric dùng thế nào: hội đồng chấm (`council-rubric-v4`) đưa rubric của từng năng lực cho ba grader, không đưa cho moderator. Grader chỉ áp mô tả mức cho phần năng lực mà câu hỏi hỏi tới; hai câu ví dụ dùng để hiệu chỉnh độ khắt khe, không phải đáp án mẫu. `rubric_level_matched` trong kết quả là mô tả mức của rubric năng lực đó, và `rubric_version` ghi `council-rubric-v4+kb-rubric-v1`.
+Rubric dùng thế nào: hội đồng chấm (từ `council-rubric-v4`) đưa rubric của từng năng lực cho ba grader, không đưa cho moderator. Grader chỉ áp mô tả mức cho phần năng lực mà câu hỏi hỏi tới; hai câu ví dụ dùng để hiệu chỉnh độ khắt khe, không phải đáp án mẫu. `rubric_level_matched` trong kết quả là mô tả mức của rubric năng lực đó, và `rubric_version` ghi `council-rubric-v5+kb-rubric-v1`.
 
 Kiểm tra:
 

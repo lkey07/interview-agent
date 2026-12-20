@@ -12,9 +12,9 @@ from pydantic import Field
 
 from interview_core.answers import (
     answers_question,
+    could_not_answer,
     dont_know_only_competencies,
     feedback_coverage_ok,
-    is_dont_know_turn,
     is_skip_turn,
     optional_strength_ids,
 )
@@ -167,8 +167,7 @@ def _group_answers(request: GradeRequest):
 
 def _dont_know_question_ids(grouped) -> set[str]:
     """Questions whose every (non-skip) answer says the candidate does not know."""
-    return {question_id for question_id, turns in grouped.items()
-            if turns and all(is_dont_know_turn(turn) for turn in turns)}
+    return {question_id for question_id, turns in grouped.items() if could_not_answer(turns)}
 
 
 def _question_was_skipped(transcript, question_id: str) -> bool:

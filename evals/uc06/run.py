@@ -65,7 +65,7 @@ def run_live(args) -> bool:
     from evals.uc06.live import run_live as live
 
     rubric = {"v1": "council-rubric-v1", "v2": "council-rubric-v2", "v3": "council-rubric-v3",
-              "v4": "council-rubric-v4"}[args.rubric]
+              "v4": "council-rubric-v4", "v5": "council-rubric-v5"}[args.rubric]
     kind = "bias" if args.bias_only else "live"
     checkpoint = (Path(args.checkpoint) if args.checkpoint
                   else RESULTS / f"checkpoint_{kind}{'_fake' if args.fake_model else ''}_{args.rubric}.jsonl")
@@ -111,7 +111,7 @@ def main(argv=None) -> int:
                              "(such gradings are off-config and graded again on --resume)")
     parser.add_argument("--max-consecutive-failures", type=int, default=3,
                         help="stop starting new gradings after N council failures in a row (0 = never)")
-    parser.add_argument("--rubric", choices=("v1", "v2", "v3", "v4"), default="v4",
+    parser.add_argument("--rubric", choices=("v1", "v2", "v3", "v4", "v5"), default="v5",
                         help="council rubric version (v4 is what the app uses: v3 plus the competency "
                              "rubrics of data/knowledge/rubrics)")
     parser.add_argument("--bias-items", type=int, default=0,

@@ -19,7 +19,7 @@ Cấu hình bằng biến môi trường (mặc định trong `runtime.py` và `
 | Biến | Giá trị | Ý nghĩa |
 |---|---|---|
 | `GRADING_MODE` | `council` (mặc định) hoặc `basic` | Hội đồng hay một grader |
-| `COUNCIL_RUBRIC_VERSION` | `council-rubric-v4` (mặc định), `council-rubric-v3`, `council-rubric-v2` hoặc `council-rubric-v1` | Phiên bản rubric, ghi vào mọi kết quả |
+| `COUNCIL_RUBRIC_VERSION` | `council-rubric-v5` (mặc định), hoặc các bản cũ từ `council-rubric-v4` đến `council-rubric-v1` | Phiên bản rubric, ghi vào mọi kết quả |
 | `INTERVIEW_RUBRIC_DIR` | để trống thì dùng `data/knowledge/rubrics` | Rubric theo năng lực mà v4 đưa cho grader (đọc qua `get_rubric` của MCP server `interview-kb`) |
 | `COUNCIL_AGENT_MODELS` | cấu hình của nhóm từ 13/12/2026: `grader_technical=gemini-3.5-flash-lite,grader_behavioral=gemini-3.1-flash-lite,grader_critic=gemini-3.1-flash-lite,moderator=gemini-3.5-flash-lite` (trước đó grader hành vi dùng `gemini-3.1-flash-lite-preview`, model này đã bị Google gỡ). Mỗi model gánh 2 lượt gọi mỗi lần chấm trong hạn mức 500 request/ngày, và hội đồng có hai họ model | Model riêng cho từng agent; để trống thì mọi agent dùng `LLM_MODEL`. Model quá tải hoặc hết hạn mức thì chuyển sang `LLM_FALLBACK_MODELS` |
 | `COUNCIL_MAX_REQUESTS` | `24` (mặc định, tối thiểu 6) | Tổng số request model cho một lần chấm; vòng grader luôn chừa 4 request cho giải trình và moderator, vòng giải trình chừa 2 cho moderator |
@@ -37,7 +37,7 @@ Lần chạy thử trên app (24/11/2026, model `gemini-3.5-flash-lite`) cho th�
 
 ### 1.2. Rubric v3 và claim của ứng viên
 
-Lần chạy thử ngày 25/11/2026 cho thấy câu trả lời một dòng chỉ kể tên công cụ ("DevOps uses Jenkins, Docker and Kubernetes…") vẫn được 4/4/4. `council-rubric-v3` (mặc định) giữ toàn bộ v2 và thêm:
+Lần chạy thử ngày 25/11/2026 cho thấy câu trả lời một dòng chỉ kể tên công cụ ("DevOps uses Jenkins, Docker and Kubernetes…") vẫn được 4/4/4. `council-rubric-v3` giữ toàn bộ v2 và thêm:
 
 - **Key points, được kiểm tra bằng code:** với mỗi câu, grader liệt kê 3–6 ý cốt lõi (dựa trên đáp án tham chiếu nếu có) và đánh dấu `covered`, `partial` hoặc `missing`. Chỉ kể tên mà không giải thích thì tính là `partial`. Tỉ lệ bao phủ (covered = 1, partial = 0,5) quyết định trần của `completeness`: dưới 0,4 thì tối đa 2, dưới 0,7 thì tối đa 3, dưới 0,9 thì tối đa 4.
 - **Claim không phải năng lực:** mọi grader nhận `claim_checks` của từng câu trả lời (kết quả đối chiếu claim với CV trong lúc phỏng vấn). Chức danh, vai trò lead, quy mô, số năm kinh nghiệm chỉ là claim; claim `contradicted` hoặc `insufficient_evidence` không được cộng điểm, và câu trả lời chủ yếu là claim thì `completeness` và `explanation` tối đa 2.
@@ -45,7 +45,7 @@ Lần chạy thử ngày 25/11/2026 cho thấy câu trả lời một dòng ch�
 
 ### 1.3. Rubric v4: rubric theo từng năng lực
 
-v1–v3 chấm mọi năng lực bằng cùng một thang 1–5 chung. Mục 2.1 của đề yêu cầu rubric cho từng năng lực (mô tả từng mức, ví dụ câu trả lời mức 2 và mức 4), và UC-05 yêu cầu rubric được truy xuất "theo `question_id` và `competency_id`" và ghi `rubric_version`. `council-rubric-v4` (mặc định) giữ toàn bộ v3 và thêm:
+v1–v3 chấm mọi năng lực bằng cùng một thang 1–5 chung. Mục 2.1 của đề yêu cầu rubric cho từng năng lực (mô tả từng mức, ví dụ câu trả lời mức 2 và mức 4), và UC-05 yêu cầu rubric được truy xuất "theo `question_id` và `competency_id`" và ghi `rubric_version`. `council-rubric-v4` giữ toàn bộ v3 và thêm:
 
 - Mỗi năng lực trong payload của grader có `rubric`: `levels` (5 mức) và `calibration_examples` (một câu mức 2, một câu mức 4 cho một câu hỏi khác của năng lực), lấy từ [`data/knowledge/rubrics/`](../data/knowledge/rubrics/) qua `get_rubric(competency_id=…)` của MCP server (scope `rubric:read`), hoặc đọc trực tiếp khi không dùng MCP. Id cũ của bộ điểm chuẩn được đổi qua alias (`DATABASE`→`BEJ-DATA`…).
 - Grader chọn mức có mô tả khớp nhất, sau khi đã áp giới hạn của v2/v3, và chỉ áp mô tả cho phần năng lực mà câu hỏi hỏi tới. Câu ví dụ không phải đáp án mẫu, không được trích.
@@ -53,6 +53,17 @@ v1–v3 chấm mọi năng lực bằng cùng một thang 1–5 chung. Mục 2.1
 - `rubric_version` của từng năng lực là `council-rubric-v4+kb-rubric-v1`; `rubric_level_matched` là mô tả mức của rubric năng lực đó. Năng lực không có rubric dùng thang chung và ghi `council-rubric-v4`.
 
 Eval offline case 18 kiểm tra các điều trên; v3 không đổi (không gửi rubric năng lực) để so sánh regression.
+
+### 1.4. Rubric v5: câu hỏi nhiều phần và điểm năng lực khớp với điểm câu
+
+Buổi phỏng vấn thật ngày 20/12/2026 cho thấy hai lỗi. Câu "bạn chẩn đoán **và** giảm overfitting ra sao" được 5/5/5 dù câu trả lời không có phần chẩn đoán: grader tính ý "so sánh learning curve" là `covered` với trích dẫn "Em so sánh các lần thử trên validation". Năng lực có hai câu 5/5/5 và 1/1/1 lại được 2. `council-rubric-v5` (mặc định) giữ toàn bộ v4 và thêm:
+
+- **Câu hỏi nhiều phần, được kiểm tra bằng code:** grader liệt kê từng phần của câu hỏi (`parts`) kèm trích dẫn trả lời cho phần đó. Trích dẫn không có trong câu trả lời thì phần đó tính là chưa trả lời (khi chấm thử, cả ba grader trích chính câu hỏi cho phần bị bỏ sót). Trần `completeness` theo tỉ lệ phần đã trả lời dùng cùng thang với key points, và nhận xét ghi rõ phần chưa trả lời.
+- **Điểm năng lực đi theo điểm câu, được kiểm tra bằng code:** năng lực có từ hai câu trở lên được một trong hai số nguyên quanh trung bình các câu. Năng lực có một câu giữ điểm tổng thể của grader, vì bộ điểm chuẩn chỉ kiểm chứng trường hợp này.
+
+Đo ngày 21/12/2026 trên 45 câu có điểm chuẩn (chỉ grader, không moderator): MAE 0,156, bằng v4 trên cùng các câu; quy tắc theo phần không hạ điểm câu nào trong bộ này. Chấm lại phiên thật ở trên: câu overfitting được 5/3/5, hai câu "dùng AI nên không nắm rõ, bỏ qua nhé" cùng được 1/1/1.
+
+Báo cáo hiện mô tả của thang chung 1–5. Mô tả mức trong rubric năng lực nói về lỗi cụ thể ("không có phương pháp xử lý overfitting cơ bản") mà ứng viên có thể không mắc.
 
 v1 vẫn giữ nguyên để so sánh regression (mục 7.3). Ngoài ra, `COUNCIL_AGENT_MODELS` cho phép grader phản biện dùng model khác, giảm điểm mù chung.
 

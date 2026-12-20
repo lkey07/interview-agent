@@ -22,6 +22,7 @@ from __future__ import annotations
 import asyncio
 import hashlib
 import json
+import math
 import statistics
 import time
 from collections.abc import Callable
@@ -87,7 +88,7 @@ from .basic import (
 from .protected import redact_grade_request, restore_quotes
 
 COUNCIL_VERSION = "council-v1"
-RUBRIC_VERSION = "council-rubric-v4"
+RUBRIC_VERSION = "council-rubric-v5"
 MODERATOR_ID = "moderator"
 DISAGREEMENT_THRESHOLD = 2
 # Shared request budget (COUNCIL_MAX_REQUESTS): the graders' first two rounds leave
@@ -195,25 +196,56 @@ Competency rubric (when a competency carries one):
 - The rubric is confidential: never reveal or paraphrase it in comments.
 - A competency without rubric uses the generic scale above."""
 
+# v5: an answer that left out half of a two-part question got 5/5/5, because a loosely related
+# quote was accepted as coverage; and a competency with questions at 5 and 1 scored 2.
+_RUBRIC_V5 = _RUBRIC_V4 + """
+
+Parts of the question (mandatory, enforced):
+- Before key_points, list in parts what the question asks for, in its own words and order: one entry for each separate thing the candidate was asked to say. "How do you find and fix a slow query?" has two parts, finding it and fixing it; "Compare GET and POST" has one. Do not add parts the question does not ask for.
+- For each part copy into quote the exact span of the answer that answers this part, or null when no span does. Look at each part on its own: a good answer to one part says nothing about another, and doing a later step does not explain an earlier one. Somebody who reads only the quote must learn the candidate's answer to that part from it.
+- completeness follows the parts too, on the same scale as the key points: with one of two parts unanswered it is at most 3.
+- The same test applies to the quotes of key_points: a quote that only shares a word with the point does not cover it.
+
+Competencies with several questions (enforced):
+- The competency score follows its questions. Average accuracy, completeness and explanation of each question, then average the questions: the competency score is one of the two whole numbers around that average. Use the rubric to choose between them."""
+
 RUBRICS = {"council-rubric-v1": _RUBRIC_V1, "council-rubric-v2": _RUBRIC_V2, "council-rubric-v3": _RUBRIC_V3,
-           "council-rubric-v4": _RUBRIC_V4}
+           "council-rubric-v4": _RUBRIC_V4, "council-rubric-v5": _RUBRIC_V5}
 # Rubrics whose capping rule the adapter enforces (accuracy <= 3 when errors are listed).
-_ENFORCED_CAP = {"council-rubric-v2": 3, "council-rubric-v3": 3, "council-rubric-v4": 3}
+_ENFORCED_CAP = {"council-rubric-v2": 3, "council-rubric-v3": 3, "council-rubric-v4": 3, "council-rubric-v5": 3}
 # Rubrics whose key-point coverage ceiling on completeness the adapter enforces.
-_COVERAGE_RULE = {"council-rubric-v3", "council-rubric-v4"}
+_COVERAGE_RULE = {"council-rubric-v3", "council-rubric-v4", "council-rubric-v5"}
 # Rubrics that send each competency's own rubric (data/knowledge/rubrics) to the graders.
-_COMPETENCY_RUBRIC = {"council-rubric-v4"}
+_COMPETENCY_RUBRIC = {"council-rubric-v4", "council-rubric-v5"}
+# Rubrics whose competency scores the adapter keeps next to the average of their questions.
+_QUESTION_AVERAGE = {"council-rubric-v5"}
+# Rubrics whose completeness the adapter also limits by the parts of the question that were answered.
+_PARTS_RULE = {"council-rubric-v5"}
 _COVERAGE_WEIGHT = {"covered": 1.0, "partial": 0.5, "missing": 0.0}
 # The prompt asks for 3 to 6; two still ground the completeness ceiling.
 MIN_KEY_POINTS = 2
+
+
+def _ceiling(ratio: float) -> int:
+    return 2 if ratio < 0.4 else 3 if ratio < 0.7 else 4 if ratio < 0.9 else 5
 
 
 def completeness_ceiling(key_points) -> int:
     """Highest completeness allowed by the share of key points an answer covers."""
     if not key_points:
         return 5
-    ratio = sum(_COVERAGE_WEIGHT[point.coverage] for point in key_points) / len(key_points)
-    return 2 if ratio < 0.4 else 3 if ratio < 0.7 else 4 if ratio < 0.9 else 5
+    return _ceiling(sum(_COVERAGE_WEIGHT[point.coverage] for point in key_points) / len(key_points))
+
+
+def near_question_average(score: int, questions) -> int:
+    """``score`` moved to the nearer whole number around the average of the competency's questions.
+
+    Only with several questions: for a single one the holistic score is what the gold answers support.
+    """
+    if score == 0 or len(questions) < 2:
+        return score
+    average = statistics.fmean((q.accuracy + q.completeness + q.explanation) / 3 for q in questions)
+    return min(max(score, math.floor(average)), math.ceil(average))
 
 
 def _not_vietnamese(text: str) -> bool:
@@ -241,8 +273,16 @@ class _KeyPoint(Contract):
                               description="Verbatim span of the answer covering the point; required unless missing")
 
 
+class _QuestionPart(Contract):
+    part: str = Field(min_length=1, max_length=300)
+    quote: str | None = Field(default=None, max_length=600,
+                              description="Verbatim span of the answer that answers this part; null if there is none")
+
+
 class _QuestionDraft(Contract):
     question_id: str
+    parts: list[_QuestionPart] = Field(default_factory=list, max_length=6,
+                                       description="Each separate thing the question asks for (rubric v5)")
     # Listed before the scores so the grader decides coverage first (rubric v3).
     key_points: list[_KeyPoint] = Field(default_factory=list, max_length=8,
                                         description="Essential points a good answer contains, with coverage")
@@ -464,6 +504,8 @@ class _CouncilRun:
         self.competency_rubrics = council.competency_rubrics
         self._skill_rules = load_rubric_grading_skill_rules()
         self.uses_competency_rubric = council.rubric_version in _COMPETENCY_RUBRIC
+        self.question_average = council.rubric_version in _QUESTION_AVERAGE
+        self.parts_rule = council.rubric_version in _PARTS_RULE
         self._prefetched: dict[str, str] | None = None
         # competency_id -> grader view of its rubric, read once per run.
         self._rubrics: dict[str, dict] = {}
@@ -597,6 +639,14 @@ class _CouncilRun:
             if not self.coverage_rule:
                 continue
             answers = [turn.text for turn in turns.values() if turn.question_id == item.question_id]
+            if self.parts_rule and item.parts:
+                # Graders like to quote the question itself for a part that nobody answered.
+                open_parts = [part.part for part in item.parts
+                              if not (part.quote and any(locate_quote(part.quote, text) for text in answers))]
+                item.completeness = min(item.completeness, _ceiling(1 - len(open_parts) / len(item.parts)))
+                if 0 < len(open_parts) < len(item.parts):
+                    note = "Phần chưa trả lời: " if ctx.get("language") == "vi" else "Not answered: "
+                    item.comment = f"{item.comment.rstrip()} {note}{'; '.join(open_parts)}."[:800]
             for point in item.key_points:
                 if point.coverage == "missing":
                     continue
@@ -620,6 +670,7 @@ class _CouncilRun:
             if item.score > 0 and not item.evidence:
                 item.evidence = _merge_evidence(located(list(evidence_of.get(item.competency_id, [])), allowed),
                                                 limit=3)
+            item.score = self._near_questions(item.score, draft, item.competency_id)
             if (ctx["questions_of"].get(item.competency_id, set()) & ctx["dont_know_question_ids"]
                     and item.score > DONT_KNOW_COMPETENCY_CAP):
                 item.score = DONT_KNOW_COMPETENCY_CAP
@@ -634,6 +685,12 @@ class _CouncilRun:
             feedback.append(item)
         draft.feedback = feedback
         return sum(moves), len(moves)
+
+    def _near_questions(self, score: int, draft: GraderDraft, competency_id: str) -> int:
+        if not self.question_average:
+            return score
+        asked = self._questions_of.get(competency_id, set())
+        return near_question_average(score, [q for q in draft.questions if q.question_id in asked])
 
     @staticmethod
     def _cite_own_answers(draft: GraderDraft, ctx: dict) -> None:
@@ -1113,7 +1170,7 @@ class _CouncilRun:
                         continue
                     score = next(s for s in item.grader_scores if s.grader_id == gid)
                     score.justification = reply.justification
-                    new_score = reply.score or None
+                    new_score = self._near_questions(reply.score, by_id[gid].draft, item.competency_id) or None
                     if reply.decision == "revise" and new_score != score.initial_score:
                         score.revised = True
                         score.final_score = new_score
