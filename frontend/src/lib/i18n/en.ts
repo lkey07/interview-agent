@@ -103,7 +103,7 @@ export const en = {
   'Lượt {0}': 'Turn {0}',
   'Bây giờ': 'Now',
   'Kết quả': 'Result',
-  'Bài lập trình': 'Coding tasks',
+  'Bài lập trình': 'Coding',
   'Không thể tải kết quả.': 'Could not load the result.',
   'Đang chấm bài lập trình. Kết quả sẽ tự mở khi xong.':
     'Your coding tasks are being graded. The result opens when they are done.',

@@ -42,6 +42,9 @@ async function expectUsable(page: Page) {
     () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
   );
   expect(overflow, `${page.url()} scrolls sideways`).toBeLessThanOrEqual(0);
+  const name = page.locator('header').getByText('Interview Agent', { exact: true }).first();
+  if (await name.isVisible())
+    expect(await name.evaluate((element) => element.scrollWidth - element.clientWidth)).toBe(0);
   // Entrance animations fade text in; wait so that axe measures the final colours.
   await page.evaluate(() =>
     Promise.all(
