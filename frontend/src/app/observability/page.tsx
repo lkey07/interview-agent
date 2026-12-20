@@ -6,7 +6,7 @@ import { coreUrl } from '@/lib/core-api';
 import { ObservabilityDashboard } from './dashboard';
 
 export const metadata: Metadata = {
-  title: 'Theo dõi Agent | Interview Agent',
+  title: 'Giám sát Agent',
 };
 
 export default async function ObservabilityPage() {

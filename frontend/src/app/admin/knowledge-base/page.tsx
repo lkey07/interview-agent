@@ -6,7 +6,7 @@ import { backendUrl } from '@/lib/core-api';
 import { KnowledgeBaseAdmin } from './KnowledgeBaseAdmin';
 
 export const metadata: Metadata = {
-  title: 'Ngân hàng câu hỏi | Interview Agent',
+  title: 'Ngân hàng câu hỏi',
 };
 
 export default async function KnowledgeBasePage() {
