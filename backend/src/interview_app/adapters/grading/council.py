@@ -85,7 +85,6 @@ from .basic import (
     verified_facts_for,
 )
 from .protected import redact_grade_request, restore_quotes
-from .rubric_rag import RubricKnowledgeRAG
 
 COUNCIL_VERSION = "council-v1"
 RUBRIC_VERSION = "council-rubric-v4"
@@ -402,7 +401,6 @@ class GradingCouncil:
                  reference_answers: Callable[[str | None], str | None] | None = None,
                  rubric_source: Any | None = None,
                  competency_rubrics: Any | None = None,
-                 rubric_rag: RubricKnowledgeRAG | None = None,
                  first_round: tuple[str, ...] | None = None,
                  threshold: int = DISAGREEMENT_THRESHOLD,
                  rubric_version: str = RUBRIC_VERSION,
@@ -426,8 +424,6 @@ class GradingCouncil:
         # Local CompetencyRubrics (data/knowledge/rubrics); with rubric_source the rubrics are
         # read through get_rubric of the MCP server instead.
         self.competency_rubrics = competency_rubrics
-        # Optional K3 RAG fallback for generated/paraphrased questions outside the bank.
-        self.rubric_rag = rubric_rag
         # Grader ids asked first; None asks the whole panel at once.
         self.first_round = first_round or tuple(persona.grader_id for persona in panel)
         self.threshold = threshold
@@ -466,12 +462,9 @@ class _CouncilRun:
         self.reference_answers = council.reference_answers
         self.rubric_source = council.rubric_source
         self.competency_rubrics = council.competency_rubrics
-        self.rubric_rag = council.rubric_rag
         self._skill_rules = load_rubric_grading_skill_rules()
         self.uses_competency_rubric = council.rubric_version in _COMPETENCY_RUBRIC
         self._prefetched: dict[str, str] | None = None
-        self._rag_references: dict[str, str] = {}
-        self._rag_records: list[dict[str, Any]] = []
         # competency_id -> grader view of its rubric, read once per run.
         self._rubrics: dict[str, dict] = {}
         self.threshold = council.threshold
@@ -793,8 +786,6 @@ class _CouncilRun:
                 "rubric_version": self.rubric_version,
                 "skill_path": SKILL_REL_PATH,
                 "skill_loaded": bool(self._skill_rules),
-                "rag_enabled": self.rubric_rag is not None,
-                "rag_backend": self.rubric_rag.backend_name if self.rubric_rag is not None else None,
             },
         )
         for attempt in range(2):
@@ -1015,20 +1006,6 @@ class _CouncilRun:
         self._questions_of = questions_of
         await self._prefetch_references(ctx_call, request, answered_question_ids)
         await self._prefetch_rubrics(ctx_call, request, answered_competencies)
-        if self._rag_records:
-            await record_event(
-                kind="step",
-                name="council.rag_retrieval",
-                details={
-                    "backend": self.rubric_rag.backend_name if self.rubric_rag is not None else "none",
-                    "queries": len(self._rag_records),
-                    "rag_hits": sum(1 for r in self._rag_records if r["method"] == "vector_rag"),
-                    "insufficient_knowledge": sum(
-                        1 for r in self._rag_records if r["method"] == "insufficient_knowledge"
-                    ),
-                    "records": self._rag_records[:20],
-                },
-            )
         ctx = {"answered_question_ids": answered_question_ids, "answered_competencies": answered_competencies,
                "question_competency": question_competency, "questions_of": questions_of, "turns": turns,
                "dont_know_question_ids": dont_know_question_ids,
@@ -1182,7 +1159,7 @@ class _CouncilRun:
     # -- aggregation helpers ----------------------------------------------------------------------
 
     async def _prefetch_references(self, ctx_call, request: GradeRequest, answered_question_ids) -> None:
-        """Read reference answers via MCP once per run, then fall back to K3 RAG for non-bank items."""
+        """Read the reference answers through MCP once per run."""
         if self.rubric_source is not None:
             ids = [q.bank_question_id for q in request.questions
                    if q.question_id in answered_question_ids and q.bank_question_id]
@@ -1200,32 +1177,9 @@ class _CouncilRun:
                     await record_event(kind="step", name="council.reference_answers", status="error",
                                        error=getattr(exc, "code", type(exc).__name__),
                                        details={"requested": len(set(ids)), "source": "interview-kb"})
-        if self.rubric_rag is None:
-            return
-        for question in request.questions:
-            if question.question_id not in answered_question_ids:
-                continue
-            if question.code or self._exact_reference(question) is not None:
-                continue  # No bank question is about the candidate's own code.
-            retrieved = await asyncio.to_thread(
-                self.rubric_rag.retrieve_reference,
-                question.text,
-                bank_question_id=question.bank_question_id,
-                competency_id=question.competency_id,
-            )
-            self._rag_records.append({
-                "kind": "question_guidance",
-                "question_id": question.question_id,
-                "competency_id": question.competency_id,
-                "method": retrieved.method,
-                "matched_id": retrieved.matched_id,
-                "score": retrieved.score,
-            })
-            if retrieved.payload:
-                self._rag_references[question.question_id] = retrieved.payload
 
     async def _prefetch_rubrics(self, ctx_call, request: GradeRequest, answered_competencies) -> None:
-        """Read the rubric of every answered competency once per run (v4 only), with K3 RAG fallback."""
+        """Read the rubric of every answered competency once per run (v4 only)."""
         if not self.uses_competency_rubric:
             return
         ids = [cid for cid in request.competency_ids if cid in answered_competencies]
@@ -1244,26 +1198,6 @@ class _CouncilRun:
         elif self.competency_rubrics is not None:
             self._rubrics = {cid: view for cid in ids if (view := self.competency_rubrics.grader_view(cid))}
             source = "local"
-        if self.rubric_rag is not None:
-            sample_question = {q.competency_id: q.text for q in request.questions}
-            for cid in ids:
-                if cid in self._rubrics:
-                    continue
-                retrieved = await asyncio.to_thread(
-                    self.rubric_rag.retrieve_rubric,
-                    cid,
-                    question_text=sample_question.get(cid, ""),
-                )
-                self._rag_records.append({
-                    "kind": "competency_rubric",
-                    "competency_id": cid,
-                    "method": retrieved.method,
-                    "matched_id": retrieved.matched_id,
-                    "score": retrieved.score,
-                })
-                if retrieved.payload is not None:
-                    self._rubrics[cid] = retrieved.payload
-                    source = f"{source}+rag" if source else "rag"
         if source is not None:
             await record_event(kind="step", name="council.competency_rubrics",
                                details={"requested": len(ids), "found": len(self._rubrics), "source": source,
@@ -1284,7 +1218,7 @@ class _CouncilRun:
             return text
         return RUBRIC_LEVELS["vi" if language == "vi" else "en"][score]
 
-    def _exact_reference(self, question) -> str | None:
+    def _reference(self, question) -> str | None:
         if question.expected_signals:
             return "\n".join(f"- {signal}" for signal in question.expected_signals)
         if self._prefetched is not None:
@@ -1293,11 +1227,6 @@ class _CouncilRun:
             return None
         return self.reference_answers(question.bank_question_id)
 
-    def _reference(self, question) -> str | None:
-        exact = self._exact_reference(question)
-        if exact is not None:
-            return exact
-        return self._rag_references.get(question.question_id)
 
     def _initial_council(self, valid, answered_competencies, request) -> list[CouncilCompetency]:
         council = []

@@ -37,7 +37,7 @@ def scalar(engine, sql, **values):
 def test_upgrade_creates_everything_once(empty_database):
     upgrade(empty_database)
     upgrade(empty_database)  # A second server, or a restart.
-    assert scalar(empty_database, "SELECT version_num FROM alembic_version") == "0005"
+    assert scalar(empty_database, "SELECT version_num FROM alembic_version") == "0006"
     assert scalar(empty_database, "SELECT count(*) FROM information_schema.tables "
                                   "WHERE table_schema = current_schema()") == 24
 

@@ -1,6 +1,5 @@
 """Basic rubric based evaluation for the persisted interview transcript."""
 
-import asyncio
 import json
 import re
 from collections import defaultdict
@@ -38,7 +37,6 @@ from interview_core.quotes import locate_quote
 from interview_core.telemetry import record_event
 
 from .protected import redact_grade_request, restore_quotes
-from .rubric_rag import RubricKnowledgeRAG
 
 SKILL_NAME = "rubric-grading"
 SKILL_REL_PATH = f"skills/{SKILL_NAME}/SKILL.md"
@@ -229,18 +227,16 @@ class BasicGrader:
 
     def __init__(self, model, settings=None, *, mask_protected: bool = True,
                  rubric_version: str = RUBRIC_VERSION, reference_answers=None, competency_rubrics=None,
-                 rubric_source=None, rubric_rag: RubricKnowledgeRAG | None = None):
+                 rubric_source=None):
         if rubric_version not in RUBRIC_VERSIONS:
             raise ValueError(f"Unknown basic rubric version {rubric_version!r}; expected one of {RUBRIC_VERSIONS}")
         self.model = model
         self.rubric_version = rubric_version
         # basic-v2 sources (rubric:read material, grader only): a callable bank_question_id ->
-        # reference text and a CompetencyRubrics, or the interview-kb MCP client (get_rubric),
-        # plus optional RubricKnowledgeRAG for metadata-filtered vector retrieval on generated items.
+        # reference text and a CompetencyRubrics, or the interview-kb MCP client (get_rubric).
         self.reference_answers = reference_answers
         self.competency_rubrics = competency_rubrics
         self.rubric_source = rubric_source
-        self.rubric_rag = rubric_rag
         # False only for the control arm of the bias check (evals/uc06/bias.py).
         self.mask_protected = mask_protected
         self.timeout = getattr(settings, "timeout", 60)
@@ -290,8 +286,6 @@ class BasicGrader:
                 "rubric_version": self.rubric_version,
                 "skill_path": SKILL_REL_PATH,
                 "skill_loaded": bool(skill_rules),
-                "rag_enabled": self.rubric_rag is not None,
-                "rag_backend": self.rubric_rag.backend_name if self.rubric_rag is not None else None,
             },
         )
         references = await self._references(ctx, request, answered_ids) if v2 else {}
@@ -375,7 +369,7 @@ class BasicGrader:
         raise CoreError(code, status=502, retryable=True)
 
     async def _references(self, ctx, request: GradeRequest, answered_ids) -> dict[str, str]:
-        """Reference answer (expected_signals) per answered question: exact lookup first, then RAG."""
+        """Reference answer (expected_signals) of every answered question that is, or is built on, a bank question."""
         answered_questions = [q for q in request.questions if q.question_id in answered_ids]
         if not answered_questions:
             return {}
@@ -383,75 +377,21 @@ class BasicGrader:
         own = {q.question_id: "\n".join(f"- {signal}" for signal in q.expected_signals)
                for q in answered_questions if q.expected_signals}
         result: dict[str, str] = dict(own)
-        exact_hits = len(own)
         if bank_ids:
             found: dict[str, str] = {}
             if self.rubric_source is not None:
                 try:
                     found = await self.rubric_source.reference_answers(ctx, list(bank_ids.values()), request.language)
-                except Exception as exc:  # Continue to RAG fallback or grade without refs.
+                except Exception as exc:  # Grade without references, but say so in the trace.
                     await record_event(kind="step", name="basic_grader.reference_answers", status="error",
                                        error=getattr(exc, "code", type(exc).__name__))
             elif self.reference_answers is not None:
                 found = {bank: ref for bank in bank_ids.values() if (ref := self.reference_answers(bank))}
             result |= {qid: found[bank] for qid, bank in bank_ids.items() if bank in found}
-            exact_hits = len(result)
 
-        rag_hits = 0
-        insufficient = 0
-        rag_items: list[dict] = []
-        if self.rubric_rag is not None:
-            for question in answered_questions:
-                if question.code:
-                    continue  # No bank question is about the candidate's own code.
-                if question.question_id in result:
-                    rag_items.append({
-                        "question_id": question.question_id,
-                        "competency_id": question.competency_id,
-                        "method": "exact",
-                        "matched_id": question.bank_question_id,
-                        "score": 1.0,
-                    })
-                    continue
-                retrieved = await asyncio.to_thread(
-                    self.rubric_rag.retrieve_reference,
-                    question.text,
-                    bank_question_id=question.bank_question_id,
-                    competency_id=question.competency_id,
-                )
-                rag_items.append({
-                    "question_id": question.question_id,
-                    "competency_id": question.competency_id,
-                    "method": retrieved.method,
-                    "matched_id": retrieved.matched_id,
-                    "score": retrieved.score,
-                })
-                if retrieved.payload:
-                    result[question.question_id] = retrieved.payload
-                    if retrieved.method == "exact":
-                        exact_hits += 1
-                    else:
-                        rag_hits += 1
-                else:
-                    insufficient += 1
-            await record_event(
-                kind="step",
-                name="basic_grader.rag_retrieval",
-                details={
-                    "target": "reference_answers",
-                    "backend": self.rubric_rag.backend_name,
-                    "requested": len(answered_questions),
-                    "exact_hits": exact_hits,
-                    "rag_hits": rag_hits,
-                    "insufficient_knowledge": insufficient,
-                    "items": rag_items,
-                },
-            )
-
-        if bank_ids or self.rubric_rag is not None:
+        if bank_ids:
             await record_event(kind="step", name="basic_grader.reference_answers",
-                               details={"requested": len(answered_questions), "found": len(result),
-                                        "exact_hits": exact_hits, "rag_hits": rag_hits})
+                               details={"requested": len(answered_questions), "found": len(result)})
         return result
 
     async def _rubrics(self, ctx, request: GradeRequest, competency_ids) -> dict[str, dict]:
@@ -462,50 +402,15 @@ class BasicGrader:
         if self.rubric_source is not None and hasattr(self.rubric_source, "competency_rubrics"):
             try:
                 found = await self.rubric_source.competency_rubrics(ctx, list(competency_ids), request.language)
-            except Exception as exc:  # Continue to RAG fallback or generic scale.
+            except Exception as exc:  # Grade on the generic scale.
                 await record_event(kind="step", name="basic_grader.competency_rubrics", status="error",
                                    error=getattr(exc, "code", type(exc).__name__))
         elif self.competency_rubrics is not None:
             found = {cid: view for cid in competency_ids if (view := self.competency_rubrics.grader_view(cid))}
 
-        exact_hits = len(found)
-        rag_hits = 0
-        if self.rubric_rag is not None:
-            rag_items: list[dict] = []
-            for cid in competency_ids:
-                if cid in found:
-                    rag_items.append({"competency_id": cid, "method": "exact",
-                                      "matched_id": found[cid].get("rubric_competency_id") or cid, "score": 1.0})
-                    continue
-                sample_q = " ".join(q.text for q in request.questions if q.competency_id == cid)
-                retrieved = await asyncio.to_thread(
-                    self.rubric_rag.retrieve_rubric, cid, question_text=sample_q,
-                )
-                rag_items.append({"competency_id": cid, "method": retrieved.method,
-                                  "matched_id": retrieved.matched_id, "score": retrieved.score})
-                if retrieved.payload:
-                    found[cid] = retrieved.payload
-                    if retrieved.method == "exact":
-                        exact_hits += 1
-                    else:
-                        rag_hits += 1
-            if rag_hits > 0 or len(found) < len(competency_ids):
-                await record_event(
-                    kind="step",
-                    name="basic_grader.rag_retrieval",
-                    details={
-                        "target": "competency_rubrics",
-                        "requested": len(competency_ids),
-                        "exact_hits": exact_hits,
-                        "rag_hits": rag_hits,
-                        "items": rag_items,
-                    },
-                )
-
-        if self.rubric_source is not None or self.competency_rubrics is not None or self.rubric_rag is not None:
+        if self.rubric_source is not None or self.competency_rubrics is not None:
             await record_event(kind="step", name="basic_grader.competency_rubrics",
-                               details={"requested": len(competency_ids), "found": len(found),
-                                        "exact_hits": exact_hits, "rag_hits": rag_hits})
+                               details={"requested": len(competency_ids), "found": len(found)})
         return found
 
     def _outcome(self, draft, *, request, questions_by_id, answered_ids, evaluations, competency_by_question,

@@ -39,7 +39,7 @@ from interview_core.ports import (
 from interview_core.service import CoreDependencies, CoreService
 from interview_core.telemetry import record_event
 
-from .adapters.grading import BasicGrader, GradingCouncil, RubricKnowledgeRAG
+from .adapters.grading import BasicGrader, GradingCouncil
 from .adapters.grading.competency_rubrics import CompetencyRubrics
 from .adapters.grading.rubric import QuestionGuidance
 from .adapters.identity.local import (
@@ -173,15 +173,12 @@ def build_grader(model: ModelPort, settings: CoreSettings, mode: str = "basic", 
     mode = (mode or "basic").strip().lower()
     if mode == "basic":
         # UC-05: the single grader reads expected_signals and the competency rubric too, through
-        # the interview-kb MCP server when given (grader identity), else from the private files,
-        # backed by RubricKnowledgeRAG (K3) for generated or paraphrased questions outside the bank.
-        rubrics = CompetencyRubrics.from_env()
-        rag = RubricKnowledgeRAG.from_env(rubrics=rubrics)
+        # the interview-kb MCP server when given (grader identity), else from the private files.
         basic_model = _grading_client(model, settings)
         if rubric_source is not None:
-            return BasicGrader(basic_model, settings, rubric_source=rubric_source, rubric_rag=rag)
+            return BasicGrader(basic_model, settings, rubric_source=rubric_source)
         return BasicGrader(basic_model, settings, reference_answers=QuestionGuidance.from_env().get_reference_answer,
-                           competency_rubrics=rubrics, rubric_rag=rag)
+                           competency_rubrics=CompetencyRubrics.from_env())
     if mode != "council":
         raise ValueError(f"Unknown GRADING_MODE: {mode!r} (expected 'basic' or 'council')")
 
@@ -207,14 +204,12 @@ def build_grader(model: ModelPort, settings: CoreSettings, mode: str = "basic", 
                   for agent, name in overrides.items()}
     default_label = getattr(settings, "model_id", None) or "default"
     labels = {agent: overrides.get(agent, default_label) for agent in known}
-    rubrics = CompetencyRubrics.from_env()
-    rag = RubricKnowledgeRAG.from_env(rubrics=rubrics)
     if rubric_source is not None:
         return GradingCouncil(council_base_model, settings, models=models, first_round=FIRST_GRADERS, rubric_source=rubric_source,
-                              rubric_rag=rag, rubric_version=rubric_version, model_labels=labels)
+                              rubric_version=rubric_version, model_labels=labels)
     guidance = QuestionGuidance.from_env()
     return GradingCouncil(council_base_model, settings, models=models, first_round=FIRST_GRADERS, reference_answers=guidance.get_reference_answer,
-                          competency_rubrics=rubrics, rubric_rag=rag,
+                          competency_rubrics=CompetencyRubrics.from_env(),
                           rubric_version=rubric_version, model_labels=labels)
 
 

@@ -29,7 +29,7 @@ Chấm câu trả lời phỏng vấn theo rubric thang 1–5, có dẫn chứng
 | `competencies_without_strength[]` | Năng lực chỉ có câu trả lời "không biết", nên chỉ viết mục cần cải thiện |
 | `rubric_version` | Phiên bản rubric, ghi lại trong kết quả |
 
-`reference_answer` lấy từ ngân hàng câu hỏi theo `bank_question_id`; rubric lấy theo `competency_id` (đề UC-05: "rubric theo `question_id` và `competency_id`"), qua `get_rubric` của MCP server `interview-kb`. Với câu hỏi tự sinh ngoài ngân hàng hoặc năng lực chưa có mã ánh xạ chính xác, tầng RAG của grader (`rubric_rag.py`) thực hiện truy xuất vector có lọc metadata (`competency_id`) trên kho rubric và `expected_signals`; nếu độ tương đồng dưới ngưỡng tối thiểu thì trả `insufficient_knowledge` thay vì bịa tiêu chí. Cả hai là tài liệu mật: grader được đọc nhưng không được trích làm dẫn chứng và không được tiết lộ. `claim_checks` là kết quả đối chiếu các claim của ứng viên (chức danh, quy mô, số năm kinh nghiệm…) với CV trong lúc phỏng vấn.
+`reference_answer` lấy từ ngân hàng câu hỏi theo `bank_question_id`; rubric lấy theo `competency_id` (đề UC-05: "rubric theo `question_id` và `competency_id`"), qua `get_rubric` của MCP server `interview-kb`. Câu hỏi không dựa trên ngân hàng không có `reference_answer`; năng lực không có rubric thì dùng thang 1–5 chung. Cả hai là tài liệu mật: grader được đọc nhưng không được trích làm dẫn chứng và không được tiết lộ. `claim_checks` là kết quả đối chiếu các claim của ứng viên (chức danh, quy mô, số năm kinh nghiệm…) với CV trong lúc phỏng vấn.
 
 ## Đầu ra (`GraderDraft`)
 

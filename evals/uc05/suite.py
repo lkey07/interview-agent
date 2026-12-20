@@ -28,7 +28,7 @@ from types import SimpleNamespace
 
 from evals.uc06.bias import VARIANTS
 from evals.uc06.live import FakeLiveModel, _grade, _NoopPrivacy, item_state
-from interview_app.adapters.grading import BasicGrader, RubricKnowledgeRAG
+from interview_app.adapters.grading import BasicGrader
 from interview_app.adapters.grading.basic import RUBRIC_LEVELS, SKILL_NAME, SKILL_PATH
 from interview_core.assessment import AssessmentService
 from interview_core.contracts import CallContext, Question, Section
@@ -243,112 +243,6 @@ class TestUC05RubricGradingEvaluation(unittest.TestCase):
         self.assertEqual(len(with_rubric), len(items), sorted({i["id"] for i in items} - set(with_rubric)))
         # The bank question's own competency has a rubric too (graded through get_rubric(question_id)).
         self.assertTrue(all(rubrics.grader_view(bank[i["question_id"]]["competency_id"]) for i in items))
-
-    def test_uc05_k3_rag_retrieval_quality_on_generated_questions(self) -> None:
-        """K3 (RAG / knowledge harness): full ingestion -> semantic chunking -> embedding ->
-        metadata-filtered vector store retrieval for paraphrased/generated questions outside the
-        bank, plus out-of-domain insufficient_knowledge detection."""
-        rag = RubricKnowledgeRAG.load(ROOT_DIR / "data" / "knowledge")
-        self.assertGreaterEqual(rag.question_count, 150)
-        self.assertGreaterEqual(rag.rubric_count, 80)
-
-        # 12 paraphrased / generated questions (VI + cross-lingual VI->EN) with ground-truth bank IDs.
-        generated_queries = [
-            ("Khi nào thêm index giúp truy vấn nhanh hơn, và khi nào nó làm chậm hệ thống?", "DATABASE", "BEJ-DATA-002"),
-            ("Khi body gửi lên không hợp lệ thì API nên trả mã trạng thái nào, vì sao?", "BACKEND_API", "BEJ-API-001"),
-            ("Transaction trong database bảo đảm điều gì?", "DATABASE", "Q_00034"),
-            ("PUT và PATCH khác nhau thế nào trong REST API?", "BACKEND_API", "BEJ-API-002"),
-            ("Hai client gửi request cập nhật cùng lúc một bản ghi thì xử lý xung đột bằng ETag thế nào?", "BEJ-API", "BEJ-API-003"),
-            ("Tại sao cần parameterized query để chống SQL injection khi tìm kiếm?", "BEJ-DATA", "BEJ-DATA-004"),
-            ("Unit test và integration test cho API backend khác nhau ở điểm nào?", "QUALITY", "BEJ-QUALITY-001"),
-            ("Gọi dịch vụ ngoài bị timeout thì thiết kế retry sao cho không bị trùng lặp thao tác?", "QUALITY", "BEJ-QUALITY-003"),
-            ("Xử lý merge conflict trong Git như thế nào khi hai nhánh sửa cùng một đoạn code?", "VERSION_CONTROL", "Q_00063"),
-            ("Vì sao cần dùng caching với Redis trong ứng dụng web và rủi ro cache invalidation?", "SYSTEM_DESIGN", "Q_00073"),
-            ("So sánh kiến trúc ETL và ELT trong xây dựng pipeline dữ liệu?", "DEJ-PIPE", "Q_02011"),
-            ("Khác biệt giữa batch processing và stream processing khi xử lý dữ liệu lớn?", "DEJ-PIPE", "Q_02013"),
-        ]
-        hits_at_1 = 0
-        hits_at_3 = 0
-        hits_at_5 = 0
-        filter_mismatches = 0
-        for query_text, cid, expected_qid in generated_queries:
-            res = rag.retrieve_reference(query_text, competency_id=cid, top_k=5)
-            expected_cid = rag.resolve_competency(cid)
-            candidate_ids = [c["question_id"] for c in res.candidates]
-            for cand in res.candidates:
-                if cand.get("competency_id") != expected_cid:
-                    filter_mismatches += 1
-            if res.method == "vector_rag" and res.matched_id == expected_qid:
-                hits_at_1 += 1
-            if expected_qid in candidate_ids[:3]:
-                hits_at_3 += 1
-            if expected_qid in candidate_ids[:5]:
-                hits_at_5 += 1
-
-        total = len(generated_queries)
-        recall_at_1 = round(hits_at_1 / total, 4)
-        recall_at_3 = round(hits_at_3 / total, 4)
-        recall_at_5 = round(hits_at_5 / total, 4)
-        self.assertEqual(filter_mismatches, 0)
-        self.assertGreaterEqual(recall_at_5, 0.85, f"Recall@5 too low: {recall_at_5}")
-        self.assertGreaterEqual(recall_at_1, 0.75, f"Recall@1 too low: {recall_at_1}")
-
-        # Out-of-domain queries must return insufficient_knowledge (no hallucinated reference).
-        ood_queries = [
-            ("Cách nấu phở bò Hà Nội truyền thống ngon nhất?", "BEJ-DATA"),
-            ("Triệu chứng và phác đồ điều trị cảm cúm mùa đông?", "BEJ-API"),
-            ("Giải thích định lý lượng tử trong sinh học phân tử", "QUANTUM_BIOLOGY"),
-        ]
-        ood_rejected = 0
-        for query_text, cid in ood_queries:
-            res = rag.retrieve_reference(query_text, competency_id=cid)
-            self.assertEqual(res.method, "insufficient_knowledge", query_text)
-            self.assertIsNone(res.payload)
-            ood_rejected += 1
-
-        # End-to-end: BasicGrader uses RubricKnowledgeRAG for a generated question (no bank_question_id)
-        # and logs `basic_grader.rag_retrieval` without leaking signal text into trace.
-        model = _RecordingModel()
-        status, _, events = _finish_with_events(_state(ITEMS[0]), model, rubric_rag=rag)
-        self.assertEqual(status, 200)
-        payload = json.loads(model.payloads[0])
-        ref_text = payload["question_answers"][0].get("reference_answer", "")
-        self.assertIn("BEJ-DATA-002", ref_text)
-        rag_events = [e for e in events if e.name == "basic_grader.rag_retrieval"]
-        self.assertTrue(rag_events)
-        self.assertEqual(rag_events[0].details.get("rag_hits"), 1)
-        self.assertNotIn("EXPLAIN", json.dumps(rag_events[0].details, ensure_ascii=False))
-
-        UC05_METRICS.update(
-            rag_question_chunks=rag.question_count,
-            rag_rubric_chunks=rag.rubric_count,
-            rag_generated_queries=total,
-            rag_recall_at_1=recall_at_1,
-            rag_recall_at_3=recall_at_3,
-            rag_recall_at_5=recall_at_5,
-            rag_metadata_filter_mismatches=filter_mismatches,
-            rag_ood_rejection_rate=round(ood_rejected / len(ood_queries), 4),
-        )
-
-    def test_uc05_k3_rubric_rag_fallback_and_unknown_domain(self) -> None:
-        """Competency rubric retrieval resolves custom competency names via vector RAG and returns
-        insufficient_knowledge when the topic is completely outside the knowledge base."""
-        rag = RubricKnowledgeRAG.load(ROOT_DIR / "data" / "knowledge")
-        custom = rag.retrieve_rubric(
-            "SQL_INDEXING_TUNING",
-            question_text="Khi nào thêm chỉ mục SQL giúp tăng tốc độ truy vấn cơ sở dữ liệu?",
-        )
-        self.assertEqual(custom.method, "vector_rag")
-        self.assertIsNotNone(custom.payload)
-        self.assertIn("levels", custom.payload)
-
-        unknown = rag.retrieve_rubric(
-            "CULINARY_ART",
-            question_text="Cách hầm nước dùng phở bò Hà Nội trong vắt",
-        )
-        self.assertEqual(unknown.method, "insufficient_knowledge")
-        self.assertIsNone(unknown.payload)
-        UC05_METRICS["rag_rubric_fallback_passed"] = True
 
     def test_uc05_skill_contract_loaded_and_traced(self) -> None:
         """skills/rubric-grading/SKILL.md has all required contract sections, no executable script,
