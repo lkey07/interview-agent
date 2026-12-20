@@ -361,8 +361,9 @@ def create_application(
             from .features.coach import CoachService, CoachStore, register_coach_routes
 
             dependencies.coach = CoachStore(store.engine)
-            # Nobody waits for the coach, so its model may think longer than the interviewer's.
-            thinking = LLMClient(replace(settings, thinking_level="high")) if isinstance(model, LLMClient) else model
+            # Nobody waits for the coach, so its model may be a stronger one that thinks longer.
+            thinking = LLMClient(replace(settings, thinking_level="high", model_id=os.getenv("COACH_MODEL") or settings.model_id)
+                                 ) if isinstance(model, LLMClient) else model
             coach = CoachService(dependencies.coach, store, memory, settings, replace(dependencies, model=thinking))
             dependencies.on_graded = coach.start
             register_coach_routes(app, coach=coach, identity=identity)

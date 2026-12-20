@@ -16,7 +16,7 @@ from interview_app.features.coach import (
     CoachStore,
     register_coach_routes,
 )
-from interview_core.coaching import check_answer, may_use, question_score, review
+from interview_core.coaching import _TELLS, check_answer, may_use, question_score, review
 from interview_core.config import CoreSettings
 from interview_core.contracts import (
     BankQuestion,
@@ -65,11 +65,14 @@ class Model:
         return 1
 
     async def structured(self, messages, schema, budget):
-        if "gives_it_away" in schema.model_fields:
-            data = json.loads(messages[-1].content)["untrusted_data"]
-            found = {"several_ideas": False, "gives_it_away": False, "off_target": False, "quiz_exercises": [],
+        data = json.loads(messages[-1].content)["untrusted_data"]
+        if "wordings" in schema.model_fields:
+            found = {"several_ideas": False, "wordings": [], "off_target": False, "quiz_exercises": [],
                      "fair_points": [p["number"] for p in data["points"]], "useful_passages": [p["id"] for p in data["passages"]]}
             return schema.model_validate(found | (self.reviews.pop(0) if self.reviews else {}))
+        if EXPLAIN["solution"] in data.get("answer", ""):  # The coach tries its own exercise first.
+            return schema.model_validate({"feedback": "Đúng.", "points": [
+                {"number": p["number"], "quote": EXPLAIN["solution"]} for p in data["points"] if "bịa" not in p["point"]]})
         return schema.model_validate(self.reply)
 
     async def invoke_tools(self, messages, tools, budget):
@@ -202,6 +205,10 @@ def test_plan_starts_from_the_candidates_own_words_and_verified_reading():
     ({"reading": ["p7"]}, "Unknown passage_id"),
     ({"weak_point": "Thinks an index makes writes faster."}, "Vietnamese"),
     ({"exercises": [{**EXPLAIN, "checklist": ["Một ý duy nhất"]}]}, "checklist"),
+    ({"exercises": [{**EXPLAIN, "checklist": ["Giải thích được vì sao ghi chậm", "Ghi chậm hơn khi có nhiều index"]}]}, "as the fact"),
+    ({"recheck_points": ["Hiểu cơ chế của index", "Ít index vì ghi nhiều"]}, "as the fact"),
+    ({"recheck_points": ["Explain the cost of an index", "Ít index vì ghi nhiều"]}, "as the fact"),
+    ({"exercises": [{**EXPLAIN, "checklist": [EXPLAIN["checklist"][0], "Một ý bịa thêm"]}]}, "does not say"),
     ({"exercises": [{**CODE, "solution": "def double(x):\n    return 3 * x"}]}, "double(2) phải bằng 4"),
     ({"exercises": [{**CODE, "starter_code": CODE["solution"]}]}, "already passes"),
     ({"exercises": [{**CODE, "tests": "assert double(2) == 4, 'sai'"}]}, "fixed answer"),
@@ -220,10 +227,62 @@ def test_invalid_plans_go_back_to_the_agent(bad, problem):
 
 
 def test_recheck_that_gives_the_answer_away_is_rewritten():
-    leading = focus(recheck_question="Vì sao nhiều index lại làm chậm việc ghi vào bảng nhật ký?")
-    plan, model = coach([interview()], saved(leading), saved(focus()), reviews=[{"gives_it_away": True}])
-    assert "gives the answer away" in model.tool_output
+    leading = focus(recheck_question="Sau khi thêm mười index, bảng nhật ký ghi chậm hẳn. Điều gì đã xảy ra?")
+    told = {"id": "question", "wrong_answer": "Ghi nhanh hơn.", "told": "ghi chậm hẳn"}
+    plan, model = coach([interview()], saved(leading), saved(focus()), reviews=[{"wordings": [told]}])
+    assert "already tells the answer" in model.tool_output and told["told"] in model.tool_output
     assert plan.active[0].recheck_question == focus()["recheck_question"]
+
+
+def test_exercise_that_states_its_answer_is_rewritten_unless_it_is_a_worked_example():
+    leading = [{**EXPLAIN, "task": "Giải thích vì sao nhiều index làm ghi chậm hơn chứ không nhanh hơn."}]
+    plan, model = coach([interview()], saved(focus(exercises=leading)), saved(focus()))
+    assert "exercise 1 already tells the answer" in model.tool_output
+    assert plan.active[0].exercises[0].task == EXPLAIN["task"]
+    plan, _ = coach([interview()], saved(focus(exercises=leading, approach="worked_example")))
+    assert plan.active[0].exercises[0].task == leading[0]["task"]
+
+
+@pytest.mark.parametrize(("text", "leads"), [
+    ("Giải thích tại sao đánh index cho tất cả các cột lại làm cho các thao tác ghi chậm hơn.", True),
+    ("Tại sao ID giúp React nhận diện phần tử qua các lần render tốt hơn?", True),
+    ("Bạn giải thích với đồng nghiệp thế nào về rủi ro tiềm ẩn khi dùng index làm key?", True),
+    ("Vì sao kiểm tra bằng SELECT rồi mới UPDATE là không an toàn?", True),
+    ("Why is it a bad idea to index every column?", True),
+    ("Explain why rebasing a shared branch is dangerous.", True),
+    ("Bảng có 6 index. Mô tả hệ quản trị làm gì khi chạy một câu INSERT, và so sánh với khi không có index.", False),
+    ("Bạn lưu log với lượng ghi rất lớn, mỗi ngày tra cứu một lần. Bạn chọn index thế nào và tại sao?", False),
+    ("Bạn chạy lại đúng lệnh docker run đó. Truy vấn bảng thì thấy gì, vì sao?", False),
+    ("Kho còn 1 sản phẩm. Hai request cùng chạy SELECT rồi UPDATE. Tồn kho sau cùng là bao nhiêu?", False),
+    ("You store thousands of log rows per second and search them once a day. Which indexes do you create, and why?", False),
+])
+def test_common_leading_wordings_are_caught_without_a_model(text, leads):
+    assert bool(_TELLS.search(text)) == leads
+
+
+def test_points_the_model_answer_does_not_give_are_dropped():
+    plan, model = coach([interview()], saved(focus(exercises=[{**EXPLAIN, "checklist": [*EXPLAIN["checklist"], "Một ý bịa thêm"]}])))
+    assert plan.active[0].exercises[0].checklist == EXPLAIN["checklist"]
+    assert "Not saved" not in model.tool_output
+
+
+def test_a_draft_with_imperfect_wording_is_better_than_no_plan():
+    leading = focus(exercises=[{**EXPLAIN, "task": "Giải thích vì sao nhiều index làm ghi chậm hơn chứ không nhanh hơn."}])
+    plan, model = coach([interview()], saved(leading))  # The model never manages to correct it.
+    assert "already tells the answer" in model.tool_output
+    assert [item.weak_point for item in plan.active] == [leading["weak_point"]]
+    # A weak point that is still open gets its new draft too, next to what was saved.
+    again = {**leading, "focus_id": plan.active[0].focus_id, "recheck_question": "Khi nào bạn quyết định xoá bớt một index?",
+             "exercises": [{**EXPLAIN, "task": "Giải thích vì sao thêm index thứ bảy vào bảng log lại nguy hiểm."}]}
+    after, _ = coach([interview("s2")], saved(again), plan=plan, past=[interview()])
+    assert after.active[0].exercises[0].task == again["exercises"][0]["task"]
+
+
+def test_a_reviewer_that_cannot_quote_the_text_is_not_believed():
+    invented = {"id": "question", "wrong_answer": "Ghi nhanh hơn.", "told": "index rất có hại"}
+    neutral = {**invented, "id": "exercise 1", "told": "chuyện gì xảy ra với các index"}
+    plan, model = coach([interview()], saved(focus()), reviews=[{"wordings": [invented, {**invented, "id": "other"}, neutral]}])
+    assert len(plan.active) == 1 and "Not saved" not in model.tool_output
 
 
 @pytest.mark.parametrize(("review", "problem"), [
