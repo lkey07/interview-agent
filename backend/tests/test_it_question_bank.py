@@ -2,6 +2,8 @@
 import asyncio
 import json
 import os
+import re
+from collections import Counter
 from pathlib import Path
 from unittest.mock import Mock
 
@@ -15,6 +17,7 @@ from interview_app.features.knowledge.catalog import (
     load_catalog,
 )
 from interview_core.errors import CoreError
+from interview_core.language import has_vietnamese_diacritics
 
 
 class MemoryVectorStore:
@@ -115,13 +118,27 @@ def test_missing_or_broken_catalog_fails_loudly(tmp_path, monkeypatch):
             load_catalog(root)
 
 
+def test_every_competency_has_vietnamese_questions_that_match_their_english_version():
+    bank = json.loads((Path(__file__).parents[2] / 'data/knowledge/question_bank.json').read_text(encoding='utf-8'))
+    rows = {q['question_id']: q for q in bank['questions']}
+    vietnamese = Counter(q['competency_id'] for q in rows.values() if q['language'] == 'vi')
+    assert all(vietnamese[q['competency_id']] >= 3 for q in rows.values())
+    pairs = [(rows[key.removesuffix('-VI')], row) for key, row in rows.items() if key.removesuffix('-VI') in rows.keys() - {key}]
+    assert len(pairs) == 372
+    for source, row in pairs:
+        assert row['language'] == 'vi' and has_vietnamese_diacritics(row['text'])
+        assert {**row, **{k: source[k] for k in ('question_id', 'language', 'text')}} == source
+        # Names and code stay as they are: only the sentence around them is translated.
+        assert all(code in row['text'] for code in re.findall(r'`[^`]+`', source['text'])), row['question_id']
+
+
 @needs_private_catalog
 def test_software_engineer_and_data_science_have_bilingual_questions_at_each_level(private_catalog):
     store = MemoryVectorStore()
     port = VectorKnowledgePort(store)
     assert port.catalog.version == "uc02-v2"
     assert len(port.catalog.competencies) == 86
-    assert len(port.catalog.questions) == 1187
+    assert len(port.catalog.questions) == 1567
     # Grading guidance is private and separate: it never enters the catalog folder or the vector store.
     assert not any('guidance' in entry.name for entry in _private_catalog_dir().iterdir())
 
@@ -156,7 +173,7 @@ def test_catalog_retrieval_and_reload(private_catalog):
         rows = await port.search_questions(None, ["BEJ-API","BEJ-DATA"], "junior", "en", 4, question_type="technical")
         assert [r.competency_id for r in rows] == ["BEJ-API","BEJ-DATA"] * 2
         assert all(r.language == "en" and r.type == "technical" and r.bank_version == port.catalog.version for r in rows)
-        assert await port.search_questions(None, ["DEJ-PIPE"], "junior", "vi", 10) == []
+        assert await port.search_questions(None, ["BEJ-SYSTEM"], "junior", "vi", 10, question_type="behavioral") == []
         assert all("expected_answer" not in d.metadata for d in store.docs.values())
     asyncio.run(run())
 
