@@ -113,6 +113,13 @@ python -m pytest backend/tests
 python evals/run_evals.py --suite all
 ```
 
+UI tests run the built web app in a browser, on a desktop and a phone size, against a stub backend (no AI key needed):
+
+```bash
+cd frontend && npm ci && npx playwright install chromium
+npm run build && npm run test:e2e
+```
+
 ## Project structure
 
 ```text
