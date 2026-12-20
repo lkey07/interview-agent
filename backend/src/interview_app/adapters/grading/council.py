@@ -203,7 +203,6 @@ _RUBRIC_V5 = _RUBRIC_V4 + """
 
 Unanswered parts (enforced):
 - unanswered_parts, when present, names what the question asked for and the answer says nothing about; this was checked before. Treat these parts as missing key points, do not call the answer complete in comments, signals or feedback, and give completeness at most 3 when half of the question is open.
-- A quote covers a key point only if somebody who reads nothing but the quote learns that point from it; sharing a word with it is not enough.
 
 Competencies with several questions (enforced):
 - The competency score follows its questions. Average accuracy, completeness and explanation of each question, then average the questions: the competency score is one of the two whole numbers around that average. Use the rubric to choose between them."""
@@ -634,8 +633,9 @@ class _CouncilRun:
             coverage = self._part_coverage.get(item.question_id)
             if coverage is not None and coverage.unanswered:
                 item.completeness = min(item.completeness, _ceiling(1 - len(coverage.unanswered) / coverage.parts))
-                note = "Phần chưa trả lời: " if ctx.get("language") == "vi" else "Not answered: "
-                item.comment = f"{item.comment.rstrip()} {note}{'; '.join(coverage.unanswered)}."[:800]
+                if len(coverage.unanswered) < coverage.parts:
+                    note = "Phần chưa trả lời: " if ctx.get("language") == "vi" else "Not answered: "
+                    item.comment = f"{item.comment.rstrip()} {note}{'; '.join(coverage.unanswered)}."[:800]
             for point in item.key_points:
                 if point.coverage == "missing":
                     continue

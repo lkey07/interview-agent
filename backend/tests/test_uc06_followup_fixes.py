@@ -492,11 +492,10 @@ def test_an_unanswered_part_limits_completeness_and_is_named():
 
 
 def _parts(*parts):
-    return {"questions": [{"question_id": "q-db-1", "parts": [
-        {"part": part, "says": says, "answer_quote": quote} for part, says, quote in parts]}]}
+    return {"parts": [{"part": part, "says": says, "answer_quote": quote} for part, says, quote in parts]}
 
 
-def _check_parts(reply):
+def _check_parts(reply, question="How do you find and fix a slow query?"):
     from evals.uc06.cases import make_state
     from interview_core.answer_parts import check_parts
     from interview_core.config import CoreSettings
@@ -518,7 +517,7 @@ def _check_parts(reply):
             return schema.model_validate(reply)
 
     state = make_state({"q-db-1": FIXES, "q-api-1": "Em không biết ạ."})
-    questions = [GradeQuestion(question_id=q.question_id, based_on=None, competency_id=q.competency_id, text=q.text)
+    questions = [GradeQuestion(question_id=q.question_id, based_on=None, competency_id=q.competency_id, text=question)
                  for q in state.questions]
     model = Model()
     ctx = CallContext(owner_id="o", session_id="s", run_id="r", operation_id="op")
@@ -537,6 +536,7 @@ def test_parts_without_a_real_quote_count_as_unanswered():
         assert found == [PartCoverage(question_id="q-db-1", parts=2, unanswered=["finding"])]
     assert "Em không biết" not in model.seen  # An admission has nothing to split.
     assert _check_parts(_parts(fixing))[0] == []  # One part: the graders' key points are enough.
+    assert _check_parts(_parts(fixing), "Why is this query slow?")[1].seen is None  # Nothing is joined: no call.
 
 
 def test_grading_goes_on_without_the_parts_check():
