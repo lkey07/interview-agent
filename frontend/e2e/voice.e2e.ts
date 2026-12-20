@@ -181,6 +181,14 @@ test('the interviewer can be interrupted, but not by a cough', async ({ page }) 
 
   await talk(page, true);
   await expect(status(page, 'Đang nghe bạn')).toBeVisible();
+  await page.getByRole('button', { name: 'Tắt micro' }).click();
+  await expect(status(page, 'Đang hỏi')).toBeVisible();
+  await talk(page, false);
+  await page.getByRole('button', { name: 'Bật micro' }).click();
+  await page.waitForTimeout(500);
+
+  await talk(page, true);
+  await expect(status(page, 'Đang nghe bạn')).toBeVisible();
   google.hear('Cho em trả lời luôn nhé', true);
   await expect(page.getByTestId('caption')).toHaveText('Cho em trả lời luôn nhé');
   await talk(page, false);

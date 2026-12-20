@@ -414,6 +414,7 @@ export class VoiceCall {
   }
 
   setMuted(muted: boolean) {
+    if (this.held) this.resumeVoice(); // Nothing more will be heard that could decide it.
     this.micLevel = 0;
     this.spokeAt = this.changedAt = performance.now();
     this.set({ muted, sendsIn: null });
