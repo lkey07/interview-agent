@@ -5,6 +5,11 @@
 ``browser`` keeps speech in the candidate's browser (Web Speech API). ``openai`` is any server
 with OpenAI's audio API; the compose ``speech`` profile runs local ones (Gipformer STT,
 VieNeu TTS), so audio never leaves the deployment. ``gemini`` sends audio and text to Google.
+
+    SPEECH_LIVE = gemini | off     (default: off)
+
+``gemini`` adds real-time speech (live.py), which is then used instead of the two above; they stay
+the fallback when a live connection fails.
 """
 
 from __future__ import annotations
@@ -14,6 +19,7 @@ from dataclasses import dataclass, field
 
 from .common import Synthesizer, Transcriber
 from .gemini import DEFAULT_STT_MODEL, DEFAULT_TTS_MODEL, DEFAULT_VOICE, GeminiSpeech
+from .live import DEFAULT_LISTEN_MODEL, DEFAULT_SPEAK_MODEL, GeminiLive
 from .openai_compat import OpenAICompatSynthesizer, OpenAICompatTranscriber
 
 PROVIDERS = ("browser", "gemini", "openai")
@@ -46,10 +52,13 @@ class OpenAIEndpoint:
 class SpeechSettings:
     stt: str = "browser"
     tts: str = "browser"
+    live: bool = False
     gemini_key: str = ""
     gemini_stt_model: str = DEFAULT_STT_MODEL
     gemini_tts_model: str = DEFAULT_TTS_MODEL
     gemini_voice: str = DEFAULT_VOICE
+    live_listen_model: str = DEFAULT_LISTEN_MODEL
+    live_speak_model: str = DEFAULT_SPEAK_MODEL
     stt_endpoint: OpenAIEndpoint = field(default_factory=lambda: OpenAIEndpoint(
         url="http://stt:8000/v1", model="gipformer-1.5", languages=("vi",)))
     tts_endpoint: OpenAIEndpoint = field(default_factory=lambda: OpenAIEndpoint(
@@ -67,15 +76,21 @@ class SpeechSettings:
         # The chat key is a Gemini key only when chat calls Gemini natively (no LLM_BASE_URL).
         native_chat_key = "" if _env("LLM_BASE_URL") else _env("LLM_API_KEY")
         gemini_key = _env("SPEECH_API_KEY") or _env("GEMINI_EMBEDDING_API_KEY") or native_chat_key
+        live = _env("SPEECH_LIVE", "off").lower()
+        if live not in ("gemini", "off"):
+            raise ValueError(f"Unknown SPEECH_LIVE {live!r}; expected gemini or off")
         if "gemini" in (stt, tts) and not gemini_key:
             raise ValueError("Gemini speech needs SPEECH_API_KEY (or a Gemini key in "
                              "GEMINI_EMBEDDING_API_KEY / LLM_API_KEY)")
         rate = _env("SPEECH_TTS_SAMPLE_RATE", "24000")
         return cls(
-            stt=stt, tts=tts, gemini_key=gemini_key,
+            # Without a Gemini key (chat through another provider) speech just stays as it was.
+            stt=stt, tts=tts, live=live == "gemini" and bool(gemini_key), gemini_key=gemini_key,
             gemini_stt_model=_env("GEMINI_STT_MODEL", DEFAULT_STT_MODEL),
             gemini_tts_model=_env("GEMINI_TTS_MODEL", DEFAULT_TTS_MODEL),
             gemini_voice=_env("GEMINI_TTS_VOICE", DEFAULT_VOICE),
+            live_listen_model=_env("GEMINI_LIVE_LISTEN_MODEL", DEFAULT_LISTEN_MODEL),
+            live_speak_model=_env("GEMINI_LIVE_SPEAK_MODEL", DEFAULT_SPEAK_MODEL),
             stt_endpoint=OpenAIEndpoint(
                 url=_env("SPEECH_STT_URL", "http://stt:8000/v1"),
                 model=_env("SPEECH_STT_MODEL", "gipformer-1.5"),
@@ -92,6 +107,10 @@ class SpeechSettings:
                 sample_rate=int(rate) if rate and rate != "0" else None),
             timeout=float(_env("SPEECH_TIMEOUT_S", "60")),
         )
+
+    def build_live(self) -> GeminiLive | None:
+        return GeminiLive(self.gemini_key, listen_model=self.live_listen_model, speak_model=self.live_speak_model,
+                          voice=self.gemini_voice) if self.live else None
 
     def build(self) -> tuple[Transcriber | None, Synthesizer | None]:
         """The server providers; None where the browser does the work."""

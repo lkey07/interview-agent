@@ -333,9 +333,10 @@ def create_application(
     # Voice: STT and TTS each run in the browser or on a server provider (SPEECH_STT / SPEECH_TTS).
     speech_settings = speech_settings or SpeechSettings.from_env()
     transcriber, synthesizer = speech_settings.build()
-    if transcriber is not None or synthesizer is not None:
+    live = speech_settings.build_live()
+    if transcriber is not None or synthesizer is not None or live is not None:
         register_speech_routes(app, transcriber=transcriber, synthesizer=synthesizer, identity=identity,
-                               privacy=privacy, trace=trace, usage=usage)
+                               privacy=privacy, trace=trace, usage=usage, live=live)
 
     if isinstance(store, PostgresSessionStore):
         from .features.coding.agent import PostgresCodingSandboxAdapter
@@ -390,7 +391,7 @@ def create_application(
             "grading": grader is not None,
             "grading_council": isinstance(grader, GradingCouncil),
             # Where speech runs; the consent notice and the chat follow it.
-            "speech": {"stt": describe(transcriber), "tts": describe(synthesizer)},
+            "speech": {"stt": describe(transcriber), "tts": describe(synthesizer), "live": live is not None},
             "interview_kb": getattr(kb, "transport", None),
         }
 

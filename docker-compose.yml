@@ -88,6 +88,10 @@ services:
       COUNCIL_MAX_REQUESTS: ${COUNCIL_MAX_REQUESTS:-24}
       # Giọng nói (tuỳ chọn): browser (mặc định, nhẹ nhất cho deploy HTTPS), openai (local/custom) hoặc gemini.
       SPEECH_BACKEND: ${SPEECH_BACKEND:-browser}
+      # Nói chuyện thời gian thực bằng Gemini Live; off để chỉ dùng SPEECH_STT / SPEECH_TTS.
+      SPEECH_LIVE: ${SPEECH_LIVE:-gemini}
+      GEMINI_LIVE_LISTEN_MODEL: ${GEMINI_LIVE_LISTEN_MODEL:-}
+      GEMINI_LIVE_SPEAK_MODEL: ${GEMINI_LIVE_SPEAK_MODEL:-}
       SPEECH_STT: ${SPEECH_STT:-}
       SPEECH_TTS: ${SPEECH_TTS:-}
       SPEECH_STT_URL: ${SPEECH_STT_URL:-http://stt:8000/v1}
