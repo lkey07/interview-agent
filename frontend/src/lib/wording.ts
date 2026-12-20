@@ -1,3 +1,4 @@
+import type { Message } from '@/lib/i18n';
 import type { CoreReport } from '@/types/interview';
 
 /** Tên ngắn của một năng lực: phần trước dấu hai chấm của mô tả đầy đủ. */
@@ -69,10 +70,15 @@ export function readableReport(report: CoreReport): CoreReport {
 }
 
 /** Điểm 1–5 nói thành lời. */
-export function scoreWords(score: number): string {
+export function scoreWords(score: number): Message {
   if (score >= 4.5) return 'Rất tốt';
   if (score >= 4) return 'Tốt';
   if (score >= 3) return 'Khá, còn vài chỗ cần bù';
   if (score >= 2) return 'Cần luyện thêm';
   return 'Cần ôn lại từ nền tảng';
+}
+
+/** Vietnamese text of some length always has letters with marks. */
+export function isVietnamese(text: string): boolean {
+  return /[đ\u0300-\u036f]/i.test(text.normalize('NFD'));
 }

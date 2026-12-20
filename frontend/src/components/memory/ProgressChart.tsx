@@ -1,5 +1,6 @@
 'use client';
 
+import { useT } from '@/lib/i18n';
 import type { CompetencyProgressTrend, MemorySessionRecord } from '@/types/interview';
 
 const SERIES_COLORS = [
@@ -25,14 +26,15 @@ type Props = {
   nameOf: (competencyId: string) => string;
 };
 
-function shortDate(iso: string): string {
+function shortDate(iso: string, locale: string): string {
   const parsed = new Date(iso);
   if (Number.isNaN(parsed.getTime())) return iso.slice(0, 10);
-  return parsed.toLocaleDateString('vi-VN', { day: 'numeric', month: 'numeric' });
+  return parsed.toLocaleDateString(locale, { day: 'numeric', month: 'numeric' });
 }
 
 /** Scores per topic over at least two interviews. */
 export function ProgressChart({ sessions, trends, nameOf }: Props) {
+  const t = useT();
   const width = 720;
   const height = 280;
   const padLeft = 44;
@@ -53,14 +55,14 @@ export function ProgressChart({ sessions, trends, nameOf }: Props) {
       <div
         tabIndex={0}
         role="region"
-        aria-label="Biểu đồ điểm, cuộn ngang được"
+        aria-label={t('Biểu đồ điểm, cuộn ngang được')}
         className="w-full overflow-x-auto rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
       >
         {/* Giới hạn bề rộng để biểu đồ không chiếm cả màn hình. */}
         <svg
           viewBox={`0 0 ${width} ${height}`}
           role="img"
-          aria-label="Điểm từng chủ đề qua các buổi phỏng vấn"
+          aria-label={t('Điểm từng chủ đề qua các buổi phỏng vấn')}
           className="mx-auto h-auto w-full min-w-[460px] max-w-3xl text-[17px] sm:text-[15px] md:text-[12px] lg:text-[11px] [&:has(.series:hover)_.series:not(:hover)]:opacity-20"
         >
           {[1, 2, 3, 4, 5].map((tick) => {
@@ -92,9 +94,9 @@ export function ProgressChart({ sessions, trends, nameOf }: Props) {
                 textAnchor="middle"
                 fill="var(--muted)"
               >
-                <tspan x={x}>{`Buổi ${idx + 1}`}</tspan>
+                <tspan x={x}>{t('Buổi {0}', idx + 1)}</tspan>
                 <tspan x={x} dy="1.25em">
-                  {shortDate(session.date)}
+                  {shortDate(session.date, t.locale)}
                 </tspan>
               </text>
             );
@@ -133,7 +135,7 @@ export function ProgressChart({ sessions, trends, nameOf }: Props) {
                 {points.map((p) => (
                   <g key={`${trend.competency_id}-${p.point.session_id}`} className="group">
                     <title>
-                      {`${nameOf(trend.competency_id)}: ${p.point.score}/5 (${shortDate(p.point.date)})`}
+                      {`${nameOf(trend.competency_id)}: ${p.point.score}/5 (${shortDate(p.point.date, t.locale)})`}
                     </title>
                     <circle cx={p.x} cy={p.y} r={14} fill="transparent" />
                     <circle

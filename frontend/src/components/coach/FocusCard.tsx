@@ -1,8 +1,9 @@
+import { useT, type Message } from '@/lib/i18n';
 import { ExerciseCard } from '@/components/coach/ExerciseCard';
 import { shortName } from '@/lib/wording';
 import type { CoachApproach, CoachFocus, CoachResponse, RecheckResult } from '@/types/coach';
 
-const APPROACHES: Record<CoachApproach, string> = {
+const APPROACHES: Record<CoachApproach, Message> = {
   foundations: 'Ôn lại nền tảng',
   worked_example: 'Học từ ví dụ mẫu',
   contrast: 'So sánh hai khái niệm',
@@ -11,23 +12,25 @@ const APPROACHES: Record<CoachApproach, string> = {
   teach_back: 'Giảng lại cho người khác',
 };
 
-const OUTCOMES: Record<RecheckResult['outcome'], { label: string; tone: string }> = {
+const OUTCOMES: Record<RecheckResult['outcome'], { label: Message; tone: string }> = {
   solved: { label: 'Đã khắc phục', tone: 'text-success' },
   improved: { label: 'Có tiến bộ', tone: 'text-primary' },
   stuck: { label: 'Chưa tiến bộ', tone: 'text-warning' },
 };
 
-const score = (value: number) => `${value.toLocaleString('vi-VN', { maximumFractionDigits: 1 })}/5`;
+const score = (value: number, locale: string) =>
+  `${value.toLocaleString(locale, { maximumFractionDigits: 1 })}/5`;
 
 /** What each interview said about this weak point, with the way of practising in between. */
 function History({ focus }: { focus: CoachFocus }) {
+  const t = useT();
   const cameBack = focus.status === 'active' && focus.rechecks.at(-1)?.outcome === 'solved';
   const found = focus.quote && (
     <li>
       <p className="font-medium">
-        {cameBack ? 'Lỗi cũ quay lại' : 'Lúc phát hiện'}: {score(focus.baseline)}
+        {cameBack ? t('Lỗi cũ quay lại') : t('Lúc phát hiện')}: {score(focus.baseline, t.locale)}
       </p>
-      <p className="text-muted [overflow-wrap:anywhere]">Bạn nói: “{focus.quote}”</p>
+      <p className="text-muted [overflow-wrap:anywhere]">{t('Bạn nói: “{0}”', focus.quote)}</p>
     </li>
   );
   return (
@@ -37,13 +40,15 @@ function History({ focus }: { focus: CoachFocus }) {
         <li key={result.session_id}>
           <p>
             <span className={`font-semibold ${OUTCOMES[result.outcome].tone}`}>
-              {OUTCOMES[result.outcome].label}: {score(result.score)}
+              {t(OUTCOMES[result.outcome].label)}: {score(result.score, t.locale)}
             </span>{' '}
             <span className="text-muted">
-              sau khi luyện theo cách “{APPROACHES[result.approach].toLowerCase()}”
+              {t('sau khi luyện theo cách “{0}”', t(APPROACHES[result.approach]).toLowerCase())}
             </span>
           </p>
-          <p className="text-muted [overflow-wrap:anywhere]">Câu hỏi lại: {result.question}</p>
+          <p className="text-muted [overflow-wrap:anywhere]">
+            {t('Câu hỏi lại: {0}', result.question)}
+          </p>
         </li>
       ))}
       {cameBack && found}
@@ -58,6 +63,7 @@ export function FocusCard({
   focus: CoachFocus;
   onChecked: (response: CoachResponse) => void;
 }) {
+  const t = useT();
   const changed = focus.rechecks.length > 0 && focus.rechecks.at(-1)?.approach !== focus.approach;
   return (
     <article className="ui-card min-w-0 space-y-4 p-4 sm:p-6">
@@ -72,14 +78,14 @@ export function FocusCard({
 
       <div className="rounded-2xl bg-primary-light p-4 text-sm leading-relaxed">
         <p className="font-semibold text-primary">
-          {changed ? 'Đổi cách luyện' : 'Cách luyện'}: {APPROACHES[focus.approach]}
+          {changed ? t('Đổi cách luyện') : t('Cách luyện')}: {t(APPROACHES[focus.approach])}
         </p>
         <p className="mt-1">{focus.reason}</p>
       </div>
 
       {focus.reading.length > 0 && (
         <div className="text-sm">
-          <h4 className="font-semibold">Đọc trước</h4>
+          <h4 className="font-semibold">{t('Đọc trước')}</h4>
           <ul className="mt-1 space-y-1">
             {focus.reading.map((link) => (
               <li key={link.url} className="[overflow-wrap:anywhere]">
@@ -113,6 +119,7 @@ export function FocusCard({
 
 /** A weak point that needs no more work: one line, the history behind it on demand. */
 export function DoneFocus({ focus }: { focus: CoachFocus }) {
+  const t = useT();
   return (
     <li className="rounded-2xl border border-border-strong p-4 text-sm">
       <details>
@@ -120,7 +127,7 @@ export function DoneFocus({ focus }: { focus: CoachFocus }) {
           <span
             className={`font-semibold ${focus.status === 'solved' ? 'text-success' : 'text-muted'}`}
           >
-            {focus.status === 'solved' ? 'Đã khắc phục' : 'Đã khép lại'}:
+            {focus.status === 'solved' ? t('Đã khắc phục') : t('Đã khép lại')}:
           </span>{' '}
           {focus.weak_point}
         </summary>

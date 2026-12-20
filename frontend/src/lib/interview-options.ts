@@ -1,3 +1,5 @@
+import type { Message } from '@/lib/i18n';
+
 export const interviewRoles = [
   'AI Engineer',
   'Software Engineer',
@@ -32,7 +34,7 @@ export const interviewLanguages = [
 export type InterviewLanguage = (typeof interviewLanguages)[number]['value'];
 export const defaultInterviewLanguage: InterviewLanguage = 'vi';
 
-export function languageLabel(language?: string | null): string {
+export function languageLabel(language?: string | null): Message {
   return language === 'en' ? 'English' : 'Tiếng Việt';
 }
 

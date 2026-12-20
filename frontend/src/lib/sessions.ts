@@ -16,10 +16,10 @@ export type SessionSummary = {
 /** Interviews the user still has something to do in. */
 export const UNFINISHED = new Set(['PREPARING', 'READY', 'ACTIVE', 'PAUSED']);
 
-export function shortDate(iso: string): string {
+export function shortDate(iso: string, locale: string): string {
   const parsed = new Date(iso);
   if (Number.isNaN(parsed.getTime())) return iso;
-  return parsed.toLocaleDateString('vi-VN', {
+  return parsed.toLocaleDateString(locale, {
     timeZone: 'Asia/Ho_Chi_Minh',
     day: 'numeric',
     month: 'numeric',

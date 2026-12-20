@@ -16,6 +16,7 @@ from interview_app.features.knowledge.catalog import (
     QUESTIONS_FILE,
     load_catalog,
 )
+from interview_core.contracts import CompetencyDefinition
 from interview_core.errors import CoreError
 from interview_core.language import has_vietnamese_diacritics
 
@@ -130,6 +131,16 @@ def test_every_competency_has_vietnamese_questions_that_match_their_english_vers
         assert {**row, **{k: source[k] for k in ('question_id', 'language', 'text')}} == source
         # Names and code stay as they are: only the sentence around them is translated.
         assert all(code in row['text'] for code in re.findall(r'`[^`]+`', source['text'])), row['question_id']
+
+
+def test_every_competency_has_a_name_in_both_languages():
+    path = Path(__file__).parents[2] / 'data/knowledge/competency_frameworks.json'
+    for item in json.loads(path.read_text(encoding='utf-8'))['competencies']:
+        competency = CompetencyDefinition.model_validate({k: v for k, v in item.items() if k != 'role'})
+        assert len(competency.name('vi')) < 60 and len(competency.name('en')) < 60, item
+        assert not has_vietnamese_diacritics(competency.name('en')), item
+        # "DevSecOps" and "Pipeline" stay, the words around them do not.
+        assert has_vietnamese_diacritics(competency.name('vi')), item
 
 
 @needs_private_catalog

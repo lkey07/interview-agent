@@ -532,11 +532,12 @@ class PreparationWorkflow:
             if state.config.duration_min < 2 * sum(item.question_count for item in allocation):
                 warnings.append('SCENARIO_TIME_TIGHT')
             order = {item.competency_id: index for index, item in enumerate(allocation)}
-            titles = {item.competency_id: item.title or item.description
+            titles = {item.competency_id: item.name(state.config.language)
                       for item in holder['framework'].competencies}
-            vi_titles = {item.competency_id: item.title
-                         for item in holder['framework'].competencies
-                         if item.title and has_vietnamese_diacritics(item.title)}
+            vietnamese = state.config.language == 'vi'
+            short_titles = {item.competency_id: title for item in holder['framework'].competencies
+                            if (title := item.titles.get(state.config.language) or item.title)
+                            and has_vietnamese_diacritics(title) == vietnamese}
 
             def opener_inputs(current_allocation, current_openers):
                 current_planned = planner_allocation(current_allocation)
@@ -595,10 +596,10 @@ class PreparationWorkflow:
                     if planned is not None:
                         check_allocation(planned, planned_allocation)
                     scenario = merge_openers(planned, openers, allocation, titles, state.config)
-                    if state.config.language == 'vi':
-                        for section in scenario.sections:
-                            if section.title and not has_vietnamese_diacritics(section.title):
-                                section.title = vi_titles.get(section.competency_id, section.title)
+                    for section in scenario.sections:  # The planner sometimes copies a title in the other language.
+                        if (section.title and has_vietnamese_diacritics(section.title) != vietnamese
+                                and section.competency_id in short_titles):
+                            section.title = short_titles[section.competency_id]
                     validate_scenario(
                         scenario, state.profile, bank, holder['bundle'], state.config,
                         allocation=allocation, missing_competency_ids=set(missing),
@@ -703,7 +704,7 @@ class PreparationWorkflow:
             warnings.extend(unused)
             state.scenario = scenario
             state.scenario_topics = {
-                item.competency_id: item.title or item.description for item in holder['framework'].competencies
+                item.competency_id: item.name(state.config.language) for item in holder['framework'].competencies
             }
             state.status, state.warnings = 'READY', list(dict.fromkeys(warnings))
             return {'status': 'ready'}

@@ -1,7 +1,8 @@
 // Nội dung thông báo hiển thị trước mỗi phiên. Mỗi câu ở đây mô tả hành vi hiện có của hệ thống:
 // khi đổi cách lưu, xoá hoặc gửi dữ liệu ở backend thì sửa file này cùng lúc.
+import type { Message } from '@/lib/i18n';
 
-export const recordedText = [
+export const recordedText: Message[] = [
   'Tài khoản: email, mật khẩu (chỉ lưu dạng băm), trạng thái xác minh, số lần đăng nhập sai, thời điểm khoá tạm và mã OTP gửi qua email (dạng băm)',
   'Thời điểm bạn đồng ý gần nhất và việc bạn có cho phép trả lời bằng giọng nói',
   'Nội dung chữ trong CV và mô tả công việc (JD)',
@@ -19,7 +20,7 @@ export const recordedText = [
   'Nhật ký kỹ thuật, có chứa mã tài khoản, câu hỏi, câu trả lời và có thể cả trích đoạn CV, JD',
 ];
 
-export const purposes = [
+export const purposes: { title: Message; text: Message }[] = [
   {
     title: 'Quản lý tài khoản',
     text: 'Đăng nhập, xác minh email, đặt lại mật khẩu, khoá tạm khi nhập sai nhiều lần và gắn dữ liệu với bạn.',
@@ -59,9 +60,9 @@ export const purposes = [
 ];
 
 export type RetentionRow = {
-  data: string;
-  period: string;
-  detail?: string;
+  data: Message;
+  period: Message;
+  detail?: Message;
   /** true khi hệ thống chưa tự xoá. */
   unlimited?: boolean;
 };
@@ -112,6 +113,11 @@ export const retention: RetentionRow[] = [
     unlimited: true,
   },
   {
+    data: 'Số lần bạn tạo buổi, tải tài liệu và dùng giọng nói (chỉ mã tài khoản và thời điểm)',
+    period: '1–2 ngày',
+    detail: 'để tính giới hạn lượt dùng; xoá tài khoản không xoá sớm hơn',
+  },
+  {
     data: 'Cookie đăng nhập (chứa mã tài khoản và email) trên trình duyệt này',
     period: '7 ngày',
     detail: 'đăng xuất thì xoá sớm hơn',
@@ -128,7 +134,7 @@ export const retention: RetentionRow[] = [
   },
 ];
 
-export const processing = [
+export const processing: Message[] = [
   'Nội dung CV, JD, README GitHub, các tệp mã nguồn AI mở ra đọc và câu trả lời, cùng vai trò, cấp độ, hồ sơ tiến bộ và bài luyện bạn làm, được gửi tới các nhà cung cấp mô hình AI bên thứ ba do hệ thống cấu hình (ví dụ Google Gemini); khi bạn gửi phần giải thích bài lập trình, phần đó và mã nộp cũng được gửi. Thời gian họ giữ dữ liệu theo điều khoản của họ.',
   'Nếu CV có liên kết GitHub, hệ thống tải README và mã nguồn của kho công khai đó (tối đa 3 kho) để AI đọc và đặt câu hỏi; mã không được chạy, chỉ các đoạn dùng để hỏi được lưu cùng phiên. Nếu CV chỉ có liên kết trang cá nhân, hệ thống lấy các kho công khai gần đây của bạn. Mật khẩu và khoá truy cập trong mã được che khi nhận dạng được.',
   'Email của bạn và mã OTP được gửi qua máy chủ thư do hệ thống cấu hình; bên vận hành máy chủ thư có thể lưu lại theo điều khoản của họ.',

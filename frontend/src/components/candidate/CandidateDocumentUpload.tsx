@@ -1,15 +1,16 @@
 'use client';
 
+import { useT, type Translate } from '@/lib/i18n';
 import { useEffect, useRef, useState, type DragEvent } from 'react';
 import { BriefcaseBusiness, FileCheck2, FileText, UploadCloud, X } from 'lucide-react';
 import { SegmentedControl } from '@/components/ui/SegmentedControl';
 
 const MAX_BYTES = 5 * 1024 * 1024;
 
-function fileProblem(file: File) {
-  if (!/\.(pdf|docx|txt)$/i.test(file.name)) return 'Chỉ nhận tệp PDF, DOCX hoặc TXT.';
-  if (!file.size) return 'Tệp đang trống.';
-  if (file.size > MAX_BYTES) return 'Tệp vượt quá 5 MB.';
+function fileProblem(file: File, t: Translate) {
+  if (!/\.(pdf|docx|txt)$/i.test(file.name)) return t('Chỉ nhận tệp PDF, DOCX hoặc TXT.');
+  if (!file.size) return t('Tệp đang trống.');
+  if (file.size > MAX_BYTES) return t('Tệp vượt quá 5 MB.');
   return null;
 }
 
@@ -32,6 +33,7 @@ function FileDrop({
   disabled: boolean;
   onChange: (file: File | null) => void;
 }) {
+  const t = useT();
   const [dragging, setDragging] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
   const root = useRef<HTMLDivElement>(null);
@@ -46,7 +48,7 @@ function FileDrop({
 
   const take = (next: File | undefined) => {
     if (!next || disabled) return;
-    const found = fileProblem(next);
+    const found = fileProblem(next, t);
     setProblem(found);
     if (found) return;
     refocus.current = true;
@@ -77,7 +79,7 @@ function FileDrop({
           data-focus-target=""
           tabIndex={-1}
           role="group"
-          aria-label={`Đã chọn tệp ${name}: ${file.name}`}
+          aria-label={t('Đã chọn tệp {0}: {1}', name, file.name)}
           className={`flex min-h-56 flex-1 flex-col items-center justify-center gap-2 rounded-3xl border-2 bg-success-bg p-5 text-center outline-none focus-visible:ring-2 focus-visible:ring-primary ${dragging ? 'border-primary' : 'border-success'}`}
         >
           <span className="pop-in flex h-14 w-14 items-center justify-center rounded-2xl bg-surface text-success shadow-soft">
@@ -85,7 +87,7 @@ function FileDrop({
           </span>
           <p className="max-w-full break-all text-sm font-semibold text-foreground">{file.name}</p>
           <p className="text-xs text-muted">
-            {fileSize(file.size)} · {sent ? 'đã gửi' : 'chưa gửi đi'}
+            {fileSize(file.size)} · {sent ? t('đã gửi') : t('chưa gửi đi')}
           </p>
           <button
             type="button"
@@ -97,7 +99,7 @@ function FileDrop({
             }}
             className="ui-btn ui-btn-secondary mt-2 min-h-9 gap-1.5 px-4 py-1.5 text-xs"
           >
-            <X className="h-3.5 w-3.5" aria-hidden="true" /> Bỏ tệp {name}
+            <X className="h-3.5 w-3.5" aria-hidden="true" /> {t('Bỏ tệp {0}', name)}
           </button>
         </div>
       ) : (
@@ -115,11 +117,11 @@ function FileDrop({
             />
           </span>
           <span className="mt-2 font-display text-lg font-bold text-foreground">
-            {dragging ? 'Thả tệp vào đây' : `Chọn tệp ${name}`}
+            {dragging ? t('Thả tệp vào đây') : t('Chọn tệp {0}', name)}
           </span>
           <span className="text-xs text-muted">
-            Kéo thả hoặc bấm để chọn
-            <span className="block">PDF, DOCX, TXT · tối đa 5&nbsp;MB</span>
+            {t('Kéo thả hoặc bấm để chọn')}
+            <span className="block">{t('PDF, DOCX, TXT · tối đa 5 MB')}</span>
           </span>
           <input
             data-focus-target=""
@@ -171,6 +173,7 @@ type Props = {
 };
 
 export function CandidateDocumentUpload({ draft, onChange, sentFiles, disabled }: Props) {
+  const t = useT();
   // Thả tệp lệch ra ngoài ô không được làm trình duyệt mở tệp và rời trang.
   useEffect(() => {
     const block = (event: globalThis.DragEvent) => {
@@ -192,12 +195,12 @@ export function CandidateDocumentUpload({ draft, onChange, sentFiles, disabled }
             <FileText className="h-5 w-5" aria-hidden="true" />
           </span>
           <h2 id="cv-title" className="text-xl font-bold text-foreground">
-            CV của bạn
+            {t('CV của bạn')}
           </h2>
         </div>
         {/* Cùng chiều cao với hàng chọn cách thêm JD để hai ô thẳng nhau. */}
         <p className="my-4 flex min-h-12 items-center text-sm leading-relaxed text-muted">
-          Dùng để soạn câu hỏi và đối chiếu điều bạn kể khi phỏng vấn.
+          {t('Dùng để soạn câu hỏi và đối chiếu điều bạn kể khi phỏng vấn.')}
         </p>
         <FileDrop
           name="CV"
@@ -218,15 +221,15 @@ export function CandidateDocumentUpload({ draft, onChange, sentFiles, disabled }
             <BriefcaseBusiness className="h-5 w-5" aria-hidden="true" />
           </span>
           <h2 id="jd-title" className="text-xl font-bold text-foreground">
-            Mô tả công việc (JD)
+            {t('Mô tả công việc (JD)')}
           </h2>
         </div>
         <div className="my-4 flex min-h-12 flex-col justify-center">
           <SegmentedControl
-            label="Cách thêm JD"
+            label={t('Cách thêm JD')}
             options={[
-              { value: 'file', label: 'Tải tệp' },
-              { value: 'text', label: 'Nhập nội dung' },
+              { value: 'file', label: t('Tải tệp') },
+              { value: 'text', label: t('Nhập nội dung') },
             ]}
             value={draft.jdMethod}
             disabled={disabled}
@@ -245,11 +248,11 @@ export function CandidateDocumentUpload({ draft, onChange, sentFiles, disabled }
           />
         ) : (
           <textarea
-            aria-label="Nội dung JD"
+            aria-label={t('Nội dung JD')}
             value={draft.jdText}
             disabled={disabled}
             onChange={(event) => onChange({ jdText: event.target.value })}
-            placeholder="Dán mô tả công việc tại đây…"
+            placeholder={t('Dán mô tả công việc tại đây…')}
             className="ui-field min-h-56 flex-auto resize-y rounded-3xl bg-background disabled:opacity-60"
           />
         )}

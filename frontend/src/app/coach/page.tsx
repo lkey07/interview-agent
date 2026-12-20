@@ -1,5 +1,6 @@
 'use client';
 
+import { useT, type Translate } from '@/lib/i18n';
 import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { ArrowRight } from 'lucide-react';
@@ -12,16 +13,20 @@ import type { CoachPlan, CoachResponse } from '@/types/coach';
 
 const POLL_MS = 3000;
 
-function nextInterview(plan: CoachPlan): string | null {
+function nextInterview(plan: CoachPlan, t: Translate): string | null {
   if (plan.next_interview_in_days === null) return null;
   const date = new Date(plan.updated_at);
   date.setDate(date.getDate() + plan.next_interview_in_days);
   return date <= new Date()
-    ? 'Đã đến lúc phỏng vấn lại.'
-    : `Nên phỏng vấn lại vào khoảng ${date.toLocaleDateString('vi-VN', { weekday: 'long', day: 'numeric', month: 'numeric' })}.`;
+    ? t('Đã đến lúc phỏng vấn lại.')
+    : t(
+        'Nên phỏng vấn lại vào khoảng {0}.',
+        date.toLocaleDateString(t.locale, { weekday: 'long', day: 'numeric', month: 'numeric' }),
+      );
 }
 
 export default function CoachPage() {
+  const t = useT();
   const [data, setData] = useState<CoachResponse | null>(null);
   const [error, setError] = useState<string | null>(null);
 
@@ -32,11 +37,11 @@ export default function CoachPage() {
         retry ? { method: 'POST' } : { cache: 'no-store' },
       );
       const payload = await response.json();
-      if (!response.ok) throw new Error(payload.message || 'Không tải được lộ trình.');
+      if (!response.ok) throw new Error(t.server(payload, 'Không tải được lộ trình.'));
       setError(null);
       setData(payload as CoachResponse);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Không tải được lộ trình.');
+      setError(err instanceof Error ? err.message : t('Không tải được lộ trình.'));
     }
   }, []);
 
@@ -54,16 +59,18 @@ export default function CoachPage() {
   const working = data?.status === 'working';
   const active = plan?.focuses.filter((focus) => focus.status === 'active') ?? [];
   const done = plan?.focuses.filter((focus) => focus.status !== 'active') ?? [];
-  const when = plan && nextInterview(plan);
+  const when = plan && nextInterview(plan, t);
 
   return (
     <div className="app-backdrop min-h-screen text-foreground">
       <SiteHeader active="coach" />
       <main className="mx-auto max-w-4xl space-y-4 px-4 py-6 sm:px-6">
         <PageHeader
-          eyebrow="Luyện tập"
-          title="Lộ trình của bạn"
-          description="Sau mỗi buổi phỏng vấn, huấn luyện viên AI chọn điểm yếu cần xử lý, giao bài luyện và hỏi lại ở buổi sau. Nếu chưa tiến bộ, bạn sẽ luyện theo cách khác."
+          eyebrow={t('Luyện tập')}
+          title={t('Lộ trình của bạn')}
+          description={t(
+            'Sau mỗi buổi phỏng vấn, huấn luyện viên AI chọn điểm yếu cần xử lý, giao bài luyện và hỏi lại ở buổi sau. Nếu chưa tiến bộ, bạn sẽ luyện theo cách khác.',
+          )}
           actions={
             <Link
               href={
@@ -78,7 +85,7 @@ export default function CoachPage() {
               }
               className="ui-btn ui-btn-secondary"
             >
-              Phỏng vấn lại
+              {t('Phỏng vấn lại')}
               <ArrowRight className="h-4 w-4" aria-hidden="true" />
             </Link>
           }
@@ -91,7 +98,7 @@ export default function CoachPage() {
           >
             {error}
             <button type="button" className="ui-btn ui-btn-secondary" onClick={() => void load()}>
-              Thử lại
+              {t('Thử lại')}
             </button>
           </div>
         )}
@@ -100,12 +107,14 @@ export default function CoachPage() {
           <div role="status" className="ui-card p-5 text-sm">
             <p className="font-medium">
               {working
-                ? 'Huấn luyện viên đang xem lại buổi phỏng vấn mới nhất và soạn bài luyện…'
-                : 'Đang tải lộ trình…'}
+                ? t('Huấn luyện viên đang xem lại buổi phỏng vấn mới nhất và soạn bài luyện…')
+                : t('Đang tải lộ trình…')}
             </p>
             {working && (
               <p className="mt-1 text-muted">
-                Thường mất dưới hai phút. Bạn có thể rời trang này, việc soạn bài vẫn tiếp tục.
+                {t(
+                  'Thường mất dưới hai phút. Bạn có thể rời trang này, việc soạn bài vẫn tiếp tục.',
+                )}
               </p>
             )}
             <div aria-hidden="true" className="mt-3 h-1 overflow-hidden rounded-full bg-secondary">
@@ -116,26 +125,27 @@ export default function CoachPage() {
 
         {data?.status === 'failed' && (
           <div className="ui-card flex flex-wrap items-center justify-between gap-3 p-5 text-sm">
-            <p>Chưa soạn được lộ trình từ buổi phỏng vấn mới nhất.</p>
+            <p>{t('Chưa soạn được lộ trình từ buổi phỏng vấn mới nhất.')}</p>
             <button
               type="button"
               className="ui-btn ui-btn-secondary"
               onClick={() => void load(true)}
             >
-              Soạn lại
+              {t('Soạn lại')}
             </button>
           </div>
         )}
 
         {data?.status === 'empty' && (
           <div className="ui-card p-6 text-center text-sm leading-relaxed">
-            <p className="text-base font-semibold">Chưa có lộ trình</p>
+            <p className="text-base font-semibold">{t('Chưa có lộ trình')}</p>
             <p className="mx-auto mt-1 max-w-md text-muted">
-              Hoàn thành một buổi phỏng vấn, huấn luyện viên sẽ dựa vào câu trả lời của bạn để lập
-              lộ trình.
+              {t(
+                'Hoàn thành một buổi phỏng vấn, huấn luyện viên sẽ dựa vào câu trả lời của bạn để lập lộ trình.',
+              )}
             </p>
             <Link href="/" className="ui-btn ui-btn-primary mt-4">
-              Bắt đầu buổi đầu tiên
+              {t('Bắt đầu buổi đầu tiên')}
             </Link>
           </div>
         )}
@@ -158,10 +168,11 @@ export default function CoachPage() {
             ) : (
               data?.status === 'ready' && (
                 <section className="ui-card p-6 text-center text-sm leading-relaxed">
-                  <p className="text-base font-semibold">Không còn điểm yếu nào đang mở</p>
+                  <p className="text-base font-semibold">{t('Không còn điểm yếu nào đang mở')}</p>
                   <p className="mx-auto mt-1 max-w-md text-muted">
-                    Thử một buổi phỏng vấn khó hơn hoặc một vị trí khác để tìm ra điều cần luyện
-                    tiếp.
+                    {t(
+                      'Thử một buổi phỏng vấn khó hơn hoặc một vị trí khác để tìm ra điều cần luyện tiếp.',
+                    )}
                   </p>
                 </section>
               )
@@ -170,7 +181,7 @@ export default function CoachPage() {
             {plan.queue.length > 0 && (
               <section className="space-y-2" aria-labelledby="coach-queue">
                 <h2 id="coach-queue" className="text-base font-semibold">
-                  Luyện sau
+                  {t('Luyện sau')}
                 </h2>
                 <ol className="list-decimal space-y-2 rounded-2xl border border-border-strong p-4 pl-9 text-sm leading-relaxed">
                   {plan.queue.map((topic) => (
@@ -186,7 +197,7 @@ export default function CoachPage() {
             {done.length > 0 && (
               <section className="space-y-2" aria-labelledby="coach-done">
                 <h2 id="coach-done" className="text-base font-semibold">
-                  Đã xong
+                  {t('Đã xong')}
                 </h2>
                 <ul className="space-y-2">
                   {done.map((focus) => (

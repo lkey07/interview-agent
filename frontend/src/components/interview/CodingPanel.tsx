@@ -1,5 +1,6 @@
 'use client';
 
+import { useT, type Message, type Translate } from '@/lib/i18n';
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   AlertCircle,
@@ -113,7 +114,7 @@ const VERDICT_LABELS: Record<string, string> = {
   'Judge Error': 'Judge Error',
 };
 
-const VERDICT_SUBTITLES: Record<string, string> = {
+const VERDICT_SUBTITLES: Record<string, Message | undefined> = {
   Accepted: 'Chính xác trên tất cả testcase',
   'Wrong Answer': 'Kết quả trả về không khớp đáp án mong đợi',
   'Compile Error': 'Lỗi cú pháp Python',
@@ -125,24 +126,26 @@ const VERDICT_SUBTITLES: Record<string, string> = {
   'Judge Error': 'Lỗi nội bộ từ hệ thống chấm bài',
 };
 
-const DIFFICULTY_META: Record<Difficulty, { label: string; badgeClass: string; dotClass: string }> =
-  {
-    easy: {
-      label: 'Dễ',
-      badgeClass: 'border border-border-strong text-success',
-      dotClass: 'bg-success',
-    },
-    medium: {
-      label: 'Trung bình',
-      badgeClass: 'border border-border-strong text-warning',
-      dotClass: 'bg-warning',
-    },
-    hard: {
-      label: 'Khó',
-      badgeClass: 'border border-border-strong text-danger',
-      dotClass: 'bg-danger',
-    },
-  };
+const DIFFICULTY_META: Record<
+  Difficulty,
+  { label: Message; badgeClass: string; dotClass: string }
+> = {
+  easy: {
+    label: 'Dễ',
+    badgeClass: 'border border-border-strong text-success',
+    dotClass: 'bg-success',
+  },
+  medium: {
+    label: 'Trung bình',
+    badgeClass: 'border border-border-strong text-warning',
+    dotClass: 'bg-warning',
+  },
+  hard: {
+    label: 'Khó',
+    badgeClass: 'border border-border-strong text-danger',
+    dotClass: 'bg-danger',
+  },
+};
 
 // Kiểu dùng chung cho tab của hai khung và nút chọn testcase.
 const TAB_CLASS =
@@ -202,7 +205,7 @@ class RequestError extends Error {
   }
 }
 
-async function request<T>(url: string, options?: RequestInit): Promise<T> {
+async function request<T>(t: Translate, url: string, options?: RequestInit): Promise<T> {
   const response = await fetch(url, { cache: 'no-store', ...options });
   let payload: { message?: string; code?: string } | null = null;
   try {
@@ -212,17 +215,24 @@ async function request<T>(url: string, options?: RequestInit): Promise<T> {
   }
   if (!response.ok) {
     if (response.status === 429)
-      throw new RequestError('Hàng chấm đang bận. Vui lòng thử lại sau vài giây.', 429, payload?.code);
+      throw new RequestError(
+        t('Hàng chấm đang bận. Vui lòng thử lại sau vài giây.'),
+        429,
+        payload?.code,
+      );
     if (payload?.code === 'PROBLEM_ALREADY_SUBMITTED')
-      throw new RequestError('Bài này đã được nộp chính thức.', response.status, payload.code);
+      throw new RequestError(t('Bài này đã được nộp chính thức.'), response.status, payload.code);
     if (payload?.code === 'EXPLANATION_ALREADY_SAVED')
       throw new RequestError(
-        'Câu trả lời đã được ghi nhận. Hãy tải lại trang để xem.',
+        t('Câu trả lời đã được ghi nhận. Hãy tải lại trang để xem.'),
         response.status,
         payload.code,
       );
-    if (payload?.message) throw new RequestError(payload.message, response.status, payload.code);
-    throw new RequestError('Không thể kết nối với dịch vụ chấm bài.', response.status, payload?.code);
+    throw new RequestError(
+      t.server(payload, 'Không thể kết nối với dịch vụ chấm bài.'),
+      response.status,
+      payload?.code,
+    );
   }
   return payload as T;
 }
@@ -240,6 +250,7 @@ export function CodingPanel({
   timer: React.ReactNode;
   onViewReport: () => void;
 }) {
+  const t = useT();
   const url = '/api/v1/interviews/session/' + encodeURIComponent(sessionId) + '/coding';
   const [workspace, setWorkspace] = useState<Workspace | null>(null);
   const [selectedId, setSelectedId] = useState('');
@@ -270,7 +281,7 @@ export function CodingPanel({
   useEffect(() => {
     if (paused || loadedRevision.current === reload) return;
     let live = true;
-    request<Workspace>(url)
+    request<Workspace>(t, url)
       .then((data) => {
         if (!live) return;
         const isInitialLoad = loadedRevision.current === null;
@@ -282,7 +293,7 @@ export function CodingPanel({
         if (isInitialLoad) setError('');
       })
       .catch((e) => {
-        if (live) setError(e instanceof Error ? e.message : 'Không thể tải bài tập.');
+        if (live) setError(e instanceof Error ? e.message : t('Không thể tải bài tập.'));
       });
     return () => {
       live = false;
@@ -339,7 +350,7 @@ export function CodingPanel({
     let timer: ReturnType<typeof setTimeout>;
     async function poll() {
       try {
-        const row = await request<Attempt>(url + '?attempt=' + pendingId);
+        const row = await request<Attempt>(t, url + '?attempt=' + pendingId);
         if (!live) return;
         if (row.result) {
           setWorkspace(
@@ -362,7 +373,7 @@ export function CodingPanel({
           return;
         }
       } catch {
-        if (live) setError('Đang kết nối lại với bộ chấm…');
+        if (live) setError(t('Đang kết nối lại với bộ chấm…'));
       }
       if (live) timer = setTimeout(poll, 900);
     }
@@ -392,7 +403,7 @@ export function CodingPanel({
       for (const param of problem.params) {
         const raw = (tc.values[param] ?? '').trim();
         if (!raw) {
-          setTestcaseError(`Case ${i + 1}: tham số "${param}" không được để trống.`);
+          setTestcaseError(t('Case {0}: tham số "{1}" không được để trống.', i + 1, param));
           setActiveCaseIdx(i);
           setConsoleTab('testcase');
           return null;
@@ -401,7 +412,11 @@ export function CodingPanel({
           obj[param] = JSON.parse(raw);
         } catch {
           setTestcaseError(
-            `Case ${i + 1}: tham số "${param}" không đúng định dạng JSON (ví dụ mảng [1, 2], chuỗi "abc", số 5).`,
+            t(
+              'Case {0}: tham số "{1}" không đúng định dạng JSON (ví dụ mảng [1, 2], chuỗi "abc", số 5).',
+              i + 1,
+              param,
+            ),
           );
           setActiveCaseIdx(i);
           setConsoleTab('testcase');
@@ -412,7 +427,7 @@ export function CodingPanel({
     }
     setTestcaseError('');
     return parsed;
-  }, [editableCases, problem]);
+  }, [editableCases, problem, t]);
 
   const canExecute =
     !locked &&
@@ -427,7 +442,9 @@ export function CodingPanel({
       if (!canExecute || !problem) return;
       if (
         mode === 'submit' &&
-        !window.confirm('Bạn chỉ được nộp bài này một lần. Nộp chính thức phiên bản mã hiện tại?')
+        !window.confirm(
+          t('Bạn chỉ được nộp bài này một lần. Nộp chính thức phiên bản mã hiện tại?'),
+        )
       )
         return;
       let customCases: Record<string, unknown>[] | undefined;
@@ -443,7 +460,7 @@ export function CodingPanel({
       setTestcaseError('');
       setConsoleTab('result');
       try {
-        await request(url, {
+        await request(t, url, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
@@ -480,7 +497,7 @@ export function CodingPanel({
           setConsoleTab('testcase');
           return;
         }
-        setError(e instanceof Error ? e.message : 'Lỗi gửi bài.');
+        setError(e instanceof Error ? e.message : t('Lỗi gửi bài.'));
         if (e instanceof RequestError && e.status === 409) {
           setReload((n) => n + 1);
         }
@@ -488,7 +505,7 @@ export function CodingPanel({
         setSending(false);
       }
     },
-    [canExecute, isCustomModified, parseCustomCases, problem, source, url, workspace?.version],
+    [canExecute, isCustomModified, parseCustomCases, problem, source, t, url, workspace?.version],
   );
 
   const selectProblem = (id: string) => {
@@ -552,13 +569,13 @@ export function CodingPanel({
   };
 
   return (
-    <section aria-label="Không gian lập trình LeetCode" className="relative space-y-3">
+    <section aria-label={t('Không gian lập trình LeetCode')} className="relative space-y-3">
       {/* Top LeetCode-style Toolbar */}
       <header className="ui-card space-y-2 rounded-2xl p-2.5 sm:px-3">
         <div className="flex flex-wrap items-center justify-between gap-2.5">
           {/* Assigned Problems for this Interview Session */}
           <nav
-            aria-label="Bài tập của phiên phỏng vấn"
+            aria-label={t('Bài tập của phiên phỏng vấn')}
             className="flex flex-wrap items-center gap-2"
           >
             {workspace?.problems.map((item, idx) => {
@@ -580,7 +597,7 @@ export function CodingPanel({
                   {isSolved ? (
                     <CheckCircle2
                       className="pop-in h-4 w-4 shrink-0 text-success"
-                      aria-label="Đã giải"
+                      aria-label={t('Đã giải')}
                     />
                   ) : (
                     <span
@@ -588,11 +605,11 @@ export function CodingPanel({
                       aria-hidden="true"
                     />
                   )}
-                  <span>Bài {idx + 1}</span>
+                  <span>{t('Bài {0}', idx + 1)}</span>
                   <span
                     className={`rounded-full bg-surface px-1.5 py-0.5 text-[11px] font-medium ${meta.badgeClass}`}
                   >
-                    {meta.label}
+                    {t(meta.label)}
                   </span>
                 </button>
               );
@@ -611,7 +628,7 @@ export function CodingPanel({
               type="button"
               disabled={!canExecute}
               onClick={() => void sendAttempt('run')}
-              title="Chạy thử trên các test công khai (Ctrl + Enter)"
+              title={t('Chạy thử trên các test công khai (Ctrl + Enter)')}
               className="ui-btn ui-btn-secondary min-h-10 grow px-4 py-2 sm:grow-0"
             >
               {sending || pendingId ? (
@@ -619,7 +636,7 @@ export function CodingPanel({
               ) : (
                 <Play className="h-4 w-4 text-primary" aria-hidden="true" />
               )}
-              <span>Chạy thử</span>
+              <span>{t('Chạy thử')}</span>
               <span className="font-mono text-[11px] font-medium text-muted">
                 {editableCases.length || 3} test
               </span>
@@ -629,7 +646,7 @@ export function CodingPanel({
               type="button"
               disabled={!canExecute}
               onClick={() => void sendAttempt('submit')}
-              title="Nộp bài chấm toàn bộ 3 test công khai + 25 test ẩn (Ctrl + Shift + Enter)"
+              title={t('Nộp bài chấm toàn bộ 3 test công khai + 25 test ẩn (Ctrl + Shift + Enter)')}
               className="ui-btn ui-btn-primary min-h-10 grow px-4 py-2 sm:grow-0"
             >
               {sending || pendingId ? (
@@ -637,7 +654,7 @@ export function CodingPanel({
               ) : (
                 <CloudUpload className="h-4 w-4" aria-hidden="true" />
               )}
-              <span>{official ? 'Đã nộp chính thức' : 'Nộp bài chính thức'}</span>
+              <span>{official ? t('Đã nộp chính thức') : t('Nộp bài chính thức')}</span>
               <span className="font-mono text-[11px] font-medium">
                 {problem?.total_count ?? 28} test
               </span>
@@ -648,8 +665,11 @@ export function CodingPanel({
         {workspace && (
           <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border-strong pt-2 text-[13px]">
             <span className="text-muted" role="status">
-              Đã nộp {Object.keys(workspace.submissions ?? {}).length}/{workspace.problems.length}{' '}
-              bài
+              {t(
+                'Đã nộp {0}/{1} bài',
+                Object.keys(workspace.submissions ?? {}).length,
+                workspace.problems.length,
+              )}
             </span>
             {(remainingSeconds === 0 ||
               workspace.problems.every((item) => workspace.submissions?.[item.id]?.result)) && (
@@ -658,7 +678,7 @@ export function CodingPanel({
                 onClick={onViewReport}
                 className="ui-btn ui-btn-accent pop-in min-h-10 px-4 py-2"
               >
-                Xem kết quả tổng hợp
+                {t('Xem kết quả tổng hợp')}
               </button>
             )}
           </div>
@@ -705,10 +725,14 @@ export function CodingPanel({
         >
           <Clock className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
           <span>
-            Đã hết thời gian lập trình.{' '}
-            {workspace?.history.some((attempt) => attempt.mode === 'submit' && !attempt.result)
-              ? 'Đang chờ bộ chấm hoàn tất lượt nộp.'
-              : 'Bạn có thể gửi giải thích ngay tại bài đã nộp trước khi xem kết quả tổng hợp.'}
+            {t(
+              'Đã hết thời gian lập trình. {0}',
+              workspace?.history.some((attempt) => attempt.mode === 'submit' && !attempt.result)
+                ? t('Đang chờ bộ chấm hoàn tất lượt nộp.')
+                : t(
+                    'Bạn có thể gửi giải thích ngay tại bài đã nộp trước khi xem kết quả tổng hợp.',
+                  ),
+            )}
           </span>
         </p>
       )}
@@ -726,7 +750,7 @@ export function CodingPanel({
             className="min-h-9 rounded-full px-3 font-semibold underline underline-offset-4"
             onClick={() => setReload((n) => n + 1)}
           >
-            Tải lại
+            {t('Tải lại')}
           </button>
         </div>
       )}
@@ -737,7 +761,7 @@ export function CodingPanel({
           className="ui-card flex items-center justify-center gap-2 rounded-2xl px-4 py-10 text-[13px] text-muted"
         >
           <Loader2 className="h-4 w-4 animate-spin text-primary" aria-hidden="true" />
-          Đang tải bài tập…
+          {t('Đang tải bài tập…')}
         </div>
       )}
 
@@ -754,7 +778,7 @@ export function CodingPanel({
                 className={`${TAB_CLASS} ${leftTab === 'description' ? TAB_ON : TAB_OFF}`}
               >
                 <FileCode2 className="h-4 w-4" aria-hidden="true" />
-                Đề bài
+                {t('Đề bài')}
               </button>
               <button
                 type="button"
@@ -762,7 +786,7 @@ export function CodingPanel({
                 className={`${TAB_CLASS} ${leftTab === 'submissions' ? TAB_ON : TAB_OFF}`}
               >
                 <History className="h-4 w-4" aria-hidden="true" />
-                Lịch sử nộp
+                {t('Lịch sử nộp')}
                 {problemHistory.length > 0 && (
                   <span className="rounded-full border border-border-strong px-1.5 font-mono text-[11px]">
                     {problemHistory.length}
@@ -782,7 +806,7 @@ export function CodingPanel({
                     {workspace.solved_ids.includes(problem.id) && (
                       <span className="inline-flex items-center gap-1 rounded-full bg-success-bg px-2.5 py-0.5 text-xs font-semibold text-success">
                         <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
-                        Đã giải
+                        {t('Đã giải')}
                       </span>
                     )}
                   </div>
@@ -791,7 +815,7 @@ export function CodingPanel({
                     <span
                       className={`rounded-full px-2.5 py-0.5 font-medium ${DIFFICULTY_META[problem.difficulty].badgeClass}`}
                     >
-                      {DIFFICULTY_META[problem.difficulty].label}
+                      {t(DIFFICULTY_META[problem.difficulty].label)}
                     </span>
                     <span className="rounded-full border border-border-strong px-2.5 py-0.5 font-mono text-[11px] text-muted">
                       {problem.public.length} public · {problem.private_count} private
@@ -822,14 +846,14 @@ export function CodingPanel({
                 {/* 3 Public Examples (LeetCode style) */}
                 <div className="space-y-2">
                   <h4 className="text-[13px] font-semibold text-foreground">
-                    Ví dụ công khai ({problem.public.length})
+                    {t('Ví dụ công khai ({0})', problem.public.length)}
                   </h4>
                   {problem.public.map((example, idx) => (
                     <div
                       key={idx}
                       className="space-y-1.5 rounded-xl border border-border-strong p-3 text-[13px]"
                     >
-                      <p className="font-semibold text-foreground">Ví dụ {idx + 1}:</p>
+                      <p className="font-semibold text-foreground">{t('Ví dụ {0}:', idx + 1)}</p>
                       <div className="space-y-1 border-l-2 border-border-strong pl-3 font-mono text-[13px] leading-6">
                         <p className="[overflow-wrap:anywhere]">
                           <span className="font-semibold text-muted">Input: </span>
@@ -851,7 +875,9 @@ export function CodingPanel({
                         </p>
                         {example.explanation && (
                           <p className="font-sans text-[13px] leading-relaxed text-muted">
-                            <span className="font-semibold text-foreground">Giải thích: </span>
+                            <span className="font-semibold text-foreground">
+                              {t('Giải thích:')}{' '}
+                            </span>
                             {example.explanation}
                           </p>
                         )}
@@ -863,7 +889,7 @@ export function CodingPanel({
                 {/* Constraints */}
                 <div className="space-y-2">
                   <h4 className="text-[13px] font-semibold text-foreground">
-                    Ràng buộc (Constraints)
+                    {t('Ràng buộc (Constraints)')}
                   </h4>
                   <ul className="list-disc space-y-1.5 pl-5 text-[13px] text-foreground marker:text-muted">
                     {problem.constraints.map((rule, idx) => (
@@ -894,7 +920,7 @@ export function CodingPanel({
                           >
                             <span className="inline-flex items-center gap-1.5">
                               <Lightbulb className="h-3.5 w-3.5 text-muted" aria-hidden="true" />
-                              Gợi ý {idx + 1}
+                              {t('Gợi ý {0}', idx + 1)}
                             </span>
                             <ChevronDown
                               className={`h-3.5 w-3.5 text-muted transition-transform duration-300 ${isOpen ? 'rotate-180' : ''}`}
@@ -918,7 +944,7 @@ export function CodingPanel({
                 {problemHistory.length === 0 ? (
                   <div className="flex h-full flex-col items-center justify-center gap-2 py-8 text-center text-[13px] text-muted">
                     <History className="h-6 w-6 opacity-40" aria-hidden="true" />
-                    <p>Chưa có lượt chạy thử hoặc nộp bài nào cho câu này.</p>
+                    <p>{t('Chưa có lượt chạy thử hoặc nộp bài nào cho câu này.')}</p>
                   </div>
                 ) : (
                   <ul className="space-y-2">
@@ -956,14 +982,14 @@ export function CodingPanel({
                                         : 'text-danger'
                                   }`}
                                 >
-                                  {row.result ? (VERDICT_LABELS[v!] ?? v) : 'Đang chấm…'}
+                                  {row.result ? (VERDICT_LABELS[v!] ?? v) : t('Đang chấm…')}
                                 </span>
                                 <span className="rounded-full bg-secondary px-2 py-0.5 text-[11px] font-medium text-muted">
-                                  {row.mode === 'submit' ? 'Nộp bài' : 'Chạy thử'}
+                                  {row.mode === 'submit' ? t('Nộp bài') : t('Chạy thử')}
                                 </span>
                               </div>
                               <p className="text-xs text-muted">
-                                {new Date(row.created_at).toLocaleTimeString('vi-VN')}
+                                {new Date(row.created_at).toLocaleTimeString(t.locale)}
                                 {row.result?.total !== undefined &&
                                   ` · ${row.result.passed ?? 0}/${row.result.total} test`}
                               </p>
@@ -1005,10 +1031,10 @@ export function CodingPanel({
                     disabled={locked || sending}
                     onClick={() => updateSource(problem.starter)}
                     className="ui-btn ui-btn-secondary min-h-7 gap-1.5 px-2.5 py-0.5 text-xs font-medium"
-                    title="Khôi phục khung code ban đầu"
+                    title={t('Khôi phục khung code ban đầu')}
                   >
                     <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
-                    <span>Code mẫu</span>
+                    <span>{t('Code mẫu')}</span>
                   </button>
                   <button
                     type="button"
@@ -1017,7 +1043,7 @@ export function CodingPanel({
                       showScratchpad ? 'border-primary text-primary' : ''
                     }`}
                   >
-                    <span>Ghi chú tự do</span>
+                    <span>{t('Ghi chú tự do')}</span>
                   </button>
                 </div>
               </div>
@@ -1035,7 +1061,7 @@ export function CodingPanel({
                   ))}
                 </div>
                 <label htmlFor="coding-source" className="sr-only">
-                  Trình soạn mã Python 3.12
+                  {t('Trình soạn mã Python 3.12')}
                 </label>
                 <textarea
                   ref={textareaRef}
@@ -1065,11 +1091,11 @@ export function CodingPanel({
                     aria-hidden="true"
                   />
                   {saveState === 'saved'
-                    ? 'Đã tự động lưu trên trình duyệt'
-                    : 'Lưu tạm trong phiên'}
+                    ? t('Đã tự động lưu trên trình duyệt')
+                    : t('Lưu tạm trong phiên')}
                 </span>
                 <span className="hidden font-mono sm:inline">
-                  Ctrl+Enter: Chạy thử · Ctrl+Shift+Enter: Nộp bài
+                  {t('Ctrl+Enter: Chạy thử · Ctrl+Shift+Enter: Nộp bài')}
                 </span>
               </div>
             </div>
@@ -1101,7 +1127,7 @@ export function CodingPanel({
                         <XCircle className="pop-in h-4 w-4 text-danger" aria-hidden="true" />
                       )
                     ) : null}
-                    Kết quả chấm
+                    {t('Kết quả chấm')}
                   </button>
                 </div>
 
@@ -1117,7 +1143,7 @@ export function CodingPanel({
                     className="ui-btn ui-btn-secondary min-h-8 gap-1.5 px-2.5 py-1 text-xs font-medium"
                   >
                     <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
-                    Khôi phục 3 test mẫu
+                    {t('Khôi phục 3 test mẫu')}
                   </button>
                 )}
               </div>
@@ -1140,7 +1166,7 @@ export function CodingPanel({
                               <span
                                 role="button"
                                 tabIndex={0}
-                                aria-label={`Xóa Case ${idx + 1}`}
+                                aria-label={t('Xóa Case {0}', idx + 1)}
                                 onClick={(ev) => {
                                   ev.stopPropagation();
                                   const next = editableCases.filter((_, i) => i !== idx);
@@ -1179,11 +1205,11 @@ export function CodingPanel({
                             setActiveCaseIdx(editableCases.length);
                             setIsCustomModified(true);
                           }}
-                          title="Thêm testcase tùy chỉnh để chạy thử"
+                          title={t('Thêm testcase tùy chỉnh để chạy thử')}
                           className="inline-flex min-h-8 items-center gap-1 rounded-full border border-dashed border-border-strong px-3 py-1 text-[13px] text-muted transition-colors hover:border-primary hover:text-foreground"
                         >
                           <Plus className="h-3.5 w-3.5" aria-hidden="true" />
-                          Thêm
+                          {t('Thêm')}
                         </button>
                       )}
                     </div>
@@ -1232,8 +1258,9 @@ export function CodingPanel({
                     )}
 
                     <p className="text-xs leading-relaxed text-muted">
-                      Nhập testcase bằng JSON để chạy thử. Khi nộp bài, hệ thống chấm cả test công
-                      khai và test ẩn.
+                      {t(
+                        'Nhập testcase bằng JSON để chạy thử. Khi nộp bài, hệ thống chấm cả test công khai và test ẩn.',
+                      )}
                     </p>
                   </div>
                 ) : (
@@ -1260,7 +1287,7 @@ export function CodingPanel({
   );
 }
 
-const REVIEW_CATEGORY_LABELS: Record<string, string> = {
+const REVIEW_CATEGORY_LABELS: Record<string, Message | undefined> = {
   complexity: 'Độ phức tạp & Tối ưu',
   memory_tradeoff: 'Đánh đổi Bộ nhớ & Thời gian',
   edge_case: 'Trường hợp biên & Tính đúng đắn',
@@ -1271,7 +1298,10 @@ const REVIEW_CATEGORY_LABELS: Record<string, string> = {
   syntax: 'Cú pháp Python',
 };
 
-function parseReviewFeedback(raw: string): {
+function parseReviewFeedback(
+  raw: string,
+  t: Translate,
+): {
   ratingLabel: string;
   ratingTone: 'success' | 'warning' | 'danger' | 'neutral';
   citedQuote: string | null;
@@ -1314,7 +1344,7 @@ function parseReviewFeedback(raw: string): {
   }
 
   return {
-    ratingLabel: hasKnownHeader ? first : 'Đánh giá từ AI',
+    ratingLabel: hasKnownHeader ? first : t('Đánh giá từ AI'),
     ratingTone,
     citedQuote,
     body: bodyLines.join('\n'),
@@ -1347,6 +1377,7 @@ function ExplanationPanel({
   onSelectProblem: (problemId: string) => void;
   onViewReport: () => void;
 }) {
+  const t = useT();
   const draftKey = 'coding-explanation:' + attemptId;
   const [answer, setAnswer] = useState(review.answer ?? '');
   const [collapsed, setCollapsed] = useState(false);
@@ -1362,8 +1393,7 @@ function ExplanationPanel({
 
   const focusLabel =
     review.focus_label ??
-    (review.category ? REVIEW_CATEGORY_LABELS[review.category] : undefined) ??
-    'Phân tích lời giải';
+    t((review.category && REVIEW_CATEGORY_LABELS[review.category]) || 'Phân tích lời giải');
   const isAnswered = Boolean(review.answer);
   const isAccepted = verdict.verdict === 'Accepted';
 
@@ -1383,8 +1413,8 @@ function ExplanationPanel({
   }, [source, review.line, review.quote]);
 
   const parsedFeedback = useMemo(
-    () => (review.feedback ? parseReviewFeedback(review.feedback) : null),
-    [review.feedback],
+    () => (review.feedback ? parseReviewFeedback(review.feedback, t) : null),
+    [review.feedback, t],
   );
 
   const submitAnswer = async () => {
@@ -1392,7 +1422,7 @@ function ExplanationPanel({
     setBusy(true);
     setError('');
     try {
-      const updated = await request<CodingReview>(url + '?attempt=' + attemptId, {
+      const updated = await request<CodingReview>(t, url + '?attempt=' + attemptId, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ answer }),
@@ -1400,7 +1430,9 @@ function ExplanationPanel({
       if (updated.blocked) {
         setError(
           updated.block_message ||
-            'Câu giải thích chứa nội dung không phù hợp với quy tắc phỏng vấn. Vui lòng nhập lại.',
+            t(
+              'Câu giải thích chứa nội dung không phù hợp với quy tắc phỏng vấn. Vui lòng nhập lại.',
+            ),
         );
         return;
       }
@@ -1411,7 +1443,7 @@ function ExplanationPanel({
         } catch {}
       }
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Chưa lưu được câu trả lời. Vui lòng thử lại.');
+      setError(e instanceof Error ? e.message : t('Chưa lưu được câu trả lời. Vui lòng thử lại.'));
     } finally {
       setBusy(false);
     }
@@ -1426,7 +1458,7 @@ function ExplanationPanel({
 
   return (
     <section
-      aria-label="Phỏng vấn nhanh về bài giải"
+      aria-label={t('Phỏng vấn nhanh về bài giải')}
       className="rise-in overflow-hidden rounded-2xl border border-border-strong bg-surface shadow-soft"
     >
       {/* Compact Header Bar */}
@@ -1442,7 +1474,7 @@ function ExplanationPanel({
             ) : (
               <MessageSquareText className="h-3.5 w-3.5" aria-hidden="true" />
             )}
-            {isAnswered ? 'Đã trả lời giải thích' : 'Câu hỏi sau khi nộp bài'}
+            {isAnswered ? t('Đã trả lời giải thích') : t('Câu hỏi sau khi nộp bài')}
           </span>
 
           <span className="inline-flex items-center gap-1 rounded-full border border-border-strong bg-surface px-2.5 py-0.5 text-xs font-medium text-foreground">
@@ -1470,7 +1502,7 @@ function ExplanationPanel({
           aria-expanded={!collapsed}
           className="inline-flex min-h-8 items-center gap-1 rounded-lg px-2 text-xs font-semibold text-muted hover:bg-item-hover hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
         >
-          {collapsed ? 'Mở câu hỏi' : 'Thu gọn'}
+          {collapsed ? t('Mở câu hỏi') : t('Thu gọn')}
           <ChevronDown
             className={`h-4 w-4 transition-transform ${collapsed ? '' : 'rotate-180'}`}
             aria-hidden="true"
@@ -1489,13 +1521,13 @@ function ExplanationPanel({
                 <div className="flex items-center justify-between border-b border-border px-3 py-1.5 text-[11px] font-medium text-muted">
                   <span className="inline-flex items-center gap-1.5">
                     <FileCode2 className="h-3.5 w-3.5 text-primary" aria-hidden="true" />
-                    Trích đoạn bài nộp · Trọng tâm dòng {review.line}
+                    {t('Trích đoạn bài nộp · Trọng tâm dòng {0}', review.line)}
                   </span>
                 </div>
                 <div
                   tabIndex={0}
                   role="region"
-                  aria-label="Đoạn mã được hỏi"
+                  aria-label={t('Đoạn mã được hỏi')}
                   className="overflow-x-auto py-1.5 font-mono text-[12.5px] leading-6"
                 >
                   {snippetLines.map((item) => (
@@ -1524,7 +1556,7 @@ function ExplanationPanel({
               {/* Highlighted Interview Question */}
               <div className="rounded-xl border border-primary/30 bg-primary-light/40 p-3.5">
                 <p className="text-[11px] font-semibold uppercase tracking-wider text-primary">
-                  Câu hỏi từ AI Interviewer
+                  {t('Câu hỏi từ AI Interviewer')}
                 </p>
                 <p className="mt-1 text-sm font-semibold leading-relaxed text-foreground">
                   {renderInlineCode(review.question)}
@@ -1549,7 +1581,7 @@ function ExplanationPanel({
                       htmlFor={`explanation-input-${attemptId}`}
                       className="font-semibold text-foreground"
                     >
-                      Câu trả lời của bạn
+                      {t('Câu trả lời của bạn')}
                     </label>
                     <span className="tabular-nums text-muted">{answer.length}/3000</span>
                   </div>
@@ -1558,7 +1590,9 @@ function ExplanationPanel({
                     className="ui-field min-h-[124px] flex-1 resize-y rounded-xl bg-background px-3.5 py-2.5 text-sm leading-relaxed disabled:cursor-not-allowed disabled:opacity-70"
                     maxLength={3000}
                     disabled={disabled || busy}
-                    placeholder="Giải thích ngắn gọn, bám sát dòng code được đánh dấu (ví dụ: độ phức tạp thời gian/bộ nhớ, trường hợp biên, hoặc cách tối ưu)…"
+                    placeholder={t(
+                      'Giải thích ngắn gọn, bám sát dòng code được đánh dấu (ví dụ: độ phức tạp thời gian/bộ nhớ, trường hợp biên, hoặc cách tối ưu)…',
+                    )}
                     value={answer}
                     onKeyDown={(event) => {
                       if ((event.ctrlKey || event.metaKey) && event.key === 'Enter') {
@@ -1574,8 +1608,8 @@ function ExplanationPanel({
                     }}
                   />
                   <p className="text-[11px] text-muted">
-                    Mỗi bài chỉ gửi giải thích 1 lần · Nhấn{' '}
-                    <kbd className="font-mono">Ctrl + Enter</kbd> để gửi nhanh.
+                    {t('Mỗi bài chỉ gửi giải thích 1 lần · Nhấn')}{' '}
+                    <kbd className="font-mono">Ctrl + Enter</kbd> {t('để gửi nhanh.')}
                   </p>
                 </div>
 
@@ -1603,12 +1637,12 @@ function ExplanationPanel({
                     {busy ? (
                       <>
                         <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
-                        AI đang đánh giá…
+                        {t('AI đang đánh giá…')}
                       </>
                     ) : (
                       <>
                         <Send className="h-4 w-4" aria-hidden="true" />
-                        Gửi câu trả lời
+                        {t('Gửi câu trả lời')}
                       </>
                     )}
                   </button>
@@ -1620,7 +1654,7 @@ function ExplanationPanel({
                   {/* Saved answer summary */}
                   <div className="rounded-xl border border-border-strong bg-background p-3">
                     <p className="text-[11px] font-semibold uppercase tracking-wider text-muted">
-                      Câu trả lời của bạn
+                      {t('Câu trả lời của bạn')}
                     </p>
                     <p className="mt-1 whitespace-pre-wrap text-[13px] leading-relaxed text-foreground">
                       {review.answer}
@@ -1652,7 +1686,7 @@ function ExplanationPanel({
                       )}
                       {parsedFeedback.suggestion && (
                         <p className="rounded-lg border border-border bg-surface px-2.5 py-2 text-xs text-muted">
-                          <strong className="text-foreground">Gợi ý: </strong>
+                          <strong className="text-foreground">{t('Gợi ý:')} </strong>
                           {parsedFeedback.suggestion}
                         </p>
                       )}
@@ -1669,7 +1703,7 @@ function ExplanationPanel({
                         onClick={() => onSelectProblem(nextProblem.id)}
                         className="ui-btn ui-btn-primary min-h-9 px-4 py-1.5 text-xs"
                       >
-                        Làm bài tiếp theo: {nextProblem.title}
+                        {t('Làm bài tiếp theo: {0}', nextProblem.title)}
                         <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
                       </button>
                     ) : canViewReport ? (
@@ -1678,7 +1712,7 @@ function ExplanationPanel({
                         onClick={onViewReport}
                         className="ui-btn ui-btn-accent min-h-9 px-4 py-1.5 text-xs"
                       >
-                        Xem kết quả tổng hợp
+                        {t('Xem kết quả tổng hợp')}
                         <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
                       </button>
                     ) : null}
@@ -1704,14 +1738,16 @@ function ResultView({
   activeCaseIdx: number;
   onSelectCase: (index: number) => void;
 }) {
+  const t = useT();
   if (!attempt) {
     return (
       <div className="flex min-h-full flex-col items-center justify-center gap-2 py-4 text-center text-[13px] leading-relaxed text-muted">
         <Terminal className="h-6 w-6 opacity-40" aria-hidden="true" />
         <p className="max-w-md">
-          Nhấn <strong className="text-foreground">Chạy thử</strong> để kiểm tra trên các ví dụ công
-          khai, hoặc <strong className="text-foreground">Nộp bài</strong> để chấm đầy đủ 28 testcase
-          (3 công khai + 25 ẩn).
+          {t('Nhấn')} <strong className="text-foreground">{t('Chạy thử')}</strong>{' '}
+          {t('để kiểm tra trên các ví dụ công khai, hoặc')}{' '}
+          <strong className="text-foreground">{t('Nộp bài')}</strong>{' '}
+          {t('để chấm đầy đủ 28 testcase (3 công khai + 25 ẩn).')}
         </p>
       </div>
     );
@@ -1726,8 +1762,8 @@ function ResultView({
         <Loader2 className="h-5 w-5 animate-spin text-primary" aria-hidden="true" />
         <p>
           {attempt.mode === 'submit'
-            ? 'Đang chấm bài trên 3 test công khai và 25 test ẩn…'
-            : 'Đang chạy thử mã Python trong sandbox WebAssembly…'}
+            ? t('Đang chấm bài trên 3 test công khai và 25 test ẩn…')
+            : t('Đang chạy thử mã Python trong sandbox WebAssembly…')}
         </p>
       </div>
     );
@@ -1736,7 +1772,8 @@ function ResultView({
   const res = attempt.result;
   const isAccepted = res.verdict === 'Accepted';
   const verdictLabel = VERDICT_LABELS[res.verdict] ?? res.verdict;
-  const verdictSubtitle = VERDICT_SUBTITLES[res.verdict] ?? '';
+  const subtitle = VERDICT_SUBTITLES[res.verdict];
+  const verdictSubtitle = subtitle ? t(subtitle) : '';
 
   if (res.verdict === 'Judge Error') {
     return (
@@ -1744,7 +1781,7 @@ function ResultView({
         role="status"
         className="rounded-lg border border-border-strong px-3 py-2 text-[13px] leading-relaxed text-warning"
       >
-        Bộ chấm gặp sự cố. Lượt này được loại khỏi điểm lập trình.
+        {t('Bộ chấm gặp sự cố. Lượt này được loại khỏi điểm lập trình.')}
       </p>
     );
   }
@@ -1762,7 +1799,7 @@ function ResultView({
         {res.error && (
           <pre className="overflow-x-auto whitespace-pre-wrap break-words rounded-lg border border-[color:color-mix(in_srgb,var(--danger)_35%,transparent)] p-3 font-mono text-[13px] leading-6 text-danger">
             {attempt.mode === 'submit'
-              ? (res.public_compile_error ?? 'Hãy chạy thử để xem lỗi trên test công khai.')
+              ? (res.public_compile_error ?? t('Hãy chạy thử để xem lỗi trên test công khai.'))
               : res.error}
           </pre>
         )}
@@ -1798,10 +1835,14 @@ function ResultView({
                 {verdictLabel}
               </p>
               <p className="text-[13px] text-foreground">
-                {passed} / {total} testcase đạt
-                {res.public_total !== undefined && res.private_total !== undefined
-                  ? ` (${res.public_total} công khai + ${res.private_total} ẩn)`
-                  : ''}
+                {t(
+                  '{0} / {1} testcase đạt{2}',
+                  passed,
+                  total,
+                  res.public_total !== undefined && res.private_total !== undefined
+                    ? t(' ({0} công khai + {1} ẩn)', res.public_total, res.private_total)
+                    : '',
+                )}
               </p>
             </div>
           </div>
@@ -1825,8 +1866,9 @@ function ResultView({
 
         {isAccepted && (
           <p className="text-[13px] leading-relaxed text-muted">
-            Lời giải của bạn đã vượt qua toàn bộ 3 testcase công khai và 25 testcase ẩn (bao gồm các
-            trường hợp biên và hiệu năng).
+            {t(
+              'Lời giải của bạn đã vượt qua toàn bộ 3 testcase công khai và 25 testcase ẩn (bao gồm các trường hợp biên và hiệu năng).',
+            )}
           </p>
         )}
 
@@ -1834,10 +1876,10 @@ function ResultView({
           <div className="space-y-2.5 rounded-lg border border-border-strong p-3">
             <div className="flex flex-wrap items-center justify-between gap-2 text-[13px]">
               <span className="font-semibold text-foreground">
-                Testcase lỗi đầu tiên · Test #{failed.index} / {total}
+                {t('Testcase lỗi đầu tiên · Test #{0} / {1}', failed.index, total)}
               </span>
               <span className="rounded-full bg-secondary px-2 py-0.5 text-[11px] font-medium text-muted">
-                Test công khai
+                {t('Test công khai')}
               </span>
             </div>
             <CaseDetailBoxes item={failed} params={params} />
@@ -1846,7 +1888,7 @@ function ResultView({
 
         {!failed && !isAccepted && (
           <p className="text-[13px] leading-relaxed text-muted">
-            Bạn có thể thêm trường hợp biên vào bộ test chạy thử để kiểm tra lời giải.
+            {t('Bạn có thể thêm trường hợp biên vào bộ test chạy thử để kiểm tra lời giải.')}
           </p>
         )}
       </div>
@@ -1876,7 +1918,7 @@ function ResultView({
         </div>
         {res.total !== undefined && (
           <span className="font-mono text-xs text-muted">
-            {res.passed ?? 0}/{res.total} test đạt
+            {t('{0}/{1} test đạt', res.passed ?? 0, res.total)}
           </span>
         )}
       </div>
@@ -1909,6 +1951,7 @@ function ResultView({
 }
 
 function CaseDetailBoxes({ item, params }: { item: CaseResult; params: string[] }) {
+  const t = useT();
   const pass = item.verdict === 'Accepted';
   return (
     <div className="space-y-2.5 text-[13px]">
@@ -1940,7 +1983,9 @@ function CaseDetailBoxes({ item, params }: { item: CaseResult; params: string[] 
 
       {item.error && (
         <div className="space-y-1">
-          <p className="text-xs font-semibold text-danger">Chi tiết lỗi ({item.verdict})</p>
+          <p className="text-xs font-semibold text-danger">
+            {t('Chi tiết lỗi ({0})', item.verdict)}
+          </p>
           <pre className="overflow-x-auto whitespace-pre-wrap break-words rounded-lg border border-[color:color-mix(in_srgb,var(--danger)_35%,transparent)] px-3 py-2 font-mono text-danger">
             {item.error}
           </pre>

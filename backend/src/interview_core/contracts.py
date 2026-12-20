@@ -120,6 +120,11 @@ class CompetencyDefinition(Contract):
     level: Level
     description: str
     title: str | None = None
+    titles: dict[Literal['vi', 'en'], str] = Field(default_factory=dict)
+
+    def name(self, language: str) -> str:
+        """What the candidate reads, in the language of the interview."""
+        return self.titles.get(language) or self.title or self.description
 
 
 class CompetencyFramework(Contract):

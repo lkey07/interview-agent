@@ -1,6 +1,7 @@
 """Accounts and the whole app have a daily AI budget; an interview that is already running never stops."""
 
 import asyncio
+import time
 from types import SimpleNamespace
 
 import pytest
@@ -62,7 +63,9 @@ def test_room_returns_after_24_hours_and_the_message_says_when(memory_store):
     age(memory_store.engine, 23)
     with pytest.raises(CoreError) as refused:
         asyncio.run(limits.take(ANA, "interview"))
-    assert "Có lượt mới lúc" in refused.value.public()["message"]
+    public = refused.value.public()
+    assert "Có lượt mới lúc" in public["message"]
+    assert 3500 < public["available_at"] - time.time() <= 3600  # For the interface in English.
     age(memory_store.engine, 2)
     assert take(limits, (ANA, "interview")) == [None]
     assert remove_expired(memory_store.engine)["usage"] == 1

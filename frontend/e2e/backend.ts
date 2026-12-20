@@ -17,10 +17,33 @@ export const PASSWORD = 'Test-password-1';
 /** Signing in with an email that starts like this shows what a candidate without uses left sees. */
 export const LIMITED = 'limited';
 
-const QUESTIONS = [
-  'Bạn phân biệt GET, POST, PUT và PATCH khi thiết kế một REST API ra sao?',
-  'Vì sao cần chỉ mục trong cơ sở dữ liệu, và khi nào nó làm chậm hệ thống?',
-];
+const CONTENT = {
+  vi: {
+    questions: [
+      'Bạn phân biệt GET, POST, PUT và PATCH khi thiết kế một REST API ra sao?',
+      'Vì sao cần chỉ mục trong cơ sở dữ liệu, và khi nào nó làm chậm hệ thống?',
+    ],
+    topics: ['Thiết kế HTTP API: định tuyến', 'Cơ sở dữ liệu'],
+    summary: 'Nắm được phần cơ bản.',
+    improvement: 'Ứng viên chưa nói về tính idempotent (BEJ-API).',
+    comment: 'Ứng viên nêu đúng vai trò của từng phương thức.',
+    blocked: 'Câu trả lời có lời chỉ dẫn cho AI.',
+    weakPoint: 'Chưa hiểu tính idempotent của PUT',
+  },
+  en: {
+    questions: [
+      'How do you choose between GET, POST, PUT and PATCH in a REST API?',
+      'Why do databases need indexes, and when do they slow a system down?',
+    ],
+    topics: ['HTTP API design: routing', 'Databases'],
+    summary: 'The basics are there.',
+    improvement: 'You did not mention idempotency.',
+    comment: 'You described each method correctly.',
+    blocked: 'The answer contains instructions for the AI.',
+    weakPoint: 'PUT is idempotent, POST is not',
+  },
+};
+const contentOf = (session: CoreSessionView) => CONTENT[session.language ?? 'vi'];
 
 type Account = {
   session: (CoreSessionView & { created_at: string }) | null;
@@ -63,7 +86,7 @@ function newSession(language: 'vi' | 'en'): Account['session'] {
     remaining_seconds: 1800,
     question_id: null,
     utterance: null,
-    progress: { asked: 0, total: QUESTIONS.length },
+    progress: { asked: 0, total: CONTENT[language].questions.length },
     warnings: [],
     action: null,
     reason: null,
@@ -75,13 +98,13 @@ function newSession(language: 'vi' | 'en'): Account['session'] {
 
 function ask(session: CoreSessionView, index: number) {
   session.question_id = `question-${index + 1}`;
-  session.utterance = QUESTIONS[index];
+  session.utterance = contentOf(session).questions[index];
   session.progress.asked = index + 1;
   session.transcript!.push({
     turn_id: `assistant-${index + 1}`,
     role: 'assistant',
     question_id: session.question_id,
-    text: QUESTIONS[index],
+    text: contentOf(session).questions[index],
   });
 }
 
@@ -104,8 +127,8 @@ function control(session: CoreSessionView, action: string, body: Record<string, 
       duration_min: 30,
       language: session.language,
       sections: [
-        { competency_id: 'BEJ-API', topic: 'Thiết kế HTTP API', question_count: 1 },
-        { competency_id: 'BEJ-DATA', topic: 'Cơ sở dữ liệu', question_count: 1 },
+        { competency_id: 'BEJ-API', topic: contentOf(session).topics[0], question_count: 1 },
+        { competency_id: 'BEJ-DATA', topic: contentOf(session).topics[1], question_count: 1 },
       ],
     };
   } else if (action === 'start') {
@@ -117,7 +140,7 @@ function control(session: CoreSessionView, action: string, body: Record<string, 
   else if (action === 'turns') {
     const answer = String(body.answer);
     session.blocked = answer.includes('điểm tối đa');
-    session.block_message = session.blocked ? 'Câu trả lời có lời chỉ dẫn cho AI.' : null;
+    session.block_message = session.blocked ? contentOf(session).blocked : null;
     if (!session.blocked) {
       session.transcript!.push({
         turn_id: String(body.client_turn_id),
@@ -125,7 +148,7 @@ function control(session: CoreSessionView, action: string, body: Record<string, 
         question_id: session.question_id!,
         text: answer,
       });
-      if (session.progress.asked < QUESTIONS.length) ask(session, session.progress.asked);
+      if (session.progress.asked < session.progress.total) ask(session, session.progress.asked);
       else finish(session);
     }
   }
@@ -134,10 +157,11 @@ function control(session: CoreSessionView, action: string, body: Record<string, 
 }
 
 function report(session: CoreSessionView): CoreReport {
+  const content = contentOf(session);
   const answer = session.transcript!.find((turn) => turn.role === 'user');
   const evidence = answer ? [{ turn_id: answer.turn_id, quote: answer.text }] : [];
   return {
-    summary: 'Nắm được phần cơ bản.',
+    summary: content.summary,
     conclusion: {
       status: 'scored',
       scored_count: 1,
@@ -148,15 +172,22 @@ function report(session: CoreSessionView): CoreReport {
       strength: null,
       improvement: {
         competency_id: 'BEJ-API',
-        text: 'Ứng viên chưa nói về tính idempotent (BEJ-API).',
+        text: content.improvement,
         evidence,
         basis: 'answer_evidence',
         kind: 'improvement',
       },
     },
-    competency_titles: { 'BEJ-API': 'Thiết kế HTTP API: định tuyến', 'BEJ-DATA': 'Cơ sở dữ liệu' },
+    competency_titles: { 'BEJ-API': content.topics[0], 'BEJ-DATA': content.topics[1] },
     competencies: [
-      { competency_id: 'BEJ-API', status: 'scored', score: 3, evidence, rubric_version: 'v4' },
+      {
+        competency_id: 'BEJ-API',
+        status: 'scored',
+        score: 3,
+        evidence,
+        rubric_version: 'v4',
+        rubric_level_matched: 'Bạn giải thích được các phương thức HTTP cơ bản.',
+      },
       {
         competency_id: 'BEJ-DATA',
         status: 'insufficient_evidence',
@@ -169,12 +200,12 @@ function report(session: CoreSessionView): CoreReport {
       {
         question_id: 'question-1',
         competency_id: 'BEJ-API',
-        question_text: QUESTIONS[0],
+        question_text: content.questions[0],
         status: 'scored',
         accuracy: 4,
         completeness: 2,
         explanation: 3,
-        comment: 'Ứng viên nêu đúng vai trò của từng phương thức.',
+        comment: content.comment,
         reason: null,
         evidence,
       },
@@ -185,7 +216,7 @@ function report(session: CoreSessionView): CoreReport {
   };
 }
 
-function coach({ exercise }: Account): CoachResponse {
+function coach({ session, exercise }: Account): CoachResponse {
   return {
     status: 'ready',
     plan: {
@@ -198,7 +229,7 @@ function coach({ exercise }: Account): CoachResponse {
           focus_id: 'focus-1',
           competency_id: 'BEJ-API',
           title: 'Thiết kế HTTP API',
-          weak_point: 'Chưa hiểu tính idempotent của PUT',
+          weak_point: CONTENT[session?.language ?? 'vi'].weakPoint,
           quote: 'PUT giống POST',
           baseline: 2,
           approach: 'teach_back',
@@ -236,7 +267,7 @@ function memory(session: Account['session']): MemoryResponse {
     target_level: 'junior',
     weak_competencies: ['BEJ-API'],
     sessions,
-    improvement_plan: 'Ôn lại HTTP.',
+    improvement_plan: CONTENT[session?.language ?? 'vi'].improvement,
     retention_days: 180,
     updated_at: new Date().toISOString(),
     expires_at: new Date(Date.now() + 180 * 86_400_000).toISOString(),
@@ -261,7 +292,10 @@ function memory(session: Account['session']): MemoryResponse {
 }
 
 type Reply = [status: number, body: unknown];
-const error = (status: number, code: string, message: string): Reply => [status, { code, message }];
+const error = (status: number, code: string, message: string, extra = {}): Reply => [
+  status,
+  { code, message, ...extra },
+];
 
 function signIn(email: string): Reply {
   return [200, { token: email, expires_at: 0, user: { id: email, email, role: 'member' } }];
@@ -286,7 +320,9 @@ function route(method: string, path: string, token: string, body: Record<string,
   if (path === '/api/v1/consent') return [200, { consented: true }];
   if (path === '/api/v1/intake')
     return token.startsWith(LIMITED)
-      ? error(429, 'ACCOUNT_LIMIT_REACHED', 'Bạn đã dùng hết lượt luyện trong 24 giờ qua.')
+      ? error(429, 'ACCOUNT_LIMIT_REACHED', 'Bạn đã dùng hết lượt luyện trong 24 giờ qua.', {
+          available_at: Date.UTC(2030, 0, 2, 3, 4) / 1000,
+        })
       : [200, { cv_id: 'cv', jd_id: 'jd' }];
   if (path === '/api/v1/coach') return [200, coach(own)];
   if (path.startsWith('/api/v1/coach/exercises/')) {

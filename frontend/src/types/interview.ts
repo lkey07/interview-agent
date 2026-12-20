@@ -400,6 +400,7 @@ export interface TokenUsageSummary {
 export interface AvailableCompetency {
   competency_id: string;
   title: string;
+  titles?: { vi?: string; en?: string };
   description: string;
   role: string;
   level: 'intern' | 'junior' | 'middle' | 'senior';

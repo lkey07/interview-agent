@@ -1,10 +1,13 @@
-const steps = ['Đồng ý', 'Tài liệu', 'Duyệt kịch bản', 'Phỏng vấn'];
+import { useT, type Message } from '@/lib/i18n';
+
+const steps: Message[] = ['Đồng ý', 'Tài liệu', 'Duyệt kịch bản', 'Phỏng vấn'];
 
 /** Chỉ dẫn vị trí, cố ý để mờ: không phải nút bấm. */
 export function FlowSteps({ current }: { current: number }) {
+  const t = useT();
   return (
     <ol
-      aria-label="Các bước của phiên"
+      aria-label={t('Các bước của phiên')}
       className="grid grid-cols-4 gap-2 text-xs font-medium text-muted"
     >
       {steps.map((label, index) => {
@@ -21,8 +24,8 @@ export function FlowSteps({ current }: { current: number }) {
             <span
               className={`mt-1.5 block truncate ${active ? 'font-semibold text-foreground' : ''}`}
             >
-              {index + 1}. {label}
-              {done && <span className="sr-only"> (đã xong)</span>}
+              {index + 1}. {t(label)}
+              {done && <span className="sr-only"> {t('(đã xong)')}</span>}
             </span>
           </li>
         );

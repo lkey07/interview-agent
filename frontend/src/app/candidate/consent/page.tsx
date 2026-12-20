@@ -1,5 +1,6 @@
 'use client';
 
+import { useT } from '@/lib/i18n';
 import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
 import { ArrowRight, Files, Loader2, RefreshCw } from 'lucide-react';
@@ -40,6 +41,7 @@ type CapabilitiesCheck =
     };
 
 export default function CandidateConsentPage() {
+  const t = useT();
   // Chỉ giữ trong bộ nhớ: tải lại trang, vào bằng liên kết hay mở phiên mới đều thấy lại thông báo.
   const [view, setView] = useState<'notice' | 'upload' | 'declined'>('notice');
   const [voiceConsent, setVoiceConsent] = useState(false);
@@ -197,15 +199,15 @@ export default function CandidateConsentPage() {
   const canContinue = intakeAvailable && prepareAvailable;
   let statusMessage = '';
   if (checking) {
-    statusMessage = 'Đang kiểm tra hệ thống…';
+    statusMessage = t('Đang kiểm tra hệ thống…');
   } else if (capabilities.status === 'error') {
-    statusMessage = 'Không thể kiểm tra trạng thái hệ thống. Vui lòng thử lại.';
+    statusMessage = t('Không thể kiểm tra trạng thái hệ thống. Vui lòng thử lại.');
   } else if (!intakeAvailable && !prepareAvailable) {
-    statusMessage = 'Hệ thống tạm thời chưa thể nhận hồ sơ và chuẩn bị phỏng vấn.';
+    statusMessage = t('Hệ thống tạm thời chưa thể nhận hồ sơ và chuẩn bị phỏng vấn.');
   } else if (!intakeAvailable) {
-    statusMessage = 'Tính năng tải tài liệu tạm thời chưa sẵn sàng.';
+    statusMessage = t('Tính năng tải tài liệu tạm thời chưa sẵn sàng.');
   } else if (!prepareAvailable) {
-    statusMessage = 'Hệ thống tạm thời chưa thể chuẩn bị kịch bản phỏng vấn.';
+    statusMessage = t('Hệ thống tạm thời chưa thể chuẩn bị kịch bản phỏng vấn.');
   }
 
   const hasDraft = Boolean(draft.cv || draft.jd || draft.jdText.trim());
@@ -214,8 +216,8 @@ export default function CandidateConsentPage() {
   const sessionLabel = [
     config.role,
     interviewLevels.find((level) => level.value === config.level)?.label,
-    `${config.duration} phút`,
-    languageLabel(config.language),
+    t('{0} phút', config.duration),
+    t(languageLabel(config.language)),
   ].join(' · ');
 
   const changeDraft = (patch: Partial<DocumentDraft>) => {
@@ -246,9 +248,9 @@ export default function CandidateConsentPage() {
     });
     const data = await response.json().catch(() => ({}));
     if (response.status === 401) throw new LoginRequired();
-    if (!response.ok) throw new Error(data.message || 'Không thể gửi tài liệu.');
+    if (!response.ok) throw new Error(t.server(data, 'Không thể gửi tài liệu.'));
     if (typeof data.cv_id !== 'string' || typeof data.jd_id !== 'string')
-      throw new Error('Không thể xác nhận tài liệu đã tải lên. Vui lòng thử lại.');
+      throw new Error(t('Không thể xác nhận tài liệu đã tải lên. Vui lòng thử lại.'));
     const next = { cv_id: data.cv_id, jd_id: data.jd_id };
     setSources(next);
     return next;
@@ -258,7 +260,7 @@ export default function CandidateConsentPage() {
   const start = async (reused?: Sources) => {
     if (inFlight.current || !canContinue) return;
     if (!reused && !hasBothDocuments(draft)) {
-      setError('Thêm CV và JD để cá nhân hóa phiên luyện.');
+      setError(t('Thêm CV và JD để cá nhân hóa phiên luyện.'));
       return;
     }
 
@@ -279,7 +281,7 @@ export default function CandidateConsentPage() {
       if (consent.status === 401) throw new LoginRequired();
       if (!consent.ok) {
         const detail = await consent.json().catch(() => null);
-        throw new Error(detail?.message || 'Không thể ghi nhận đồng ý.');
+        throw new Error(t.server(detail, 'Không thể ghi nhận đồng ý.'));
       }
 
       let documents = reused ?? sources;
@@ -310,9 +312,7 @@ export default function CandidateConsentPage() {
       const data = await session.json();
       if (signal.aborted) return;
       if (!session.ok || typeof data.session_id !== 'string')
-        throw new Error(
-          data.message || data.code || data.warnings?.join(', ') || 'Không thể tạo phiên.',
-        );
+        throw new Error(t.server(data, 'Không thể tạo phiên.'));
 
       sessionStorage.setItem('consent_verified', 'true');
       sessionStorage.setItem('speech_input_consent', String(voiceConsent));
@@ -322,7 +322,7 @@ export default function CandidateConsentPage() {
       if (signal.aborted) return;
       inFlight.current = null;
       if (cause instanceof LoginRequired) setNeedsLogin(true);
-      else setError(cause instanceof Error ? cause.message : 'Có lỗi xảy ra.');
+      else setError(cause instanceof Error ? cause.message : t('Có lỗi xảy ra.'));
       setStage(null);
     }
   };
@@ -330,9 +330,9 @@ export default function CandidateConsentPage() {
   const stages = ['consent', 'upload', 'session'] as const;
 
   const buttonLabel = {
-    consent: 'Đang ghi nhận đồng ý…',
-    upload: 'Đang đọc tài liệu…',
-    session: 'Đang tạo phiên…',
+    consent: t('Đang ghi nhận đồng ý…'),
+    upload: t('Đang đọc tài liệu…'),
+    session: t('Đang tạo phiên…'),
   };
 
   return (
@@ -361,7 +361,7 @@ export default function CandidateConsentPage() {
                     aria-hidden="true"
                   />
                 )}
-                <span>{statusMessage || 'Hệ thống đã sẵn sàng.'}</span>
+                <span>{statusMessage || t('Hệ thống đã sẵn sàng.')}</span>
               </div>
               {statusMessage && !checking && (
                 <button
@@ -373,7 +373,7 @@ export default function CandidateConsentPage() {
                   className="ui-btn ui-btn-secondary min-h-10 px-4 py-2"
                 >
                   <RefreshCw className="size-4" aria-hidden="true" />
-                  Thử lại
+                  {t('Thử lại')}
                 </button>
               )}
             </div>
@@ -405,25 +405,25 @@ export default function CandidateConsentPage() {
                 tabIndex={-1}
                 className="text-balance text-2xl font-bold tracking-tight text-foreground outline-none sm:text-3xl"
               >
-                Tải CV và mô tả công việc
+                {t('Tải CV và mô tả công việc')}
               </h1>
               <p className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-base">
                 <span className="text-foreground">{sessionLabel}</span>
                 {busy ? (
-                  <span className="text-sm text-muted">Đổi lựa chọn</span>
+                  <span className="text-sm text-muted">{t('Đổi lựa chọn')}</span>
                 ) : (
                   <Link
                     href={homeHref}
                     onClick={(event) => {
                       if (
                         hasDraft &&
-                        !window.confirm('Đổi lựa chọn sẽ bỏ tài liệu bạn đã chọn. Tiếp tục?')
+                        !window.confirm(t('Đổi lựa chọn sẽ bỏ tài liệu bạn đã chọn. Tiếp tục?'))
                       )
                         event.preventDefault();
                     }}
                     className="rounded font-medium text-primary underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary disabled:opacity-50 text-sm"
                   >
-                    Đổi lựa chọn
+                    {t('Đổi lựa chọn')}
                   </Link>
                 )}
               </p>
@@ -435,10 +435,13 @@ export default function CandidateConsentPage() {
                   <Files className="h-5 w-5" aria-hidden="true" />
                 </span>
                 <div className="min-w-0 flex-1 basis-60">
-                  <h2 className="font-semibold">Dùng lại CV và mô tả công việc lần trước</h2>
+                  <h2 className="font-semibold">{t('Dùng lại CV và mô tả công việc lần trước')}</h2>
                   <p className="mt-0.5 text-sm text-muted">
-                    Từ buổi {previous.role} ngày {shortDate(previous.created_at)}. Không cần tải
-                    lại.
+                    {t(
+                      'Từ buổi {0} ngày {1}. Không cần tải lại.',
+                      previous.role,
+                      shortDate(previous.created_at, t.locale),
+                    )}
                   </p>
                 </div>
                 <button
@@ -449,12 +452,12 @@ export default function CandidateConsentPage() {
                   }
                   className="ui-btn ui-btn-primary w-full sm:w-auto"
                 >
-                  {busy ? 'Đang tạo phiên…' : 'Dùng lại và tiếp tục'}
+                  {busy ? t('Đang tạo phiên…') : t('Dùng lại và tiếp tục')}
                 </button>
               </section>
             )}
             {previous && !hasDraft && (
-              <p className="text-sm font-medium text-muted">Hoặc tải tài liệu khác:</p>
+              <p className="text-sm font-medium text-muted">{t('Hoặc tải tài liệu khác:')}</p>
             )}
 
             <CandidateDocumentUpload
@@ -470,8 +473,9 @@ export default function CandidateConsentPage() {
                 className="pop-in space-y-2 rounded-2xl bg-warning-bg px-5 py-4 text-sm text-warning"
               >
                 <p>
-                  Bạn chưa đăng nhập hoặc phiên đăng nhập đã hết hạn nên chưa tạo được phiên. Đăng
-                  nhập ở thẻ mới rồi quay lại đây bấm gửi, tài liệu bạn đã chọn vẫn còn.
+                  {t(
+                    'Bạn chưa đăng nhập hoặc phiên đăng nhập đã hết hạn nên chưa tạo được phiên. Đăng nhập ở thẻ mới rồi quay lại đây bấm gửi, tài liệu bạn đã chọn vẫn còn.',
+                  )}
                 </p>
                 <a
                   href="/login"
@@ -479,7 +483,7 @@ export default function CandidateConsentPage() {
                   rel="noopener"
                   className="inline-block font-semibold underline underline-offset-4"
                 >
-                  Đăng nhập ở thẻ mới
+                  {t('Đăng nhập ở thẻ mới')}
                 </a>
               </div>
             )}
@@ -495,14 +499,19 @@ export default function CandidateConsentPage() {
 
             <div className="flex flex-col gap-4 border-t border-border-strong pt-5 sm:flex-row sm:items-center sm:justify-between">
               <div className="text-sm leading-relaxed text-muted">
-                <p>Bạn đã đồng ý · Trả lời bằng giọng nói: {voiceConsent ? 'bật' : 'tắt'}</p>
+                <p>
+                  {t(
+                    'Bạn đã đồng ý · Trả lời bằng giọng nói: {0}',
+                    voiceConsent ? t('bật') : t('tắt'),
+                  )}
+                </p>
                 <button
                   type="button"
                   disabled={busy}
                   onClick={() => setView('notice')}
                   className="rounded font-medium text-primary underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary disabled:opacity-50"
                 >
-                  Xem lại thông báo
+                  {t('Xem lại thông báo')}
                 </button>
               </div>
               <div className="flex flex-col gap-2 sm:items-end">
@@ -521,7 +530,7 @@ export default function CandidateConsentPage() {
                     </>
                   ) : (
                     <>
-                      Gửi tài liệu và tạo phiên
+                      {t('Gửi tài liệu và tạo phiên')}
                       <ArrowRight
                         className="h-5 w-5 transition-transform group-hover:translate-x-1"
                         aria-hidden="true"
@@ -548,8 +557,8 @@ export default function CandidateConsentPage() {
                 </p>
                 <p className="text-sm text-muted">
                   {hasBothDocuments(draft)
-                    ? 'Tài liệu chỉ được gửi đi khi bạn bấm nút này.'
-                    : 'Thêm CV và JD để tiếp tục.'}
+                    ? t('Tài liệu chỉ được gửi đi khi bạn bấm nút này.')
+                    : t('Thêm CV và JD để tiếp tục.')}
                 </p>
               </div>
             </div>

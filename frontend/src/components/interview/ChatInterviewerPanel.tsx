@@ -1,5 +1,6 @@
 'use client';
 
+import { useT, type Message, type Translate } from '@/lib/i18n';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { AlertCircle, Mic, MicOff, Send, Square, Volume2 } from 'lucide-react';
 import { LiveTrace, TraceDisclosure } from '@/components/interview/TraceDisclosure';
@@ -12,7 +13,7 @@ import { BROWSER_SPEECH, serverHandles, type SpeechCapabilities } from '@/lib/sp
 const MAX_RECORD_MS = 3 * 60 * 1000;
 
 /** Shown instead of reading a question with a voice of another language. */
-const MISSING_VOICE: Record<'vi' | 'en', string> = {
+const MISSING_VOICE: { vi: Message; en: string } = {
   vi: 'Máy này chưa có giọng đọc tiếng Việt nên câu hỏi không được đọc thành tiếng (đọc bằng giọng tiếng Anh sẽ sai). Bạn có thể cài giọng tiếng Việt trong cài đặt ngôn ngữ của hệ điều hành, hoặc dùng Microsoft Edge.',
   en: 'This device has no English voice installed, so questions are not read aloud. You can install one in your system language settings.',
 };
@@ -63,6 +64,7 @@ function citationLink(citation: Citation): string | null {
 
 /** The candidate's own code a question is about: always visible, because answering needs it. */
 function QuestionCode({ citation }: { citation: Citation }) {
+  const t = useT();
   const link = citationLink(citation);
   return (
     <figure className="overflow-hidden rounded-lg border border-border-strong">
@@ -75,13 +77,13 @@ function QuestionCode({ citation }: { citation: Citation }) {
             rel="noopener noreferrer"
             className="underline underline-offset-2 hover:text-foreground"
           >
-            Xem trên GitHub ↗
+            {t('Xem trên GitHub ↗')}
           </a>
         )}
       </figcaption>
       <pre
         tabIndex={0}
-        aria-label="Đoạn mã của câu hỏi"
+        aria-label={t('Đoạn mã của câu hỏi')}
         className="max-h-80 overflow-auto p-3 font-mono text-xs leading-relaxed text-foreground"
       >
         {citation.code}
@@ -140,13 +142,13 @@ interface ChatInterviewerPanelProps {
   failedTurnId?: string | null;
 }
 
-function recognitionErrorMessage(error: string): string {
+function recognitionErrorMessage(error: string, t: Translate): string {
   if (error === 'not-allowed' || error === 'service-not-allowed')
-    return 'Chưa được cấp quyền dùng micro. Hãy cho phép micro trong cài đặt trình duyệt.';
-  if (error === 'no-speech') return 'Chưa nhận được giọng nói. Hãy thử nói lại.';
-  if (error === 'audio-capture') return 'Không tìm thấy micro trên thiết bị này.';
-  if (error === 'network') return 'Dịch vụ nhận dạng giọng nói không kết nối được.';
-  return 'Không thể nhận dạng giọng nói. Bạn có thể chuyển sang nhập văn bản.';
+    return t('Chưa được cấp quyền dùng micro. Hãy cho phép micro trong cài đặt trình duyệt.');
+  if (error === 'no-speech') return t('Chưa nhận được giọng nói. Hãy thử nói lại.');
+  if (error === 'audio-capture') return t('Không tìm thấy micro trên thiết bị này.');
+  if (error === 'network') return t('Dịch vụ nhận dạng giọng nói không kết nối được.');
+  return t('Không thể nhận dạng giọng nói. Bạn có thể chuyển sang nhập văn bản.');
 }
 
 function renderInlineCode(text: string) {
@@ -184,6 +186,7 @@ export const ChatInterviewerPanel: React.FC<ChatInterviewerPanelProps> = ({
   liveTurnId = null,
   failedTurnId = null,
 }) => {
+  const t = useT();
   const [input, setInput] = useState('');
   const [draftRead, setDraftRead] = useState(false);
   const answerRef = useRef<HTMLTextAreaElement>(null);
@@ -317,8 +320,8 @@ export const ChatInterviewerPanel: React.FC<ChatInterviewerPanelProps> = ({
     return () => window.speechSynthesis.removeEventListener('voiceschanged', update);
   }, [speechLang]);
 
-  const missingVoice =
-    !serverTts && browserCanSpeak && voicesLoaded && !voice ? MISSING_VOICE[language] : null;
+  const noVoice = language === 'vi' ? t(MISSING_VOICE.vi) : MISSING_VOICE.en;
+  const missingVoice = !serverTts && browserCanSpeak && voicesLoaded && !voice ? noVoice : null;
 
   useEffect(() => {
     const messageFeed = messageFeedRef.current;
@@ -328,7 +331,7 @@ export const ChatInterviewerPanel: React.FC<ChatInterviewerPanelProps> = ({
   const browserSpeak = useCallback(
     (text: string, messageId: string) => {
       if (!('speechSynthesis' in window)) {
-        setVoiceError('Trình duyệt này chưa hỗ trợ phát giọng nói.');
+        setVoiceError(t('Trình duyệt này chưa hỗ trợ phát giọng nói.'));
         return;
       }
       window.speechSynthesis.cancel();
@@ -337,7 +340,7 @@ export const ChatInterviewerPanel: React.FC<ChatInterviewerPanelProps> = ({
       // mispronounces every Vietnamese word. Voices may load late, so look again here.
       const chosen = voice ?? pickVoice(window.speechSynthesis.getVoices(), speechLang);
       if (!chosen) {
-        setVoiceError(MISSING_VOICE[language]);
+        setVoiceError(noVoice);
         return;
       }
       const utterance = new SpeechSynthesisUtterance(text);
@@ -364,14 +367,14 @@ export const ChatInterviewerPanel: React.FC<ChatInterviewerPanelProps> = ({
         clearSpeechKeepAlive();
         setSpeakingMessageId((current) => (current === messageId ? null : current));
         if (event.error === 'not-allowed') {
-          setVoiceError('Trình duyệt chặn tự phát âm thanh. Hãy bấm "Nghe câu hỏi" để nghe.');
+          setVoiceError(t('Trình duyệt chặn tự phát âm thanh. Hãy bấm "Nghe câu hỏi" để nghe.'));
         } else if (event.error !== 'canceled' && event.error !== 'interrupted') {
-          setVoiceError('Không thể phát giọng nói. Bạn có thể đọc câu hỏi trên màn hình.');
+          setVoiceError(t('Không thể phát giọng nói. Bạn có thể đọc câu hỏi trên màn hình.'));
         }
       };
       window.speechSynthesis.speak(utterance);
     },
-    [clearSpeechKeepAlive, language, speechLang, voice],
+    [clearSpeechKeepAlive, noVoice, speechLang, t, voice],
   );
 
   /** The server reads the question; on failure a browser voice of the same language does. */
@@ -417,7 +420,7 @@ export const ChatInterviewerPanel: React.FC<ChatInterviewerPanelProps> = ({
           if (audioRef.current === audio) stopAudio();
           finished();
           setVoiceError(
-            'Không thể phát âm thanh câu hỏi. Bạn có thể bấm "Nghe câu hỏi" để thử lại.',
+            t('Không thể phát âm thanh câu hỏi. Bạn có thể bấm "Nghe câu hỏi" để thử lại.'),
           );
         };
         await audio.play();
@@ -426,20 +429,20 @@ export const ChatInterviewerPanel: React.FC<ChatInterviewerPanelProps> = ({
         stopAudio();
         finished();
         if (error instanceof DOMException && error.name === 'NotAllowedError') {
-          setVoiceError('Trình duyệt chặn tự phát âm thanh. Hãy bấm "Nghe câu hỏi" để nghe.');
+          setVoiceError(t('Trình duyệt chặn tự phát âm thanh. Hãy bấm "Nghe câu hỏi" để nghe.'));
           return;
         }
         if (error instanceof DOMException && error.name === 'AbortError') return;
         if (browserCanSpeak) browserSpeak(text, messageId);
         else
           setVoiceError(
-            serverMessage || 'Không thể phát giọng nói. Bạn có thể đọc câu hỏi trên màn hình.',
+            serverMessage || t('Không thể phát giọng nói. Bạn có thể đọc câu hỏi trên màn hình.'),
           );
       } finally {
         if (token === speakTokenRef.current) setPreparingAudio(false);
       }
     },
-    [browserCanSpeak, browserSpeak, clearSpeechKeepAlive, language, sessionId, stopAudio],
+    [browserCanSpeak, browserSpeak, clearSpeechKeepAlive, language, sessionId, stopAudio, t],
   );
 
   const speakText = useCallback(
@@ -476,7 +479,7 @@ export const ChatInterviewerPanel: React.FC<ChatInterviewerPanelProps> = ({
   /** Server transcription: the recording is re-encoded as WAV, sent once and kept only in RAM on error for retry. */
   const transcribeRecording = async (recording: Blob) => {
     if (recording.size === 0) {
-      setVoiceError('Chưa nhận được giọng nói. Hãy thử nói lại.');
+      setVoiceError(t('Chưa nhận được giọng nói. Hãy thử nói lại.'));
       return;
     }
     pendingRecordingRef.current = recording;
@@ -502,7 +505,7 @@ export const ChatInterviewerPanel: React.FC<ChatInterviewerPanelProps> = ({
       const transcript = typeof data.text === 'string' ? data.text.trim() : '';
       if (!transcript) {
         pendingRecordingRef.current = null;
-        setVoiceError('Chưa nhận được giọng nói. Hãy thử nói lại.');
+        setVoiceError(t('Chưa nhận được giọng nói. Hãy thử nói lại.'));
         return;
       }
       pendingRecordingRef.current = null;
@@ -513,7 +516,9 @@ export const ChatInterviewerPanel: React.FC<ChatInterviewerPanelProps> = ({
       setVoiceError(
         error instanceof Error && error.message
           ? error.message
-          : 'Không thể chép giọng nói. Bạn có thể bấm "Thử chép lại", nói lại hoặc nhập bằng văn bản.',
+          : t(
+              'Không thể chép giọng nói. Bạn có thể bấm "Thử chép lại", nói lại hoặc nhập bằng văn bản.',
+            ),
       );
     } finally {
       setTranscribing(false);
@@ -524,7 +529,9 @@ export const ChatInterviewerPanel: React.FC<ChatInterviewerPanelProps> = ({
     if (startingMicRef.current || recorderRef.current) return;
     if (!window.isSecureContext) {
       setVoiceError(
-        'Thu âm yêu cầu kết nối HTTPS (hoặc localhost). Bạn vẫn có thể trả lời bằng văn bản hoặc nghe câu hỏi.',
+        t(
+          'Thu âm yêu cầu kết nối HTTPS (hoặc localhost). Bạn vẫn có thể trả lời bằng văn bản hoặc nghe câu hỏi.',
+        ),
       );
       return;
     }
@@ -536,8 +543,8 @@ export const ChatInterviewerPanel: React.FC<ChatInterviewerPanelProps> = ({
     } catch (error) {
       setVoiceError(
         error instanceof DOMException && error.name === 'NotAllowedError'
-          ? 'Chưa được cấp quyền dùng micro. Hãy cho phép micro trong cài đặt trình duyệt.'
-          : 'Không tìm thấy micro trên thiết bị này.',
+          ? t('Chưa được cấp quyền dùng micro. Hãy cho phép micro trong cài đặt trình duyệt.')
+          : t('Không tìm thấy micro trên thiết bị này.'),
       );
       return;
     } finally {
@@ -576,7 +583,9 @@ export const ChatInterviewerPanel: React.FC<ChatInterviewerPanelProps> = ({
       recorder.start();
     } catch {
       stream.getTracks().forEach((track) => track.stop());
-      setVoiceError('Không thể bắt đầu thu âm trên trình duyệt này. Bạn có thể nhập bằng văn bản.');
+      setVoiceError(
+        t('Không thể bắt đầu thu âm trên trình duyệt này. Bạn có thể nhập bằng văn bản.'),
+      );
       return;
     }
     recorderRef.current = recorder;
@@ -589,12 +598,14 @@ export const ChatInterviewerPanel: React.FC<ChatInterviewerPanelProps> = ({
 
   const startListening = () => {
     if (!voiceInputAllowed) {
-      setVoiceError('Hãy cho phép dùng micro ở bước chuẩn bị phiên trước khi chọn giọng nói.');
+      setVoiceError(t('Hãy cho phép dùng micro ở bước chuẩn bị phiên trước khi chọn giọng nói.'));
       return;
     }
     if (!window.isSecureContext) {
       setVoiceError(
-        'Thu âm yêu cầu kết nối HTTPS (hoặc localhost). Bạn vẫn có thể trả lời bằng văn bản hoặc nghe câu hỏi.',
+        t(
+          'Thu âm yêu cầu kết nối HTTPS (hoặc localhost). Bạn vẫn có thể trả lời bằng văn bản hoặc nghe câu hỏi.',
+        ),
       );
       return;
     }
@@ -606,7 +617,7 @@ export const ChatInterviewerPanel: React.FC<ChatInterviewerPanelProps> = ({
     const Recognition = speechWindow.SpeechRecognition || speechWindow.webkitSpeechRecognition;
     if (!Recognition) {
       setVoiceError(
-        'Trình duyệt này chưa hỗ trợ nhập bằng giọng nói. Bạn vẫn có thể trả lời bằng văn bản.',
+        t('Trình duyệt này chưa hỗ trợ nhập bằng giọng nói. Bạn vẫn có thể trả lời bằng văn bản.'),
       );
       return;
     }
@@ -626,7 +637,7 @@ export const ChatInterviewerPanel: React.FC<ChatInterviewerPanelProps> = ({
       if (transcript) spokenAnswerRef.current = true;
       setInput([speechBaseRef.current, transcript].filter(Boolean).join(' '));
     };
-    recognition.onerror = (event) => setVoiceError(recognitionErrorMessage(event.error));
+    recognition.onerror = (event) => setVoiceError(recognitionErrorMessage(event.error, t));
     recognition.onend = () => {
       setIsListening(false);
       recognitionRef.current = null;
@@ -637,7 +648,9 @@ export const ChatInterviewerPanel: React.FC<ChatInterviewerPanelProps> = ({
       recognitionRef.current = recognition;
       setIsListening(true);
     } catch {
-      setVoiceError('Không thể bật micro lúc này. Hãy thử lại hoặc nhập câu trả lời bằng văn bản.');
+      setVoiceError(
+        t('Không thể bật micro lúc này. Hãy thử lại hoặc nhập câu trả lời bằng văn bản.'),
+      );
     }
   };
 
@@ -663,22 +676,28 @@ export const ChatInterviewerPanel: React.FC<ChatInterviewerPanelProps> = ({
 
   const selectVoiceMode = () => {
     if (!voiceInputAllowed) {
-      setVoiceError('Hãy cho phép dùng micro ở bước chuẩn bị phiên để bật giọng nói.');
+      setVoiceError(t('Hãy cho phép dùng micro ở bước chuẩn bị phiên để bật giọng nói.'));
       return;
     }
     if (!secureContext) {
       setVoiceError(
-        'Thu âm yêu cầu kết nối HTTPS (hoặc localhost). Bạn vẫn có thể trả lời bằng văn bản hoặc nghe câu hỏi.',
+        t(
+          'Thu âm yêu cầu kết nối HTTPS (hoặc localhost). Bạn vẫn có thể trả lời bằng văn bản hoặc nghe câu hỏi.',
+        ),
       );
       return;
     }
     if (!canRecognize) {
       setVoiceError(
         serverStt
-          ? 'Trình duyệt này chưa hỗ trợ thu âm. Bạn vẫn có thể nghe câu hỏi bằng nút Nghe.'
+          ? t('Trình duyệt này chưa hỗ trợ thu âm. Bạn vẫn có thể nghe câu hỏi bằng nút Nghe.')
           : canSpeak
-            ? 'Trình duyệt này chưa hỗ trợ nhập bằng giọng nói. Bạn vẫn có thể nghe câu hỏi bằng nút Nghe.'
-            : 'Trình duyệt này chưa hỗ trợ nhập hoặc phát giọng nói. Bạn có thể tiếp tục bằng văn bản.',
+            ? t(
+                'Trình duyệt này chưa hỗ trợ nhập bằng giọng nói. Bạn vẫn có thể nghe câu hỏi bằng nút Nghe.',
+              )
+            : t(
+                'Trình duyệt này chưa hỗ trợ nhập hoặc phát giọng nói. Bạn có thể tiếp tục bằng văn bản.',
+              ),
       );
       return;
     }
@@ -715,7 +734,7 @@ export const ChatInterviewerPanel: React.FC<ChatInterviewerPanelProps> = ({
     <div className="ui-card rise-in flex h-[min(68vh,720px)] min-h-[540px] flex-col overflow-hidden sm:h-[min(74vh,820px)]">
       <ol
         ref={messageFeedRef}
-        aria-label="Cuộc hội thoại"
+        aria-label={t('Cuộc hội thoại')}
         className="flex-1 space-y-6 overflow-y-auto px-4 py-5 sm:px-6 sm:py-6"
       >
         {messages.map((message) => {
@@ -731,13 +750,13 @@ export const ChatInterviewerPanel: React.FC<ChatInterviewerPanelProps> = ({
             >
               {isAgent ? (
                 <>
-                  <p className="text-xs font-semibold text-muted">Người phỏng vấn AI</p>
+                  <p className="text-xs font-semibold text-muted">{t('Người phỏng vấn AI')}</p>
                   <p className="whitespace-pre-wrap text-pretty text-base leading-relaxed text-foreground [overflow-wrap:anywhere]">
                     {renderInlineCode(message.text)}
                   </p>
                   {message.referencedSpan && (
                     <p className="text-[13px] leading-relaxed text-muted [overflow-wrap:anywhere]">
-                      Đào sâu từ câu trả lời trước: “{message.referencedSpan}”
+                      {t('Đào sâu từ câu trả lời trước: “{0}”', message.referencedSpan)}
                     </p>
                   )}
                   {message.citations
@@ -778,7 +797,7 @@ export const ChatInterviewerPanel: React.FC<ChatInterviewerPanelProps> = ({
                                 rel="noopener noreferrer"
                                 className="mt-1 inline-block px-2.5 text-xs text-muted underline underline-offset-2 hover:text-foreground"
                               >
-                                Xem đoạn này trên GitHub ↗
+                                {t('Xem đoạn này trên GitHub ↗')}
                               </a>
                             )}
                           </li>
@@ -801,7 +820,9 @@ export const ChatInterviewerPanel: React.FC<ChatInterviewerPanelProps> = ({
                             : 'text-muted hover:text-foreground'
                         }`}
                         aria-label={
-                          speakingMessageId === message.id ? 'Dừng đọc câu hỏi' : 'Nghe câu hỏi'
+                          speakingMessageId === message.id
+                            ? t('Dừng đọc câu hỏi')
+                            : t('Nghe câu hỏi')
                         }
                       >
                         {speakingMessageId === message.id ? (
@@ -809,7 +830,7 @@ export const ChatInterviewerPanel: React.FC<ChatInterviewerPanelProps> = ({
                         ) : (
                           <Volume2 className="h-4 w-4" aria-hidden="true" />
                         )}
-                        {speakingMessageId === message.id ? 'Dừng đọc' : 'Nghe câu hỏi'}
+                        {speakingMessageId === message.id ? t('Dừng đọc') : t('Nghe câu hỏi')}
                       </button>
                     )}
                     {message.traceTurnId && traces[message.traceTurnId] && (
@@ -820,10 +841,11 @@ export const ChatInterviewerPanel: React.FC<ChatInterviewerPanelProps> = ({
               ) : (
                 <>
                   <span className="inline-flex items-center gap-1 text-xs font-semibold text-muted">
-                    Bạn
+                    {t('Bạn')}
                     {message.spoken && (
                       <span className="inline-flex items-center gap-0.5 font-normal">
-                        · <Mic className="h-3 w-3" aria-hidden="true" /> trả lời bằng giọng nói
+                        · <Mic className="h-3 w-3" aria-hidden="true" />{' '}
+                        {t('trả lời bằng giọng nói')}
                       </span>
                     )}
                   </span>
@@ -864,7 +886,7 @@ export const ChatInterviewerPanel: React.FC<ChatInterviewerPanelProps> = ({
             <div
               className="inline-flex rounded-lg bg-secondary p-1"
               role="group"
-              aria-label="Cách trả lời"
+              aria-label={t('Cách trả lời')}
             >
               <button
                 type="button"
@@ -872,7 +894,7 @@ export const ChatInterviewerPanel: React.FC<ChatInterviewerPanelProps> = ({
                 aria-pressed={!voiceMode}
                 className={`inline-flex min-h-9 items-center gap-2 rounded-md px-3 text-sm font-medium transition-colors ${voiceMode ? 'text-muted hover:text-foreground' : 'bg-surface text-foreground'}`}
               >
-                Văn bản
+                {t('Văn bản')}
               </button>
               <button
                 type="button"
@@ -881,7 +903,7 @@ export const ChatInterviewerPanel: React.FC<ChatInterviewerPanelProps> = ({
                 className={`inline-flex min-h-9 items-center gap-2 rounded-md px-3 text-sm font-medium transition-colors ${voiceMode ? 'bg-surface text-foreground' : 'text-muted hover:text-foreground'}`}
               >
                 <Mic className="h-4 w-4" aria-hidden="true" />
-                Giọng nói
+                {t('Giọng nói')}
               </button>
             </div>
           </div>
@@ -893,14 +915,14 @@ export const ChatInterviewerPanel: React.FC<ChatInterviewerPanelProps> = ({
             >
               <span className="min-w-0 flex-1 basis-56">
                 {transcribing
-                  ? 'Đang chép giọng nói thành chữ…'
+                  ? t('Đang chép giọng nói thành chữ…')
                   : preparingAudio
-                    ? 'Đang chuẩn bị giọng đọc câu hỏi…'
+                    ? t('Đang chuẩn bị giọng đọc câu hỏi…')
                     : isListening
                       ? serverStt
-                        ? 'Đang ghi âm… nói xong thì bấm Dừng nghe để chép thành chữ.'
-                        : 'Đang nghe… hãy nói câu trả lời của bạn.'
-                      : 'Bạn có thể nói hoặc chỉnh sửa nội dung bên dưới trước khi gửi.'}
+                        ? t('Đang ghi âm… nói xong thì bấm Dừng nghe để chép thành chữ.')
+                        : t('Đang nghe… hãy nói câu trả lời của bạn.')
+                      : t('Bạn có thể nói hoặc chỉnh sửa nội dung bên dưới trước khi gửi.')}
               </span>
               <button
                 type="button"
@@ -913,7 +935,11 @@ export const ChatInterviewerPanel: React.FC<ChatInterviewerPanelProps> = ({
                 ) : (
                   <Mic className="h-4 w-4" aria-hidden="true" />
                 )}
-                {startingMic ? 'Đang mở micro…' : isListening ? 'Dừng nghe' : 'Bắt đầu nói'}
+                {startingMic
+                  ? t('Đang mở micro…')
+                  : isListening
+                    ? t('Dừng nghe')
+                    : t('Bắt đầu nói')}
               </button>
             </div>
           )}
@@ -933,7 +959,7 @@ export const ChatInterviewerPanel: React.FC<ChatInterviewerPanelProps> = ({
                   }}
                   className="ui-btn ui-btn-secondary min-h-8 px-3 text-xs"
                 >
-                  Thử chép lại
+                  {t('Thử chép lại')}
                 </button>
               )}
             </div>
@@ -962,12 +988,14 @@ export const ChatInterviewerPanel: React.FC<ChatInterviewerPanelProps> = ({
             aria-label={
               voiceMode
                 ? isListening
-                  ? 'Đang nhận dạng giọng nói'
-                  : 'Bản chép câu trả lời, có thể chỉnh sửa'
-                : 'Câu trả lời'
+                  ? t('Đang nhận dạng giọng nói')
+                  : t('Bản chép câu trả lời, có thể chỉnh sửa')
+                : t('Câu trả lời')
             }
             placeholder={
-              voiceMode ? 'Bản chép giọng nói sẽ xuất hiện ở đây…' : 'Nhập câu trả lời của bạn…'
+              voiceMode
+                ? t('Bản chép giọng nói sẽ xuất hiện ở đây…')
+                : t('Nhập câu trả lời của bạn…')
             }
             className="ui-field block resize-none bg-background text-base leading-relaxed read-only:cursor-default focus:bg-surface"
           />
@@ -975,8 +1003,8 @@ export const ChatInterviewerPanel: React.FC<ChatInterviewerPanelProps> = ({
           <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
             <span className="text-xs text-muted">
               {isListening || transcribing
-                ? 'Dừng nghe để hoàn tất bản chép trước khi gửi.'
-                : 'Enter để gửi · Shift + Enter để xuống dòng'}
+                ? t('Dừng nghe để hoàn tất bản chép trước khi gửi.')
+                : t('Enter để gửi · Shift + Enter để xuống dòng')}
             </span>
             <button
               type="button"
@@ -984,7 +1012,7 @@ export const ChatInterviewerPanel: React.FC<ChatInterviewerPanelProps> = ({
               onClick={handleSend}
               className="ui-btn ui-btn-primary shrink-0 px-6"
             >
-              <span>Gửi câu trả lời</span>
+              <span>{t('Gửi câu trả lời')}</span>
               <Send className="h-4 w-4" aria-hidden="true" />
             </button>
           </div>

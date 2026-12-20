@@ -23,7 +23,7 @@ from interview_core.ports import Clock, MemoryPort
 _LEVEL_ORDER = {"intern": 0, "junior": 1, "middle": 2, "senior": 3}
 
 
-def _list_available_competencies(catalog=None) -> list[dict[str, str]]:
+def _list_available_competencies(catalog=None) -> list[dict]:
     active_catalog = catalog
     if active_catalog is None:
         try:
@@ -37,6 +37,7 @@ def _list_available_competencies(catalog=None) -> list[dict[str, str]]:
         {
             "competency_id": comp.competency_id,
             "title": (comp.title or "").strip() or comp.competency_id,
+            "titles": comp.titles,
             "description": comp.description,
             "role": comp.role,
             "level": comp.level,

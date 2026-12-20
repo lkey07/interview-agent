@@ -1,3 +1,5 @@
+import type { Translate } from '@/lib/i18n';
+
 /** Where speech runs, from /capabilities: each of STT and TTS is the browser or a server provider. */
 export interface SpeechSide {
   mode: 'browser' | 'server';
@@ -48,50 +50,66 @@ export function serverHandles(side: SpeechSide, language: 'vi' | 'en'): boolean 
   return side.mode === 'server' && side.languages.includes(language);
 }
 
-function serviceName(side: SpeechSide): string {
-  return side.provider === 'gemini' ? 'dịch vụ Google Gemini' : 'một dịch vụ giọng nói bên ngoài';
+function serviceName(side: SpeechSide, t: Translate): string {
+  return side.provider === 'gemini'
+    ? t('dịch vụ Google Gemini')
+    : t('một dịch vụ giọng nói bên ngoài');
 }
 
 /** The audio terms of the consent notice, matching where speech actually runs. */
-export function audioNotice(speech: SpeechCapabilities): { summary: string; detail: string } {
+export function audioNotice(
+  speech: SpeechCapabilities,
+  t: Translate,
+): { summary: string; detail: string } {
   const { stt, tts } = speech;
   const server = stt.mode === 'server' || tts.mode === 'server';
   const summary = server
-    ? ' chỉ thu âm khi bạn bật giọng nói và không lưu bản ghi âm, không quay hình;'
-    : ' không ghi âm, không quay hình;';
+    ? t(' chỉ thu âm khi bạn bật giọng nói và không lưu bản ghi âm, không quay hình;')
+    : t(' không ghi âm, không quay hình;');
 
   const parts: string[] = [
     server
-      ? 'Âm thanh: ứng dụng không quay hình.'
-      : 'Âm thanh: ứng dụng không ghi âm và không quay hình.',
+      ? t('Âm thanh: ứng dụng không quay hình.')
+      : t('Âm thanh: ứng dụng không ghi âm và không quay hình.'),
   ];
   if (stt.mode === 'server') {
     parts.push(
       stt.external
-        ? `Nếu bạn bật giọng nói, mỗi đoạn bạn nói được gửi tới máy chủ của hệ thống và ${serviceName(stt)} để đổi thành chữ, rồi bỏ đi ngay; hệ thống không lưu bản ghi âm.`
-        : 'Nếu bạn bật giọng nói, mỗi đoạn bạn nói được gửi tới máy chủ của hệ thống và đổi thành chữ ngay trên máy chủ đó, không gửi ra dịch vụ bên ngoài, rồi bỏ đi ngay; hệ thống không lưu bản ghi âm.',
+        ? t(
+            'Nếu bạn bật giọng nói, mỗi đoạn bạn nói được gửi tới máy chủ của hệ thống và {0} để đổi thành chữ, rồi bỏ đi ngay; hệ thống không lưu bản ghi âm.',
+            serviceName(stt, t),
+          )
+        : t(
+            'Nếu bạn bật giọng nói, mỗi đoạn bạn nói được gửi tới máy chủ của hệ thống và đổi thành chữ ngay trên máy chủ đó, không gửi ra dịch vụ bên ngoài, rồi bỏ đi ngay; hệ thống không lưu bản ghi âm.',
+          ),
     );
     if (stt.languages.length < 2)
       parts.push(
-        'Với ngôn ngữ máy chủ chưa hỗ trợ, trình duyệt đổi giọng nói thành chữ và có thể gửi âm thanh tới dịch vụ của hãng trình duyệt.',
+        t(
+          'Với ngôn ngữ máy chủ chưa hỗ trợ, trình duyệt đổi giọng nói thành chữ và có thể gửi âm thanh tới dịch vụ của hãng trình duyệt.',
+        ),
       );
   } else {
     parts.push(
-      'Nếu bạn bật micro, trình duyệt đổi giọng nói thành chữ và có thể gửi âm thanh tới dịch vụ của hãng trình duyệt. Hệ thống chỉ nhận phần chữ.',
+      t(
+        'Nếu bạn bật micro, trình duyệt đổi giọng nói thành chữ và có thể gửi âm thanh tới dịch vụ của hãng trình duyệt. Hệ thống chỉ nhận phần chữ.',
+      ),
     );
   }
-  parts.push('Bạn có thể sửa bản chép trước khi gửi.');
+  parts.push(t('Bạn có thể sửa bản chép trước khi gửi.'));
   if (tts.mode === 'server') {
     parts.push(
       tts.external
-        ? `Câu hỏi được ${serviceName(tts)} đọc thành tiếng từ chữ của câu hỏi.`
-        : 'Câu hỏi được đọc thành tiếng ngay trên máy chủ của hệ thống, từ chữ của câu hỏi.',
+        ? t('Câu hỏi được {0} đọc thành tiếng từ chữ của câu hỏi.', serviceName(tts, t))
+        : t('Câu hỏi được đọc thành tiếng ngay trên máy chủ của hệ thống, từ chữ của câu hỏi.'),
     );
   } else {
     parts.push(
-      'Khi câu hỏi được đọc thành tiếng, một số giọng đọc của trình duyệt có thể gửi chữ của câu hỏi tới dịch vụ của hãng.',
+      t(
+        'Khi câu hỏi được đọc thành tiếng, một số giọng đọc của trình duyệt có thể gửi chữ của câu hỏi tới dịch vụ của hãng.',
+      ),
     );
   }
-  if (server) parts.push('Hệ thống chỉ lưu phần chữ và việc câu trả lời được nói.');
+  if (server) parts.push(t('Hệ thống chỉ lưu phần chữ và việc câu trả lời được nói.'));
   return { summary, detail: parts.join(' ') };
 }
