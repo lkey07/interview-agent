@@ -47,6 +47,7 @@ const contentOf = (session: CoreSessionView) => CONTENT[session.language ?? 'vi'
 
 type Account = {
   session: (CoreSessionView & { created_at: string }) | null;
+  speechConsent: boolean;
   exercise: CoachExercise;
 };
 
@@ -57,6 +58,7 @@ function account(token: string): Account {
   if (existing) return existing;
   const created: Account = {
     session: null,
+    speechConsent: false,
     exercise: {
       exercise_id: 'exercise-1',
       kind: 'explain',
@@ -147,6 +149,7 @@ function control(session: CoreSessionView, action: string, body: Record<string, 
         role: 'user',
         question_id: session.question_id!,
         text: answer,
+        input_mode: body.input_mode === 'voice' ? 'voice' : 'text',
       });
       if (session.progress.asked < session.progress.total) ask(session, session.progress.asked);
       else finish(session);
@@ -303,7 +306,7 @@ function signIn(email: string): Reply {
 
 function route(method: string, path: string, token: string, body: Record<string, unknown>): Reply {
   if (path === '/api/v1/capabilities')
-    return [200, { intake: true, prepare: true, grading: true, speech: {} }];
+    return [200, { intake: true, prepare: true, grading: true, speech: { live: true } }];
   if (path === '/api/v1/auth/login')
     return body.password === PASSWORD
       ? signIn(String(body.email))
@@ -316,8 +319,24 @@ function route(method: string, path: string, token: string, body: Record<string,
 
   if (!token) return error(401, 'UNAUTHORIZED', 'Vui lòng đăng nhập lại.');
   const own = account(token);
-  if (path === '/api/v1/auth/me') return [200, { id: token, email: token, role: 'member' }];
-  if (path === '/api/v1/consent') return [200, { consented: true }];
+  if (path === '/api/v1/auth/me')
+    return [200, { id: token, email: token, role: 'member', speech_consent: own.speechConsent }];
+  if (path === '/api/v1/consent') {
+    own.speechConsent = body.consent_speech_to_text === true;
+    return [200, { consented: true }];
+  }
+  if (path === '/api/v1/speech/live') {
+    if (!own.speechConsent) return error(403, 'SPEECH_CONSENT_REQUIRED', 'Chưa cho phép.');
+    // The tests answer in place of Google; the address only tells them what is asked for.
+    return [
+      200,
+      {
+        url: `wss://generativelanguage.googleapis.com/live?kind=${body.kind}`,
+        setup: { model: 'models/test' },
+        minutes: 10,
+      },
+    ];
+  }
   if (path === '/api/v1/intake')
     return token.startsWith(LIMITED)
       ? error(429, 'ACCOUNT_LIMIT_REACHED', 'Bạn đã dùng hết lượt luyện trong 24 giờ qua.', {

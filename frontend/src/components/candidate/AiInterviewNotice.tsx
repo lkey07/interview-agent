@@ -32,8 +32,6 @@ type NoticeProps = {
   sessionLabel: string;
   /** Where speech runs (backend capabilities): the audio terms depend on it. */
   speech?: SpeechCapabilities;
-  voiceConsent: boolean;
-  onVoiceConsentChange: (value: boolean) => void;
   /** Đã có tài liệu được gửi lên trong lần này, không được nói là "chưa lưu gì". */
   alreadySent: boolean;
   agreeDisabled?: boolean;
@@ -44,8 +42,6 @@ type NoticeProps = {
 export function AiInterviewNotice({
   sessionLabel,
   speech = BROWSER_SPEECH,
-  voiceConsent,
-  onVoiceConsentChange,
   alreadySent,
   agreeDisabled = false,
   onAgree,
@@ -143,18 +139,9 @@ export function AiInterviewNotice({
         </Term>
       </div>
 
-      <label className="mt-3 flex cursor-pointer items-start gap-3 text-sm text-foreground">
-        <input
-          type="checkbox"
-          checked={voiceConsent}
-          onChange={(event) => onVoiceConsentChange(event.target.checked)}
-          className="mt-0.5 h-4 w-4 shrink-0 accent-primary"
-        />
-        <span>
-          {t('Cho phép trả lời bằng giọng nói')}{' '}
-          <span className="text-muted">{t('(tuỳ chọn, mặc định tắt)')}</span>
-        </span>
-      </label>
+      <p className="mt-3 text-sm text-foreground">
+        {t('Ở bước sau bạn chọn nói chuyện hoặc gõ chữ; micro chỉ bật khi bạn cho phép.')}
+      </p>
 
       <p className="mt-2 text-xs text-muted">
         {alreadySent

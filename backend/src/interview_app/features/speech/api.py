@@ -24,6 +24,7 @@ from .common import (
     Synthesizer,
     Transcriber,
 )
+from .live import GeminiLive
 
 
 class SynthesizeInput(BaseModel):
@@ -32,8 +33,14 @@ class SynthesizeInput(BaseModel):
     session_id: str | None = Field(default=None, max_length=200)
 
 
+class LiveInput(BaseModel):
+    kind: Literal["listen", "speak"]
+    language: Literal["vi", "en"] = "vi"
+    session_id: str | None = Field(default=None, max_length=200)
+
+
 def register_speech_routes(app: FastAPI, *, transcriber: Transcriber | None, synthesizer: Synthesizer | None,
-                           identity, privacy, trace=None, usage=None) -> None:
+                           identity, privacy, trace=None, usage=None, live: GeminiLive | None = None) -> None:
     async def allowed_principal(request: Request):
         authorization = request.headers.get("Authorization", "")
         if not authorization.startswith("Bearer "):
@@ -75,6 +82,24 @@ def register_speech_routes(app: FastAPI, *, transcriber: Transcriber | None, syn
             except (binascii.Error, ValueError):
                 pass
         return (query_prompt or "")[:MAX_PROMPT_CHARS]
+
+    if live is not None:
+        @app.post("/api/v1/speech/live")
+        async def open_live_connection(body: LiveInput, request: Request, response: Response):
+            """A token for one direct connection between this browser and the live speech service."""
+            principal = await allowed_principal(request)
+            if usage is not None:
+                await usage.take(principal, "speech")
+            details = {"provider": live.provider, "model": live.models[body.kind], "live": True}
+            event = {"user_id": principal.owner_id, "session_id": body.session_id or "speech", "details": details, "sink": trace}
+            try:
+                connection = await live.connection(body.kind, body.language)
+            except CoreError as exc:
+                await record_event("tool_call", f"live_{body.kind}", status="error", error=exc.code, **event)
+                raise
+            await record_event("tool_call", f"live_{body.kind}", **event)
+            response.headers["Cache-Control"] = "private, no-store"
+            return connection
 
     if transcriber is not None:
         @app.post("/api/v1/speech/transcribe")

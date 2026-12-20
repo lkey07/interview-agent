@@ -505,3 +505,77 @@ def test_transcribe_accepts_base64_prompt_header(tmp_path, monkeypatch):
             assert res.status_code == 200
             assert "pgvector" in captured[0] and "LangGraph" in captured[0]
     run(scenario())
+
+
+# -- real-time speech ---------------------------------------------------------------------------
+
+LIVE = SpeechSettings(live=True, gemini_key="test-key")
+
+
+class FakeTokens:
+    def __init__(self, status=200):
+        self.status, self.requests = status, []
+
+    def __call__(self, request: httpx.Request) -> httpx.Response:
+        self.requests.append((request.headers.get("x-goog-api-key"), json.loads(request.content)))
+        return httpx.Response(self.status, json={"name": "auth_tokens/one-use"} if self.status == 200 else {"error": {}})
+
+
+def test_live_connection_gives_the_browser_a_locked_token_but_never_the_key(tmp_path, monkeypatch):
+    fake = FakeTokens()
+    _answer_with(monkeypatch, fake)
+    h = Harness(tmp_path, speech_settings=LIVE)
+
+    async def scenario():
+        async with h.client() as client:
+            auth, _owner, _consent = await h.new_owner(client)
+            speech = (await client.get("/api/v1/capabilities")).json()["speech"]
+            replies = [await client.post("/api/v1/speech/live", headers=auth, json={"kind": kind, "language": language})
+                       for kind, language in (("listen", "vi"), ("listen", "en"), ("speak", "vi"))]
+            stranger = await client.post("/api/v1/speech/live", json={"kind": "speak"})
+            return speech, replies, stranger
+
+    speech, replies, stranger = run(scenario())
+    assert speech["live"] is True and stranger.status_code == 401
+    assert all(reply.status_code == 200 and "test-key" not in reply.text for reply in replies)
+    assert replies[0].json()["url"].endswith("?access_token=auth_tokens/one-use")
+    assert {key for key, _ in fake.requests} == {"test-key"}
+    listen, english, speak = (body["bidiGenerateContentSetup"] for _, body in fake.requests)
+    assert all(body["uses"] == 1 for _, body in fake.requests)
+    assert listen["inputAudioTranscription"]["languageCodes"] == ["vi-VN", "en-US"]
+    assert "PostgreSQL" in listen["inputAudioTranscription"]["customVocabulary"]
+    assert english["inputAudioTranscription"]["languageCodes"] == ["en-US"]
+    # The voice is told to read, so the token is of little use for anything else.
+    assert "Never answer" in speak["systemInstruction"]["parts"][0]["text"]
+
+
+def test_live_connection_needs_the_speech_consent_and_reports_an_outage(tmp_path, monkeypatch):
+    class Refusing(LocalPrivacy):
+        async def check_speech_consent(self, principal):
+            return False
+
+    def post(h):
+        async def scenario():
+            async with h.client() as client:
+                auth, _owner, _consent = await h.new_owner(client)
+                return await client.post("/api/v1/speech/live", headers=auth, json={"kind": "listen"})
+        return run(scenario())
+
+    fake = FakeTokens(status=500)
+    _answer_with(monkeypatch, fake)
+    h = Harness(tmp_path, speech_settings=LIVE)
+    h2 = Harness(tmp_path, speech_settings=LIVE, privacy=Refusing(h.identity))
+    assert post(h2).json()["code"] == "SPEECH_CONSENT_REQUIRED" and fake.requests == []
+    assert post(h).json()["code"] == "SPEECH_UNAVAILABLE"
+
+
+def test_live_speech_is_off_without_a_gemini_key(monkeypatch):
+    for name in ("SPEECH_API_KEY", "GEMINI_EMBEDDING_API_KEY", "LLM_API_KEY"):
+        monkeypatch.setenv(name, "")
+    monkeypatch.setenv("SPEECH_LIVE", "gemini")
+    assert SpeechSettings.from_env().build_live() is None
+    monkeypatch.setenv("SPEECH_API_KEY", "k")
+    assert SpeechSettings.from_env().build_live().models["speak"] == "gemini-3.1-flash-live-preview"
+    monkeypatch.setenv("SPEECH_LIVE", "maybe")
+    with pytest.raises(ValueError, match="SPEECH_LIVE"):
+        SpeechSettings.from_env()
