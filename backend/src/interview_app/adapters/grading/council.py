@@ -201,7 +201,7 @@ Competency rubric (when a competency carries one):
 _RUBRIC_V5 = _RUBRIC_V4 + """
 
 Parts of the question (mandatory, enforced):
-- Before key_points, list in parts what the question asks for, in its own words and order: one entry for each separate thing the candidate was asked to say. "How do you find and fix a slow query?" has two parts, finding it and fixing it; "Compare GET and POST" has one. Do not add parts the question does not ask for.
+- Before key_points, list in parts what the question asks for, in its own words and order: one entry for each separate thing the candidate was asked to say. "How do you find and fix a slow query?" has two parts, finding it and fixing it; "Compare GET and POST" has one. Do not add parts the question does not ask for. Only the text under "question" counts: what follow_up_prompts asked about is never a part, though an answer to one may answer a part.
 - For each part copy into quote the exact span of the answer that answers this part, or null when no span does. Look at each part on its own: a good answer to one part says nothing about another, and doing a later step does not explain an earlier one. Somebody who reads only the quote must learn the candidate's answer to that part from it.
 - completeness follows the parts too, on the same scale as the key points: with one of two parts unanswered it is at most 3.
 - The same test applies to the quotes of key_points: a quote that only shares a word with the point does not cover it.
