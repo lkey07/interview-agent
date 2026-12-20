@@ -242,14 +242,15 @@ def test_canonicalize_nfd_citation_from_legacy_chunk():
 
 @pytest.mark.parametrize('case', [
     'competency_ok', 'level_ok', 'anchor_ok', 'evidence_ok', 'protected_attribute_question',
-    'duplicate_of', 'missing_id', 'extra_id', 'invalid_duplicate', 'gap_probe_ok', 'repair', 'budget',
+    'duplicate_of', 'missing_id', 'extra_id', 'invalid_duplicate', 'gap_probe_ok', 'repair', 'budget', 'no_bank_question',
 ])
 def test_review_controls_ready(case):
     async def rows(ids, anchor):
-        return [anchor, service_test_anchor(anchor)]
+        found = [anchor, *([service_test_anchor(anchor)] if case != 'no_bank_question' else [])]
+        return [row for row in found if row['competency_id'] in ids]
 
     def change(data, questions, anchor):
-        questions[1]['based_on'] = 'bank-test'
+        questions[1]['based_on'] = 'bank-test' if case != 'no_bank_question' else None
         if case in {'evidence_ok', 'repair', 'budget'} and 'validation_error' not in data:
             questions[1]['text'] = 'How did you use Cypress to test your REST services?'
         if 'validation_error' in data:
@@ -270,7 +271,7 @@ def test_review_controls_ready(case):
         elif case == 'protected_attribute_question':
             checks[1][case] = True
         else:
-            checks[1]['evidence_ok' if case in {'repair', 'budget'} else case] = False
+            checks[1]['evidence_ok' if case in {'repair', 'budget', 'no_bank_question'} else case] = False
             checks[1]['reason'] = 'Question failed semantic review.'
 
     state, payloads, _, run = preparation(
@@ -281,6 +282,12 @@ def test_review_controls_ready(case):
         assert asyncio.run(run) == 'ready'
         assert state.status == 'READY' and state.scenario.questions[1].question_id == 'q2'
         assert len(payloads) == 2
+    elif case not in {'missing_id', 'extra_id', 'budget', 'no_bank_question'}:
+        # Rejected twice: the bank question of the competency is asked as written, instead of failing.
+        assert asyncio.run(run) == 'ready'
+        question = state.scenario.questions[1]
+        assert (question.competency_id, question.source, question.source_refs) == ('c1', 'bank-test', [])
+        assert 'SCENARIO_BANK_FALLBACK:c1' in state.warnings and len(payloads) == 2
     else:
         code = 'MODEL_BUDGET_EXCEEDED' if case == 'budget' else 'INVALID_SCENARIO_REVIEW'
         with pytest.raises(CoreError, match=code):
@@ -638,3 +645,33 @@ def test_vietnamese_section_title_fallback_does_not_use_long_description():
         )
     ) == 'ready'
     assert state.scenario.sections[0].title == 'API Design'
+
+
+def test_a_question_too_long_to_listen_to_is_written_again():
+    async def rows(ids, anchor):
+        return [anchor, service_test_anchor(anchor)]
+
+    long = 'How would you test a REST service ' + 'and its many separate parts ' * 8 + '?'
+
+    def change(data, questions, anchor):
+        questions[1]['based_on'] = 'bank-test'
+        if 'validation_error' not in data:
+            questions[1]['text'] = long
+        else:
+            assert data['validation_error'] == 'SCENARIO_QUESTION_TOO_LONG'
+            assert data['validation_detail']['words'] == {'q2': len(long.split())}
+
+    state, payloads, _, run = preparation(bank_rows=rows, change_question=change)
+    assert asyncio.run(run) == 'ready'
+    assert len(payloads) == 2 and state.scenario.questions[1].text == 'How would you test a REST service?'
+
+
+def test_length_is_judged_by_the_language_of_the_question():
+    from interview_core.planning import long_questions
+
+    def planned(text):
+        return SimpleNamespace(questions=[SimpleNamespace(question_id='q', text=text)])
+
+    assert long_questions(None) is None
+    assert long_questions(planned('một ' * 40)) is None and long_questions(planned('một ' * 41))
+    assert long_questions(planned('one ' * 32)) is None and long_questions(planned('one ' * 33))

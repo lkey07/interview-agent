@@ -81,6 +81,30 @@ BANK_OPENER_SHARE = 0.4
 GAP_PRIORITY_MULTIPLIER = 1.5
 
 
+# Interviews are spoken: a listener has to keep the whole question in mind. Bank questions have about 20
+# words; Vietnamese counts syllables, so the same question has more of them.
+MAX_QUESTION_WORDS = {'vi': 40, 'en': 32}
+
+
+def long_questions(planned) -> dict | None:
+    """Detail for the planner when its questions are too long to be listened to."""
+    long = {q.question_id: words for q in (planned.questions if planned else [])
+            if (words := len(q.text.split())) > MAX_QUESTION_WORDS['vi' if has_vietnamese_diacritics(q.text) else 'en']}
+    return {'words': long, 'maximum': MAX_QUESTION_WORDS,
+            'fix': 'Shorten these: ask for one thing, name the project or function in a few words, and drop the '
+                   'introduction. Return the other questions unchanged.'} if long else None
+
+
+def rejected_by_competency(scenario, details: dict, opening_ids: set[str]) -> Counter:
+    """How many personalized questions of each competency a review rejected."""
+    personalized = {q.question_id: q.competency_id for q in scenario.questions if q.question_id not in opening_ids}
+    rejected = Counter(personalized[key] for key in {issue['question_id'] for issue in details.get('question_issues', [])}
+                       if key in personalized)
+    for key in details.get('unprobed_competency_ids', []):
+        rejected[key] = max(1, rejected[key])
+    return rejected
+
+
 def question_focus(profile: CompetencyProfile, framework: CompetencyFramework, config) -> dict[str, str]:
     """Per-competency search text: what the JD asks for and what the CV shows, not just the role name."""
     topics = {item.competency_id: item.title or item.description for item in framework.competencies}
@@ -582,6 +606,7 @@ class PreparationWorkflow:
             if source_plan:
                 data['source_plan'] = source_plan
             imbalanced, unused = False, []
+            demoted, bank_fallback = set(), set()
             for attempt in range(4):
                 planned = None
                 if planned_allocation:
@@ -619,11 +644,15 @@ class PreparationWorkflow:
                     unused = [f'SCENARIO_{kind.upper()}_UNUSED' for kind in issues]
                     if unused and can_retry:
                         raise CoreError(unused[0], detail=next(iter(issues.values())))
+                    if can_retry and (long := long_questions(planned)):
+                        raise CoreError('SCENARIO_QUESTION_TOO_LONG', detail=long)
                     interleave_by_source(scenario, kinds)
                     scenario.question_order = 'bank_first'
                 except CoreError as exc:
                     rejection = exc
                 else:
+                    if planned is None and not translated_ids:
+                        break  # Only bank questions as written: nothing a review could change.
                     referenced_bank = {q.based_on if q.source == 'generated' else q.source
                                        for q in scenario.questions}
                     cited_chunks = {(ref.source_id, ref.version, ref.chunk_id)
@@ -667,13 +696,28 @@ class PreparationWorkflow:
                 # Without a planner call or a demoted translated opener, another round would repeat itself.
                 if attempt == 3 or (planned is None and not bad_openers):
                     raise rejection
-                if bad_openers:
+                unsupported = Counter()
+                if attempt and rejection.code == 'INVALID_SCENARIO_REVIEW':
+                    # Rejected again: usually neither the CV nor the JD has anything on the competency, for
+                    # example a backend JD for an AI role. No wording repairs that; a bank question needs no citation.
+                    unsupported = rejected_by_competency(scenario, details, fixed_ids | translated_ids)
+                if bad_openers or unsupported:
+                    before = allocation
+                    demoted.update(q.based_on for qs in openers.values() for q in qs if q.question_id in bad_openers)
                     openers = {
                         cid: [q for q in qs if q.question_id not in bad_openers]
                         for cid, qs in openers.items()
                     }
                     openers = {cid: qs for cid, qs in openers.items() if qs}
+                    if unsupported:
+                        wanted = [item.model_copy(update={'bank_question_count': min(
+                            item.question_count, len(openers.get(item.competency_id, [])) + unsupported[item.competency_id])})
+                            for item in allocation]
+                        openers, _ = await opening_bank_questions(
+                            wanted, [q for q in bank if q.question_id not in demoted], rechecks)
                     allocation = with_openers(allocation, openers)
+                    bank_fallback |= {item.competency_id for item, old in zip(allocation, before, strict=True)
+                                      if item.bank_question_count > old.bank_question_count}
                     fixed_ids = {q.question_id for qs in openers.values() for q in qs if q.source != 'generated' or q.recheck}
                     translated_ids = {q.question_id for qs in openers.values() for q in qs} - fixed_ids
                     planned_allocation, planner_bank = opener_inputs(allocation, openers)
@@ -702,6 +746,7 @@ class PreparationWorkflow:
             if imbalanced:
                 warnings.append('SCENARIO_SOURCE_IMBALANCE')
             warnings.extend(unused)
+            warnings.extend(f'SCENARIO_BANK_FALLBACK:{key}' for key in sorted(bank_fallback))
             state.scenario = scenario
             state.scenario_topics = {
                 item.competency_id: item.name(state.config.language) for item in holder['framework'].competencies
