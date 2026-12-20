@@ -127,12 +127,12 @@ const statusLabel: Record<Submission['status'], string> = {
 };
 
 const outcomeTone: Record<string, string> = {
-  ok: 'text-emerald-600 dark:text-emerald-400',
-  denied: 'text-red-600 dark:text-red-400',
-  unauthenticated: 'text-red-600 dark:text-red-400',
-  invalid_params: 'text-amber-600 dark:text-amber-400',
+  ok: 'text-success',
+  denied: 'text-danger',
+  unauthenticated: 'text-danger',
+  invalid_params: 'text-warning',
   not_found: 'text-muted',
-  error: 'text-red-600 dark:text-red-400',
+  error: 'text-danger',
 };
 
 const card = 'rounded-2xl border border-border-strong bg-surface';
@@ -335,11 +335,11 @@ export function KnowledgeBaseAdmin({ initialClients }: { initialClients: Clients
   };
 
   return (
-    <main className="mx-auto max-w-6xl space-y-6 px-4 py-8 sm:px-6">
+    <main className="mx-auto w-full min-w-0 max-w-6xl space-y-6 px-4 py-8 sm:px-6">
       <PageHeader
-        eyebrow="UC-11 · MCP server interview-kb"
+        eyebrow="Quản trị"
         title="Ngân hàng câu hỏi"
-        description="Câu hỏi đề xuất qua tool submit_question chờ quản trị viên duyệt ở đây; mọi lời gọi MCP được ghi vào audit log (chỉ ghi thêm)."
+        description="Duyệt câu hỏi được đề xuất, quản lý câu đang dùng và xem ai đã truy cập ngân hàng."
         actions={
           <button type="button" className={button} onClick={() => setRevision((r) => r + 1)}>
             <RefreshCw className="size-4" aria-hidden="true" /> Làm mới
@@ -347,63 +347,15 @@ export function KnowledgeBaseAdmin({ initialClients }: { initialClients: Clients
         }
       />
       {error && (
-        <p role="alert" className="text-sm text-red-600 dark:text-red-400">
+        <p role="alert" className="text-sm text-danger">
           {error}
         </p>
       )}
 
-      <section className={card} aria-labelledby="kb-clients">
-        <div className="flex items-center gap-2 border-b border-border-strong p-4 sm:px-5">
-          <ShieldCheck className="size-4" aria-hidden="true" />
-          <h2 id="kb-clients" className="text-base font-bold text-foreground">
-            Client và scope
-          </h2>
-          <span className="ui-chip ml-auto">transport: {initialClients.transport}</span>
-        </div>
-        <div className="grid gap-4 p-4 sm:grid-cols-2 sm:px-5">
-          <table className="w-full text-left text-sm">
-            <thead className="text-xs text-muted">
-              <tr>
-                <th className="py-1.5">Client</th>
-                <th className="py-1.5">Scope được cấp</th>
-              </tr>
-            </thead>
-            <tbody>
-              {initialClients.clients.map((c) => (
-                <tr key={c.client_id} className="border-t border-border-strong">
-                  <td className="py-2 font-medium text-foreground">{c.client_id}</td>
-                  <td className="py-2 text-muted">{c.scopes.join(' · ')}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-          <table className="w-full text-left text-sm">
-            <thead className="text-xs text-muted">
-              <tr>
-                <th className="py-1.5">Tool / resource</th>
-                <th className="py-1.5">Scope cần</th>
-              </tr>
-            </thead>
-            <tbody>
-              {Object.entries(initialClients.tool_scopes).map(([tool, scopes]) => (
-                <tr key={tool} className="border-t border-border-strong">
-                  <td className="py-2 font-mono text-xs text-foreground">{tool}</td>
-                  <td className="py-2 text-muted">{scopes.join(' + ')}</td>
-                </tr>
-              ))}
-              <tr className="border-t border-border-strong">
-                <td className="py-2 font-mono text-xs text-foreground">kb://roles, kb://frameworks/…</td>
-                <td className="py-2 text-muted">{initialClients.resource_scopes.join(' + ')}</td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
-      </section>
-
       <section className={card} aria-labelledby="kb-queue">
         <div className="flex flex-wrap items-center gap-3 border-b border-border-strong p-4 sm:px-5">
           <h2 id="kb-queue" className="text-base font-bold text-foreground">
-            Hàng đợi duyệt câu hỏi
+            Câu hỏi chờ duyệt
           </h2>
           <div className="ml-auto">
             <SegmentedControl
@@ -429,7 +381,7 @@ export function KnowledgeBaseAdmin({ initialClients }: { initialClients: Clients
                   </span>
                   <span>· {formatDateTime(s.submitted_at)}</span>
                   {s.flags.map((flag) => (
-                    <span key={flag} className="ui-chip text-amber-700 dark:text-amber-300">
+                    <span key={flag} className="ui-chip text-warning">
                       {flag}
                     </span>
                   ))}
@@ -561,7 +513,7 @@ export function KnowledgeBaseAdmin({ initialClients }: { initialClients: Clients
       <section className={card} aria-labelledby="kb-audit">
         <div className="flex flex-wrap items-center gap-3 border-b border-border-strong p-4 sm:px-5">
           <h2 id="kb-audit" className="text-base font-bold text-foreground">
-            Audit log MCP (100 lời gọi gần nhất)
+            Nhật ký truy cập (100 lần gần nhất)
           </h2>
           <label className="ml-auto flex items-center gap-2 text-xs font-medium text-muted">
             Client
@@ -579,9 +531,14 @@ export function KnowledgeBaseAdmin({ initialClients }: { initialClients: Clients
             </select>
           </label>
         </div>
-        <div className="overflow-x-auto">
-          <table className="w-full text-left text-sm">
-            <thead className="text-xs text-muted">
+        <div
+          tabIndex={0}
+          role="region"
+          aria-label="Nhật ký truy cập, cuộn được"
+          className="max-h-[28rem] overflow-auto rounded-b-2xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+        >
+          <table className="w-full min-w-[52rem] text-left text-sm">
+            <thead className="sticky top-0 bg-surface text-xs text-muted shadow-soft">
               <tr>
                 <th className="px-4 py-2.5">Thời điểm</th>
                 <th className="px-3 py-2.5">Client · scope</th>
@@ -619,6 +576,52 @@ export function KnowledgeBaseAdmin({ initialClients }: { initialClients: Clients
           {audit.length === 0 && <p className="px-5 py-10 text-center text-sm text-muted">Chưa có lời gọi nào.</p>}
         </div>
       </section>
+
+      <details className={card}>
+        <summary className="flex cursor-pointer flex-wrap items-center gap-2 rounded-2xl p-4 hover:bg-item-hover focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary sm:px-5">
+          <ShieldCheck className="size-4" aria-hidden="true" />
+          <h2 className="text-base font-bold text-foreground">Quyền truy cập của từng client</h2>
+          <span className="ui-chip ml-auto">transport: {initialClients.transport}</span>
+        </summary>
+        <div className="grid gap-4 overflow-x-auto border-t border-border-strong p-4 md:grid-cols-2 sm:px-5">
+          <table className="w-full text-left text-sm">
+            <thead className="text-xs text-muted">
+              <tr>
+                <th className="py-1.5">Client</th>
+                <th className="py-1.5">Scope được cấp</th>
+              </tr>
+            </thead>
+            <tbody>
+              {initialClients.clients.map((c) => (
+                <tr key={c.client_id} className="border-t border-border-strong">
+                  <td className="py-2 font-medium text-foreground">{c.client_id}</td>
+                  <td className="py-2 text-muted">{c.scopes.join(' · ')}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+          <table className="w-full text-left text-sm">
+            <thead className="text-xs text-muted">
+              <tr>
+                <th className="py-1.5">Tool / resource</th>
+                <th className="py-1.5">Scope cần</th>
+              </tr>
+            </thead>
+            <tbody>
+              {Object.entries(initialClients.tool_scopes).map(([tool, scopes]) => (
+                <tr key={tool} className="border-t border-border-strong">
+                  <td className="py-2 font-mono text-xs text-foreground">{tool}</td>
+                  <td className="py-2 text-muted">{scopes.join(' + ')}</td>
+                </tr>
+              ))}
+              <tr className="border-t border-border-strong">
+                <td className="py-2 font-mono text-xs text-foreground">kb://roles, kb://frameworks/…</td>
+                <td className="py-2 text-muted">{initialClients.resource_scopes.join(' + ')}</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </details>
     </main>
   );
 }
@@ -694,7 +697,7 @@ function ReviewForm({
         </label>
       </div>
       {!complete && (
-        <p className="text-xs text-amber-700 dark:text-amber-300">
+        <p className="text-xs text-warning">
           Cần đề câu hỏi, ít nhất 1 ý mong đợi và 1 gợi ý hỏi tiếp trước khi duyệt.
         </p>
       )}
