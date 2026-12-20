@@ -1,5 +1,6 @@
 'use client';
 
+import { useT } from '@/lib/i18n';
 import React, { useId, useState } from 'react';
 import {
   AudioLines,
@@ -45,10 +46,11 @@ const PROBLEM_STYLE: Partial<Record<TraceStatus, string>> = {
 };
 
 function TraceStepList({ steps }: { steps: TraceStep[] }) {
+  const t = useT();
   const attempts = Math.max(1, ...steps.map((step) => step.attempt));
   return (
     <ol
-      aria-label="Các bước đã thực hiện"
+      aria-label={t('Các bước đã thực hiện')}
       className="mt-1 border-t border-border-strong py-1 text-xs sm:min-w-[22rem]"
     >
       {steps.map((step, index) => {
@@ -58,7 +60,7 @@ function TraceStepList({ steps }: { steps: TraceStep[] }) {
           <React.Fragment key={step.spanId}>
             {attempts > 1 && (index === 0 || steps[index - 1].attempt !== step.attempt) && (
               <li className="px-1.5 pb-0.5 pt-2 font-semibold text-muted">
-                Lần xử lý {step.attempt}
+                {t('Lần xử lý {0}', step.attempt)}
               </li>
             )}
             <li
@@ -68,18 +70,18 @@ function TraceStepList({ steps }: { steps: TraceStep[] }) {
               <StatusIcon status={step.status} />
               <span
                 className={`min-w-0 flex-1 truncate text-foreground ${isRoot ? 'font-medium' : ''}`}
-                title={TYPE_LABELS[step.type]}
+                title={t(TYPE_LABELS[step.type])}
               >
-                {stepLabel(step, step.status === 'running' ? 'running' : 'done')}
+                {stepLabel(step, step.status === 'running' ? 'running' : 'done', t)}
               </span>
               {PROBLEM_STYLE[step.status] && (
                 <span className={`shrink-0 ${PROBLEM_STYLE[step.status]}`}>
-                  {STATUS_LABELS[step.status]}
+                  {t(STATUS_LABELS[step.status])}
                 </span>
               )}
               <span className="inline-flex shrink-0 items-center gap-1 text-muted">
                 <TypeIcon className="h-3 w-3" aria-hidden="true" />
-                <span className="hidden sm:inline">{TYPE_LABELS[step.type]}</span>
+                <span className="hidden sm:inline">{t(TYPE_LABELS[step.type])}</span>
               </span>
               <span className="w-12 shrink-0 text-right tabular-nums text-muted">
                 {step.durationMs !== null ? formatDuration(step.durationMs) : '…'}
@@ -146,11 +148,14 @@ function TraceRow({
 
 /** The wait line of a turn in flight: the real step as soon as the first event arrives. */
 export function LiveTrace({ steps }: { steps: TraceStep[] }) {
+  const t = useT();
   return (
     <li role="status" className="w-fit max-w-full rounded-xl border border-border-strong px-3 py-1">
       <TraceRow
         steps={steps}
-        label={currentLabel(steps) ?? (steps.length ? 'Đang xử lý…' : 'Đang chờ agent trả lời…')}
+        label={
+          currentLabel(steps, t) ?? (steps.length ? t('Đang xử lý…') : t('Đang chờ agent trả lời…'))
+        }
         leading={
           <AudioLines className="h-4 w-4 shrink-0 animate-pulse text-primary" aria-hidden="true" />
         }
@@ -167,6 +172,7 @@ export function TraceDisclosure({
   steps: TraceStep[];
   failed?: boolean;
 }) {
+  const t = useT();
   if (steps.length === 0) return null;
   const total = formatDuration(turnDuration(steps));
   return (
@@ -174,7 +180,12 @@ export function TraceDisclosure({
       steps={steps}
       tone={failed ? 'text-warning' : 'text-muted'}
       leading={null}
-      label={`${failed ? 'Lượt xử lý gặp lỗi' : 'AI đã làm gì'} · ${steps.length} bước${total ? ` · ${total}` : ''}`}
+      label={t(
+        '{0} · {1} bước{2}',
+        failed ? t('Lượt xử lý gặp lỗi') : t('AI đã làm gì'),
+        steps.length,
+        total ? ` · ${total}` : '',
+      )}
     />
   );
 }

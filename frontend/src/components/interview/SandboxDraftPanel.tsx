@@ -1,5 +1,6 @@
 'use client';
 
+import { useT } from '@/lib/i18n';
 import { useEffect, useState } from 'react';
 import { Code2, Info } from 'lucide-react';
 
@@ -14,6 +15,7 @@ const languages: { value: Language; label: string }[] = [
 ];
 
 export function SandboxDraftPanel({ sessionId }: { sessionId: string }) {
+  const t = useT();
   const [language, setLanguage] = useState<Language>('python');
   const [code, setCode] = useState('');
   const [loadedKey, setLoadedKey] = useState<string | null>(null);
@@ -51,14 +53,14 @@ export function SandboxDraftPanel({ sessionId }: { sessionId: string }) {
   }, [canSave, code, language, loadedKey, storageKey]);
 
   return (
-    <section aria-label="Sandbox soạn mã" className="ui-card overflow-hidden rounded-2xl">
+    <section aria-label={t('Sandbox soạn mã')} className="ui-card overflow-hidden rounded-2xl">
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border-strong px-4 py-2">
         <div className="flex items-center gap-2">
           <Code2 className="h-4 w-4 text-muted" aria-hidden="true" />
-          <h2 className="font-sans text-sm font-semibold text-foreground">Bản nháp mã</h2>
+          <h2 className="font-sans text-sm font-semibold text-foreground">{t('Bản nháp mã')}</h2>
         </div>
         <label className="flex items-center gap-2 text-[13px] text-muted">
-          Ngôn ngữ
+          {t('Ngôn ngữ')}
           <select
             value={language}
             onChange={(event) => setLanguage(event.target.value as Language)}
@@ -76,21 +78,22 @@ export function SandboxDraftPanel({ sessionId }: { sessionId: string }) {
       <div className="flex items-start gap-2 border-b border-border-strong px-4 py-2 text-[13px] leading-relaxed text-muted">
         <Info className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
         <p>
-          Đây là nơi soạn mã tham khảo. Sandbox chưa chạy mã và nội dung ở đây chưa được gửi cho AI.
-          Nếu muốn AI xem lời giải, hãy gửi mã qua tab Chat.
+          {t(
+            'Đây là nơi soạn mã tham khảo. Sandbox chưa chạy mã và nội dung ở đây chưa được gửi cho AI. Nếu muốn AI xem lời giải, hãy gửi mã qua tab Chat.',
+          )}
         </p>
       </div>
 
       <div className="bg-ink p-2 text-ink-foreground sm:p-3">
         <label htmlFor="sandbox-draft-code" className="sr-only">
-          Nhập bản nháp mã
+          {t('Nhập bản nháp mã')}
         </label>
         <textarea
           id="sandbox-draft-code"
           value={code}
           onChange={(event) => setCode(event.target.value)}
           spellCheck={false}
-          placeholder="Viết mã của bạn tại đây…"
+          placeholder={t('Viết mã của bạn tại đây…')}
           className="block h-[min(58vh,600px)] min-h-[340px] w-full resize-y rounded-lg bg-transparent p-2 font-mono text-sm leading-6 text-ink-foreground caret-accent outline-none placeholder:text-ink-muted focus-visible:ring-2 focus-visible:ring-accent"
         />
       </div>
@@ -100,8 +103,8 @@ export function SandboxDraftPanel({ sessionId }: { sessionId: string }) {
           aria-hidden="true"
         />
         {canSave
-          ? 'Bản nháp được lưu trên trình duyệt này.'
-          : 'Bản nháp chỉ giữ trong trang hiện tại.'}
+          ? t('Bản nháp được lưu trên trình duyệt này.')
+          : t('Bản nháp chỉ giữ trong trang hiện tại.')}
       </div>
     </section>
   );

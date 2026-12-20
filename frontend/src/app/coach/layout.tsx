@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
+import { getT } from '@/lib/i18n/server';
 
-export const metadata = { title: 'Luyện tập' };
+export const generateMetadata = async () => ({ title: (await getT())('Luyện tập') });
 
 export default function Layout({ children }: { children: ReactNode }) {
   return children;

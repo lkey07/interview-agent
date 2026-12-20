@@ -1,3 +1,4 @@
+import { useT } from '@/lib/i18n';
 import type { ReactNode } from 'react';
 import { Loader2 } from 'lucide-react';
 
@@ -11,6 +12,7 @@ export function GradingPanel({
   /** Absent once the coding part is open. */
   onOpenCoding?: () => void;
 }) {
+  const t = useT();
   return (
     <section className="ui-card mx-auto max-w-2xl space-y-3 p-5 sm:p-6">
       <h2 className="flex items-center gap-2.5 text-lg font-semibold">
@@ -20,13 +22,14 @@ export function GradingPanel({
             aria-hidden="true"
           />
         )}
-        {stalled ? 'Chưa chấm xong' : 'AI đang chấm câu trả lời của bạn'}
+        {stalled ? t('Chưa chấm xong') : t('AI đang chấm câu trả lời của bạn')}
       </h2>
       <div role="status" className="text-sm leading-relaxed text-muted">
         {stalled || (
           <p>
-            Thường mất dưới một phút: AI kiểm chứng các ý kỹ thuật, nhiều giám khảo chấm độc lập rồi
-            viết nhận xét. Kết quả sẽ tự hiện ở đây.
+            {t(
+              'Thường mất dưới một phút: AI kiểm chứng các ý kỹ thuật, nhiều giám khảo chấm độc lập rồi viết nhận xét. Kết quả sẽ tự hiện ở đây.',
+            )}
           </p>
         )}
       </div>
@@ -37,13 +40,13 @@ export function GradingPanel({
       )}
       {onOpenCoding && (
         <p className="text-sm text-muted">
-          Trong lúc chờ, bạn có thể{' '}
+          {t('Trong lúc chờ, bạn có thể')}{' '}
           <button
             type="button"
             onClick={onOpenCoding}
             className="font-medium text-primary underline underline-offset-4"
           >
-            làm thêm bài lập trình
+            {t('làm thêm bài lập trình')}
           </button>
           .
         </p>
@@ -66,24 +69,26 @@ export function CodingIntro({
   onStart: () => void;
   onSkip: () => void;
 }) {
+  const t = useT();
   return (
     <section className="ui-card mx-auto max-w-2xl space-y-3 p-5 sm:p-6">
-      <h2 className="text-lg font-semibold">Bài lập trình (không bắt buộc)</h2>
+      <h2 className="text-lg font-semibold">{t('Bài lập trình (không bắt buộc)')}</h2>
       <p className="text-sm leading-relaxed text-muted">
-        Viết Python và chạy thử ngay trên trang, nộp bài rồi giải thích vài dòng mã của bạn. Điểm
-        phỏng vấn không phụ thuộc phần này.
+        {t(
+          'Viết Python và chạy thử ngay trên trang, nộp bài rồi giải thích vài dòng mã của bạn. Điểm phỏng vấn không phụ thuộc phần này.',
+        )}
       </p>
       <p className="text-sm">
         {minutes != null && (
           <>
-            Bạn có <span className="font-semibold">{minutes} phút</span>.{' '}
+            {t('Bạn có')} <span className="font-semibold">{t('{0} phút', minutes)}</span>.{' '}
           </>
         )}
-        Đồng hồ chỉ chạy khi bạn bấm “Bắt đầu làm bài”.
+        {t('Đồng hồ chỉ chạy khi bạn bấm “Bắt đầu làm bài”.')}
       </p>
       <div className="flex flex-col-reverse gap-2 pt-1 sm:flex-row sm:justify-end">
         <button type="button" onClick={onSkip} className="ui-btn ui-btn-secondary">
-          Bỏ qua, xem kết quả
+          {t('Bỏ qua, xem kết quả')}
         </button>
         <button
           type="button"
@@ -91,7 +96,7 @@ export function CodingIntro({
           onClick={onStart}
           className="ui-btn ui-btn-primary"
         >
-          {opening ? 'Đang mở…' : 'Bắt đầu làm bài'}
+          {opening ? t('Đang mở…') : t('Bắt đầu làm bài')}
         </button>
       </div>
     </section>

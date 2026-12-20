@@ -11,8 +11,8 @@ async function signIn(page: Page, prefix = 'ana') {
   expect(response.ok()).toBe(true);
 }
 
-async function uploadDocuments(page: Page) {
-  await page.goto('/');
+async function uploadDocuments(page: Page, fromHome = true) {
+  if (fromHome) await page.goto('/');
   await page.getByRole('link', { name: 'Tiếp tục', exact: true }).click();
   await page.getByRole('button', { name: 'Đồng ý và tiếp tục' }).click();
   await page.getByLabel('Chọn tệp CV').setInputFiles({
@@ -132,6 +132,101 @@ test('practice answers are checked until one passes', async ({ page }) => {
   await box.fill('Gọi lại bao nhiêu lần, tài nguyên vẫn ở cùng trạng thái.');
   await page.getByRole('button', { name: 'Kiểm tra', exact: true }).click();
   await expect(page.getByText('Đã đạt')).toBeVisible();
+});
+
+const VIETNAMESE = /[àáảãạăằắẳẵặâầấẩẫậđèéẻẽẹêềếểễệìíỉĩịòóỏõọôồốổỗộơờớởỡợùúủũụưừứửữựỳýỷỹỵ]/i;
+
+/** Everything a visitor can see or a screen reader can say, except the switch back to Vietnamese. */
+async function expectEnglish(page: Page) {
+  const texts = await page.evaluate(() => {
+    const found: string[] = [];
+    for (const element of document.body.querySelectorAll('*')) {
+      if (element.closest('[lang=vi], script, style')) continue;
+      for (const name of ['aria-label', 'title', 'placeholder'])
+        found.push(element.getAttribute(name) ?? '');
+      for (const node of element.childNodes)
+        if (node.nodeType === Node.TEXT_NODE) found.push(node.textContent ?? '');
+    }
+    return found;
+  });
+  // A language is offered under its own name.
+  expect(texts.filter((text) => VIETNAMESE.test(text) && text !== 'Tiếng Việt')).toEqual([]);
+}
+
+test('the interface can be switched to English and back', async ({ page }) => {
+  await page.goto('/login');
+  await page.locator('input[name=email]').fill('typed@example.com');
+  await page.getByRole('button', { name: 'Switch to English' }).click();
+  await expect(page.getByRole('button', { name: 'Forgot your password?' })).toBeVisible();
+  await expect(page.locator('input[name=email]')).toHaveValue('typed@example.com');
+  await expect(page.locator('html')).toHaveAttribute('lang', 'en');
+  await expect(page).toHaveTitle('Sign in | Interview Agent');
+  await expectEnglish(page);
+  await signIn(page);
+  for (const path of ['/', '/candidate/consent', '/interview/resume', '/missing-page']) {
+    await page.goto(path);
+    await page.waitForLoadState('networkidle');
+    await expectEnglish(page);
+    await expectUsable(page);
+  }
+  await page.getByRole('button', { name: 'Chuyển sang tiếng Việt' }).click();
+  await expect(page.getByText('Không tìm thấy trang này')).toBeVisible();
+});
+
+test('errors of the server are shown in English too', async ({ page, baseURL }) => {
+  await signIn(page, LIMITED);
+  await page.context().addCookies([
+    {
+      name: 'ui_language',
+      value: 'en',
+      url: baseURL!,
+    },
+  ]);
+  await page.goto('/candidate/consent');
+  await page.getByRole('button', { name: 'Agree and continue' }).click();
+  await page.getByLabel('Choose CV file').setInputFiles({
+    name: 'cv.txt',
+    mimeType: 'text/plain',
+    buffer: Buffer.from('Backend developer'),
+  });
+  await page.getByRole('button', { name: 'Enter text' }).click();
+  await page.locator('textarea').fill('Backend Engineer with REST API and SQL.');
+  await page.getByRole('button', { name: 'Send documents and create session' }).click();
+  await expect(
+    page.getByText(/You have used all your practice interviews.*2 Jan 2030/),
+  ).toBeVisible();
+  await expectEnglish(page);
+});
+
+test('an English interview has an English room in the Vietnamese interface', async ({ page }) => {
+  await signIn(page);
+  await page.goto('/');
+  await page.getByRole('button', { name: 'English', exact: true }).click();
+  await uploadDocuments(page, false);
+  await page.getByRole('button', { name: 'Start the interview' }).click();
+  await expectEnglish(page);
+  for (const text of ['GET reads, POST creates.', 'Indexes make reads faster.']) {
+    await page.getByRole('textbox', { name: 'Your answer' }).fill(text);
+    await page.getByRole('button', { name: 'Send answer' }).click();
+    await expect(page.getByText(text)).toBeVisible();
+  }
+  await page.getByRole('tab', { name: 'Result' }).click();
+  await expect(page.getByRole('heading', { name: 'Interview result' })).toBeVisible();
+  await expect(page.getByText('3.0')).toBeVisible();
+  await expectEnglish(page);
+  await page.goto('/');
+  await expect(page.getByText('Chào bạn trở lại')).toBeVisible();
+
+  // The pages about a finished interview, in an English interface.
+  await page.getByRole('button', { name: 'Switch to English' }).click();
+  for (const heading of ['Welcome back', 'Your interviews', 'Your progress']) {
+    await expect(page.getByRole('heading', { level: 1, name: heading })).toBeVisible();
+    await page.waitForLoadState('networkidle');
+    await expectEnglish(page);
+    await expectUsable(page);
+    if (heading === 'Welcome back') await page.goto('/interview/resume');
+    if (heading === 'Your interviews') await page.goto('/memory');
+  }
 });
 
 for (const theme of ['light', 'dark'] as const) {

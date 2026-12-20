@@ -1,5 +1,6 @@
 'use client';
 
+import { useT } from '@/lib/i18n';
 import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
 import { ArrowRight, Check, ChevronDown, Search, Timer } from 'lucide-react';
@@ -21,6 +22,7 @@ type RolePickerProps = {
 };
 
 function RolePicker({ value, onChange }: RolePickerProps) {
+  const t = useT();
   const [isOpen, setIsOpen] = useState(false);
   const [query, setQuery] = useState('');
   const [activeIndex, setActiveIndex] = useState(0);
@@ -120,9 +122,9 @@ function RolePicker({ value, onChange }: RolePickerProps) {
                 chooseRole(filteredRoles[Math.min(activeIndex, filteredRoles.length - 1)]);
               }
             }}
-            aria-label="Tìm vai trò"
+            aria-label={t('Tìm vai trò')}
             tabIndex={isOpen ? 0 : -1}
-            placeholder="Tìm vai trò"
+            placeholder={t('Tìm vai trò')}
             className="h-10 min-w-0 flex-1 bg-transparent text-sm text-foreground outline-none placeholder:text-muted"
           />
         </div>
@@ -180,7 +182,9 @@ function RolePicker({ value, onChange }: RolePickerProps) {
               })}
             </div>
           ) : (
-            <p className="px-3 py-4 text-center text-sm text-muted">Không tìm thấy vai trò nào</p>
+            <p className="px-3 py-4 text-center text-sm text-muted">
+              {t('Không tìm thấy vai trò nào')}
+            </p>
           )}
         </div>
       </div>
@@ -197,6 +201,7 @@ export type StartChoice = {
 
 /** Chọn vai trò, cấp độ, thời lượng và ngôn ngữ rồi sang bước tải tài liệu. */
 export function StartForm({ initial }: { initial: StartChoice }) {
+  const t = useT();
   const [role, setRole] = useState(initial.role);
   const [level, setLevel] = useState(initial.level);
   const [duration, setDuration] = useState(initial.duration);
@@ -207,9 +212,9 @@ export function StartForm({ initial }: { initial: StartChoice }) {
       <div className="relative">
         <div className="mb-7 flex items-center justify-between gap-3">
           <div>
-            <p className="ui-eyebrow">Bắt đầu</p>
+            <p className="ui-eyebrow">{t('Bắt đầu')}</p>
             <h2 id="quick-start" className="mt-2 text-3xl font-bold tracking-tight">
-              Chọn phiên luyện
+              {t('Chọn phiên luyện')}
             </h2>
           </div>
           <span className="float-soft flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-primary-light text-primary">
@@ -218,14 +223,14 @@ export function StartForm({ initial }: { initial: StartChoice }) {
         </div>
         <div>
           <span id="role-label" className="block text-sm font-semibold">
-            Vai trò
+            {t('Vai trò')}
           </span>
           <RolePicker value={role} onChange={setRole} />
         </div>
         <div className="mt-5">
-          <span className="mb-2 block text-sm font-semibold">Cấp độ</span>
+          <span className="mb-2 block text-sm font-semibold">{t('Cấp độ')}</span>
           <SegmentedControl
-            label="Cấp độ"
+            label={t('Cấp độ')}
             tone="ink"
             options={interviewLevels}
             value={level}
@@ -233,19 +238,19 @@ export function StartForm({ initial }: { initial: StartChoice }) {
           />
         </div>
         <div className="mt-5">
-          <span className="mb-2 block text-sm font-semibold">Thời lượng</span>
+          <span className="mb-2 block text-sm font-semibold">{t('Thời lượng')}</span>
           <SegmentedControl
-            label="Thời lượng"
+            label={t('Thời lượng')}
             tone="ink"
-            options={durations.map((item) => ({ value: item, label: `${item} phút` }))}
+            options={durations.map((item) => ({ value: item, label: t('{0} phút', item) }))}
             value={duration}
             onChange={setDuration}
           />
         </div>
         <div className="mt-5">
-          <span className="mb-2 block text-sm font-semibold">Ngôn ngữ phỏng vấn</span>
+          <span className="mb-2 block text-sm font-semibold">{t('Ngôn ngữ phỏng vấn')}</span>
           <SegmentedControl
-            label="Ngôn ngữ phỏng vấn"
+            label={t('Ngôn ngữ phỏng vấn')}
             tone="ink"
             options={interviewLanguages}
             value={language}
@@ -256,14 +261,14 @@ export function StartForm({ initial }: { initial: StartChoice }) {
           href={startHref({ role, level, duration, language })}
           className="ui-btn ui-btn-primary group mt-8 flex min-h-14 w-full text-base"
         >
-          Tiếp tục
+          {t('Tiếp tục')}
           <ArrowRight
             className="h-5 w-5 transition-transform group-hover:translate-x-1"
             aria-hidden="true"
           />
         </Link>
         <p className="mt-3 text-center text-xs leading-relaxed text-ink-muted">
-          Tiếp theo: tải CV và mô tả công việc. Bạn xem trước chủ đề rồi mới bắt đầu.
+          {t('Tiếp theo: tải CV và mô tả công việc. Bạn xem trước chủ đề rồi mới bắt đầu.')}
         </p>
       </div>
     </section>

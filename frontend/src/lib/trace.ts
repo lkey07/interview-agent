@@ -1,3 +1,4 @@
+import type { Message, Translate } from '@/lib/i18n';
 import type {
   TraceEvent,
   TraceResponse,
@@ -6,7 +7,7 @@ import type {
   TraceType,
 } from '@/types/interview';
 
-const LABELS: Record<string, { running: string; done: string }> = {
+const LABELS: Record<string, { running: Message; done: Message }> = {
   answer: { running: 'Đang xử lý câu trả lời…', done: 'Xử lý câu trả lời' },
   guard: { running: 'Đang kiểm tra câu trả lời…', done: 'Kiểm tra câu trả lời' },
   speech_to_text: {
@@ -60,19 +61,19 @@ const LABELS: Record<string, { running: string; done: string }> = {
   SoftCheckpointSchema: { running: 'Đang tóm tắt hội thoại…', done: 'Tóm tắt hội thoại' },
 };
 
-const FALLBACK: Record<TraceType, { running: string; done: string }> = {
+const FALLBACK: Record<TraceType, { running: Message; done: Message }> = {
   tool: { running: 'Đang gọi công cụ…', done: 'Gọi công cụ' },
   model: { running: 'Đang gọi mô hình…', done: 'Gọi mô hình' },
   workflow: { running: 'Đang xử lý…', done: 'Xử lý' },
 };
 
-export const TYPE_LABELS: Record<TraceType, string> = {
+export const TYPE_LABELS: Record<TraceType, Message> = {
   tool: 'Công cụ',
   model: 'Mô hình',
   workflow: 'Quy trình',
 };
 
-export const STATUS_LABELS: Record<TraceStatus, string> = {
+export const STATUS_LABELS: Record<TraceStatus, Message> = {
   running: 'Đang chạy',
   ok: 'Hoàn tất',
   error: 'Lỗi',
@@ -80,10 +81,15 @@ export const STATUS_LABELS: Record<TraceStatus, string> = {
   cancelled: 'Đã hủy',
 };
 
-export function stepLabel(step: TraceStep, form: 'running' | 'done'): string {
-  const label = (LABELS[step.name] ?? FALLBACK[step.type])[form];
+export function stepLabel(step: TraceStep, form: 'running' | 'done', t: Translate): string {
+  const label = t((LABELS[step.name] ?? FALLBACK[step.type])[form]);
   return step.modelAttempt && step.modelAttempt > 1
-    ? `${label.replace(/…$/, '')} (lần ${step.modelAttempt})${form === 'running' ? '…' : ''}`
+    ? t(
+        '{0} (lần {1}){2}',
+        label.replace(/…$/, ''),
+        step.modelAttempt,
+        form === 'running' ? '…' : '',
+      )
     : label;
 }
 
@@ -139,9 +145,9 @@ export function foldEvents(events: TraceEvent[], settled = false): TraceStep[] {
 }
 
 /** Label of the operation running right now: the latest step that started and has not ended. */
-export function currentLabel(steps: TraceStep[]): string | null {
+export function currentLabel(steps: TraceStep[], t: Translate): string | null {
   const running = [...steps].reverse().find((step) => step.status === 'running');
-  return running ? stepLabel(running, 'running') : null;
+  return running ? stepLabel(running, 'running', t) : null;
 }
 
 /** Total time of the turn: its root step in the latest attempt. */

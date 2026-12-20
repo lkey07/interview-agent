@@ -1,5 +1,6 @@
 'use client';
 
+import { useT, type Translate } from '@/lib/i18n';
 import { FormEvent, useCallback, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { ArrowRight, CheckCircle2, ChevronDown, ShieldCheck } from 'lucide-react';
@@ -13,18 +14,18 @@ import { shortDate } from '@/lib/sessions';
 import { scoreWords, shortName, toReader } from '@/lib/wording';
 import type { MemoryResponse } from '@/types/interview';
 
-const formatScore = (value: number) =>
-  value.toLocaleString('vi-VN', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+const formatScore = (value: number, t: Translate) =>
+  value.toLocaleString(t.locale, { minimumFractionDigits: 1, maximumFractionDigits: 1 });
 const levelLabel = (level?: string) =>
   interviewLevels.find((item) => item.value === level)?.label ?? level;
 const deltaTone = (delta: number) =>
   delta > 0 ? 'text-success' : delta < 0 ? 'text-danger' : 'text-foreground';
-const deltaWords = (delta: number) =>
+const deltaWords = (delta: number, t: Translate) =>
   delta > 0
-    ? `Tăng ${formatScore(delta)} điểm`
+    ? t('Tăng {0} điểm', formatScore(delta, t))
     : delta < 0
-      ? `Giảm ${formatScore(-delta)} điểm`
-      : 'Chưa đổi';
+      ? t('Giảm {0} điểm', formatScore(-delta, t))
+      : t('Chưa đổi');
 
 /** competency_id -> short name, for everything the page shows. */
 function competencyNames(data: MemoryResponse | null): Record<string, string> {
@@ -37,6 +38,7 @@ function competencyNames(data: MemoryResponse | null): Record<string, string> {
 }
 
 export default function MemoryDashboardPage() {
+  const t = useT();
   const [data, setData] = useState<MemoryResponse | null>(null);
   const [loading, setLoading] = useState(true);
   const [unauthorized, setUnauthorized] = useState(false);
@@ -86,13 +88,13 @@ export default function MemoryDashboardPage() {
         return;
       }
       if (!response.ok) {
-        throw new Error(payload.message || payload.code || 'Không tải được tiến bộ của bạn.');
+        throw new Error(t.server(payload, 'Không tải được tiến bộ của bạn.'));
       }
       const typed = payload as MemoryResponse;
       setData(typed);
       syncForm(typed);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Không tải được tiến bộ của bạn.');
+      setError(err instanceof Error ? err.message : t('Không tải được tiến bộ của bạn.'));
     } finally {
       setLoading(false);
     }
@@ -127,7 +129,7 @@ export default function MemoryDashboardPage() {
       });
       const payload = await response.json();
       if (!response.ok) {
-        throw new Error(payload.message || payload.code || 'Không lưu được thay đổi.');
+        throw new Error(t.server(payload, 'Không lưu được thay đổi.'));
       }
       const typed = payload as MemoryResponse;
       setData(typed);
@@ -135,11 +137,11 @@ export default function MemoryDashboardPage() {
       const redactedCount = typed.sanitized_pii_types?.length ?? 0;
       setNotice(
         redactedCount > 0
-          ? 'Đã lưu. Thông tin cá nhân trong ghi chú đã được tự động bỏ đi.'
-          : 'Đã lưu thay đổi.',
+          ? t('Đã lưu. Thông tin cá nhân trong ghi chú đã được tự động bỏ đi.')
+          : t('Đã lưu thay đổi.'),
       );
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Không lưu được thay đổi.');
+      setError(err instanceof Error ? err.message : t('Không lưu được thay đổi.'));
     } finally {
       setSaving(false);
     }
@@ -153,12 +155,12 @@ export default function MemoryDashboardPage() {
       const response = await fetch('/api/v1/interviews/memory', { method: 'DELETE' });
       const payload = await response.json();
       if (!response.ok) {
-        throw new Error(payload.message || payload.code || 'Không xoá được tiến bộ.');
+        throw new Error(t.server(payload, 'Không xoá được tiến bộ.'));
       }
-      setNotice('Đã xoá tiến bộ. Buổi sau sẽ bắt đầu lại từ đầu.');
+      setNotice(t('Đã xoá tiến bộ. Buổi sau sẽ bắt đầu lại từ đầu.'));
       await loadMemory();
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Không xoá được tiến bộ.');
+      setError(err instanceof Error ? err.message : t('Không xoá được tiến bộ.'));
     } finally {
       setDeleting(false);
     }
@@ -176,11 +178,11 @@ export default function MemoryDashboardPage() {
       });
       const payload = await response.json().catch(() => null);
       if (!response.ok) {
-        throw new Error(payload?.message || payload?.code || 'Không thể xoá tài khoản.');
+        throw new Error(t.server(payload, 'Không thể xoá tài khoản.'));
       }
       window.location.href = '/login';
     } catch (err) {
-      setDeleteAccountError(err instanceof Error ? err.message : 'Không thể xoá tài khoản.');
+      setDeleteAccountError(err instanceof Error ? err.message : t('Không thể xoá tài khoản.'));
       setDeletingAccount(false);
     }
   };
@@ -216,12 +218,14 @@ export default function MemoryDashboardPage() {
 
       <main className="mx-auto max-w-4xl space-y-4 px-4 py-6 sm:px-6">
         <PageHeader
-          eyebrow="Tiến bộ"
-          title="Tiến bộ của bạn"
-          description="Điểm từng chủ đề qua các buổi phỏng vấn, và điều bạn muốn AI tập trung ở buổi sau."
+          eyebrow={t('Tiến bộ')}
+          title={t('Tiến bộ của bạn')}
+          description={t(
+            'Điểm từng chủ đề qua các buổi phỏng vấn, và điều bạn muốn AI tập trung ở buổi sau.',
+          )}
           actions={
             <Link href="/coach" className="ui-btn ui-btn-primary">
-              Luyện điểm yếu
+              {t('Luyện điểm yếu')}
               <ArrowRight className="h-4 w-4" aria-hidden="true" />
             </Link>
           }
@@ -249,7 +253,7 @@ export default function MemoryDashboardPage() {
                 onClick={() => void loadMemory()}
                 className="ui-btn ui-btn-secondary min-h-9 px-4 text-xs"
               >
-                Thử lại
+                {t('Thử lại')}
               </button>
             )}
           </div>
@@ -257,7 +261,7 @@ export default function MemoryDashboardPage() {
 
         {loading && (
           <div role="status" className="ui-card p-5">
-            <p className="text-sm text-muted">Đang tải tiến bộ của bạn…</p>
+            <p className="text-sm text-muted">{t('Đang tải tiến bộ của bạn…')}</p>
             <div aria-hidden="true" className="mt-3 h-1 overflow-hidden rounded-full bg-secondary">
               <div className="progress-sweep h-full w-1/3 rounded-full bg-primary" />
             </div>
@@ -267,18 +271,18 @@ export default function MemoryDashboardPage() {
         {!loading && (unauthorized || (data && sessions.length === 0)) && (
           <section className="ui-card rise-in px-5 py-8 text-center">
             <h2 className="text-base font-semibold">
-              {unauthorized ? 'Bạn cần đăng nhập' : 'Chưa có buổi phỏng vấn nào được chấm'}
+              {unauthorized ? t('Bạn cần đăng nhập') : t('Chưa có buổi phỏng vấn nào được chấm')}
             </h2>
             <p className="mx-auto mt-1 max-w-md text-sm leading-relaxed text-muted">
               {unauthorized
-                ? 'Đăng nhập để xem điểm và lộ trình của bạn.'
-                : 'Hoàn thành buổi đầu tiên, điểm từng chủ đề sẽ hiện ở đây.'}
+                ? t('Đăng nhập để xem điểm và lộ trình của bạn.')
+                : t('Hoàn thành buổi đầu tiên, điểm từng chủ đề sẽ hiện ở đây.')}
             </p>
             <Link
               href={unauthorized ? '/login?next=/memory' : '/'}
               className="ui-btn ui-btn-primary mt-4"
             >
-              {unauthorized ? 'Đăng nhập' : 'Bắt đầu phỏng vấn'}
+              {unauthorized ? t('Đăng nhập') : t('Bắt đầu phỏng vấn')}
             </Link>
           </section>
         )}
@@ -288,26 +292,26 @@ export default function MemoryDashboardPage() {
             <div className="flex flex-wrap items-start justify-between gap-4">
               <div>
                 <h2 id="scores" className="text-sm text-muted">
-                  Điểm trung bình buổi gần nhất
+                  {t('Điểm trung bình buổi gần nhất')}
                 </h2>
                 {dashboard?.latest_average != null && (
                   <p className="mt-1 flex flex-wrap items-baseline gap-x-3">
                     <span className="font-display text-4xl font-bold tabular-nums">
-                      {formatScore(dashboard.latest_average)}
+                      {formatScore(dashboard.latest_average, t)}
                       <span className="text-xl text-muted">/5</span>
                     </span>
-                    <span className="font-semibold">{scoreWords(dashboard.latest_average)}</span>
+                    <span className="font-semibold">{t(scoreWords(dashboard.latest_average))}</span>
                   </p>
                 )}
                 <p className="mt-1 text-sm text-muted">
                   {dashboard?.average_delta == null ? (
-                    'Sau buổi thứ hai, bạn sẽ thấy mình tiến bộ bao nhiêu.'
+                    t('Sau buổi thứ hai, bạn sẽ thấy mình tiến bộ bao nhiêu.')
                   ) : (
                     <>
                       <span className={`font-semibold ${deltaTone(dashboard.average_delta)}`}>
-                        {deltaWords(dashboard.average_delta)}
+                        {deltaWords(dashboard.average_delta, t)}
                       </span>{' '}
-                      so với buổi đầu
+                      {t('so với buổi đầu')}
                     </>
                   )}
                 </p>
@@ -319,7 +323,7 @@ export default function MemoryDashboardPage() {
                   href="/interview/resume"
                   className="inline-flex min-h-9 items-center font-medium text-primary underline-offset-4 hover:underline"
                 >
-                  Xem {sessions.length} buổi đã làm
+                  {t('Xem {0} buổi đã làm', sessions.length)}
                 </Link>
               </p>
             </div>
@@ -338,7 +342,7 @@ export default function MemoryDashboardPage() {
                     {nameOf(trend.competency_id)}
                     {trend.is_weak && (
                       <span className="ml-2 whitespace-nowrap rounded bg-warning-bg px-1.5 py-0.5 text-xs font-medium text-warning">
-                        Cần luyện
+                        {t('Cần luyện')}
                       </span>
                     )}
                   </span>
@@ -369,15 +373,15 @@ export default function MemoryDashboardPage() {
           <>
             <form onSubmit={handleSave} className="ui-card space-y-5 p-5 sm:p-6">
               <div>
-                <h2 className="text-base font-semibold">Buổi sau tập trung vào đâu</h2>
+                <h2 className="text-base font-semibold">{t('Buổi sau tập trung vào đâu')}</h2>
                 <p className="mt-0.5 text-sm text-muted">
-                  AI tự cập nhật sau mỗi buổi. Bạn có thể đổi theo ý mình.
+                  {t('AI tự cập nhật sau mỗi buổi. Bạn có thể đổi theo ý mình.')}
                 </p>
               </div>
 
               <div className="grid gap-3 sm:grid-cols-2">
                 <label className="block min-w-0 text-sm font-medium">
-                  Vị trí mục tiêu
+                  {t('Vị trí mục tiêu')}
                   <select
                     value={targetRole}
                     onChange={(e) => {
@@ -386,7 +390,7 @@ export default function MemoryDashboardPage() {
                     }}
                     className="ui-field mt-1.5 cursor-pointer rounded-xl px-3 py-2.5 font-normal"
                   >
-                    <option value="">Chọn vị trí…</option>
+                    <option value="">{t('Chọn vị trí…')}</option>
                     {interviewRoles.map((role) => (
                       <option key={role} value={role}>
                         {role}
@@ -398,7 +402,7 @@ export default function MemoryDashboardPage() {
                   </select>
                 </label>
                 <label className="block min-w-0 text-sm font-medium">
-                  Cấp độ
+                  {t('Cấp độ')}
                   <select
                     value={targetLevel}
                     onChange={(e) => {
@@ -417,9 +421,11 @@ export default function MemoryDashboardPage() {
               </div>
 
               <fieldset>
-                <legend className="text-sm font-medium">Chủ đề muốn được hỏi nhiều hơn</legend>
+                <legend className="text-sm font-medium">
+                  {t('Chủ đề muốn được hỏi nhiều hơn')}
+                </legend>
                 {topics.length === 0 ? (
-                  <p className="mt-1.5 text-sm text-muted">Chọn vị trí để xem các chủ đề.</p>
+                  <p className="mt-1.5 text-sm text-muted">{t('Chọn vị trí để xem các chủ đề.')}</p>
                 ) : (
                   <div className="mt-2 flex flex-wrap gap-2">
                     {topics.map((id) => {
@@ -448,12 +454,14 @@ export default function MemoryDashboardPage() {
               </fieldset>
 
               <label className="block text-sm font-medium">
-                Ghi chú cho buổi sau
+                {t('Ghi chú cho buổi sau')}
                 <textarea
                   rows={4}
                   value={improvementPlan}
                   onChange={(e) => setImprovementPlan(e.target.value)}
-                  placeholder="Ví dụ: hỏi thêm về index và transaction. Đừng ghi thông tin cá nhân."
+                  placeholder={t(
+                    'Ví dụ: hỏi thêm về index và transaction. Đừng ghi thông tin cá nhân.',
+                  )}
                   className="ui-field mt-1.5 rounded-xl px-3 py-2.5 font-normal leading-relaxed"
                 />
               </label>
@@ -464,7 +472,7 @@ export default function MemoryDashboardPage() {
                   disabled={saving}
                   className="ui-btn ui-btn-primary w-full sm:w-auto"
                 >
-                  {saving ? 'Đang lưu…' : 'Lưu thay đổi'}
+                  {saving ? t('Đang lưu…') : t('Lưu thay đổi')}
                 </button>
               </div>
             </form>
@@ -479,7 +487,7 @@ export default function MemoryDashboardPage() {
             <details className="group/data ui-card">
               <summary className="flex min-h-14 cursor-pointer list-none items-center gap-3 rounded-[1.75rem] px-5 py-3 text-base font-semibold hover:bg-item-hover focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary sm:px-6 [&::-webkit-details-marker]:hidden">
                 <ShieldCheck className="h-4 w-4 shrink-0 text-muted" aria-hidden="true" />
-                <span className="min-w-0 flex-1">Dữ liệu của bạn</span>
+                <span className="min-w-0 flex-1">{t('Dữ liệu của bạn')}</span>
                 <ChevronDown
                   className="h-4 w-4 shrink-0 text-muted transition-transform group-open/data:rotate-180"
                   aria-hidden="true"
@@ -487,15 +495,18 @@ export default function MemoryDashboardPage() {
               </summary>
               <div className="space-y-5 border-t border-border-strong px-5 py-5 text-sm leading-relaxed sm:px-6">
                 <p className="text-muted">
-                  Trang này lưu vị trí mục tiêu, điểm các buổi, chủ đề cần luyện và lộ trình luyện
-                  tập (có trích câu trả lời của bạn). Nó không lưu họ tên, số điện thoại hay nội
-                  dung CV.
-                  {memory &&
-                    ` Dữ liệu tự xoá vào ${shortDate(memory.expires_at)}, và được gia hạn sau mỗi buổi.`}
+                  {t(
+                    'Trang này lưu vị trí mục tiêu, điểm các buổi, chủ đề cần luyện và lộ trình luyện tập (có trích câu trả lời của bạn). Nó không lưu họ tên, số điện thoại hay nội dung CV.{0}',
+                    memory &&
+                      t(
+                        ' Dữ liệu tự xoá vào {0}, và được gia hạn sau mỗi buổi.',
+                        shortDate(memory.expires_at, t.locale),
+                      ),
+                  )}
                 </p>
                 <form onSubmit={handleSave} className="flex flex-wrap items-end gap-3">
                   <label className="block font-medium">
-                    Tự xoá nếu không luyện trong
+                    {t('Tự xoá nếu không luyện trong')}
                     <select
                       value={retentionDays}
                       onChange={(e) => setRetentionDays(Number(e.target.value))}
@@ -503,29 +514,33 @@ export default function MemoryDashboardPage() {
                     >
                       {[30, 60, 90, 180].map((days) => (
                         <option key={days} value={days}>
-                          {days} ngày
+                          {t('{0} ngày', days)}
                         </option>
                       ))}
                     </select>
                   </label>
                   <button type="submit" disabled={saving} className="ui-btn ui-btn-secondary">
-                    Lưu
+                    {t('Lưu')}
                   </button>
                 </form>
                 {usage && (
                   <p className="text-muted">
-                    AI đã xử lý {usage.total_tokens.toLocaleString('vi-VN')} token cho bạn, hôm nay{' '}
-                    {usage.today_total_tokens.toLocaleString('vi-VN')}.
+                    {t(
+                      'AI đã xử lý {0} token cho bạn, hôm nay {1}.',
+                      usage.total_tokens.toLocaleString(t.locale),
+                      usage.today_total_tokens.toLocaleString(t.locale),
+                    )}
                   </p>
                 )}
 
                 <div className="space-y-3 border-t border-border-strong pt-5">
                   <div className="flex flex-wrap items-center justify-between gap-3">
                     <div className="min-w-0 flex-1 basis-64">
-                      <h3 className="font-semibold">Xoá tiến bộ</h3>
+                      <h3 className="font-semibold">{t('Xoá tiến bộ')}</h3>
                       <p className="text-muted">
-                        Xoá điểm, chủ đề cần luyện và lộ trình. Các buổi phỏng vấn vẫn còn trong
-                        Lịch sử.
+                        {t(
+                          'Xoá điểm, chủ đề cần luyện và lộ trình. Các buổi phỏng vấn vẫn còn trong Lịch sử.',
+                        )}
                       </p>
                     </div>
                     <button
@@ -534,14 +549,14 @@ export default function MemoryDashboardPage() {
                       onClick={() => setConfirmDelete(true)}
                       className="ui-btn ui-btn-secondary text-danger enabled:hover:border-danger enabled:hover:bg-danger-bg"
                     >
-                      {deleting ? 'Đang xoá…' : 'Xoá tiến bộ'}
+                      {deleting ? t('Đang xoá…') : t('Xoá tiến bộ')}
                     </button>
                   </div>
                   <ConfirmDialog
                     open={confirmDelete}
-                    title="Xoá toàn bộ tiến bộ?"
-                    confirmLabel="Xoá vĩnh viễn"
-                    cancelLabel="Giữ lại"
+                    title={t('Xoá toàn bộ tiến bộ?')}
+                    confirmLabel={t('Xoá vĩnh viễn')}
+                    cancelLabel={t('Giữ lại')}
                     onCancel={() => setConfirmDelete(false)}
                     onConfirm={() => {
                       setConfirmDelete(false);
@@ -549,8 +564,9 @@ export default function MemoryDashboardPage() {
                     }}
                   >
                     <p>
-                      Điểm qua các buổi, chủ đề cần luyện và cả lộ trình luyện tập sẽ mất. Không
-                      khôi phục được.
+                      {t(
+                        'Điểm qua các buổi, chủ đề cần luyện và cả lộ trình luyện tập sẽ mất. Không khôi phục được.',
+                      )}
                     </p>
                   </ConfirmDialog>
                 </div>
@@ -558,9 +574,9 @@ export default function MemoryDashboardPage() {
                 <div className="space-y-3 border-t border-border-strong pt-5">
                   <div className="flex flex-wrap items-center justify-between gap-3">
                     <div className="min-w-0 flex-1 basis-64">
-                      <h3 className="font-semibold">Xoá tài khoản</h3>
+                      <h3 className="font-semibold">{t('Xoá tài khoản')}</h3>
                       <p className="text-muted">
-                        Xoá vĩnh viễn tài khoản cùng mọi buổi phỏng vấn, bài làm và tài liệu.
+                        {t('Xoá vĩnh viễn tài khoản cùng mọi buổi phỏng vấn, bài làm và tài liệu.')}
                       </p>
                     </div>
                     {!confirmDeleteAccount && (
@@ -573,7 +589,7 @@ export default function MemoryDashboardPage() {
                         }}
                         className="ui-btn ui-btn-secondary text-danger enabled:hover:border-danger enabled:hover:bg-danger-bg"
                       >
-                        Xoá tài khoản
+                        {t('Xoá tài khoản')}
                       </button>
                     )}
                   </div>
@@ -583,7 +599,7 @@ export default function MemoryDashboardPage() {
                       className="pop-in space-y-3 rounded-xl border border-danger bg-danger-bg p-4"
                     >
                       <label className="block font-medium text-danger">
-                        Không khôi phục được. Nhập mật khẩu hiện tại để xác nhận:
+                        {t('Không khôi phục được. Nhập mật khẩu hiện tại để xác nhận:')}
                         <input
                           type="password"
                           required
@@ -605,14 +621,14 @@ export default function MemoryDashboardPage() {
                           onClick={() => setConfirmDeleteAccount(false)}
                           className="ui-btn ui-btn-secondary"
                         >
-                          Huỷ
+                          {t('Huỷ')}
                         </button>
                         <button
                           type="submit"
                           disabled={deletingAccount}
                           className="ui-btn bg-danger text-surface hover:bg-danger-hover"
                         >
-                          {deletingAccount ? 'Đang xoá…' : 'Xoá vĩnh viễn'}
+                          {deletingAccount ? t('Đang xoá…') : t('Xoá vĩnh viễn')}
                         </button>
                       </div>
                     </form>

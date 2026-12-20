@@ -1,5 +1,15 @@
+import type { Message, Translate } from '@/lib/i18n';
+import { getT } from '@/lib/i18n/server';
 import { cookies } from 'next/headers';
-import { Check, FileText, ListChecks, MessageSquareText, Sparkles, Target } from 'lucide-react';
+import {
+  Check,
+  FileText,
+  ListChecks,
+  MessageSquareText,
+  Sparkles,
+  Target,
+  type LucideIcon,
+} from 'lucide-react';
 import { NextStep } from '@/components/home/NextStep';
 import { StartForm, type StartChoice } from '@/components/home/StartForm';
 import { SiteHeader } from '@/components/SiteHeader';
@@ -17,7 +27,7 @@ import type { CoachResponse } from '@/types/coach';
 
 export const dynamic = 'force-dynamic';
 
-const steps = [
+const steps: { icon: LucideIcon; title: Message; text: Message }[] = [
   {
     icon: FileText,
     title: 'Tải CV và mô tả công việc',
@@ -40,17 +50,17 @@ const steps = [
   },
 ];
 
-const highlights = [
+const highlights: Message[] = [
   'Câu hỏi theo CV của bạn',
   'Nhận xét có trích dẫn câu trả lời',
   'Bài luyện cho từng điểm yếu',
 ];
 
 /** Khung hội thoại trang trí, ghi rõ là ví dụ để không bị hiểu là dữ liệu thật. */
-function ConversationPreview() {
+function ConversationPreview({ t }: { t: Translate }) {
   return (
     <figure
-      aria-label="Ví dụ minh hoạ một lượt hỏi đáp"
+      aria-label={t('Ví dụ minh hoạ một lượt hỏi đáp')}
       className="rise-in ui-card relative mt-8 max-w-xl p-4 sm:p-5"
       style={{ animationDelay: '240ms' }}
     >
@@ -60,22 +70,22 @@ function ConversationPreview() {
             <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-pop opacity-60" />
             <span className="relative inline-flex h-2.5 w-2.5 rounded-full bg-pop" />
           </span>
-          Phòng phỏng vấn
+          {t('Phòng phỏng vấn')}
         </span>
-        <span className="ui-chip">Ví dụ minh hoạ</span>
+        <span className="ui-chip">{t('Ví dụ minh hoạ')}</span>
       </figcaption>
       <div className="space-y-3 text-sm">
         <p
           className="rise-in w-fit max-w-[85%] rounded-3xl rounded-tl-md bg-secondary px-4 py-3 text-foreground"
           style={{ animationDelay: '500ms' }}
         >
-          Một API đột nhiên chậm hẳn. Bạn kiểm tra gì đầu tiên?
+          {t('Một API đột nhiên chậm hẳn. Bạn kiểm tra gì đầu tiên?')}
         </p>
         <p
           className="rise-in ml-auto w-fit max-w-[85%] rounded-3xl rounded-tr-md bg-primary-light px-4 py-3 text-foreground"
           style={{ animationDelay: '1100ms' }}
         >
-          Em xem độ trễ theo từng chặng để biết nghẽn ở đâu.
+          {t('Em xem độ trễ theo từng chặng để biết nghẽn ở đâu.')}
         </p>
         <p
           aria-hidden="true"
@@ -114,6 +124,7 @@ export default async function HomePage({
 }: {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
+  const t = await getT();
   const token = (await cookies()).get('ia_access_token')?.value;
   const [list, coach] = await Promise.all([
     read<{ sessions: SessionSummary[] }>('/api/v1/sessions', token),
@@ -144,27 +155,29 @@ export default async function HomePage({
       <main className="mx-auto max-w-6xl px-4 pb-16 pt-8 sm:px-6 sm:pt-12 md:pb-24">
         <section
           className="grid items-start gap-8 lg:grid-cols-[1.1fr_.9fr] lg:gap-14"
-          aria-label="Bắt đầu luyện phỏng vấn"
+          aria-label={t('Bắt đầu luyện phỏng vấn')}
         >
           {sessions.length > 0 ? (
             <NextStep sessions={sessions} coach={coach} />
           ) : (
             <div className="min-w-0">
               <span className="rise-in ui-chip text-primary">
-                <Sparkles className="h-4 w-4" aria-hidden="true" /> Luyện tập cùng AI
+                <Sparkles className="h-4 w-4" aria-hidden="true" /> {t('Luyện tập cùng AI')}
               </span>
               <h1
                 className="rise-in mt-5 text-balance text-5xl font-extrabold leading-[1.14] tracking-tight text-foreground sm:text-7xl sm:leading-[1.12]"
                 style={{ animationDelay: '60ms' }}
               >
-                Tự tin <span className="whitespace-nowrap">phỏng vấn</span>{' '}
-                <span className="ui-mark whitespace-nowrap">kỹ thuật</span>
+                {t('Tự tin')} <span className="whitespace-nowrap">{t('phỏng vấn')}</span>{' '}
+                <span className="ui-mark whitespace-nowrap">{t('kỹ thuật')}</span>
               </h1>
               <p
                 className="rise-in mt-5 max-w-xl text-pretty text-lg leading-relaxed text-muted sm:text-xl"
                 style={{ animationDelay: '120ms' }}
               >
-                Phỏng vấn thử với AI theo CV của bạn, biết mình sai ở đâu và luyện tới khi hết sai.
+                {t(
+                  'Phỏng vấn thử với AI theo CV của bạn, biết mình sai ở đâu và luyện tới khi hết sai.',
+                )}
               </p>
               <ul
                 className="rise-in mt-5 flex flex-wrap gap-x-6 gap-y-2 text-sm font-semibold text-foreground"
@@ -175,13 +188,13 @@ export default async function HomePage({
                     <span className="flex h-5 w-5 items-center justify-center rounded-full bg-primary-light text-primary">
                       <Check className="h-3.5 w-3.5" aria-hidden="true" />
                     </span>
-                    {item}
+                    {t(item)}
                   </li>
                 ))}
               </ul>
               {/* Trên điện thoại, khung chọn phiên quan trọng hơn ví dụ. */}
               <div className="hidden lg:block">
-                <ConversationPreview />
+                <ConversationPreview t={t} />
               </div>
             </div>
           )}
@@ -197,7 +210,7 @@ export default async function HomePage({
         {sessions.length === 0 && (
           <section className="mt-14 sm:mt-20" aria-labelledby="how-it-works">
             <h2 id="how-it-works" className="text-3xl font-bold tracking-tight sm:text-4xl">
-              Cách luyện
+              {t('Cách luyện')}
             </h2>
             <ol className="mt-6 grid gap-3 sm:grid-cols-2 sm:gap-4 lg:grid-cols-4">
               {steps.map(({ icon: Icon, title, text }, index) => (
@@ -207,9 +220,9 @@ export default async function HomePage({
                   </span>
                   <div className="min-w-0 lg:mt-4">
                     <h3 className="text-balance text-base font-bold text-foreground">
-                      {index + 1}. {title}
+                      {index + 1}. {t(title)}
                     </h3>
-                    <p className="mt-1 text-pretty text-sm leading-relaxed text-muted">{text}</p>
+                    <p className="mt-1 text-pretty text-sm leading-relaxed text-muted">{t(text)}</p>
                   </div>
                 </li>
               ))}
@@ -218,7 +231,7 @@ export default async function HomePage({
         )}
       </main>
       <footer className="border-t border-border-strong bg-surface px-4 py-8 text-center text-sm text-muted">
-        Interview Agent · Luyện phỏng vấn kỹ thuật theo CV của bạn
+        {t('Interview Agent · Luyện phỏng vấn kỹ thuật theo CV của bạn')}
       </footer>
     </div>
   );

@@ -1,5 +1,6 @@
 'use client';
 
+import { useT } from '@/lib/i18n';
 import { useEffect, useState } from 'react';
 import { Moon, Sun } from 'lucide-react';
 
@@ -9,6 +10,7 @@ type Props = {
 };
 
 export function ThemeToggle({ variant = 'inline', className = '' }: Props) {
+  const t = useT();
   const [dark, setDark] = useState(false);
 
   // Có thể có nhiều nút cùng lúc, nên đọc trạng thái từ <html> thay vì giữ riêng.
@@ -36,8 +38,8 @@ export function ThemeToggle({ variant = 'inline', className = '' }: Props) {
     <button
       type="button"
       onClick={toggle}
-      aria-label={dark ? 'Chuyển sang giao diện sáng' : 'Chuyển sang giao diện tối'}
-      title={dark ? 'Giao diện sáng' : 'Giao diện tối'}
+      aria-label={dark ? t('Chuyển sang giao diện sáng') : t('Chuyển sang giao diện tối')}
+      title={dark ? t('Giao diện sáng') : t('Giao diện tối')}
       data-theme-floating={floating ? '' : undefined}
       className={`inline-flex items-center justify-center gap-2 rounded-full border border-border-strong bg-surface text-sm font-medium text-foreground transition-colors hover:bg-item-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${
         floating ? 'fixed bottom-5 right-5 z-40 h-11 px-4 shadow-soft' : 'h-10 w-10 shrink-0'
@@ -45,7 +47,7 @@ export function ThemeToggle({ variant = 'inline', className = '' }: Props) {
     >
       {/* key đổi theo giao diện để biểu tượng mới bật ra có hiệu ứng. */}
       <Icon key={dark ? 'sun' : 'moon'} className="pop-in h-4 w-4" aria-hidden="true" />
-      {floating && <span className="hidden sm:inline">{dark ? 'Sáng' : 'Tối'}</span>}
+      {floating && <span className="hidden sm:inline">{dark ? t('Sáng') : t('Tối')}</span>}
     </button>
   );
 }

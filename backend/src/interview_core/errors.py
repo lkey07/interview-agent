@@ -78,7 +78,9 @@ class CoreError(Exception):
         if self.code in ('ACCOUNT_LIMIT_REACHED', 'APP_LIMIT_REACHED') and self.detail:
             free_at = datetime.fromtimestamp(self.detail['available_at'], UTC) + timedelta(hours=7)  # Vietnam
             message += f" Có lượt mới lúc {free_at:%H:%M} ngày {free_at.day}/{free_at.month}."
+        limit = {'available_at': self.detail['available_at']} if isinstance(self.detail, dict) and 'available_at' in self.detail else {}
         return {
+            **limit,
             'code': self.code,
             'message': message,
             'retryable': self.retryable,

@@ -1,9 +1,10 @@
 'use client';
 
+import { useT, type Message } from '@/lib/i18n';
 import { useEffect, useState } from 'react';
 import { AlertCircle, Lightbulb, Loader2 } from 'lucide-react';
 
-const TIPS = [
+const TIPS: Message[] = [
   'Chọn một dự án trong CV mà bạn hiểu rõ. Bạn đã chịu trách nhiệm phần nào và kết quả cụ thể là gì?',
   'Nghĩ về một quyết định kỹ thuật khó. Bạn đã cân nhắc những phương án nào trước khi chọn?',
   'Nhớ lại một lỗi bạn từng xử lý. Dấu hiệu nào đã giúp bạn tìm ra nguyên nhân?',
@@ -20,6 +21,7 @@ export function PreparingPanel({
   busy: boolean;
   onRetry: () => void;
 }) {
+  const t = useT();
   const [tip, setTip] = useState(0);
   const [waited, setWaited] = useState(0);
 
@@ -48,12 +50,14 @@ export function PreparingPanel({
                   aria-hidden="true"
                 />
               )}
-              {failed ? 'Chưa soạn được câu hỏi' : 'AI đang soạn câu hỏi cho riêng bạn'}
+              {failed ? t('Chưa soạn được câu hỏi') : t('AI đang soạn câu hỏi cho riêng bạn')}
             </h2>
             <p className="mt-2 text-sm leading-relaxed text-muted">
               {failed
-                ? 'CV và mô tả công việc vẫn còn, bạn chỉ cần thử lại.'
-                : 'AI đọc CV, mô tả công việc và mã nguồn GitHub (nếu CV có liên kết), rồi chọn chủ đề cần hỏi. Bạn được xem các chủ đề trước khi bắt đầu.'}
+                ? t('CV và mô tả công việc vẫn còn, bạn chỉ cần thử lại.')
+                : t(
+                    'AI đọc CV, mô tả công việc và mã nguồn GitHub (nếu CV có liên kết), rồi chọn chủ đề cần hỏi. Bạn được xem các chủ đề trước khi bắt đầu.',
+                  )}
             </p>
           </div>
           {failed ? (
@@ -63,7 +67,7 @@ export function PreparingPanel({
               onClick={onRetry}
               className="ui-btn ui-btn-primary px-7"
             >
-              Thử lại
+              {t('Thử lại')}
             </button>
           ) : (
             <div>
@@ -72,8 +76,8 @@ export function PreparingPanel({
               </div>
               <p className="mt-2 text-[13px] tabular-nums text-muted">
                 {waited <= USUAL_SECONDS
-                  ? `Thường mất 15–60 giây · đã chờ ${waited} giây`
-                  : `Lâu hơn thường lệ, AI vẫn đang làm · đã chờ ${waited} giây`}
+                  ? t('Thường mất 15–60 giây · đã chờ {0} giây', waited)
+                  : t('Lâu hơn thường lệ, AI vẫn đang làm · đã chờ {0} giây', waited)}
               </p>
             </div>
           )}
@@ -81,17 +85,17 @@ export function PreparingPanel({
         <aside className="flex flex-col items-start justify-between gap-4 border-t border-border-strong p-5 sm:border-l sm:border-t-0 sm:p-6">
           <h3 className="flex items-center gap-2 text-sm font-semibold">
             <Lightbulb className="h-4 w-4 shrink-0 text-primary" aria-hidden="true" />
-            Khởi động trong lúc chờ
+            {t('Khởi động trong lúc chờ')}
           </h3>
           <p aria-live="polite" className="text-sm leading-relaxed">
-            {TIPS[tip]}
+            {t(TIPS[tip])}
           </p>
           <button
             type="button"
             onClick={() => setTip((i) => (i + 1) % TIPS.length)}
             className="min-h-9 rounded text-sm text-muted underline underline-offset-4 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
           >
-            Gợi ý khác
+            {t('Gợi ý khác')}
           </button>
         </aside>
       </div>

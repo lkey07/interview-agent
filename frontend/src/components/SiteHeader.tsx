@@ -1,7 +1,11 @@
+'use client';
+
+import { useT, type Message } from '@/lib/i18n';
 import Link from 'next/link';
 import { Cpu } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { AuthStatusNav } from '@/components/AuthStatusNav';
+import { LanguageToggle } from '@/components/LanguageToggle';
 import { ThemeToggle } from '@/components/ThemeToggle';
 
 type NavItem = 'home' | 'resume' | 'coach' | 'memory' | 'login' | 'observability' | 'knowledge';
@@ -14,8 +18,8 @@ type Props = {
 const navItems: {
   key: Exclude<NavItem, 'login' | 'observability' | 'knowledge'>;
   href: string;
-  label: string;
-  compactLabel?: string;
+  label: Message;
+  compactLabel?: Message;
 }[] = [
   { key: 'home', href: '/', label: 'Trang chủ' },
   { key: 'resume', href: '/interview/resume', label: 'Lịch sử' },
@@ -24,6 +28,7 @@ const navItems: {
 ];
 
 export function SiteHeader({ active, secondary }: Props) {
+  const t = useT();
   return (
     <header data-site-header="" className="sticky top-0 z-20 px-3 pt-3 sm:px-4">
       <div className="glass mx-auto max-w-6xl rounded-3xl border border-border-strong shadow-soft md:rounded-[2.5rem]">
@@ -31,7 +36,7 @@ export function SiteHeader({ active, secondary }: Props) {
         <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2 px-3 py-2 md:grid-cols-[auto_auto_minmax(0,1fr)] md:pr-2 lg:gap-4">
           <Link
             href="/"
-            aria-label="Interview Agent, trang chủ"
+            aria-label={t('Interview Agent, trang chủ')}
             className="group col-start-1 row-start-1 inline-flex w-fit max-w-full items-center gap-2.5 whitespace-nowrap rounded-full font-display text-base font-bold tracking-tight text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
           >
             <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-ink text-accent transition-transform duration-500 group-hover:rotate-[90deg]">
@@ -40,6 +45,7 @@ export function SiteHeader({ active, secondary }: Props) {
             <span className="truncate">Interview Agent</span>
           </Link>
           <AuthStatusNav items={navItems} active={active}>
+            <LanguageToggle />
             <ThemeToggle />
           </AuthStatusNav>
         </div>

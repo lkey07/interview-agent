@@ -1,6 +1,8 @@
 import type { Metadata } from 'next';
 import { Be_Vietnam_Pro, Bricolage_Grotesque } from 'next/font/google';
 import { ThemeToggle } from '@/components/ThemeToggle';
+import { LanguageProvider } from '@/lib/i18n';
+import { getMessages, getT } from '@/lib/i18n/server';
 import './globals.css';
 
 // next/font tải font lúc build và tự phục vụ, trình duyệt người dùng không gọi sang Google.
@@ -17,18 +19,22 @@ const bricolage = Bricolage_Grotesque({
   display: 'swap',
 });
 
-export const metadata: Metadata = {
-  title: {
-    default: 'Interview Agent | Luyện phỏng vấn kỹ thuật',
-    template: '%s | Interview Agent',
-  },
-  description: 'Luyện phỏng vấn kỹ thuật dựa trên CV và mô tả công việc.',
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getT();
+  return {
+    title: {
+      default: t('Interview Agent | Luyện phỏng vấn kỹ thuật'),
+      template: '%s | Interview Agent',
+    },
+    description: t('Luyện phỏng vấn kỹ thuật dựa trên CV và mô tả công việc.'),
+  };
+}
 
-export default function RootLayout({ children }: { children: React.ReactNode }) {
+export default async function RootLayout({ children }: { children: React.ReactNode }) {
+  const messages = await getMessages();
   return (
     <html
-      lang="vi"
+      lang={messages ? 'en' : 'vi'}
       className={`${beVietnam.variable} ${bricolage.variable} h-full`}
       data-scroll-behavior="smooth"
       suppressHydrationWarning
@@ -43,8 +49,10 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         />
       </head>
       <body className="min-h-full flex flex-col bg-background text-foreground antialiased font-sans">
-        <div className="flex-1 flex flex-col w-full">{children}</div>
-        <ThemeToggle variant="floating" />
+        <LanguageProvider messages={messages}>
+          <div className="flex-1 flex flex-col w-full">{children}</div>
+          <ThemeToggle variant="floating" />
+        </LanguageProvider>
       </body>
     </html>
   );
