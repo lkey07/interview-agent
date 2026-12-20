@@ -99,7 +99,7 @@ The backend applies pending [Alembic](https://alembic.sqlalchemy.org/) migration
 
 ## Reference documentation
 
-The fact checker can search the official docs of Python, PostgreSQL, SQLite, Git, FastAPI, React, MDN, Docker, scikit-learn and pytest. Load them once (about a minute, 100 MB in PostgreSQL), and again to refresh:
+The fact checker can search the official docs of Python, PostgreSQL, SQLite, Git, FastAPI, React, MDN, Docker, scikit-learn, pytest, LangChain, Sentence Transformers and Transformers. Load them once (about a minute, 110 MB in PostgreSQL), and again to refresh:
 
 ```bash
 docker compose exec backend python -m interview_app.features.reference_docs.load

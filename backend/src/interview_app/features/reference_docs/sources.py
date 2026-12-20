@@ -14,7 +14,8 @@ class DocSource:
     name: str
     licence: str
     archive: str
-    # Archive path without its top folder -> the page's public URL, or None to leave the file out.
+    # Archive path without its top folder, or the address of a page in an llms-full.txt -> the page's
+    # public URL, or None to leave it out.
     page_url: Callable[[str], str | None]
 
 
@@ -36,6 +37,11 @@ def _docker_url(path: str) -> str | None:
         return None
     match = re.fullmatch(r"content/(?:manuals|(get-started|guides|reference))/(.+?)(?:/?_?index)?\.md", path)
     return f"https://docs.docker.com/{match[1] + '/' if match[1] else ''}{match[2]}/" if match else None
+
+
+def _sbert_url(path: str) -> str | None:
+    match = re.fullmatch(r"((?:docs/(?!publications|migration_guide|pretrained-models/)|examples/).+)\.(?:md|rst)", path)
+    return f"https://www.sbert.net/{match[1]}.html" if match else None
 
 
 SOURCES = {source.name: source for source in (
@@ -65,4 +71,12 @@ SOURCES = {source.name: source for source in (
                      "https://scikit-learn.org/stable/{}.html")),
     DocSource("pytest", "MIT", _github("pytest-dev/pytest", "main"),
               _pages(r"doc/en/((?:how-to|explanation|reference)/(?!plugin_list).+)\.rst", "https://docs.pytest.org/en/stable/{}.html")),
+    # Its repository is over 1 GB, so this is the one file in which the site offers all of its pages.
+    DocSource("langchain", "MIT", "https://docs.langchain.com/llms-full.txt",
+              _pages(r"https://docs\.langchain\.com/(oss/python/(?:langchain|langgraph|concepts|integrations/(?!providers/))(?!.*(?:changelog|/frontend/)).+"
+                     r"|langsmith/evaluat(?!or-spend).+)", "https://docs.langchain.com/{}")),
+    DocSource("sentence-transformers", "Apache-2.0", _github("huggingface/sentence-transformers", "main"), _sbert_url),
+    DocSource("transformers", "Apache-2.0", _github("huggingface/transformers", "main"),
+              _pages(r"docs/source/en/((?:(?:tasks|quantization|main_classes)/.+|(?!add_new|contributing|community|index|modeling_rules|pr_checks|models_timeline)[^/]+))\.md",
+                     "https://huggingface.co/docs/transformers/{}")),
 )}
