@@ -48,3 +48,12 @@ def has_vietnamese_prose(value: str, *, excluded_spans: Sequence[str] = ()) -> b
         return True
     diacritic_words = sum(1 for word in cleaned.split() if _has_vietnamese_mark(word))
     return diacritic_words >= 2
+
+
+# Interviews are spoken: a listener has to keep the whole question in mind. Bank questions have about 20
+# words; Vietnamese counts syllables, so the same question has more of them.
+MAX_QUESTION_WORDS = {'vi': 40, 'en': 32}
+
+
+def too_long_to_hear(question: str) -> bool:
+    return len(question.split()) > MAX_QUESTION_WORDS['vi' if has_vietnamese_diacritics(question) else 'en']

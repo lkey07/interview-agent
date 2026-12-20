@@ -23,7 +23,7 @@ from .contracts import (
 )
 from .errors import CoreError
 from .investigation import MAX_STEPS, investigate
-from .language import has_vietnamese_diacritics
+from .language import MAX_QUESTION_WORDS, has_vietnamese_diacritics, too_long_to_hear
 from .llm import Budget, external
 from .openers import (
     choose_openers,
@@ -81,15 +81,9 @@ BANK_OPENER_SHARE = 0.4
 GAP_PRIORITY_MULTIPLIER = 1.5
 
 
-# Interviews are spoken: a listener has to keep the whole question in mind. Bank questions have about 20
-# words; Vietnamese counts syllables, so the same question has more of them.
-MAX_QUESTION_WORDS = {'vi': 40, 'en': 32}
-
-
 def long_questions(planned) -> dict | None:
     """Detail for the planner when its questions are too long to be listened to."""
-    long = {q.question_id: words for q in (planned.questions if planned else [])
-            if (words := len(q.text.split())) > MAX_QUESTION_WORDS['vi' if has_vietnamese_diacritics(q.text) else 'en']}
+    long = {q.question_id: len(q.text.split()) for q in (planned.questions if planned else []) if too_long_to_hear(q.text)}
     return {'words': long, 'maximum': MAX_QUESTION_WORDS,
             'fix': 'Shorten these: ask for one thing, name the project or function in a few words, and drop the '
                    'introduction. Return the other questions unchanged.'} if long else None

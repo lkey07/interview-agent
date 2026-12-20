@@ -11,7 +11,12 @@ from pydantic import BaseModel, Field
 
 from .contracts import PlanChange, Question
 from .decisions import is_exact_repeated_question
-from .language import has_vietnamese_diacritics, has_vietnamese_prose
+from .language import (
+    MAX_QUESTION_WORDS,
+    has_vietnamese_diacritics,
+    has_vietnamese_prose,
+    too_long_to_hear,
+)
 from .sources import has_protected_attribute_question
 
 MAX_ADDED_QUESTIONS = 3
@@ -88,6 +93,9 @@ def _new_question(state, args, remaining_seconds, bank_question_ids) -> Question
         raise PlanRejected(f'add_question must be written in the session language ({state.config.language}).')
     if has_protected_attribute_question(text):
         raise PlanRejected('add_question must not touch a protected personal attribute.')
+    if too_long_to_hear(text):
+        raise PlanRejected(f'add_question is read aloud: ask for one thing in at most '
+                           f'{MAX_QUESTION_WORDS[state.config.language]} words.')
     planned = {' '.join(q.text.casefold().split()) for q in state.questions}
     if ' '.join(text.casefold().split()) in planned or is_exact_repeated_question(text, state):
         raise PlanRejected('add_question repeats a question that is already planned or asked.')

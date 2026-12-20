@@ -96,6 +96,7 @@ def test_move_asks_a_planned_question_next():
     ({"add_question": "Planned question S1?"}, "repeats"),
     ({"add_question": "Are you married?"}, "protected"),
     ({"add_question": "Bạn xử lý khóa hết hạn thế nào?"}, "language"),
+    ({"add_question": "What happens when " + "one more thing expires and " * 8 + "then?"}, "read aloud"),
     ({"add_question": "What about expiry?", "based_on": "invented"}, "based_on"),
     ({}, "Nothing to change"),
 ])
