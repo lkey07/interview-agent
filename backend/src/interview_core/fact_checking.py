@@ -34,6 +34,14 @@ PASSAGES_PER_SEARCH = 2
 SCRIPT_CHARS = 4_000
 
 
+# Links and roles of Markdown and reStructuredText. A quote is copied, and later shown, as it reads.
+_MARKUP = re.compile(r'!?\[([^\]\[]+)\]\([^)\s]*\)|:[a-z:]+:`~?([^`<]+?)(?:\s*<[^`]*>)?`|`([^`<]+?)\s*<[^`>]*>`__?')
+
+
+def _as_read(text: str) -> str:
+    return _MARKUP.sub(lambda match: match[1] or match[2] or match[3], text)
+
+
 class SearchDocs(BaseModel):
     keywords: str = Field(min_length=2, max_length=200, description='English keywords, as the documentation words it.')
     source: str | None = Field(default=None, description='One documentation, or null for all.')
@@ -152,8 +160,9 @@ class FactChecker:
         return {'passages': self._shown(await self.d.reference.search(args.keywords, args.source, 4))}
 
     def _shown(self, passages) -> list[dict]:
-        return [{'evidence_id': self._keep(_Found('docs', f'{passage.source} · {passage.title}', passage.text, passage.url)),
-                 'source': passage.source, 'title': passage.title, 'text': passage.text} for passage in passages]
+        return [{'evidence_id': self._keep(_Found('docs', f'{passage.source} · {passage.title}', body, passage.url)),
+                 'source': passage.source, 'title': passage.title, 'text': body}
+                for passage in passages for body in [_as_read(passage.text)]]
 
     async def look_up(self, statements: list[_Statement]) -> list[dict]:
         """What the documentation has on every statement, searched for one statement at a time."""
@@ -197,7 +206,8 @@ class FactChecker:
         if silent:
             # Small models report one easy statement, or nothing, and call it done.
             return {**result, 'without_verdict': silent, 'instruction': (
-                'Read the passages of each of these statements again and report a verdict for every one.')}, False
+                'Read the passages of these statements again. Now report only these, with one verdict for each; '
+                'everything accepted is stored.')}, False
         if unsettled and self.doc_sources and not self.searched_again:
             self.searched_again = True
             return {**result, 'unsettled': [check.claim for check in unsettled], 'instruction': (
@@ -212,13 +222,16 @@ class FactChecker:
             raise InvalidToolUse('claim must be copied verbatim from an answer to that question.')
         if self.language == 'vi' and not has_vietnamese_diacritics(check.explanation):
             raise InvalidToolUse('Write explanation in Vietnamese with full diacritics.')
+        if not check.evidence:
+            raise InvalidToolUse('Quote the evidence, or report the statement as unsettled.')
         sources = []
         for item in check.evidence:
             found = self.evidence.get(item.evidence_id)
             if found is None:
                 raise InvalidToolUse(f'Unknown evidence_id {item.evidence_id}.')
-            # Tool output showed "12: code"; the stored file has no line numbers.
-            exact = locate_quote(re.sub(r'(?m)^\s*\d+: ?', '', item.quote) if found.kind == 'code' else item.quote, found.text)
+            # Tool output showed "12: code"; the stored file has no line numbers. Line breaks come back as "\\n".
+            quote = item.quote if found.kind != 'docs' else item.quote.replace('\\n', '\n')
+            exact = locate_quote(re.sub(r'(?m)^\s*\d+: ?', '', quote) if found.kind == 'code' else quote, found.text)
             if exact is None:
                 raise InvalidToolUse(f'The quote is not in {item.evidence_id}. Copy it verbatim.')
             if found.kind == 'run' and locate_quote(exact, found.script):
@@ -301,7 +314,10 @@ async def check_facts(state, questions, ctx, settings, dependencies) -> list[Fac
                 brief['statements'] = await checker.look_up(chosen.statements)
             messages = prompt('fact_checker', brief)
             messages.append(HumanMessage(content=(
-                'Start now: settle the statements, and the other answers with the tools that fit them.')))
+                f'Start now with report_fact_checks: one verdict for each of the {len(checker.open)} statements.'
+                if checker.open else
+                f'Start now: choose the statements to check in each of the {len(asked)} answers and call tools for all '
+                'of them in this one response.')))
             await run_agent(dependencies.model, messages, checker.tools, checker.use, budget=budget,
                             redact=dependencies.privacy.redact_text, max_steps=MAX_STEPS)
             checks = await _keep_proven(checker.checks, {question.question_id: question.text for question in asked},

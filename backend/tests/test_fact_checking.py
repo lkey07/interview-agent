@@ -145,6 +145,18 @@ def test_picked_statements_come_with_the_passages_found_for_them():
     assert docs.searches[0] == ("index write overhead", None)
 
 
+def test_passages_are_quoted_as_they_read():
+    class Marked(Docs):
+        async def search(self, query, source=None, limit=5):
+            return [ReferencePassage(source="s", title="t", url="https://x.org", text=(
+                "Chunking decides [RAG](/oss/rag) quality.\nUse :class:`~pkg.mod.Splitter` or :func:`split\n<api>`, "
+                "see `the guide <https://x.org/g>`_. Call `index[0](x)` as is."))]
+
+    quote = "Chunking decides RAG quality.\\nUse pkg.mod.Splitter or split, see the guide."
+    [fact], _ = run(report(check(evidence=[{"evidence_id": "e1", "quote": quote}])), reference=Marked(), statements=[statement()])
+    assert fact.sources[0].quote == "Chunking decides RAG quality.\nUse pkg.mod.Splitter or split, see the guide."
+
+
 def test_every_picked_statement_needs_a_verdict():
     other = "Em gọi rollback thì database trở về trạng thái cũ"
     picked = [statement(), statement(other, "q-api-1")]
@@ -164,6 +176,7 @@ def test_every_picked_statement_needs_a_verdict():
     ({"evidence": [{"evidence_id": "e9", "quote": "adds overhead"}]}, "Unknown evidence_id"),
     ({"evidence": [{"evidence_id": "e1", "quote": "indexes make every write faster"}]}, "not in e1"),
     ({"explanation": "Writes get slower."}, "Vietnamese"),
+    ({"evidence": []}, "Quote the evidence"),
 ])
 def test_conclusions_without_real_evidence_are_rejected(bad, problem):
     facts, model = run([("search_docs", {"keywords": "index"})], [("report_fact_checks", {"checks": [check(**bad)]})],
