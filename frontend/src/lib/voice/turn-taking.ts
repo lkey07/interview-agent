@@ -13,12 +13,32 @@ const GOES_ON = new Set(
   ).split(' '),
 );
 
-/** Milliseconds of silence after which this much of an answer counts as complete. */
+/** Sounds and words that say nothing on their own. */
+const FILLERS = new Set('ô ồ ơ ôi á ạ dạ ừm ờm hừm um uh er erm hm hmm oh well ok okay'.split(' '));
+
+/** "Give me a moment", said last. */
+const ASKS_FOR_TIME = new RegExp(
+  '(?:^|[.,;:!?…]\\s*)(?:(?:dạ|à|ừ|ờ|ừm|vâng|ok|okay|uh|um|so|well|just|please|anh|chị|bạn)[\\s,]+)*(?:' +
+    '(?:để|cho|đợi|chờ)(?: (?:em|tôi|mình|con))?(?: xin)?(?: (?:suy nghĩ|nghĩ|nhớ|xem|ngẫm))?' +
+    '(?: (?:lại|thêm|đã|một|1|chút|tí|lát|xíu|giây|phút|nhé|nha|ạ))+|' +
+    '(?:để|cho) (?:em|tôi|mình|con) (?:xin )?(?:suy nghĩ|nghĩ|nhớ|xem)|từ từ(?: (?:đã|nhé|ạ))*|' +
+    'let me (?:think|see)(?: about (?:it|that))?(?: for)?(?: an?| one)?(?: (?:second|sec|moment|minute|bit))?|' +
+    '(?:give me |just )?(?:an?|one) (?:second|sec|moment|minute)|hold on|wait' +
+    ')(?:,? please)?[.!…\\s]*$',
+);
+
+/**
+ * Milliseconds of silence after which this much of an answer counts as complete. Infinity when it
+ * is not an answer yet: then only the candidate can send it.
+ */
 export function patience(text: string): number {
   const trimmed = text.trim().normalize('NFC').toLowerCase();
-  if (/(,|:|;|-|–|…|\.\.\.)$/.test(trimmed)) return 5000;
-  const words = trimmed.replace(/[.?!]+$/, '').split(/\s+/);
-  if (GOES_ON.has(words[words.length - 1])) return 5000;
+  if (ASKS_FOR_TIME.test(trimmed)) return Infinity;
+  const words = wordsOf(trimmed);
+  const goesOn =
+    /(,|:|;|-|–|…|\.\.\.)$/.test(trimmed) || GOES_ON.has(words[words.length - 1] ?? '');
+  if (words.every((word) => FILLERS.has(word) || GOES_ON.has(word))) return Infinity;
+  if (goesOn) return words.length < 6 ? 10_000 : 5000;
   return words.length < 4 ? 4000 : 2500;
 }
 

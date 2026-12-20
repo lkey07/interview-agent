@@ -6,14 +6,42 @@ test.describe('turn taking', () => {
   test('waits longer when a sentence is not finished', () => {
     expect(patience('Chỉ mục giúp truy vấn nhanh hơn.')).toBe(2500);
     for (const text of [
-      'Em dùng chỉ mục vì',
-      'Em dùng chỉ mục, và.',
+      'Em sẽ dùng thêm chỉ mục vì',
+      'Em sẽ dùng thêm chỉ mục, và.',
       'Nó nhanh hơn nhưng ghi chậm,',
       'I would add an index because',
-      'It depends on the…',
+      'In my project it depends on the…',
     ])
       expect(patience(text), text).toBe(5000);
-    expect(patience('Tôi không biết')).toBe(4000);
+    // A beginning. It still goes out in the end, because "I think so" is complete.
+    for (const text of ['Em nghĩ là', 'Dạ theo em thì', 'It depends on the…', 'I think so'])
+      expect(patience(text), text).toBe(10_000);
+    for (const text of ['Tôi không biết', 'Bỏ qua.', 'Redis', 'Dạ có ạ', 'I pass'])
+      expect(patience(text), text).toBe(4000);
+  });
+
+  test('does not send what is not an answer yet', () => {
+    for (const text of [
+      'Ô là',
+      'Ừm.',
+      'Dạ',
+      'À, ờ thì',
+      'Để em nghĩ một chút ạ.',
+      'Dạ cho em xin suy nghĩ chút nhé',
+      'Chờ em một lát.',
+      'Em dùng Redis để lưu phiên. Cho em nghĩ thêm',
+      'Um, so',
+      'Let me think.',
+      'Well, let me think about it for a moment',
+      'Just a second, please.',
+    ])
+      expect(patience(text), text).toBe(Infinity);
+    for (const text of [
+      'Em thêm chú thích trong mã để em nhớ việc cần làm.',
+      'Em dùng cache để chờ một chút rồi mới ghi xuống đĩa.',
+      'The client should wait for the lock before it writes.',
+    ])
+      expect(patience(text), text).toBe(2500);
   });
 
   test('knows its own voice', () => {
@@ -51,8 +79,12 @@ async function fakeMicrophone(page: Page) {
       volume.gain.value = 0;
       voice.connect(volume).connect(output);
       voice.start();
+      // With short gaps like speech: a sound that never changes counts as noise.
+      let talking = false;
+      let beat = 0;
+      setInterval(() => (volume.gain.value = talking && (beat += 1) % 4 ? 0.3 : 0), 250);
       (window as unknown as Talker).talk = (on) => {
-        volume.gain.value = on ? 0.3 : 0;
+        talking = on;
       };
       (window as unknown as { mic: MediaStream }).mic = output.stream;
       return output.stream;
@@ -65,22 +97,31 @@ async function fakeGoogle(page: Page, { secondsOfVoice = 0.4, silentReadings = 0
   const google = {
     read: [] as string[],
     chunks: 0,
+    /** Chunks of audio that each connection for listening got. */
+    heard: [] as number[],
     hear: (_text: string, _final = false) => {},
+    hangUp: () => {},
   };
   await page.routeWebSocket(/generativelanguage/, (socket) => {
     // Google answers with binary frames that contain JSON.
     const reply = (message: unknown) => socket.send(Buffer.from(JSON.stringify(message)));
     const listening = socket.url().includes('kind=listen');
-    if (listening)
+    const connection = listening ? google.heard.push(0) - 1 : -1;
+    if (listening) {
       google.hear = (text, final = false) =>
         reply({
           serverContent: { [final ? 'inputTranscription' : 'interimInputTranscription']: { text } },
         });
+      google.hangUp = () => void socket.close();
+    }
     socket.onMessage((data) => {
       const message = JSON.parse(String(data));
       if (message.setup) return reply({ setupComplete: {} });
       const { text, audio } = message.realtimeInput;
-      if (audio) google.chunks += 1;
+      if (audio) {
+        google.chunks += 1;
+        google.heard[connection] += 1;
+      }
       if (!text) return;
       google.read.push(text);
       if (google.read.length <= silentReadings)
@@ -166,6 +207,37 @@ test('an interview can be spoken from the first question to the result', async (
     () => (window as unknown as { mic: MediaStream }).mic.getTracks()[0].readyState,
   );
   expect(live, 'the microphone is released').toBe('ended');
+});
+
+test('no word is lost when the connection goes deaf or breaks off', async ({ page }) => {
+  await fakeMicrophone(page);
+  const google = await fakeGoogle(page);
+  await join(page);
+  const caption = page.getByTestId('caption');
+  await expect(status(page, 'Đang nghe bạn')).toBeVisible();
+
+  // Audio goes out, but no text ever comes back: the next connection gets all of it again.
+  await talk(page, true);
+  await expect.poll(() => google.heard.length, { timeout: 12_000 }).toBe(2);
+  await expect.poll(() => google.heard[1]).toBeGreaterThanOrEqual(google.heard[0]);
+  google.hear('GET để đọc dữ liệu.', true);
+  await expect(caption).toHaveText('GET để đọc dữ liệu.');
+
+  // Google hangs up in the middle of a sentence, whose words stay on the screen.
+  await page.waitForTimeout(800);
+  google.hear('POST để tạo');
+  const spoken = google.heard[1];
+  google.hangUp();
+  await expect.poll(() => google.heard[2]).toBeGreaterThanOrEqual(8);
+  expect(google.heard[2], 'what has its final text is not sent again').toBeLessThan(spoken);
+  google.hear('POST');
+  await page.waitForTimeout(200);
+  await expect(caption).toHaveText('GET để đọc dữ liệu. POST để tạo');
+  await talk(page, false);
+  const sent = page.waitForRequest((request) => request.url().endsWith('/turn'));
+  google.hear('POST để tạo tài nguyên.', true);
+  expect((await sent).postData()).toContain('GET để đọc dữ liệu. POST để tạo tài nguyên.');
+  await expect(page.getByText('Vì sao cần chỉ mục')).toBeVisible();
 });
 
 test('the interviewer can be interrupted, but not by a cough', async ({ page }) => {
