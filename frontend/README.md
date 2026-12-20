@@ -23,10 +23,15 @@ Mở `http://localhost:3000`. `BACKEND_API_URL` là địa chỉ FastAPI; `BACKE
 
 Số câu hỏi chính đến từ kịch bản thực tế, không cố định trong UI. Ngân hàng câu hỏi hiện có áp dụng cho Backend Junior; những cấu hình khác dùng câu hỏi Gemini tạo từ JD/CV. Trang `/login` mới là giao diện; chưa có API tài khoản. Nhập và phát giọng nói phụ thuộc trình duyệt. Chấm điểm và thực thi mã chưa được tích hợp.
 
+## Hai ngôn ngữ
+
+Chữ trên giao diện viết bằng tiếng Việt ngay trong code: `t('Tiếp tục')`. Bản tiếng Anh nằm trong `src/lib/i18n/en.ts`; thiếu bản dịch thì `npm run typecheck` báo lỗi. Trang quản trị chỉ có tiếng Việt.
+
 ## Kiểm tra
 
 ```bash
 npm run typecheck
 npm run format:check
 npm run build
+npm run test:e2e   # cần: npx playwright install chromium
 ```

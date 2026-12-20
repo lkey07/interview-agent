@@ -214,6 +214,9 @@ test('an English interview has an English room in the Vietnamese interface', asy
   await expect(page.getByRole('heading', { name: 'Interview result' })).toBeVisible();
   await expect(page.getByText('3.0')).toBeVisible();
   await expectEnglish(page);
+  await page.reload();
+  await expect(page.getByRole('heading', { name: 'Interview result' })).toBeVisible();
+  await expectEnglish(page);
   await page.goto('/');
   await expect(page.getByText('Chào bạn trở lại')).toBeVisible();
 

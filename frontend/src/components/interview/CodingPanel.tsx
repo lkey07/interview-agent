@@ -427,7 +427,7 @@ export function CodingPanel({
     }
     setTestcaseError('');
     return parsed;
-  }, [editableCases, problem]);
+  }, [editableCases, problem, t]);
 
   const canExecute =
     !locked &&
@@ -505,7 +505,7 @@ export function CodingPanel({
         setSending(false);
       }
     },
-    [canExecute, isCustomModified, parseCustomCases, problem, source, url, workspace?.version],
+    [canExecute, isCustomModified, parseCustomCases, problem, source, t, url, workspace?.version],
   );
 
   const selectProblem = (id: string) => {

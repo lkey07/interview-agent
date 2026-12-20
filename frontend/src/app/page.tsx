@@ -210,7 +210,7 @@ export default async function HomePage({
         {sessions.length === 0 && (
           <section className="mt-14 sm:mt-20" aria-labelledby="how-it-works">
             <h2 id="how-it-works" className="text-3xl font-bold tracking-tight sm:text-4xl">
-              {t('Cách luyện')}
+              {t('Cách hoạt động')}
             </h2>
             <ol className="mt-6 grid gap-3 sm:grid-cols-2 sm:gap-4 lg:grid-cols-4">
               {steps.map(({ icon: Icon, title, text }, index) => (

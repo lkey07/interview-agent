@@ -190,7 +190,7 @@ export default function InterviewSessionPage({
       ];
     }
     return [];
-  }, [view, codingPhase]);
+  }, [view, codingPhase, t]);
 
   useEffect(() => {
     if (visibleTabs.length > 0 && !visibleTabs.some((t) => t.key === activeTab)) {

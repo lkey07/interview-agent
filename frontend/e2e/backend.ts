@@ -180,7 +180,14 @@ function report(session: CoreSessionView): CoreReport {
     },
     competency_titles: { 'BEJ-API': content.topics[0], 'BEJ-DATA': content.topics[1] },
     competencies: [
-      { competency_id: 'BEJ-API', status: 'scored', score: 3, evidence, rubric_version: 'v4' },
+      {
+        competency_id: 'BEJ-API',
+        status: 'scored',
+        score: 3,
+        evidence,
+        rubric_version: 'v4',
+        rubric_level_matched: 'Bạn giải thích được các phương thức HTTP cơ bản.',
+      },
       {
         competency_id: 'BEJ-DATA',
         status: 'insufficient_evidence',

@@ -43,7 +43,7 @@ def write(name: str, payload: dict, *, compact: bool = False) -> None:
 def frameworks() -> None:
     data = json.loads((PRIVATE / "catalog" / "catalog_frameworks.json").read_text(encoding="utf-8"))
     competencies = [
-        {key: item[key] for key in ("competency_id", "role", "level", "title", "description") if key in item}
+        {key: item[key] for key in ("competency_id", "role", "level", "title", "titles", "description") if key in item}
         for item in data["competencies"]
     ]
     roles = Counter(item["role"] for item in competencies)

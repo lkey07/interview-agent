@@ -374,7 +374,7 @@ export const ChatInterviewerPanel: React.FC<ChatInterviewerPanelProps> = ({
       };
       window.speechSynthesis.speak(utterance);
     },
-    [clearSpeechKeepAlive, noVoice, speechLang, voice],
+    [clearSpeechKeepAlive, noVoice, speechLang, t, voice],
   );
 
   /** The server reads the question; on failure a browser voice of the same language does. */
@@ -442,7 +442,7 @@ export const ChatInterviewerPanel: React.FC<ChatInterviewerPanelProps> = ({
         if (token === speakTokenRef.current) setPreparingAudio(false);
       }
     },
-    [browserCanSpeak, browserSpeak, clearSpeechKeepAlive, language, sessionId, stopAudio],
+    [browserCanSpeak, browserSpeak, clearSpeechKeepAlive, language, sessionId, stopAudio, t],
   );
 
   const speakText = useCallback(

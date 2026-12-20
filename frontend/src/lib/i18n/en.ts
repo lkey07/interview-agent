@@ -320,7 +320,8 @@ export const en = {
   'kỹ thuật': 'interview',
   'Phỏng vấn thử với AI theo CV của bạn, biết mình sai ở đâu và luyện tới khi hết sai.':
     "Rehearse with an AI that has read your CV, find out where you go wrong, and practise until you don't.",
-  'Cách luyện': 'How it works',
+  'Cách hoạt động': 'How it works',
+  'Cách luyện': 'How to practise',
   'Interview Agent · Luyện phỏng vấn kỹ thuật theo CV của bạn':
     'Interview Agent · Technical interview practice based on your CV',
   // components/AuthStatusNav.tsx

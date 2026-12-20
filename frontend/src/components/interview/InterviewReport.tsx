@@ -245,8 +245,11 @@ function CompetencyCard({
   // Quotes already shown under a strength or improvement are not repeated.
   const shown = new Set(feedback.flatMap((item) => item.evidence.map((e) => e.quote)));
   const otherEvidence = competency.evidence.filter((e) => !shown.has(e.quote));
+  // The rubrics are written in Vietnamese.
   const level =
-    competency.rubric_level_matched && competency.score !== null
+    competency.rubric_level_matched &&
+    competency.score !== null &&
+    isVietnamese(competency.rubric_level_matched) === (t.language === 'vi')
       ? competency.rubric_level_matched
       : competency.score !== null
         ? t(RUBRIC_LEVELS[competency.score])
