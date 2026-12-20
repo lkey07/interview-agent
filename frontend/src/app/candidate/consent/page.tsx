@@ -44,7 +44,6 @@ export default function CandidateConsentPage() {
   const t = useT();
   // Chỉ giữ trong bộ nhớ: tải lại trang, vào bằng liên kết hay mở phiên mới đều thấy lại thông báo.
   const [view, setView] = useState<'notice' | 'upload' | 'declined'>('notice');
-  const [voiceConsent, setVoiceConsent] = useState(false);
   const [draft, setDraft] = useState<DocumentDraft>(emptyDocumentDraft);
   const [sources, setSources] = useState<Sources | null>(null);
   const [alreadySent, setAlreadySent] = useState(false);
@@ -132,7 +131,6 @@ export default function CandidateConsentPage() {
     inFlight.current?.abort();
     inFlight.current = null;
     setSentFiles(new Set());
-    setVoiceConsent(false);
     setDraft(emptyDocumentDraft);
     setSources(null);
     setStage(null);
@@ -274,7 +272,7 @@ export default function CandidateConsentPage() {
       const consent = await fetch('/api/v1/interviews/consent', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ accepted: true, consent_speech_to_text: voiceConsent }),
+        body: JSON.stringify({ accepted: true, consent_speech_to_text: false }),
         signal,
       });
       if (signal.aborted) return;
@@ -315,7 +313,6 @@ export default function CandidateConsentPage() {
         throw new Error(t.server(data, 'Không thể tạo phiên.'));
 
       sessionStorage.setItem('consent_verified', 'true');
-      sessionStorage.setItem('speech_input_consent', String(voiceConsent));
       sessionStorage.setItem('interview_duration', String(config.duration));
       window.location.href = `/interview/${data.session_id}`;
     } catch (cause) {
@@ -384,8 +381,6 @@ export default function CandidateConsentPage() {
           <AiInterviewNotice
             sessionLabel={sessionLabel}
             speech={capabilities.status === 'checked' ? capabilities.speech : BROWSER_SPEECH}
-            voiceConsent={voiceConsent}
-            onVoiceConsentChange={setVoiceConsent}
             alreadySent={alreadySent}
             agreeDisabled={capabilities.status === 'checking'}
             onAgree={() => setView('upload')}
@@ -499,12 +494,7 @@ export default function CandidateConsentPage() {
 
             <div className="flex flex-col gap-4 border-t border-border-strong pt-5 sm:flex-row sm:items-center sm:justify-between">
               <div className="text-sm leading-relaxed text-muted">
-                <p>
-                  {t(
-                    'Bạn đã đồng ý · Trả lời bằng giọng nói: {0}',
-                    voiceConsent ? t('bật') : t('tắt'),
-                  )}
-                </p>
+                <p>{t('Bạn đã đồng ý với thông báo về dữ liệu.')}</p>
                 <button
                   type="button"
                   disabled={busy}

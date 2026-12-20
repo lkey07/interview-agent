@@ -14,6 +14,8 @@ export interface SpeechSide {
 export interface SpeechCapabilities {
   stt: SpeechSide;
   tts: SpeechSide;
+  /** Real-time speech straight between the browser and Gemini; the two above are its fallback. */
+  live: boolean;
 }
 
 const BROWSER_SIDE: SpeechSide = {
@@ -22,7 +24,11 @@ const BROWSER_SIDE: SpeechSide = {
   languages: [],
   external: false,
 };
-export const BROWSER_SPEECH: SpeechCapabilities = { stt: BROWSER_SIDE, tts: BROWSER_SIDE };
+export const BROWSER_SPEECH: SpeechCapabilities = {
+  stt: BROWSER_SIDE,
+  tts: BROWSER_SIDE,
+  live: false,
+};
 
 function parseSide(value: unknown): SpeechSide {
   if (!value || typeof value !== 'object') return BROWSER_SIDE;
@@ -42,7 +48,11 @@ function parseSide(value: unknown): SpeechSide {
 export function parseSpeechCapabilities(data: unknown): SpeechCapabilities {
   const speech = (data as { speech?: Record<string, unknown> } | null)?.speech;
   if (!speech || typeof speech !== 'object') return BROWSER_SPEECH;
-  return { stt: parseSide(speech.stt), tts: parseSide(speech.tts) };
+  return {
+    stt: parseSide(speech.stt),
+    tts: parseSide(speech.tts),
+    live: speech.live === true,
+  };
 }
 
 /** True when the server does this for the session language. */
@@ -56,13 +66,27 @@ function serviceName(side: SpeechSide, t: Translate): string {
     : t('một dịch vụ giọng nói bên ngoài');
 }
 
+/** What a candidate agrees to by turning the microphone on, in one sentence. */
+export function voiceConsentText({ stt, live }: SpeechCapabilities, t: Translate): string {
+  if (live || (stt.mode === 'server' && stt.external))
+    return t(
+      'Giọng của bạn được gửi tới {0} để đổi thành chữ. Hệ thống không lưu bản ghi âm.',
+      live ? t('dịch vụ Google Gemini') : serviceName(stt, t),
+    );
+  return stt.mode === 'server'
+    ? t('Giọng của bạn được đổi thành chữ trên máy chủ của hệ thống và không được lưu lại.')
+    : t(
+        'Trình duyệt đổi giọng của bạn thành chữ và có thể gửi âm thanh tới dịch vụ của hãng trình duyệt. Hệ thống chỉ nhận phần chữ.',
+      );
+}
+
 /** The audio terms of the consent notice, matching where speech actually runs. */
 export function audioNotice(
   speech: SpeechCapabilities,
   t: Translate,
 ): { summary: string; detail: string } {
-  const { stt, tts } = speech;
-  const server = stt.mode === 'server' || tts.mode === 'server';
+  const { stt, tts, live } = speech;
+  const server = live || stt.mode === 'server' || tts.mode === 'server';
   const summary = server
     ? t(' chỉ thu âm khi bạn bật giọng nói và không lưu bản ghi âm, không quay hình;')
     : t(' không ghi âm, không quay hình;');
@@ -71,7 +95,15 @@ export function audioNotice(
     server
       ? t('Âm thanh: ứng dụng không quay hình.')
       : t('Âm thanh: ứng dụng không ghi âm và không quay hình.'),
+    t('Camera, nếu bạn bật, chỉ hiện trên máy của bạn và không được gửi đi.'),
   ];
+  if (live)
+    parts.push(
+      t(
+        'Nếu bạn chọn nói chuyện, âm thanh từ micro đi thẳng từ trình duyệt của bạn tới dịch vụ Google Gemini để đổi thành chữ; hệ thống chỉ nhận phần chữ. Khi AI đang nói, micro vẫn mở để bạn có thể ngắt lời, nhưng âm thanh chỉ được gửi khi bạn lên tiếng. Câu hỏi cũng do Google Gemini đọc thành tiếng.',
+      ),
+      t('Khi kết nối đó bị lỗi, hệ thống dùng cách dự phòng sau.'),
+    );
   if (stt.mode === 'server') {
     parts.push(
       stt.external
@@ -96,7 +128,9 @@ export function audioNotice(
       ),
     );
   }
-  parts.push(t('Bạn có thể sửa bản chép trước khi gửi.'));
+  parts.push(
+    t('Câu trả lời được gửi khi bạn ngừng nói; hãy tắt tự gửi nếu bạn muốn sửa bản chép trước.'),
+  );
   if (tts.mode === 'server') {
     parts.push(
       tts.external

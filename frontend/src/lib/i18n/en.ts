@@ -39,9 +39,6 @@ export const en = {
   'Bạn chưa đăng nhập hoặc phiên đăng nhập đã hết hạn nên chưa tạo được phiên. Đăng nhập ở thẻ mới rồi quay lại đây bấm gửi, tài liệu bạn đã chọn vẫn còn.':
     'You are not signed in or your login has expired, so the session was not created. Sign in on a new tab, then come back here and send again. The documents you picked are still here.',
   'Đăng nhập ở thẻ mới': 'Sign in on a new tab',
-  bật: 'on',
-  tắt: 'off',
-  'Bạn đã đồng ý · Trả lời bằng giọng nói: {0}': 'You have agreed · Spoken answers: {0}',
   'Xem lại thông báo': 'Read the notice again',
   'Gửi tài liệu và tạo phiên': 'Send documents and create session',
   'Tài liệu chỉ được gửi đi khi bạn bấm nút này.':
@@ -354,8 +351,6 @@ export const en = {
   'Đăng nhập rồi vào trang Tiến bộ, bạn xoá được hồ sơ tiến bộ, hoặc xoá tài khoản (cần mật khẩu). Xoá tài khoản sẽ xoá các phiên, bài lập trình, chữ trích từ tài liệu và dữ liệu trong cơ sở dữ liệu gắn với tài khoản; không xoá tệp nhật ký trên máy chủ, bản nháp trên thiết bị hay bản bên thứ ba đang giữ. Chưa xoá riêng được từng phiên hoặc tài liệu, và chưa rút riêng được đồng ý đã ghi.':
     'Once signed in, you can delete your progress or your whole account (password needed) on the Progress page. Deleting the account deletes interviews, coding tasks, text taken from your documents and all database records linked to the account. It does not delete log files on the server, drafts on your device or copies held by third parties. Single interviews or documents cannot be deleted separately yet, and recorded consent cannot be withdrawn separately.',
   '4. Ai xử lý và xem dữ liệu': '4. Who processes and sees the data',
-  'Cho phép trả lời bằng giọng nói': 'Allow spoken answers',
-  '(tuỳ chọn, mặc định tắt)': '(optional, off by default)',
   'Tài liệu đã gửi và đồng ý đã ghi ở lần này có thể vẫn được lưu, kể cả khi bạn từ chối.':
     'Documents already sent and consent already recorded this time may stay stored even if you decline.',
   'Nếu từ chối, không có dữ liệu nào của lần này được lưu. Dữ liệu từ trước vẫn giữ nguyên.':
@@ -458,76 +453,27 @@ export const en = {
   'Ngôn ngữ phỏng vấn': 'Interview language',
   'Tiếp theo: tải CV và mô tả công việc. Bạn xem trước chủ đề rồi mới bắt đầu.':
     'Next: upload your CV and the job description. You preview the topics before you start.',
-  // components/interview/ChatInterviewerPanel.tsx
+  // components/interview/room/Question.tsx, Conversation.tsx
   'Máy này chưa có giọng đọc tiếng Việt nên câu hỏi không được đọc thành tiếng (đọc bằng giọng tiếng Anh sẽ sai). Bạn có thể cài giọng tiếng Việt trong cài đặt ngôn ngữ của hệ điều hành, hoặc dùng Microsoft Edge.':
     'This device has no Vietnamese voice, so questions are not read aloud (an English voice would mispronounce them). You can install a Vietnamese voice in your system language settings, or use Microsoft Edge.',
   'Xem trên GitHub ↗': 'Open on GitHub ↗',
   'Đoạn mã của câu hỏi': 'Code the question is about',
   'Chưa được cấp quyền dùng micro. Hãy cho phép micro trong cài đặt trình duyệt.':
     'Microphone access is not allowed. Allow the microphone in your browser settings.',
-  'Chưa nhận được giọng nói. Hãy thử nói lại.': 'No speech was heard. Please try again.',
   'Không tìm thấy micro trên thiết bị này.': 'No microphone was found on this device.',
-  'Dịch vụ nhận dạng giọng nói không kết nối được.':
-    'The speech recognition service could not be reached.',
-  'Không thể nhận dạng giọng nói. Bạn có thể chuyển sang nhập văn bản.':
-    'Speech could not be recognised. You can type your answer instead.',
-  'Trình duyệt này chưa hỗ trợ phát giọng nói.': 'This browser cannot read text aloud.',
   'Trình duyệt chặn tự phát âm thanh. Hãy bấm "Nghe câu hỏi" để nghe.':
     'The browser blocked automatic audio. Press "Listen to the question" to hear it.',
-  'Không thể phát giọng nói. Bạn có thể đọc câu hỏi trên màn hình.':
-    'The question could not be read aloud. You can read it on the screen.',
-  'Không thể phát âm thanh câu hỏi. Bạn có thể bấm "Nghe câu hỏi" để thử lại.':
-    'The audio could not be played. Press "Listen to the question" to try again.',
-  'Không thể chép giọng nói. Bạn có thể bấm "Thử chép lại", nói lại hoặc nhập bằng văn bản.':
-    'Your speech could not be transcribed. Press "Transcribe again", speak again or type your answer.',
-  'Thu âm yêu cầu kết nối HTTPS (hoặc localhost). Bạn vẫn có thể trả lời bằng văn bản hoặc nghe câu hỏi.':
-    'Recording needs HTTPS (or localhost). You can still type your answers or listen to the questions.',
-  'Không thể bắt đầu thu âm trên trình duyệt này. Bạn có thể nhập bằng văn bản.':
-    'This browser could not start recording. You can type your answer.',
-  'Hãy cho phép dùng micro ở bước chuẩn bị phiên trước khi chọn giọng nói.':
-    'Allow the microphone when you prepare the session before choosing speech.',
-  'Trình duyệt này chưa hỗ trợ nhập bằng giọng nói. Bạn vẫn có thể trả lời bằng văn bản.':
-    'This browser does not support speech input. You can still type your answers.',
-  'Không thể bật micro lúc này. Hãy thử lại hoặc nhập câu trả lời bằng văn bản.':
-    'The microphone could not be turned on. Try again or type your answer.',
-  'Hãy cho phép dùng micro ở bước chuẩn bị phiên để bật giọng nói.':
-    'Allow the microphone when you prepare the session to turn on speech.',
-  'Trình duyệt này chưa hỗ trợ thu âm. Bạn vẫn có thể nghe câu hỏi bằng nút Nghe.':
-    'This browser cannot record audio. You can still listen to the questions.',
-  'Trình duyệt này chưa hỗ trợ nhập bằng giọng nói. Bạn vẫn có thể nghe câu hỏi bằng nút Nghe.':
-    'This browser does not support speech input. You can still listen to the questions.',
-  'Trình duyệt này chưa hỗ trợ nhập hoặc phát giọng nói. Bạn có thể tiếp tục bằng văn bản.':
-    'This browser supports neither speech input nor reading aloud. You can continue in writing.',
   'Cuộc hội thoại': 'Conversation',
   'Người phỏng vấn AI': 'AI interviewer',
   'Đào sâu từ câu trả lời trước: “{0}”': 'Following up on your last answer: “{0}”',
   'Xem đoạn này trên GitHub ↗': 'Open this passage on GitHub ↗',
-  'Dừng đọc câu hỏi': 'Stop reading the question',
   'Nghe câu hỏi': 'Listen to the question',
   'Dừng đọc': 'Stop reading',
   Bạn: 'You',
   'trả lời bằng giọng nói': 'spoken answer',
-  'Cách trả lời': 'How to answer',
-  'Văn bản': 'Text',
-  'Giọng nói': 'Speech',
-  'Đang chép giọng nói thành chữ…': 'Turning speech into text…',
-  'Đang chuẩn bị giọng đọc câu hỏi…': 'Preparing the voice…',
-  'Đang ghi âm… nói xong thì bấm Dừng nghe để chép thành chữ.':
-    'Recording… press Stop listening when you are done to turn it into text.',
-  'Đang nghe… hãy nói câu trả lời của bạn.': 'Listening… say your answer.',
-  'Bạn có thể nói hoặc chỉnh sửa nội dung bên dưới trước khi gửi.':
-    'You can speak, or edit the text below before sending.',
   'Đang mở micro…': 'Opening the microphone…',
-  'Dừng nghe': 'Stop listening',
-  'Bắt đầu nói': 'Start speaking',
-  'Thử chép lại': 'Transcribe again',
-  'Đang nhận dạng giọng nói': 'Recognising speech',
-  'Bản chép câu trả lời, có thể chỉnh sửa': 'Transcript of your answer, editable',
   'Câu trả lời': 'Your answer',
-  'Bản chép giọng nói sẽ xuất hiện ở đây…': 'The transcript will appear here…',
   'Nhập câu trả lời của bạn…': 'Type your answer…',
-  'Dừng nghe để hoàn tất bản chép trước khi gửi.':
-    'Stop listening to finish the transcript before sending.',
   'Enter để gửi · Shift + Enter để xuống dòng': 'Enter to send · Shift + Enter for a new line',
   'Gửi câu trả lời': 'Send answer',
   // components/interview/CodingPanel.tsx
@@ -1022,7 +968,6 @@ export const en = {
     "For languages the server does not support, your browser turns speech into text and may send audio to its maker's service.",
   'Nếu bạn bật micro, trình duyệt đổi giọng nói thành chữ và có thể gửi âm thanh tới dịch vụ của hãng trình duyệt. Hệ thống chỉ nhận phần chữ.':
     "If you turn on the microphone, your browser turns speech into text and may send audio to its maker's service. We only receive the text.",
-  'Bạn có thể sửa bản chép trước khi gửi.': 'You can edit the transcript before sending it.',
   'Câu hỏi được {0} đọc thành tiếng từ chữ của câu hỏi.':
     'Questions are read aloud by {0} from their text.',
   'Câu hỏi được đọc thành tiếng ngay trên máy chủ của hệ thống, từ chữ của câu hỏi.':
@@ -1126,4 +1071,88 @@ export const en = {
   'Cần ôn lại từ nền tảng': 'Go back to the basics',
   // components/AuthStatusNav.tsx
   'Giám sát': 'Monitoring',
+  // components/interview/room, lib/voice
+  'Bạn đã đồng ý với thông báo về dữ liệu.': 'You agreed to the data notice.',
+  'Ở bước sau bạn chọn nói chuyện hoặc gõ chữ; micro chỉ bật khi bạn cho phép.':
+    'In a later step you choose to talk or to type; the microphone stays off until you allow it.',
+  'Chuyển sang nói chuyện?': 'Switch to talking?',
+  'Đồng ý và bật micro': 'Agree and turn on the microphone',
+  'Tiếp tục gõ chữ': 'Keep typing',
+  'Nói chuyện': 'Talk',
+  'Gõ chữ': 'Type',
+  'AI đọc câu hỏi, bạn trả lời bằng giọng nói như một cuộc gọi.':
+    'The AI asks aloud and you answer by speaking, as in a call.',
+  'Trình duyệt này chưa dùng được. Hãy thử Chrome hoặc Edge, qua HTTPS.':
+    'This does not work in this browser. Try Chrome or Edge, over HTTPS.',
+  'Đọc câu hỏi trên màn hình và gõ câu trả lời.':
+    'Read the questions on the screen and type your answers.',
+  'Bạn muốn trả lời bằng cách nào?': 'How do you want to answer?',
+  'Đổi được bất cứ lúc nào trong buổi.': 'You can change this at any time during the interview.',
+  'Nói tiếp': 'Keep talking',
+  'Bạn chưa ở trong cuộc gọi. Đồng hồ vẫn đang chạy.':
+    'You are not in the call. The clock is still running.',
+  'Vào lại cuộc gọi': 'Rejoin the call',
+  'Trả lời luôn': 'Answer now',
+  'Bạn có thể nói chen vào bất cứ lúc nào.': 'You can start speaking at any time.',
+  'Bật lại micro khi bạn muốn trả lời.': 'Turn the microphone back on when you want to answer.',
+  'Cứ từ từ suy nghĩ rồi nói. Lời bạn nói sẽ hiện ở đây.':
+    'Take your time to think, then speak. Your words will appear here.',
+  Xong: 'Done',
+  'Tự gửi sau {0} giây, nói tiếp nếu chưa xong':
+    'Sending in {0} {0|second|seconds}, keep talking if you are not done',
+  'Tự gửi khi tôi ngừng nói': 'Send when I stop talking',
+  'Hình của bạn, chỉ bạn thấy': 'Your picture, only you can see it',
+  'Điều khiển cuộc gọi': 'Call controls',
+  'Bật micro': 'Turn on microphone',
+  'Tắt micro': 'Mute',
+  'Bật camera': 'Turn on camera',
+  'Tắt camera': 'Turn off camera',
+  'Đã hỏi': 'So far',
+  'Chờ câu trả lời của bạn': 'Waiting for your answer',
+  'Đang hỏi': 'Asking',
+  'Đang nghe bạn': 'Listening to you',
+  'Chờ bạn xem lại và gửi': 'Waiting for you to check and send',
+  'Đang suy nghĩ': 'Thinking',
+  'Micro đang tắt': 'Microphone is off',
+  'Các câu đã hỏi và câu trả lời của bạn sẽ nằm ở đây.':
+    'Earlier questions and your answers will be here.',
+  'Phần trả lời của bạn': 'Your part',
+  Đóng: 'Close',
+  'Không bắt buộc. Chỉ bạn thấy hình này; không ghi lại, không gửi đi.':
+    'Optional. Only you see this picture; it is not recorded or sent anywhere.',
+  'Nên đeo tai nghe hoặc ngồi nơi yên tĩnh để AI nghe rõ hơn.':
+    'Headphones or a quiet place help the AI hear you better.',
+  'Nội dung buổi này': 'In this interview',
+  'Micro nghe rõ bạn.': 'The microphone hears you well.',
+  'Hãy nói thử một câu.': 'Say something to test it.',
+  'Không mở được camera. Bạn vẫn phỏng vấn được mà không cần camera.':
+    'The camera could not be opened. The interview works without it.',
+  'Xem chi tiết': 'Details',
+  'Giọng của bạn được gửi tới {0} để đổi thành chữ. Hệ thống không lưu bản ghi âm.':
+    'Your voice is sent to {0} to be turned into text. The system does not keep a recording.',
+  'Giọng của bạn được đổi thành chữ trên máy chủ của hệ thống và không được lưu lại.':
+    'Your voice is turned into text on the server of this system and is not kept.',
+  'Trình duyệt đổi giọng của bạn thành chữ và có thể gửi âm thanh tới dịch vụ của hãng trình duyệt. Hệ thống chỉ nhận phần chữ.':
+    'Your browser turns your voice into text and may send the audio to a service of its maker. The system only receives the text.',
+  'Camera, nếu bạn bật, chỉ hiện trên máy của bạn và không được gửi đi.':
+    'The camera, if you turn it on, is only shown on your own device and is not sent anywhere.',
+  'Nếu bạn chọn nói chuyện, âm thanh từ micro đi thẳng từ trình duyệt của bạn tới dịch vụ Google Gemini để đổi thành chữ; hệ thống chỉ nhận phần chữ. Khi AI đang nói, micro vẫn mở để bạn có thể ngắt lời, nhưng âm thanh chỉ được gửi khi bạn lên tiếng. Câu hỏi cũng do Google Gemini đọc thành tiếng.':
+    'If you choose to talk, the audio of your microphone goes straight from your browser to the Google Gemini service to be turned into text; the system only receives the text. While the AI speaks, the microphone stays open so that you can interrupt, but audio is only sent when you speak up. The questions are also read aloud by Google Gemini.',
+  'Khi kết nối đó bị lỗi, hệ thống dùng cách dự phòng sau.':
+    'When that connection fails, the system falls back to the following.',
+  'Câu trả lời được gửi khi bạn ngừng nói; hãy tắt tự gửi nếu bạn muốn sửa bản chép trước.':
+    'Your answer is sent when you stop speaking; turn automatic sending off if you want to correct the text first.',
+  'Micro đang được ứng dụng khác dùng. Hãy đóng ứng dụng đó rồi thử lại.':
+    'Another app is using the microphone. Close it and try again.',
+  'Trình duyệt đang chặn âm thanh. Hãy bấm lại để vào cuộc gọi.':
+    'The browser is blocking sound. Click again to join the call.',
+  'Micro vừa bị ngắt. Hãy kiểm tra rồi vào lại cuộc gọi.':
+    'The microphone was disconnected. Check it and rejoin the call.',
+  'Không thể đọc câu hỏi thành tiếng. Bạn đọc câu hỏi trên màn hình nhé.':
+    'The question could not be read aloud. Please read it on the screen.',
+  'Không nhận dạng được giọng nói lúc này. Bạn gõ câu trả lời giúp nhé.':
+    'Speech cannot be recognised right now. Please type your answer.',
+  'Chưa nghe được câu trả lời nào. Bạn nói lại nhé.': 'No answer was heard. Please say it again.',
+  'Máy này chưa có giọng đọc tiếng Anh nên câu hỏi không được đọc thành tiếng. Bạn có thể cài thêm trong cài đặt ngôn ngữ của hệ điều hành.':
+    'This device has no English voice, so questions are not read aloud. You can install one in your system language settings.',
 } as const;

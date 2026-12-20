@@ -378,3 +378,32 @@ html:not(.dark) [data-site-header] .bg-ink {
     animation: none !important;
   }
 }
+
+/* ---------- Gương mặt người phỏng vấn AI ---------- */
+.face-eyes {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: blink 5s infinite;
+}
+.face-think {
+  animation: think 3s ease-in-out infinite;
+}
+@keyframes blink {
+  0%,
+  95%,
+  100% {
+    transform: scaleY(1);
+  }
+  97.5% {
+    transform: scaleY(0.1);
+  }
+}
+@keyframes think {
+  0%,
+  100% {
+    transform: translate(-5px, -6px);
+  }
+  50% {
+    transform: translate(5px, -6px);
+  }
+}

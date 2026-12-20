@@ -5,20 +5,25 @@ import { use, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ContextStatusBadge } from '@/components/interview/ContextStatusBadge';
 import Link from 'next/link';
 import { AlertCircle, Award, Code2, Cpu, MessageSquareText } from 'lucide-react';
-import { ChatInterviewerPanel } from '@/components/interview/ChatInterviewerPanel';
 import { CodingPanel } from '@/components/interview/CodingPanel';
 import { InterviewReport } from '@/components/interview/InterviewReport';
 import { PlanChanges } from '@/components/interview/PlanChanges';
 import { CodingIntro, GradingPanel } from '@/components/interview/EndPanels';
 import { PreparingPanel } from '@/components/interview/PreparingPanel';
+import type { AnswerMode } from '@/components/interview/room/AnswerMode';
+import { Conversation } from '@/components/interview/room/Conversation';
+import { InterviewRoom } from '@/components/interview/room/InterviewRoom';
+import { Lobby } from '@/components/interview/room/Lobby';
+import { useCamera } from '@/components/interview/room/useCamera';
+import { VoiceConsent } from '@/components/interview/room/VoiceConsent';
 import { FlowSteps } from '@/components/candidate/FlowSteps';
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
 import { LanguageToggle } from '@/components/LanguageToggle';
 import { ThemeToggle } from '@/components/ThemeToggle';
-import { languageLabel } from '@/lib/interview-options';
 import { readableReport, shortName } from '@/lib/wording';
 import { foldEvents, mergeEvents, watchTurnTrace } from '@/lib/trace';
 import { BROWSER_SPEECH, parseSpeechCapabilities, type SpeechCapabilities } from '@/lib/speech';
+import { canTalk, VoiceCall } from '@/lib/voice/call';
 import type {
   AnswerInputMode,
   ChatMessage,
@@ -133,8 +138,15 @@ export default function InterviewSessionPage({
   const [guardWarning, setGuardWarning] = useState<string | null>(null);
   const [confirmingFinish, setConfirmingFinish] = useState(false);
   const [isAdmin, setIsAdmin] = useState(false);
-  const [voiceInputAllowed, setVoiceInputAllowed] = useState(false);
+  const [voiceAllowed, setVoiceAllowed] = useState(false);
   const [speech, setSpeech] = useState<SpeechCapabilities>(BROWSER_SPEECH);
+  const [speechKnown, setSpeechKnown] = useState(false);
+  const [voiceAvailable, setVoiceAvailable] = useState(false);
+  const [mode, setMode] = useState<AnswerMode>('text');
+  const [joining, setJoining] = useState(false);
+  const [askingVoiceConsent, setAskingVoiceConsent] = useState(false);
+  const [call] = useState(() => new VoiceCall());
+  const camera = useCamera();
   const [activeTab, setActiveTab] = useState<SessionTab>('chat');
   const tabRefs = useRef<Partial<Record<SessionTab, HTMLButtonElement | null>>>({});
   const pendingRequests = useRef<Record<string, { body: string; key: string }>>({});
@@ -164,6 +176,60 @@ export default function InterviewSessionPage({
     leavingPage.current = controller;
     return () => controller.abort();
   }, []);
+
+  // Talking is the first choice wherever it works; a reload keeps what the candidate chose.
+  const modeKey = `interview-mode-${sessionId}`;
+  const loadedStatus = useRef(view?.status);
+  loadedStatus.current ??= view?.status;
+  const loaded = view !== null;
+  useEffect(() => {
+    if (!speechKnown || !loaded) return;
+    const available = canTalk(speech, sessionLanguage);
+    const before = ['PREPARING', 'READY'].includes(loadedStatus.current ?? '');
+    const chosen = sessionStorage.getItem(modeKey) ?? (before ? 'voice' : 'text');
+    setVoiceAvailable(available);
+    setMode(available && chosen === 'voice' ? 'voice' : 'text');
+  }, [speechKnown, loaded, speech, sessionLanguage, modeKey]);
+
+  const joinCall = useCallback(async () => {
+    setJoining(true);
+    setNotice(null);
+    // The microphone opens inside the click; nothing is sent before the consent is recorded.
+    const opened = call.enable({ language: sessionLanguage, sessionId, speech });
+    let allowed = voiceAllowed;
+    if (!allowed) {
+      const response = await fetch('/api/v1/interviews/consent', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ accepted: true, consent_speech_to_text: true }),
+      }).catch(() => null);
+      allowed = response?.ok ?? false;
+      setVoiceAllowed(allowed);
+      if (!allowed) setNotice(t('Không thể ghi nhận đồng ý.'));
+    }
+    if ((await opened) && allowed) call.prepare();
+    if (!allowed) call.suspend();
+    setJoining(false);
+  }, [call, sessionId, sessionLanguage, speech, t, voiceAllowed]);
+
+  const { stop: stopCamera } = camera;
+  const chooseMode = (next: AnswerMode) => {
+    sessionStorage.setItem(modeKey, next);
+    setMode(next);
+    if (next === 'text') {
+      call.suspend();
+      stopCamera();
+    } else if (view?.status === 'ACTIVE') void joinCall();
+  };
+
+  // The microphone and the camera are released when the interview is over or left.
+  const inRoom = interviewActive || view?.status === 'READY';
+  useEffect(() => {
+    if (inRoom) return;
+    call.suspend();
+    stopCamera();
+  }, [call, inRoom, stopCamera]);
+  useEffect(() => () => call.suspend(), [call]);
 
   const traces = useMemo(
     () =>
@@ -274,14 +340,15 @@ export default function InterviewSessionPage({
     void fetch('/api/v1/auth/me', { cache: 'no-store' })
       .then((response) => (response.ok ? response.json() : null))
       .then((data) => {
-        setVoiceInputAllowed(Boolean(data?.user?.speech_consent));
+        setVoiceAllowed(Boolean(data?.user?.speech_consent));
         setIsAdmin(data?.user?.role === 'admin');
       })
-      .catch(() => setVoiceInputAllowed(false));
+      .catch(() => setVoiceAllowed(false));
     void fetch('/api/v1/interviews/capabilities', { cache: 'no-store' })
       .then((response) => (response.ok ? response.json() : null))
       .then((data) => setSpeech(parseSpeechCapabilities(data)))
-      .catch(() => setSpeech(BROWSER_SPEECH));
+      .catch(() => {})
+      .finally(() => setSpeechKnown(true));
     const load = async () => {
       try {
         const resumeToken = new URLSearchParams(window.location.search).get('resume_token');
@@ -698,6 +765,14 @@ export default function InterviewSessionPage({
     </span>
   );
 
+  const pageWidth =
+    activeTab === 'sandbox'
+      ? 'max-w-[1440px]'
+      : interviewActive
+        ? 'max-w-6xl'
+        : view?.status === 'READY'
+          ? 'max-w-5xl'
+          : 'max-w-4xl';
   const brandClass =
     'inline-flex min-h-10 items-center gap-2 rounded-full pr-2 text-sm font-semibold text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary';
   const brand = (
@@ -741,6 +816,19 @@ export default function InterviewSessionPage({
             </p>
           )}
           <p>{t('Nếu chỉ cần nghỉ, hãy chọn Tạm dừng ở góc trên.')}</p>
+        </ConfirmDialog>
+        <ConfirmDialog
+          open={askingVoiceConsent}
+          title={t('Chuyển sang nói chuyện?')}
+          confirmLabel={t('Đồng ý và bật micro')}
+          cancelLabel={t('Tiếp tục gõ chữ')}
+          onCancel={() => setAskingVoiceConsent(false)}
+          onConfirm={() => {
+            setAskingVoiceConsent(false);
+            chooseMode('voice');
+          }}
+        >
+          {askingVoiceConsent && <VoiceConsent speech={speech} />}
         </ConfirmDialog>
         <dialog
           ref={pauseDialog}
@@ -816,9 +904,7 @@ export default function InterviewSessionPage({
           className="relative z-30 border-b border-border-strong bg-surface sm:sticky sm:top-0"
         >
           <div
-            className={`mx-auto flex flex-wrap items-center justify-between gap-x-4 gap-y-2 px-4 py-3 transition-[max-width] sm:px-6 ${
-              activeTab === 'sandbox' ? 'max-w-[1440px]' : 'max-w-4xl'
-            }`}
+            className={`mx-auto flex flex-wrap items-center justify-between gap-x-4 gap-y-2 px-4 py-3 transition-[max-width] sm:px-6 ${pageWidth}`}
           >
             {view?.status === 'ACTIVE' ? (
               // Leaving while the clock runs would cost time, so this pauses and offers the way out.
@@ -880,8 +966,8 @@ export default function InterviewSessionPage({
         <main
           hidden={paused}
           inert={paused}
-          className={`mx-auto space-y-4 px-4 pb-28 pt-5 transition-[max-width] sm:px-6 ${
-            activeTab === 'sandbox' ? 'max-w-[1440px]' : 'max-w-4xl'
+          className={`mx-auto space-y-4 px-4 pt-5 transition-[max-width] sm:px-6 ${pageWidth} ${
+            interviewActive ? 'pb-5' : 'pb-28'
           }`}
         >
           {notice && (
@@ -909,79 +995,26 @@ export default function InterviewSessionPage({
             />
           )}
           {view?.status === 'READY' && (
-            <section className="ui-card rise-in space-y-4 p-5 sm:p-6">
-              <div>
-                <h2 className="text-lg font-semibold">{t('Buổi phỏng vấn đã sẵn sàng')}</h2>
-                <p className="mt-1 text-sm text-muted">
-                  {t(
-                    '{0} phút · {1} câu hỏi chính · {2}',
-                    view.scenario_preview?.duration_min ?? 0,
-                    view.scenario_preview?.sections.reduce(
-                      (sum, item) => sum + item.question_count,
-                      0,
-                    ) ?? 0,
-                    t(languageLabel(sessionLanguage)),
-                  )}
-                </p>
-                <p className="mt-1 text-sm text-muted">
-                  {t(
-                    'Đồng hồ chạy khi bạn bấm bắt đầu. AI có thể thêm, bỏ hoặc đổi thứ tự câu hỏi tùy theo câu trả lời của bạn.',
-                  )}
-                </p>
-              </div>
-              {focusTopics.length > 0 && focusTopics.length < topicNames.size && (
-                <p className="rounded-xl bg-primary-light px-3.5 py-2.5 text-[13px] leading-relaxed">
-                  {t('Hỏi nhiều hơn về phần bạn đang luyện:')}{' '}
-                  <span className="font-semibold">{focusTopics.join(', ')}</span>
-                </p>
-              )}
-              {(view.scenario_preview?.code_repositories?.length ?? 0) > 0 && (
-                <p className="rounded-lg border border-border-strong px-3.5 py-2.5 text-[13px] leading-relaxed text-muted [overflow-wrap:anywhere]">
-                  {t('AI đã đọc mã nguồn và có thể hỏi về code trong:')}{' '}
-                  <span className="font-mono font-semibold text-foreground">
-                    {view.scenario_preview?.code_repositories?.join(', ')}
-                  </span>
-                </p>
-              )}
-              {view.scenario_preview?.sections.length ? (
-                <ol className="divide-y divide-border-strong rounded-lg border border-border-strong">
-                  {view.scenario_preview.sections.map((section, index) => (
-                    <li key={`${section.topic}-${index}`} className="flex gap-3 px-4 py-3 text-sm">
-                      <span className="w-6 shrink-0 text-muted">{index + 1}</span>
-                      <span className="min-w-0 flex-1 [overflow-wrap:anywhere]">
-                        {section.topic}
-                        {section.competency_id &&
-                          view.warnings.includes(
-                            `QUESTION_BANK_MISSING:${section.competency_id}`,
-                          ) && (
-                            <span className="mt-1 block text-[13px] text-warning">
-                              {t('Câu hỏi phần này do AI tự soạn.')}
-                            </span>
-                          )}
-                      </span>
-                      <span className="shrink-0 text-muted">
-                        {t('{0} câu', section.question_count)}
-                      </span>
-                    </li>
-                  ))}
-                </ol>
-              ) : (
-                <p className="text-sm text-warning">{t('Kịch bản chưa sẵn sàng.')}</p>
-              )}
-              <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
-                <Link href="/interview/resume" className="ui-btn ui-btn-secondary">
-                  {t('Để sau')}
-                </Link>
-                <button
-                  type="button"
-                  disabled={busy || !view.scenario_preview}
-                  onClick={() => void control('start')}
-                  className="ui-btn ui-btn-primary w-full px-7 sm:w-auto"
-                >
-                  {operation === 'start' ? t('Đang bắt đầu…') : t('Bắt đầu phỏng vấn')}
-                </button>
-              </div>
-            </section>
+            <Lobby
+              view={view}
+              focusTopics={focusTopics}
+              mode={mode}
+              onModeChange={chooseMode}
+              voiceAvailable={voiceAvailable}
+              voiceAllowed={voiceAllowed}
+              speech={speech}
+              call={call}
+              camera={camera}
+              joining={joining}
+              onJoinCall={() => void joinCall()}
+              starting={operation === 'start'}
+              busy={busy}
+              onStart={() => {
+                sessionStorage.setItem(modeKey, mode);
+                if (mode === 'voice') call.prepare();
+                void control('start');
+              }}
+            />
           )}
           {view && visibleTabs.length > 0 && (
             <section aria-label={t('Không gian phỏng vấn')} className="space-y-4">
@@ -1048,25 +1081,38 @@ export default function InterviewSessionPage({
                     aria-labelledby="chat-tab"
                     hidden={activeTab !== 'chat'}
                   >
-                    <ChatInterviewerPanel
-                      messages={messages}
-                      onSendMessage={sendMessage}
-                      language={sessionLanguage}
-                      guardWarning={guardWarning}
-                      onClearGuardWarning={() => setGuardWarning(null)}
-                      paused={paused}
-                      isStreaming={operation === 'answer'}
-                      voiceInputAllowed={voiceInputAllowed}
-                      speech={speech}
-                      sessionId={sessionId}
-                      active={activeTab === 'chat'}
-                      disabled={view.status !== 'ACTIVE' || busy}
-                      traces={traces}
-                      liveTurnId={liveTurnId}
-                      failedTurnId={failedTurnId}
-                    >
-                      {codingPhase && (
-                        <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border-strong p-3 sm:p-4">
+                    {interviewActive ? (
+                      <InterviewRoom
+                        messages={messages}
+                        onSendMessage={sendMessage}
+                        guardWarning={guardWarning}
+                        onClearGuardWarning={() => setGuardWarning(null)}
+                        isStreaming={operation === 'answer'}
+                        disabled={view.status !== 'ACTIVE' || busy}
+                        paused={paused}
+                        sessionId={sessionId}
+                        language={sessionLanguage}
+                        speech={speech}
+                        voiceAvailable={voiceAvailable}
+                        voiceAllowed={voiceAllowed}
+                        mode={mode}
+                        onModeChange={(next) =>
+                          next === 'voice' && !voiceAllowed
+                            ? setAskingVoiceConsent(true)
+                            : chooseMode(next)
+                        }
+                        call={call}
+                        camera={camera}
+                        joining={joining}
+                        onJoinCall={joinCall}
+                        onEnd={() => setConfirmingFinish(true)}
+                        traces={traces}
+                        liveTurnId={liveTurnId}
+                        failedTurnId={failedTurnId}
+                      />
+                    ) : (
+                      <div className="ui-card space-y-5 p-4 sm:p-6">
+                        <div className="flex flex-wrap items-center justify-between gap-3">
                           <p className="text-sm font-medium text-foreground">
                             {t('Bạn đã xong phần phỏng vấn.')}
                           </p>
@@ -1078,8 +1124,9 @@ export default function InterviewSessionPage({
                             {t('Xem kết quả')}
                           </button>
                         </div>
-                      )}
-                    </ChatInterviewerPanel>
+                        <Conversation messages={messages} traces={traces} />
+                      </div>
+                    )}
                   </div>
                 </>
               )}
@@ -1146,19 +1193,6 @@ export default function InterviewSessionPage({
                 </div>
               )}
             </section>
-          )}
-
-          {view && interviewActive && (
-            <div className="flex justify-end">
-              <button
-                type="button"
-                disabled={busy}
-                onClick={() => setConfirmingFinish(true)}
-                className="ui-btn ui-btn-secondary"
-              >
-                {t('Kết thúc sớm')}
-              </button>
-            </div>
           )}
         </main>
       </div>

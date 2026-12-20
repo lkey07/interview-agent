@@ -1,62 +1,6 @@
-import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
 import { LIMITED, PASSWORD } from './backend';
-
-/** Every test uses its own account, so tests never see each other's interviews. */
-async function signIn(page: Page, prefix = 'ana') {
-  const email = `${prefix}-${crypto.randomUUID()}@example.com`;
-  const response = await page.request.post('/api/v1/auth/login', {
-    data: { email, password: PASSWORD },
-  });
-  expect(response.ok()).toBe(true);
-}
-
-async function uploadDocuments(page: Page, fromHome = true) {
-  if (fromHome) await page.goto('/');
-  await page.getByRole('link', { name: 'Tiếp tục', exact: true }).click();
-  await page.getByRole('button', { name: 'Đồng ý và tiếp tục' }).click();
-  await page.getByLabel('Chọn tệp CV').setInputFiles({
-    name: 'cv.txt',
-    mimeType: 'text/plain',
-    buffer: Buffer.from('Backend developer'),
-  });
-  await page.getByRole('button', { name: 'Nhập nội dung' }).click();
-  await page.locator('textarea').fill('Tuyển Backend Engineer biết REST API và SQL.');
-  await page.getByRole('button', { name: 'Gửi tài liệu và tạo phiên' }).click();
-}
-
-async function startInterview(page: Page) {
-  await uploadDocuments(page);
-  await page.getByRole('button', { name: 'Bắt đầu phỏng vấn' }).click();
-  await expect(page.getByText('Bạn phân biệt GET, POST, PUT và PATCH')).toBeVisible();
-}
-
-async function answer(page: Page, text: string) {
-  await page.getByRole('textbox', { name: 'Câu trả lời' }).fill(text);
-  await page.getByRole('button', { name: 'Gửi câu trả lời' }).click();
-}
-
-/** Nothing scrolls sideways and axe finds no WCAG A/AA problem. */
-async function expectUsable(page: Page) {
-  const overflow = await page.evaluate(
-    () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
-  );
-  expect(overflow, `${page.url()} scrolls sideways`).toBeLessThanOrEqual(0);
-  const name = page.locator('header').getByText('Interview Agent', { exact: true }).first();
-  if (await name.isVisible())
-    expect(await name.evaluate((element) => element.scrollWidth - element.clientWidth)).toBe(0);
-  // Entrance animations fade text in; wait so that axe measures the final colours.
-  await page.evaluate(() =>
-    Promise.all(
-      document
-        .getAnimations()
-        .filter((animation) => animation.effect?.getComputedTiming().iterations !== Infinity)
-        .map((animation) => animation.finished.catch(() => undefined)),
-    ),
-  );
-  const { violations } = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa']).analyze();
-  expect(violations.map((item) => `${item.id}: ${item.nodes[0].html}`)).toEqual([]);
-}
+import { answer, expectUsable, signIn, startInterview, uploadDocuments } from './steps';
 
 test('a visitor signs in and lands on the page they asked for', async ({ page }) => {
   await page.goto('/memory');
@@ -206,12 +150,18 @@ test('an English interview has an English room in the Vietnamese interface', asy
   await page.goto('/');
   await page.getByRole('button', { name: 'English', exact: true }).click();
   await uploadDocuments(page, false);
-  await page.getByRole('button', { name: 'Start the interview' }).click();
+  await expect(page.getByText('How do you want to answer?')).toBeVisible();
   await expectEnglish(page);
-  for (const text of ['GET reads, POST creates.', 'Indexes make reads faster.']) {
+  await page.getByText('Type', { exact: true }).click();
+  await page.getByRole('button', { name: 'Start the interview' }).click();
+  for (const [question, text] of [
+    ['How do you choose between GET', 'GET reads, POST creates.'],
+    ['Why do databases need indexes', 'Indexes make reads faster.'],
+  ]) {
+    await expect(page.getByText(question)).toBeVisible();
+    await expectEnglish(page);
     await page.getByRole('textbox', { name: 'Your answer' }).fill(text);
     await page.getByRole('button', { name: 'Send answer' }).click();
-    await expect(page.getByText(text)).toBeVisible();
   }
   await page.getByRole('tab', { name: 'Result' }).click();
   await expect(page.getByRole('heading', { name: 'Interview result' })).toBeVisible();
@@ -237,7 +187,10 @@ test('an English interview has an English room in the Vietnamese interface', asy
 
 for (const theme of ['light', 'dark'] as const) {
   test(`the main pages are usable in the ${theme} theme`, async ({ page }) => {
-    await page.emulateMedia({ colorScheme: theme });
+    await page.addInitScript(
+      (value) => localStorage.setItem('interview_agent_theme', value),
+      theme,
+    );
     await page.goto('/login');
     await expectUsable(page);
     await page.goto('/');
