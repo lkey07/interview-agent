@@ -5,10 +5,10 @@ Dữ liệu runtime cho ngân hàng câu hỏi phỏng vấn UC02 (phiên bản 
 ## Tổng quan số liệu (`uc02-v2`)
 
 - **Khung năng lực**: **86** mô tả năng lực (30 năng lực gốc + 54 năng lực tiếng Anh bổ sung + 2 năng lực Backend Junior `BEJ-SYSTEM`, `BEJ-GIT` thêm ngày 13/12/2026) trải đều trên **9 vai trò × 4 cấp độ** (`intern`, `junior`, `middle`, `senior`).
-- **Câu hỏi**: **1.187 mục** (**1.163 câu gốc**), gồm **1.109** mục tiếng Anh (`en`) và **78** mục tiếng Việt (`vi`).
+- **Câu hỏi**: **1.567 mục** (**1.171 câu gốc**), gồm **1.117** mục tiếng Anh (`en`) và **450** mục tiếng Việt (`vi`).
   - Theo độ khó: **404** `easy`, **405** `medium`, **378** `hard`.
-  - Theo loại câu hỏi: **690** `technical`, **403** `situational`, **94** `behavioral`.
-- **Hướng dẫn đánh giá nội bộ**: **1.187 mục**, khớp 1–1 theo `question_id`.
+  - Theo loại câu hỏi: **879** `technical`, **539** `situational`, **149** `behavioral`.
+- **Hướng dẫn đánh giá nội bộ**: **1.567 mục**, khớp 1–1 theo `question_id`.
 
 Phần nền ban đầu (194 mục / 170 câu gốc) gồm 36 câu AI Engineer từ seed AE, 3 câu GenAI mức Intern, 15 câu Backend Junior từ seed Backend, 24 câu gốc song ngữ (`vi`/`en`, 48 mục) cho Software Engineer và Data Science, cùng 92 câu tiếng Anh chọn từ CSV IT. Bản mở rộng giữ nguyên toàn bộ 194 mục này và bổ sung 989 câu tiếng Anh (`en`); ngày 13/12/2026 thêm 4 câu CSV (`Q_00063`, `Q_00072`, `Q_00073`, `Q_00103`) vì bộ 45 câu trả lời có điểm chuẩn ở `evals/uc06/data/` dùng chúng (mục 2.2 của đề: điểm chuẩn phải cho câu hỏi trong ngân hàng), để mỗi cặp `(role, level)` đều có tối thiểu **30 câu tiếng Anh** (**>= 10 `easy`, >= 10 `medium`, >= 10 `hard`**). Các ID nguồn được lưu trong `origin_id`.
 

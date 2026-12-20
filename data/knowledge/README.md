@@ -5,7 +5,7 @@ Kho tri thức cho RAG theo mục 2.1 của đề tài. Ứng dụng đọc dữ
 | File | Nội dung | Yêu cầu của đề (mục 2.1) |
 | --- | --- | --- |
 | [`competency_frameworks.json`](competency_frameworks.json) | 86 năng lực, 9 vị trí × 4 cấp Intern/Junior/Middle/Senior; mỗi năng lực có mô tả hành vi mong đợi ở cấp của nó | ≥ 3 vị trí, chia theo cấp |
-| [`question_bank.json`](question_bank.json) | 1.187 câu (1.109 `en`, 78 `vi`; 690 kỹ thuật, 403 tình huống, 94 hành vi), mỗi câu có `competency_id`, `level`, `type`, `language`, `difficulty`, `expected_signals`, `follow_up_hints` | ≥ 150 câu, đủ metadata |
+| [`question_bank.json`](question_bank.json) | 1.567 câu (1.117 `en`, 450 `vi`; 879 kỹ thuật, 539 tình huống, 149 hành vi), năng lực nào cũng có câu tiếng Việt (mã `…-VI` là bản tiếng Việt của câu cùng mã), mỗi câu có `competency_id`, `level`, `type`, `language`, `difficulty`, `expected_signals`, `follow_up_hints` | ≥ 150 câu, đủ metadata |
 | [`rubrics/`](rubrics/) | Rubric 1–5 cho cả 86 năng lực của khung, mỗi file có mô tả 5 mức và ví dụ câu trả lời mức 2 và mức 4; `index.json` có phiên bản `kb-rubric-v1`, cách áp dụng và alias cho id năng lực cũ của bộ điểm chuẩn (`DATABASE`→`BEJ-DATA`, `BACKEND_API`→`BEJ-API`, `QUALITY`→`BEJ-QUALITY`, `SYSTEM_DESIGN`→`BEJ-SYSTEM`, `VERSION_CONTROL`→`BEJ-GIT`) | Rubric cho từng năng lực |
 | [`coding_exercises.json`](coding_exercises.json) | 24 bài Python/JavaScript, mỗi bài 3 test công khai và 25 test ẩn | ≥ 10 bài, có test ẩn |
 | [`company_policy.md`](company_policy.md) | Chính sách của Công ty TNHH Phần mềm Sông Hàn (hư cấu): quy trình tuyển dụng, dữ liệu, thuộc tính bị cấm | Chính sách doanh nghiệp hư cấu |
@@ -50,6 +50,8 @@ Rubric, `expected_signals`, `follow_up_hints` và test ẩn là tài liệu mậ
 | --- | --- | --- |
 | Khung năng lực (86 năng lực) | Nhóm 14 tự viết, có dùng AI hỗ trợ soạn thảo. Không chép từ khung công khai nào. | Như phần còn lại của repo đồ án |
 | 96 câu `Q_…` và `expected_signals` của chúng | Chọn lọc từ `it_interview_question_bank.csv` (2.884 dòng), do thành viên nhóm (Bùi Hữu Tài) soạn với AI hỗ trợ, thêm vào repo ở commit `7bdf07e` (13/11/2026); `expected_signals` lấy từ cột đáp án của CSV (4 câu thêm ngày 13/12/2026 được mở rộng theo mức Junior) | Như phần còn lại của repo đồ án |
+| 364 câu `…-VI` (20/12/2026) | Bản tiếng Việt của câu tiếng Anh cùng mã, dùng chung `expected_signals`; dịch với AI hỗ trợ (Claude) | Như phần còn lại của repo |
+| 8 câu mới về Git và hệ thống junior, mỗi câu hai ngôn ngữ (20/12/2026) | Soạn với AI hỗ trợ (Claude) | Như phần còn lại của repo |
 | 1.091 câu còn lại (seed AI Engineer, Backend, câu song ngữ Software Engineer/Data Science, bản mở rộng `uc02-v2`) | Nhóm 14 tự viết, có dùng AI hỗ trợ soạn thảo, thành viên duyệt | Như phần còn lại của repo đồ án |
 | Bài tập code | Nhóm 14 tự viết; test ẩn sinh tất định từ lời giải mẫu trong `bank.py` | Như phần còn lại của repo đồ án |
 | Rubric | Nhóm 14; bản nháp do `gemini-3.1-flash-lite` soạn qua `scripts/draft_rubrics.py`, được duyệt với AI hỗ trợ (Claude) theo yêu cầu của nhóm ngày 13/12/2026 (trường `provenance` của từng file); hiệu chỉnh bằng `gemini-3.7-flash` và `gemini-3.5-flash-lite` | Như phần còn lại của repo đồ án |
