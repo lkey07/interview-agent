@@ -33,7 +33,7 @@ class SynthesizeInput(BaseModel):
 
 
 def register_speech_routes(app: FastAPI, *, transcriber: Transcriber | None, synthesizer: Synthesizer | None,
-                           identity, privacy, trace=None) -> None:
+                           identity, privacy, trace=None, usage=None) -> None:
     async def allowed_principal(request: Request):
         authorization = request.headers.get("Authorization", "")
         if not authorization.startswith("Bearer "):
@@ -85,6 +85,8 @@ def register_speech_routes(app: FastAPI, *, transcriber: Transcriber | None, syn
             supported(transcriber, language)
             if request.headers.get("content-type", "").split(";")[0].strip().lower() != "audio/wav":
                 raise CoreError("INVALID_AUDIO", status=400)
+            if usage is not None:
+                await usage.take(principal, "speech")
             resolved_prompt = _decode_prompt(request.headers.get("x-speech-prompt"), prompt)
             # The body is read straight into memory (multipart uploads would spool to a temp file),
             # stopping as soon as it passes the limit.
@@ -105,6 +107,8 @@ def register_speech_routes(app: FastAPI, *, transcriber: Transcriber | None, syn
         async def synthesize(body: SynthesizeInput, request: Request):
             principal = await allowed_principal(request)
             supported(synthesizer, body.language)
+            if usage is not None:
+                await usage.take(principal, "speech")
             audio = await traced("text_to_speech", synthesizer, principal, body.session_id,
                                  synthesizer.synthesize(body.text, body.language), len(body.text))
             return Response(content=audio, media_type="audio/wav",

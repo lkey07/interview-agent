@@ -41,6 +41,7 @@ from .ports import (
     SessionStore,
     SourcePort,
     TraceSink,
+    UsagePort,
 )
 from .sessions import coding_remaining, elapsed, fingerprint, stop_clock
 from .telemetry import (
@@ -83,6 +84,7 @@ class CoreDependencies:
     # from ``trace``, which gets one event per operation for usage accounting.
     turn_trace: TraceSink | None = None
     prompt_guard: PromptGuardPort | None = None
+    usage: UsagePort | None = None
 
 
 # A turn's model call normally takes 1-3 s. One that hangs is abandoned for a fallback model
@@ -247,6 +249,8 @@ class CoreService:
             async with asyncio.timeout(self.work_timeout):
                 if not await self.d.privacy.check_consent(principal, config.consent_ref):
                     raise CoreError('CONSENT_REQUIRED', status=403)
+                if self.d.usage:
+                    await self.d.usage.take(principal, 'interview')
                 state = SessionState(session_id=str(uuid4()), owner_id=principal.owner_id, config=config)
                 result = CommandResult(http_status=201, body=self.view(state).model_dump(mode='json'))
                 await op.commit(state, result)
@@ -409,6 +413,8 @@ class CoreService:
                 raise CoreError('INVALID_TRANSITION', status=409)
             if not self.d.source or not self.d.knowledge or not self.d.model:
                 raise CoreError('ADAPTER_UNAVAILABLE', status=503, retryable=True)
+            if self.d.usage:
+                await self.d.usage.take(principal, 'prepare')
             status = await PreparationWorkflow(self.settings, self.d).prepare(state, ctx, self.budget(total))
             return 202 if status == 'pending' else 200
         total = self.settings.prepare_timeout or self.settings.timeout

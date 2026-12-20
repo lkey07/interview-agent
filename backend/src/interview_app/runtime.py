@@ -33,6 +33,7 @@ from interview_app.features.interview_kb.wiring import build_kb_runtime
 from interview_app.features.knowledge.signals import QuestionSignalsStore
 from interview_app.features.reference_docs import ReferenceDocs
 from interview_app.main import create_application
+from interview_app.usage_limits import UsageLimits
 from interview_app.utils.db_connect import create_vector_store
 from interview_app.utils.logging_config import get_logger
 from interview_app.utils.trace_log import LoggingTraceSink
@@ -201,6 +202,7 @@ def build_app():
         grading_mode=os.getenv("GRADING_MODE", "council"),
         require_auth=True,
         kb=kb,
+        usage=UsageLimits.from_env(engine),
     )
 
 

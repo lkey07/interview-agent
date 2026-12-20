@@ -34,6 +34,11 @@ if TYPE_CHECKING:
 T = TypeVar('T', bound=BaseModel)
 
 
+class UsagePort(Protocol):
+    # Counts one use ('interview', 'prepare', ...) and raises CoreError 429 when none is left.
+    async def take(self, principal: Principal, kind: str) -> None: ...
+
+
 class SourcePort(Protocol):
     async def load_sources(self, ctx: CallContext, cv_id: str, jd_id: str) -> SourceBundle: ...
 

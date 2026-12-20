@@ -1,3 +1,6 @@
+from datetime import UTC, datetime, timedelta
+
+
 class CoreError(Exception):
     def __init__(self, code, *, status=422, retryable=False, run_id=None, detail=None):
         super().__init__(code)
@@ -6,6 +9,8 @@ class CoreError(Exception):
 
     def public(self):
         messages = {
+            'ACCOUNT_LIMIT_REACHED': 'Bạn đã dùng hết lượt luyện trong 24 giờ qua. Các buổi đang làm vẫn tiếp tục được.',
+            'APP_LIMIT_REACHED': 'Hệ thống đã hết lượt AI dành cho 24 giờ qua. Các buổi đang làm vẫn tiếp tục được.',
             'ADMIN_REQUIRED': 'Cần quyền quản trị để xem dashboard.',
             'SPEECH_CONSENT_REQUIRED': 'Bạn chưa đồng ý trả lời bằng giọng nói cho phiên này. Hãy trả lời bằng văn bản.',
             'SPEECH_UNAVAILABLE': 'Dịch vụ giọng nói tạm thời không khả dụng. Bạn có thể trả lời bằng văn bản.',
@@ -69,9 +74,13 @@ class CoreError(Exception):
         }
         if self.code == 'QUESTION_BANK_UNAVAILABLE' and self.status >= 500:
             messages[self.code] = 'Ngân hàng câu hỏi tạm thời không khả dụng. Hãy kiểm tra PostgreSQL, pgvector và dịch vụ embedding.'
+        message = messages.get(self.code, self.code.replace('_', ' ').capitalize())
+        if self.code in ('ACCOUNT_LIMIT_REACHED', 'APP_LIMIT_REACHED') and self.detail:
+            free_at = datetime.fromtimestamp(self.detail['available_at'], UTC) + timedelta(hours=7)  # Vietnam
+            message += f" Có lượt mới lúc {free_at:%H:%M} ngày {free_at.day}/{free_at.month}."
         return {
             'code': self.code,
-            'message': messages.get(self.code, self.code.replace('_', ' ').capitalize()),
+            'message': message,
             'retryable': self.retryable,
             'run_id': self.run_id,
         }
