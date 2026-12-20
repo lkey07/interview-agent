@@ -246,6 +246,23 @@ def test_dropped_question_leaves_its_time_to_the_current_one():
     assert section_budget_seconds(state) == before
 
 
+def test_a_follow_up_too_long_to_hear_is_written_again_once():
+    span = ANSWER.split(".")[0]
+    long = "And what happens " + "when one more request with the same key comes in and " * 5 + "then?"
+    short = "What does the second request get back?"
+    state = make_state()
+    model = answer(state, [submit("follow_up", utterance=long, referenced_answer_span=span)],
+                   [submit("follow_up", utterance=short, referenced_answer_span=span)])
+    assert any("FOLLOW_UP_TOO_LONG" in str(m.content) for m in model.seen[1])
+    assert state.last_decision.utterance == short
+    # The agent is told how to ask next to the decision, not only in the system prompt.
+    assert any(str(m.content).startswith("If you choose follow_up") for m in model.seen[0])
+    # A second long one is asked: better than no follow-up at all.
+    state = make_state()
+    answer(state, *[[submit("follow_up", utterance=long, referenced_answer_span=span)]] * 2)
+    assert state.last_decision.action == "follow_up" and state.last_decision.utterance == long
+
+
 def test_dont_know_is_remembered_without_a_model_call():
     state = make_state()
     answer(state, text="I don't know.")

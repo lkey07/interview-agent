@@ -31,6 +31,7 @@ from .contracts import AnswerAssessment, ClaimRequest, Turn, TurnDecision
 from .decisions import (
     ANSWER_KIND_TASK,
     CLAIM_FOLLOW_UP_TASK,
+    FOLLOW_UP_TASK,
     advance,
     allowed_actions,
     answer_signals,
@@ -43,6 +44,7 @@ from .decisions import (
     validate_decision,
 )
 from .errors import CoreError
+from .language import too_long_to_hear
 from .llm import external
 from .plan import PLAN_TASK, plan_view
 from .privacy import Redactor
@@ -489,6 +491,8 @@ class TurnLoop:
                 'it. Choose clarify: restate the same question more concretely, resolve the ambiguity the '
                 'candidate raised, and keep the same question_id and competency_id. Do not give hints '
                 'toward the answer.')))
+        if 'follow_up' in actions and not asks_clarification and not contradicted:
+            instructions.append(HumanMessage(content=FOLLOW_UP_TASK))
         if contradicted:
             instructions.append(HumanMessage(content=await self.d.privacy.redact_text(
                 CLAIM_FOLLOW_UP_TASK.format(claim=contradicted.claim))))
@@ -646,11 +650,16 @@ class TurnLoop:
                 if redacted_copy.action not in actions:
                     raise CoreError('INVALID_DECISION')
                 validate_decision(redacted_copy, self.state, self.answer)
+                if (redacted_copy.action == 'follow_up' and can_retry and not self.holder.get('shortened')
+                        and too_long_to_hear(redacted_copy.utterance)):
+                    self.holder['shortened'] = True  # Once: a long question is still better than none.
+                    raise CoreError('FOLLOW_UP_TOO_LONG')
             except (ValidationError, CoreError) as exc:
                 err_code = exc.code if isinstance(exc, CoreError) else 'INVALID_DECISION_SCHEMA'
                 if err_code not in {
                     'INVALID_DECISION_SCHEMA', 'INVALID_DECISION', 'INVALID_DECISION_SPAN',
                     'INVALID_DECISION_SOURCE', 'INVALID_DECISION_LANGUAGE', 'INVALID_DECISION_REPEAT',
+                    'FOLLOW_UP_TOO_LONG',
                 }:
                     raise
                 if can_retry:

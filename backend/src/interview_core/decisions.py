@@ -147,6 +147,18 @@ ANSWER_KIND_TASK = (
     'works") are not an attempt. skip: they ask to move on without answering, in any wording. answer: '
     'anything else, including a partial attempt or a guess.'
 )
+# Next to the decision, because small models overlook it in the system prompt.
+FOLLOW_UP_TASK = (
+    'If you choose follow_up, the candidate hears the utterance once: one sentence, one thing asked, at most 30 words. '
+    'They must not be able to tell from it whether their answer was right, and it must not help them. So never suggest '
+    'a problem, limit, risk or trade-off, never ask how their choice "affects" something, and never bring up a '
+    'condition, consequence or concept they did not mention. Ask what they would do next, what they would see in a '
+    'concrete case, or how one step of theirs works.\n'
+    'Answer: "I tune on the test set until the score is best." Wrong: "How does tuning on the test set affect the '
+    'reliability of the evaluation?" Right: "And how do you then find out how well the model will do on new data?"\n'
+    'Answer: "Em chọn accuracy vì nó luôn đúng." Wrong: "Accuracy có hạn chế gì khi dữ liệu mất cân bằng?" Right: '
+    '"Bạn đọc con số accuracy đó như thế nào để quyết định đưa mô hình vào dùng?"'
+)
 CLAIM_FOLLOW_UP_TASK = (
     'The candidate claim "{claim}" in the latest answer is contradicted by their CV. Choose follow_up: '
     'copy a verbatim part of that claim into referenced_answer_span and ask neutrally what their actual '
