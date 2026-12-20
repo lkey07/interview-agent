@@ -46,7 +46,7 @@ async def run_agent(model, messages: list, tools: list[StructuredTool],
                 output, finished = await use(name, call.get('args') or {})
             except (InvalidToolUse, ValidationError) as exc:
                 handle.fail('INVALID_TOOL_USE')
-                output = {'error': str(exc)[:500]}
+                output = {'error': str(exc)[:1_500]}
         content = await redact(json.dumps(output, ensure_ascii=False)[:MAX_TOOL_CHARS])
         return ToolMessage(tool_call_id=call.get('id') or str(uuid4()), content=content), finished
 
