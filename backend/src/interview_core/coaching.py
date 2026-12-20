@@ -52,9 +52,9 @@ IMPROVED_BY = 0.5
 ASSUMED_BASELINE = 2.5
 MAX_STEPS = 14
 # After this many reviews the coach's wording is accepted as it is.
-MAX_REVIEWS = 8
+MAX_REVIEWS = 4
 DEFAULT_DAYS = 3
-TIMEOUT_S = 180
+TIMEOUT_S = 240
 PAST_SESSIONS = 3
 
 APPROACHES: dict[str, str] = {
@@ -84,6 +84,8 @@ _TELLS = re.compile(
     r'|\b(?:rủi ro tiềm ẩn|nguy hiểm|quan niệm|lầm tưởng|hiểu lầm|ngộ nhận)\b'
     r'|\bwhy\b[^.?!]*?\b(?:wrong|bad|unsafe|dangerous|risky|important|better|worse|slower|faster|not safe|should not|shouldn.t|'
     r'a (?:problem|mistake|risk))\b|\b(?:misconception|common mistake|contrary to)\b', re.IGNORECASE)
+# A neutral question is not an answer, although the reviewer sometimes quotes one.
+_NEUTRAL = re.compile(r'\b(?:điều gì|chuyện gì|what (?:happens|will happen|would happen))\b', re.IGNORECASE)
 _TIMING = re.compile(r'\b(?:perf_counter|timeit|time\.time|monotonic|process_time)\b')
 
 # Loads an earlier interview of this candidate, or None when it no longer exists.
@@ -248,6 +250,7 @@ class Coach:
         self.read = [state]  # The interviews the agent has seen; its quotes come from these.
         self.passages: dict[str, ReferencePassage] = {}
         self.saved: dict[str, CoachFocus] = {}
+        self.drafts: dict[str, CoachFocus] = {}  # Usable, but the review still wanted better wording.
         self.unsaved: str | None = None  # The weak point whose last version was rejected.
         self.ending: _Finish | None = None
         self.reviews = 0
@@ -350,10 +353,9 @@ class Coach:
             None if good else 'An explain exercise is fine too.') if problem]
         if problems:
             problems = [*rejected.values(), *problems]
-        if not problems:  # The review is a model call, so it comes last.
-            problems = await self._review(item)
         if problems:
             raise InvalidToolUse('Not saved. ' + ' '.join(problems))
+        wording = await self._review(item)  # A model call, so it comes last.
         focus = CoachFocus(
             focus_id=known.focus_id if (known := before or again) else f'focus-{uuid4().hex[:8]}',
             competency_id=item.competency_id, title=self.topics[item.competency_id], weak_point=item.weak_point,
@@ -363,6 +365,10 @@ class Coach:
             exercises=[CoachExercise(exercise_id=f'ex-{uuid4().hex[:8]}', **e.model_dump()) for e in item.exercises],
             recheck_question=item.recheck_question, recheck_points=item.recheck_points,
             rechecks=before.rechecks if before else [], past_tasks=past)
+        if wording:
+            self.drafts[item.focus_id if old else item.competency_id] = focus
+            raise InvalidToolUse('Not saved. ' + ' '.join(wording))
+        self.drafts.pop(item.focus_id if old else item.competency_id, None)
         self.saved[focus.focus_id], self.unsaved = focus, None
         return {'saved': True, 'focus_id': focus.focus_id, 'exercises_left_out': list(rejected.values()),
                 'still_to_save': sorted(self.open.keys() - self.saved.keys())}
@@ -375,7 +381,6 @@ class Coach:
             yield f'Unknown passage_id: {", ".join(unknown)}. Only use results of search_docs.'
         if item.approach == 'hands_on' and self.sandbox and all(e.kind != 'code' for e in item.exercises):
             yield 'hands_on needs at least one code exercise.'
-        yield _not_a_fact(item.recheck_points)
         if has_protected_attribute_question(item.recheck_question):
             yield 'recheck_question must not touch a protected personal attribute.'
         known = [*(q.text for q in self.state.questions), *(e.task for e in item.exercises), *past,
@@ -417,7 +422,7 @@ class Coach:
         if exercise.kind == 'explain':
             if len(exercise.checklist) < 2:
                 return 'An explain exercise needs a checklist of 2 to 4 facts.'
-            return _not_a_fact(exercise.checklist) or await self._solution_problem(exercise)
+            return await self._solution_problem(exercise)
         if self.sandbox is None:
             return 'Code cannot be run here. Give an explain exercise.'
         if len(re.findall(r'\bassert\b', exercise.tests)) < 2:
@@ -440,9 +445,13 @@ class Coach:
                                             self.settings, self.budget, self.d)
         except CoreError:
             return None
+        stated = [point for number, point in enumerate(exercise.checklist) if number not in missing]
+        if len(stated) >= 2:  # Nobody is asked for more than the model answer gives.
+            exercise.checklist = stated
+            return None
         points = '; '.join(f'"{exercise.checklist[number]}"' for number in missing)
         return (f'The solution of "{exercise.task[:60]}" does not say: {points}. Ask for it in the task and answer it in the '
-                'solution, or leave that point out.') if missing else None
+                'solution, or leave that point out.')
 
     async def _review(self, item: _WeakPoint) -> list[str]:
         """A second look at what rules cannot judge. Returns what to correct, and drops from ``item`` the reading that
@@ -458,8 +467,11 @@ class Coach:
         # A worked example is meant to show the answer; its task then asks for a variation.
         texts = {'question': item.recheck_question} | ({} if item.approach == 'worked_example' else {
             f'exercise {number + 1}': e.task for number, e in enumerate(item.exercises)})
-        if told := [tells(name, found.group()) for name, text in texts.items() if (found := _TELLS.search(text))]:
-            return told
+        by_rule = [tells(name, found.group()) for name, text in texts.items() if (found := _TELLS.search(text))]
+        if vague := _not_a_fact([*item.recheck_points, *(point for e in item.exercises for point in e.checklist)]):
+            by_rule.append(vague)
+        if by_rule:
+            return by_rule
         try:
             review = await structured(self.d.model, 'coach_review', {
                 'weak_point': item.weak_point, 'wordings': [{'id': key, 'text': text} for key, text in texts.items()],
@@ -476,7 +488,8 @@ class Coach:
         fair = [point for number, point in enumerate(item.recheck_points) if number in review.fair_points]
         item.recheck_points = fair or item.recheck_points
         told = [tells(wording.id, quote) for wording in review.wordings
-                if wording.id in texts and (quote := locate_quote(wording.told, texts[wording.id]))]
+                if wording.id in texts and (quote := locate_quote(wording.told, texts[wording.id]))
+                and not _NEUTRAL.search(quote)]
         problems = told + [text for wrong, text in (
             (review.several_ideas, 'weak_point joins several ideas. Keep the most harmful one and save the other separately.'),
             (review.off_target or not fair, 'recheck_question and recheck_points do not show whether this weak point is gone.'),
@@ -502,9 +515,13 @@ class Coach:
 
     def result(self) -> CoachPlan | None:
         """The plan with everything that was saved, even when the agent ran out of time before finishing."""
-        if not self.saved:
+        # A draft whose wording could be better helps more than no plan at all.
+        saved = {focus.focus_id: focus for focus in self.drafts.values() if focus.focus_id in self.open} | self.saved
+        if not saved:
+            new = list(self.drafts.values())[:MAX_ACTIVE - len(self.open)]
+            saved = {focus.focus_id: focus for focus in new}
+        if not saved:
             return None
-        saved = dict(self.saved)
         focuses = [saved.pop(focus.focus_id, focus) for focus in self.plan.focuses] + list(saved.values())
         busy = {focus.competency_id for focus in focuses if focus.status == 'active'}
         queue = {item.competency_id: QueuedTopic(

@@ -208,7 +208,7 @@ def test_plan_starts_from_the_candidates_own_words_and_verified_reading():
     ({"exercises": [{**EXPLAIN, "checklist": ["Giải thích được vì sao ghi chậm", "Ghi chậm hơn khi có nhiều index"]}]}, "as the fact"),
     ({"recheck_points": ["Hiểu cơ chế của index", "Ít index vì ghi nhiều"]}, "as the fact"),
     ({"recheck_points": ["Explain the cost of an index", "Ít index vì ghi nhiều"]}, "as the fact"),
-    ({"exercises": [{**EXPLAIN, "checklist": [*EXPLAIN["checklist"], "Một ý bịa thêm"]}]}, "does not say"),
+    ({"exercises": [{**EXPLAIN, "checklist": [EXPLAIN["checklist"][0], "Một ý bịa thêm"]}]}, "does not say"),
     ({"exercises": [{**CODE, "solution": "def double(x):\n    return 3 * x"}]}, "double(2) phải bằng 4"),
     ({"exercises": [{**CODE, "starter_code": CODE["solution"]}]}, "already passes"),
     ({"exercises": [{**CODE, "tests": "assert double(2) == 4, 'sai'"}]}, "fixed answer"),
@@ -260,9 +260,28 @@ def test_common_leading_wordings_are_caught_without_a_model(text, leads):
     assert bool(_TELLS.search(text)) == leads
 
 
+def test_points_the_model_answer_does_not_give_are_dropped():
+    plan, model = coach([interview()], saved(focus(exercises=[{**EXPLAIN, "checklist": [*EXPLAIN["checklist"], "Một ý bịa thêm"]}])))
+    assert plan.active[0].exercises[0].checklist == EXPLAIN["checklist"]
+    assert "Not saved" not in model.tool_output
+
+
+def test_a_draft_with_imperfect_wording_is_better_than_no_plan():
+    leading = focus(exercises=[{**EXPLAIN, "task": "Giải thích vì sao nhiều index làm ghi chậm hơn chứ không nhanh hơn."}])
+    plan, model = coach([interview()], saved(leading))  # The model never manages to correct it.
+    assert "already tells the answer" in model.tool_output
+    assert [item.weak_point for item in plan.active] == [leading["weak_point"]]
+    # A weak point that is still open gets its new draft too, next to what was saved.
+    again = {**leading, "focus_id": plan.active[0].focus_id, "recheck_question": "Khi nào bạn quyết định xoá bớt một index?",
+             "exercises": [{**EXPLAIN, "task": "Giải thích vì sao thêm index thứ bảy vào bảng log lại nguy hiểm."}]}
+    after, _ = coach([interview("s2")], saved(again), plan=plan, past=[interview()])
+    assert after.active[0].exercises[0].task == again["exercises"][0]["task"]
+
+
 def test_a_reviewer_that_cannot_quote_the_text_is_not_believed():
     invented = {"id": "question", "wrong_answer": "Ghi nhanh hơn.", "told": "index rất có hại"}
-    plan, model = coach([interview()], saved(focus()), reviews=[{"wordings": [invented, {**invented, "id": "other"}]}])
+    neutral = {**invented, "id": "exercise 1", "told": "chuyện gì xảy ra với các index"}
+    plan, model = coach([interview()], saved(focus()), reviews=[{"wordings": [invented, {**invented, "id": "other"}, neutral]}])
     assert len(plan.active) == 1 and "Not saved" not in model.tool_output
 
 
