@@ -470,29 +470,18 @@ def test_public_score_preserves_and_backfills_confidence():
     assert db_restored.confidence == db.confidence
 
 
-def test_council_loads_skill_md_and_uses_rubric_rag_fallback():
+def test_council_loads_skill_md_and_invents_no_reference_answer():
     from evals.uc06.cases import BEHAV, CRITIC, TECH, make_state
     from evals.uc06.fakes import ScriptedGrader, ScriptedModerator
-    from interview_app.adapters.grading import GradingCouncil, RubricKnowledgeRAG
+    from interview_app.adapters.grading import GradingCouncil
     from interview_app.main import build_grader
     from interview_core.telemetry import start_event_collection, stop_event_collection
 
-    rag = RubricKnowledgeRAG(questions=[
-        {
-            "question_id": "BEJ-DATA-002",
-            "competency_id": "DATABASE",
-            "role": "Backend Engineer",
-            "level": "junior",
-            "language": "vi",
-            "text": "Khi nào nên tạo index trong database và đánh đổi khi ghi?",
-            "expected_signals": ["Tăng tốc đọc trên cột lọc", "Tăng chi phí ghi và dung lượng"],
-        },
-    ])
     state = make_state(
         {"q-gen-1": "Index giúp tăng tốc truy vấn WHERE nhưng làm chậm thao tác INSERT/UPDATE."},
         questions=[("q-gen-1", "DATABASE", "Khi nào tạo index trong database giúp tăng tốc đọc và đánh đổi khi ghi là gì?")],
     )
-    # Generated question has no bank_question_id so council must retrieve expected_signals via K3 RAG.
+    # Added by the interviewer: no bank question stands behind it, so there is no reference answer to show.
     state.scenario.sections[0].questions[0].source = "generated"
     assert state.scenario.sections[0].questions[0].bank_question_id is None
 
@@ -500,7 +489,8 @@ def test_council_loads_skill_md_and_uses_rubric_rag_fallback():
     events, token = start_event_collection()
     try:
         council = GradingCouncil(
-            ScriptedModerator(), models=graders, rubric_rag=rag, rubric_version="council-rubric-v4",
+            ScriptedModerator(), models=graders, reference_answers=lambda key: f"answer of {key}" if key else None,
+            rubric_version="council-rubric-v4",
         )
         from evals.uc06.cases import _NoopPrivacy
         from interview_core.assessment import AssessmentService
@@ -519,84 +509,14 @@ def test_council_loads_skill_md_and_uses_rubric_rag_fallback():
         system_msg = graders[gid].raw_messages[0][0]["content"]
         assert "Skill contract constraints (skills/rubric-grading/SKILL.md):" in system_msg
         _, payload = graders[gid].calls[0]
-        ref = payload["question_answers"][0].get("reference_answer", "")
-        assert "BEJ-DATA-002" in ref and "Tăng tốc đọc" in ref
+        assert not payload["question_answers"][0].get("reference_answer")
     skill_events = [e for e in events if e.kind == "skill" and e.name == "rubric-grading"]
     assert len(skill_events) == 3
-    assert all(e.details.get("skill_loaded") and e.details.get("rag_enabled") for e in skill_events)
-    rag_events = [e for e in events if e.name == "council.rag_retrieval"]
-    assert len(rag_events) == 1 and rag_events[0].details["rag_hits"] >= 1
+    assert all(e.details.get("skill_loaded") for e in skill_events)
 
-    # 2. build_grader wires rubric_rag into GradingCouncil by default.
+    # 2. build_grader builds the council by default.
     built = build_grader(ScriptedModerator(), SimpleNamespace(model_id="test"), mode="council")
-    assert isinstance(built, GradingCouncil) and built.rubric_rag is not None
-
-
-def test_pgvector_rubric_store_idempotent_sync_and_fallback():
-    from langchain_core.documents import Document
-    from interview_app.adapters.grading.rubric_rag import (
-        PGVectorRubricStore,
-        RubricKnowledgeRAG,
-        RubricVectorStore,
-    )
-
-    class _FakePGVector:
-        collection_name = "rubric_knowledge_v1"
-
-        def __init__(self):
-            self.docs: dict[str, Document] = {}
-            self.write_calls = 0
-            self.fail_search = False
-
-        def get_by_ids(self, ids):
-            return [self.docs[i] for i in ids if i in self.docs]
-
-        def add_documents(self, docs, ids=None):
-            self.write_calls += 1
-            for doc, doc_id in zip(docs, ids or [d.id for d in docs]):
-                self.docs[doc_id] = doc
-
-        def similarity_search_with_score(self, query, k=5, filter=None):
-            if self.fail_search:
-                raise RuntimeError("pgvector temporarily down")
-            matched = []
-            for doc in self.docs.values():
-                if filter and any(doc.metadata.get(fk) != fv for fk, fv in filter.items()):
-                    continue
-                matched.append((doc, 0.15))  # cosine distance 0.15 -> similarity 0.85
-            return matched[:k]
-
-    fake_pg = _FakePGVector()
-    store = PGVectorRubricStore(fake_pg, fallback=RubricVectorStore(), backend_label="pgvector+gemini-embedding-001")
-    rag = RubricKnowledgeRAG(
-        questions=[{
-            "question_id": "Q1",
-            "competency_id": "DATABASE",
-            "text": "Index B-tree trong PostgreSQL hoạt động thế nào?",
-            "expected_signals": ["Cây cân bằng", "Tăng tốc tìm kiếm phạm vi"],
-        }],
-        vector_store=store,
-        reference_min_score=0.55,
-    )
-    assert rag.backend_name == "pgvector+gemini-embedding-001"
-    # Lazy sync: zero writes at construction time.
-    assert fake_pg.write_calls == 0
-
-    first = rag.retrieve_reference("PostgreSQL B-tree index", competency_id="DATABASE")
-    assert first.method == "vector_rag" and first.matched_id == "Q1" and first.score == 0.85
-    assert fake_pg.write_calls == 1
-
-    # Second search does not re-write already synced documents.
-    second = rag.retrieve_reference("PostgreSQL B-tree index", competency_id="DATABASE")
-    assert second.method == "vector_rag" and fake_pg.write_calls == 1
-
-    # Transient PGVector outage falls back transparently to local bilingual embeddings using
-    # fallback_min_score (0.20) even while PGVector's own reference_min_score stays at 0.55.
-    fake_pg.fail_search = True
-    fallback_res = rag.retrieve_reference("Index B-tree trong PostgreSQL", competency_id="DATABASE")
-    assert fallback_res.method == "vector_rag" and fallback_res.matched_id == "Q1"
-    ood_res = rag.retrieve_reference("Cách nấu phở bò Hà Nội", competency_id="DATABASE")
-    assert ood_res.method == "insufficient_knowledge" and ood_res.payload is None
+    assert isinstance(built, GradingCouncil)
 
 
 def test_quote_from_another_answer_does_not_void_the_grading():

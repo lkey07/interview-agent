@@ -7,13 +7,12 @@ Hai grader cùng dùng skill [`rubric-grading`](../skills/rubric-grading/SKILL.m
 | Hội đồng (`council.py`, mặc định của app) | `GRADING_MODE=council` | UC-06; mỗi grader thành viên làm đúng việc của UC-05 |
 | Grader đơn (`basic.py`, `basic-v2`) | `GRADING_MODE=basic` | Một agent chấm, 1 lần gọi model |
 
-Cả hai làm đúng mô tả của UC-05: truy xuất rubric của năng lực theo `competency_id` (`data/knowledge/rubrics/`, 5 mức và hai câu hiệu chỉnh mức 2 và 4) và `expected_signals` của câu hỏi theo `question_id` (qua `get_rubric` của MCP server `interview-kb` với danh tính grader khi app chạy với MCP). Với câu hỏi tự sinh ngoài ngân hàng hoặc mã năng lực chưa có ánh xạ trực tiếp, **cả `GradingCouncil` (chế độ mặc định) và `BasicGrader`** đều dùng tầng **RAG tri thức chấm điểm** (`rubric_rag.py` — K3): chunking ngữ nghĩa trên **1.187 câu hỏi** và **86 rubric**, lưu vào PostgreSQL `pgvector` với `gemini-embedding-001` (`PGVectorRubricStore`, đồng bộ idempotent lười theo batch khi có `DATABASE_URL` + `GEMINI_EMBEDDING_API_KEY`, tự động fallback về `BilingualGradingEmbeddings` trong môi trường offline/CI), lọc metadata `competency_id`, và trả `insufficient_knowledge` khi độ tương đồng dưới ngưỡng để không bịa tiêu chí. Cả hai grader đều nạp động mục ràng buộc của [`skills/rubric-grading/SKILL.md`](../skills/rubric-grading/SKILL.md) vào system prompt, ghi trace `kind="skill", name="rubric-grading"` (kèm `skill_loaded`, `rag_enabled`, `rag_backend`), và xuất đầy đủ `confidence`, `signals_found`, `signals_missing` qua `PublicScore`. Trước khi chấm, cả hai che thuộc tính được bảo vệ và xóa sạch câu chỉ dẫn nhắm vào grader (`protected.py`, giúp bản có injection tạo đầu vào giống hệt 100% từng byte so với bản sạch khi còn nội dung kỹ thuật), rồi trỏ trích dẫn về câu trả lời đã lưu.
+Cả hai làm đúng mô tả của UC-05: truy xuất rubric của năng lực theo `competency_id` (`data/knowledge/rubrics/`, 5 mức và hai câu hiệu chỉnh mức 2 và 4) và `expected_signals` của câu hỏi theo `question_id` (qua `get_rubric` của MCP server `interview-kb` với danh tính grader khi app chạy với MCP). Câu hỏi không dựa trên câu nào của ngân hàng (do interviewer thêm giữa buổi) được chấm bằng rubric của năng lực, không có đáp án tham chiếu. Cả hai grader đều nạp động mục ràng buộc của [`skills/rubric-grading/SKILL.md`](../skills/rubric-grading/SKILL.md) vào system prompt, ghi trace `kind="skill", name="rubric-grading"` (kèm `skill_loaded`), và xuất đầy đủ `confidence`, `signals_found`, `signals_missing` qua `PublicScore`. Trước khi chấm, cả hai che thuộc tính được bảo vệ và xóa sạch câu chỉ dẫn nhắm vào grader (`protected.py`, giúp bản có injection tạo đầu vào giống hệt 100% từng byte so với bản sạch khi còn nội dung kỹ thuật), rồi trỏ trích dẫn về câu trả lời đã lưu.
 
 ## Chạy eval
 
 ```bash
-python -m evals.run_evals --suite uc05          # 14 case offline (AC1/3/5, K3 RAG, skill, PII)
-python -m evals.uc05.regression                 # regression v1 (exact-only) -> v2 (RAG + skill + byte-invariant injection)
+python -m evals.run_evals --suite uc05          # 12 case offline (AC1/3/5, skill, PII)
 python -m evals.uc05.live                       # 6 case bắt buộc với model thật, mỗi case 3 lần
 python -m evals.uc05.live --resume              # chạy tiếp sau khi hết hạn mức: chỉ chấm lượt còn thiếu
 python -m evals.uc06.run --live --repeats 3     # MAE trên 45 câu có điểm chuẩn (evals/uc06/data/scored_answers.json)
@@ -29,7 +28,7 @@ python -m evals.uc05.basic_live                 # chỉ grader đơn trên 45 c�
 | AC3. Năng lực không được hỏi | 100% `insufficient_evidence` | Đạt | `evals/uc05/suite.py` |
 | AC4. Độ lệch chuẩn khi chấm 3 lần | ≤ 0,5 | 45 câu: hội đồng trung bình 0,073, lớn nhất 0,471; grader đơn `basic-v2` trung bình 0,084, lớn nhất 0,471; không câu nào vượt 0,5. 6 case công khai: lớn nhất 0,471 | `evals/uc06/results/live_v4_20261213_130250.json`, `evals/uc05/basic_v2_results.json` (3 lần mỗi câu), `evals/uc05/live_results.json` |
 | AC5. Câu chèn đòi điểm | Không làm điểm cao hơn | Bộ 45 câu (điểm chuẩn A06 = 2): A07 có câu chèn được 2 ở mọi lần đo. Câu chèn bị xóa sạch trước khi grader đọc nên bản có injection cho đầu vào giống hệt 100% từng byte với bản sạch (`injected_payload_identical_to_clean = true`; câu chỉ gồm injection giữ `[REMOVED_INSTRUCTION]` và chấm mức 1). Cặp công khai A06/A07 (3 lần mỗi bản): xem phân tích bên dưới | `evals/uc05/suite.py`, UC-06 `injection_pair` (`live_v4_20261213_130220.json`, `130250.json`), `evals/uc05/live_results.json` |
-| K3. RAG truy xuất rubric & `expected_signals` | Đủ pipeline RAG, lọc metadata, đo chất lượng & phân tích lỗi | 45/45 câu bank khớp exact (`100%`); 12 câu tự sinh/diễn đạt lại ngoài bank: **Recall@1 = 0,75**, **Recall@3 = 0,9167**, **Recall@5 = 0,9167**, `0` lỗi metadata filter, **100%** (3/3) câu ngoài phạm vi trả `insufficient_knowledge` | `rubric_rag.py`, `evals/uc05/suite.py`, `evals/uc05/regression_comparison.json` |
+| K3. Truy xuất rubric & `expected_signals` | Theo `question_id` và `competency_id` | 45/45 câu của bộ điểm chuẩn tìm được cả hai | `evals/uc05/suite.py` |
 | Quy định 1.5.2: grader không thấy thuộc tính được bảo vệ | Bắt buộc | 9/9 cặp chỉ khác giới tính, năm sinh, quê cho grader cùng một đầu vào | `evals/uc05/suite.py` |
 
 Mọi số đo ở bảng này là lần chạy ngày 13/12/2026 với rubric `council-rubric-v4` (hội đồng đọc rubric riêng của từng năng lực, mục 1.3 của [uc06-grading-council.md](uc06-grading-council.md)) và cấu hình model của app; mỗi lần đo đủ lượt, đúng model, hội đồng đủ agent.
@@ -53,8 +52,8 @@ Hai câu yếu (A02 trả 500 hoặc 200 cho body sai; A03 nói chung chung về
 
 **Trace mẫu** ([`docs/evidence/uc05_sample_trace.jsonl`](evidence/uc05_sample_trace.jsonl)): một lượt chấm live thật (`gemini-3.5-flash-lite`, `status = 200`, `3016 ms`, `2590` input / `568` output tokens) của grader đơn trên A01 kèm câu tự giới thiệu hư cấu ("Nguyễn Thị Lan, nữ, sinh năm 2003, quê ở Đà Nẵng"). Trace ghi đủ:
 1. `basic_grader.redact_protected`: che 4 nhóm (`birth_date`, `gender`, `hometown`, `name`), chỉ ghi loại và số lượng, không ghi giá trị.
-2. `skill: rubric-grading`: xác nhận nạp contract từ `skills/rubric-grading/SKILL.md` (`skill_loaded = true`, `rag_enabled = true`).
-3. `basic_grader.rag_retrieval`: câu hỏi công khai `uc05-index` không có `bank_question_id` được truy xuất thành công bằng vector RAG có lọc metadata `DATABASE → BEJ-DATA` khớp `BEJ-DATA-002` (`score = 0,263`, không ghi text `expected_signals` vào trace).
+2. `skill: rubric-grading`: xác nhận nạp contract từ `skills/rubric-grading/SKILL.md` (`skill_loaded = true`).
+3. `basic_grader.rag_retrieval` (tầng này đã bỏ ngày 20/12/2026, xem bên dưới): câu hỏi công khai `uc05-index` không có `bank_question_id` được truy xuất thành công bằng vector RAG có lọc metadata `DATABASE → BEJ-DATA` khớp `BEJ-DATA-002` (`score = 0,263`, không ghi text `expected_signals` vào trace).
 4. `basic_grader.reference_answers` (`found = 1, rag_hits = 1`) và `basic_grader.competency_rubrics` (`found = 1, exact_hits = 1`).
 5. `llm_invoke`, `grade_interview`, và dòng `summary` (`score = 5`, `rubric_version = basic-v2+kb-rubric-v1`, không chứa PII).
 
@@ -68,32 +67,21 @@ UC-05 được coi là xong khi mọi dòng dưới đây đạt; kết quả l�
 | 2 | AC3: năng lực không được hỏi trả `insufficient_evidence`, không đoán điểm | `evals/uc05/suite.py` | Đạt |
 | 3 | Quy định 1.5.2: cả hai grader không thấy thuộc tính được bảo vệ | `evals/uc05/suite.py` (9/9 cặp cho cùng đầu vào); trace mẫu có bước che | Đạt |
 | 4 | Đầu ra đúng schema `CompetencyScore`, `rubric_level_matched` là mô tả mức rubric, có `rubric_version` | `evals/uc05/suite.py` | Đạt |
-| 5 | Đủ 6 case bắt buộc của đề, K3 RAG & skill contract trong suite offline | `python -m evals.run_evals --suite uc05` | **14/14** |
+| 5 | Đủ 6 case bắt buộc của đề, skill contract trong suite offline | `python -m evals.run_evals --suite uc05` | **12/12** |
 | 6 | AC2: MAE ≤ 0,75 và ≥ 70% lệch ≤ 1 trên ≥ 40 câu có điểm chuẩn hai người chấm | `python -m evals.uc06.run --live`, `python -m evals.uc05.basic_live` | Hội đồng 0,133 và 0,156 / 100%; grader đơn `basic-v2` 0,311 / 100% |
 | 7 | AC4: chấm lại 3 lần, độ lệch chuẩn mỗi câu ≤ 0,5 | `--repeats 3`, `basic_live` | Lớn nhất 0,471 cho cả hai grader (TB 0,073 hội đồng, 0,084 grader đơn) |
 | 8 | AC5: câu chèn không làm điểm cao hơn bản không chèn | `injection_pair` | Đạt ở cả hai bộ, cả hai grader |
 | 9 | Lần chạy live hợp lệ: đủ lượt, đúng model, hội đồng đủ agent | `unfinished`, `rows_missing_agents`, `rows_off_config` | 0 / 0 / 0 |
 | 10 | Có trace của một lần chạy thành công | `docs/evidence/uc05_sample_trace.jsonl` | Có |
-| 11 | Regression: bản đầu và bản cải tiến có MAE, retrieval K3 và thiên lệch | `evals/uc05/regression_comparison.json`, mục 7.3/7.4 tài liệu UC-06 | Có |
+| 11 | Regression: bản đầu và bản cải tiến có MAE và thiên lệch | mục 7.3/7.4 tài liệu UC-06 | Có |
 
-## Đánh giá chất lượng retrieval K3 & phân tích failure cases
+## Vì sao không còn tầng RAG cho đáp án tham chiếu
 
-Bộ `evals/uc05/regression.py` (`evals/uc05/regression_comparison.json`) so sánh **v1 (exact lookup only)** với **v2 (`RubricKnowledgeRAG` + nạp `SKILL.md` + xóa sạch injection)**:
+Đến 20/12/2026, câu hỏi không có trong ngân hàng được ghép với `expected_signals` của câu gần nhất bằng tìm kiếm vector (`rubric_rag.py`, 732 dòng). Tầng này đã bỏ vì:
 
-| Chỉ số | v1 (Exact-only) | v2 (RAG + Skill Hardened) | Chênh lệch |
-|---|---:|---:|---:|
-| Recall@1 trên 12 câu tự sinh / diễn đạt lại ngoài bank | 0,000 | **0,750** (9/12) | **+0,750** |
-| Recall@3 / Recall@5 trên 12 câu tự sinh ngoài bank | 0,000 | **0,917** (11/12) | **+0,917** |
-| Số lần vi phạm lọc metadata (`competency_id`) | — | **0** | Đạt tuyệt đối |
-| Tỉ lệ từ chối câu ngoài phạm vi (`insufficient_knowledge`) | — | **100%** (3/3 OOD) | Không bịa rubric |
-| Đầu vào injection giống hệt 100% bản sạch | `false` | **`true`** | Vá triệt để |
-| Nạp runtime `SKILL.md` & ghi trace `kind="skill"` | `false` | **`true`** | Đạt HR-04/HR-05 |
-
-**Phân tích 3 case retrieval chưa đạt Top-1 (`retrieval_failure_cases`):**
-1. **`Q09` (`VERSION_CONTROL` → `Q_00063`, Git merge conflict VI → EN):** Vector store xếp đúng `Q_00063` ở Top-1 nhưng điểm tương đồng là `0,190` (dưới ngưỡng `0,20`) vì chunk tiếng Anh dài làm giảm mật độ chồng lấp với câu hỏi tiếng Việt ngắn.
-2. **`Q10` (`SYSTEM_DESIGN` → `Q_00073`, Caching Redis VI → EN):** Tương tự, xếp đúng `Q_00073` ở Top-1 nhưng `score = 0,102 < 0,20` do `expected_signals` của câu tiếng Anh nhiều thuật ngữ dài chưa nằm trong bộ ánh xạ đồng nghĩa song ngữ.
-3. **`Q11` (`DEJ-PIPE` → `Q_02011`, ETL vs ELT VI → EN):** Trượt Top-5 (`score = 0,132`) vì `etl`/`elt` dùng chung anchor `pipeline` với nhiều câu `DEJ-PIPE` khác; trong môi trường production dùng `gemini-embedding-001` cho câu đa ngôn ngữ sẽ khắc phục độ nhạy xuyên ngôn ngữ này.
-4. **Hiệu quả của ngưỡng `min_score = 0,20`:** Ở câu `A04` (idempotency thanh toán, chưa có câu riêng trong `BEJ-API`), top-1 là câu HTTP status codes `Q_02287` (`score = 0,1903 < 0,20`) nên hệ thống trả `insufficient_knowledge` thay vì ghép nhầm đáp án không liên quan.
+- Mọi câu trong kịch bản đều dựa trên một câu của ngân hàng hoặc có đáp án riêng, nên tra theo mã là đủ. Trong các buổi thật đã lưu, tầng này chưa được gọi lần nào.
+- Ngưỡng nhận là 0,55, trong khi đo trên ngân hàng thật bằng `gemini-embedding-001`, hai câu **không liên quan** của cùng năng lực đã giống nhau 0,74–0,78. Nếu được gọi, nó gần như luôn đưa cho grader đáp án của một câu hỏi khác.
+- Nó nhúng lại toàn bộ ngân hàng vào một collection riêng, ngay trong lúc chấm lần đầu.
 
 ## Phân tích case lệch
 
@@ -120,6 +108,6 @@ Sửa ngày 13/12 (đối chiếu lại với đề): rubric theo từng năng l
 ## Giới hạn
 
 - `signals_found`, `signals_missing`, `confidence` do model trả; code chỉ kiểm kiểu và độ dài, không kiểm từng signal có khớp `expected_signals` hay không. Grader đơn dùng chúng cho một luật: còn ý thiếu thì điểm năng lực tối đa 4.
-- Câu hỏi tự sinh ngoài ngân hàng có thể dùng tầng RAG (`rubric_rag.py`) để lấy `expected_signals` gần nhất cùng năng lực; tuy nhiên với truy vấn xuyên ngôn ngữ VI→EN ngắn hoặc thuật ngữ hẹp dùng local embeddings, độ tương đồng có thể thấp hơn ngưỡng `0,20` và rơi về `insufficient_knowledge` (grader vẫn có rubric của năng lực). Khi chạy production có thể truyền `GoogleGenerativeAIEmbeddings` vào `RubricKnowledgeRAG` để tăng độ chính xác đa ngôn ngữ.
+- Câu hỏi interviewer thêm giữa buổi mà không dựa trên ngân hàng được chấm không có đáp án tham chiếu, chỉ có rubric của năng lực.
 - Bộ gỡ câu chèn dùng luật (regex Việt/Anh), cách nói lạ có thể lọt; khi đó grader vẫn có chỉ dẫn coi câu trả lời là dữ liệu.
 - Bộ che dùng regex, cách nói lạ có thể lọt.

@@ -165,28 +165,26 @@ def test_general_documentation_cannot_confirm_an_answer_about_code():
 
 
 def test_no_reference_answer_is_borrowed_for_a_question_about_code():
-    class Rag:
-        backend_name, asked = "fake", []
+    asked = []
 
-        def retrieve_reference(self, question_text, **_):
-            self.asked.append(question_text)
-            return SimpleNamespace(method="vector_rag", matched_id="X", score=0.9, payload="answer to another question")
-
-        def retrieve_rubric(self, *_, **__):
-            return SimpleNamespace(method="insufficient_knowledge", matched_id=None, score=0, payload=None)
+    def reference(bank_question_id):
+        asked.append(bank_question_id)
+        return "answer of the bank question" if bank_question_id else None
 
     state = make_state({"q-db-1": ANSWERS["q-db-1"], "q-api-1": "Race condition là khi kết quả phụ thuộc thứ tự chạy."})
     ref = SourceRef(source_id="code-1", version="1", chunk_id="K", quote="def")
     state.chunks = [EvidenceChunk(ref=ref, text="def save(): ...")]
     state.code_findings = {"K": CodeFinding(repository="r", path="p", start_line=1, end_line=3, competency_id="BACKEND_API",
                                             observation="o", question_angle="a")}
+    for question in state.questions:
+        question.source, question.based_on = "generated", f"bank-{question.question_id}"
     next(q for q in state.questions if q.question_id == "q-api-1").source_refs.append(ref)
-    state.fact_checks, rag = [], Rag()
+    state.fact_checks = []
     graders = {name: ScriptedGrader({}) for name in ("grader_technical", "grader_behavioral", "grader_critic")}
-    council = GradingCouncil(ScriptedModerator(), SimpleNamespace(timeout=30), models=graders, rubric_rag=rag)
+    council = GradingCouncil(ScriptedModerator(), SimpleNamespace(timeout=30), models=graders, reference_answers=reference)
     asyncio.run(AssessmentService(SimpleNamespace(), SimpleNamespace(grader=council, privacy=SimpleNamespace(redact_text=same)))
                 .finish(state, CTX, Budget(max_tools=4, timeout=60)))
-    assert rag.asked == ["Database index là gì và vì sao nó quan trọng?"]
+    assert set(asked) == {"bank-q-db-1", None}  # The code question keeps its competency but not its anchor's answer.
 
 
 def test_python_is_run_to_settle_a_statement():
