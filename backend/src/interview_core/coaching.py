@@ -35,7 +35,12 @@ from .contracts import (
 )
 from .errors import CoreError
 from .fact_checking import RUN_PYTHON, SEARCH_DOCS, RunPython, SearchDocs
-from .language import has_vietnamese_diacritics, has_vietnamese_prose
+from .language import (
+    MAX_QUESTION_WORDS,
+    has_vietnamese_diacritics,
+    has_vietnamese_prose,
+    too_long_to_hear,
+)
 from .llm import Budget
 from .memory_guard import iso_from_timestamp
 from .ports import SANDBOX_BUSY
@@ -383,6 +388,9 @@ class Coach:
             yield 'hands_on needs at least one code exercise.'
         if has_protected_attribute_question(item.recheck_question):
             yield 'recheck_question must not touch a protected personal attribute.'
+        if too_long_to_hear(item.recheck_question):
+            yield (f'recheck_question is read aloud and has {len(item.recheck_question.split())} words. Describe the situation '
+                   f'and ask one thing in at most {MAX_QUESTION_WORDS[self.plan.language]} words.')
         known = [*(q.text for q in self.state.questions), *(e.task for e in item.exercises), *past,
                  *([old.recheck_question, *(r.question for r in old.rechecks)] if old else [])]
         if _repeats(item.recheck_question, known):

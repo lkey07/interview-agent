@@ -218,6 +218,8 @@ def test_plan_starts_from_the_candidates_own_words_and_verified_reading():
     ({"approach": "hands_on"}, "code exercise"),
     ({"recheck_question": "Database index là gì và vì sao nó lại quan trọng?"}, "already knows"),
     ({"recheck_question": EXPLAIN["task"]}, "already knows"),
+    ({"recheck_question": "Một bảng nhật ký nhận hàng nghìn dòng mỗi giây. " + "Bảng này có thêm nhiều chỉ mục. " * 5 + "Bạn làm gì?"},
+     "read aloud"),
     ({"recheck_question": "Bạn đã kết hôn chưa và có mấy con rồi?"}, "protected"),
 ])
 def test_invalid_plans_go_back_to_the_agent(bad, problem):
