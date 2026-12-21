@@ -2,6 +2,7 @@ import { createServer } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import type { CoachExercise, CoachResponse } from '../src/types/coach';
 import type {
+  AnswerRetry,
   CandidateMemory,
   CoreReport,
   CoreSessionView,
@@ -120,8 +121,29 @@ function finish(session: CoreSessionView): number {
   return started ? 200 : 202;
 }
 
+/** Answers given again after the interview, per session. */
+const retries = new Map<string, AnswerRetry[]>();
+
 function control(session: CoreSessionView, action: string, body: Record<string, unknown>): number {
   let status = 200;
+  if (action === 'retry') {
+    const own = retries.get(session.session_id) ?? [];
+    own.push({
+      retry_id: `retry-${own.length + 1}`,
+      question_id: String(body.question_id),
+      answer: String(body.answer),
+      input_mode: 'text',
+      created_at: Date.now() / 1000,
+      evaluation: {
+        ...report(session).question_evaluations[0],
+        completeness: 4,
+        comment: 'Lần này bạn đã nói về tính idempotent.',
+      },
+    });
+    retries.set(session.session_id, own);
+    session.revision += 1;
+    return status;
+  }
   if (action === 'prepare') {
     session.status = 'READY';
     session.scenario_preview = {
@@ -216,6 +238,9 @@ function report(session: CoreSessionView): CoreReport {
     feedback: [],
     warnings: [],
     coding_pending: true,
+    answers: answer ? [{ ...answer, input_mode: 'text' }] : [],
+    retries: retries.get(session.session_id) ?? [],
+    max_retries: 3,
   };
 }
 

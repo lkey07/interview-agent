@@ -9,6 +9,7 @@ from fastapi.responses import JSONResponse
 from .contracts import (
     ControlInput,
     Principal,
+    RetryInput,
     SessionConfig,
     SessionState,
     SessionView,
@@ -223,6 +224,10 @@ def create_app(settings, service, identity_provider):
 
     for action in ('prepare', 'pause', 'resume', 'finish', 'start_coding'):
         register_control(action)
+
+    @app.post('/v1/sessions/{session_id}/retry', response_model=SessionView)
+    async def retry(session_id: str, body: RetryInput, user=Depends(principal), key=Depends(idempotency)):
+        return response(await service.retry(user, session_id, body, key))
 
     @app.get('/v1/sessions/{session_id}/report')
     async def report(session_id: str, user=Depends(principal)):

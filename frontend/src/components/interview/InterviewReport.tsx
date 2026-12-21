@@ -1,6 +1,7 @@
 import { useT, type Message } from '@/lib/i18n';
 import Link from 'next/link';
-import type { ReactNode } from 'react';
+import type { ComponentProps, ReactNode } from 'react';
+import { AnswerAgain } from '@/components/interview/AnswerAgain';
 import { ChevronDown, Mic } from 'lucide-react';
 import { FactChecks } from '@/components/interview/FactChecks';
 import { GradingCouncilPanel } from '@/components/interview/GradingCouncilPanel';
@@ -81,18 +82,16 @@ function Label({ children, tone = 'text-muted' }: { children: ReactNode; tone?: 
   return <p className={`text-xs font-semibold uppercase tracking-wide ${tone}`}>{children}</p>;
 }
 
+/** What was said about one question: grades, comment, checked facts, strengths, gaps and a sample answer. */
 function QuestionBlock({
   evaluation,
   factChecks,
   practice,
-  shownQuotes,
   spokenTurnIds,
 }: {
   evaluation: QuestionEvaluation;
   factChecks: FactCheck[];
   practice?: QuestionFeedback;
-  /** Quotes already shown above (competency feedback), not repeated here. */
-  shownQuotes: Set<string>;
   spokenTurnIds: ReadonlySet<string>;
 }) {
   const t = useT();
@@ -101,20 +100,13 @@ function QuestionBlock({
     evaluation.accuracy !== null &&
     evaluation.completeness !== null &&
     evaluation.explanation !== null;
-  const strengthQuotes = new Set((practice?.strengths ?? []).map((s) => s.evidence.quote));
-  const otherQuotes = evaluation.evidence.filter(
-    (e) => !strengthQuotes.has(e.quote) && !shownQuotes.has(e.quote),
-  );
   const star = practice?.star_sample_answer;
 
   return (
-    <li className="py-3 first:pt-1 last:pb-1">
-      <p className="font-medium leading-relaxed [overflow-wrap:anywhere]">
-        {evaluation.question_text}
-      </p>
+    <div>
       {scored ? (
         <>
-          <p className="mt-1.5 flex flex-wrap gap-x-3 gap-y-1 text-[13px] text-muted">
+          <p className="flex flex-wrap gap-x-3 gap-y-1 text-[13px] text-muted">
             {(
               [
                 [t('Chính xác'), evaluation.accuracy],
@@ -132,7 +124,7 @@ function QuestionBlock({
           )}
         </>
       ) : (
-        <p className="mt-1.5 text-[13px] text-muted">
+        <p className="text-[13px] text-muted">
           {evaluation.status === 'unavailable'
             ? (evaluation.comment ?? t('Chưa thể đánh giá câu trả lời này.'))
             : evaluation.reason === 'skipped'
@@ -177,13 +169,6 @@ function QuestionBlock({
         </div>
       )}
 
-      {otherQuotes.length > 0 && (
-        <div className="mt-2.5">
-          <Label>{t('Trích từ câu trả lời')}</Label>
-          <Quotes items={otherQuotes} spokenTurnIds={spokenTurnIds} />
-        </div>
-      )}
-
       {(star || practice?.sample_answer) && (
         <details className="group/sample mt-2.5 text-[13px]">
           <summary className="inline-flex min-h-8 cursor-pointer list-none items-center gap-1 rounded text-primary underline underline-offset-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary [&::-webkit-details-marker]:hidden">
@@ -216,6 +201,106 @@ function QuestionBlock({
           )}
         </details>
       )}
+    </div>
+  );
+}
+
+function scoreOf(evaluation: QuestionEvaluation): number | null {
+  const values = [evaluation.accuracy, evaluation.completeness, evaluation.explanation];
+  return evaluation.status === 'scored' && values.every((v) => v !== null)
+    ? Math.round((values as number[]).reduce((a, b) => a + b, 0) / 3)
+    : null;
+}
+
+/** One question: the candidate's answer, its review, and a way to answer it again. */
+function QuestionCard({
+  evaluation,
+  topic,
+  report,
+  spokenTurnIds,
+  again,
+}: {
+  evaluation: QuestionEvaluation;
+  topic: string;
+  report: CoreReport;
+  spokenTurnIds: ReadonlySet<string>;
+  again?: Omit<
+    ComponentProps<typeof AnswerAgain>,
+    'questionId' | 'question' | 'first' | 'retries' | 'maxRetries'
+  >;
+}) {
+  const t = useT();
+  const score = scoreOf(evaluation);
+  const id = evaluation.question_id;
+  const answers = (report.answers ?? []).filter((answer) => answer.question_id === id);
+  const retries = (report.retries ?? []).filter((retry) => retry.question_id === id);
+  const practice = report.practice_feedback?.question_feedbacks.find(
+    (item) => item.question_id === id,
+  );
+  return (
+    <li>
+      <details className="group/question rounded-2xl border border-border-strong">
+        <summary className={SECTION_SUMMARY}>
+          <span
+            className={`inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border text-base font-semibold tabular-nums ${badgeTone(score)}`}
+          >
+            {score ?? '—'}
+          </span>
+          <span className="min-w-0 flex-1">
+            <span className="block font-medium leading-snug [overflow-wrap:anywhere]">
+              {evaluation.question_text}
+            </span>
+            <span className="block text-[13px] text-muted">
+              {topic}
+              {retries.length > 0 && ` · ${t('đã trả lời lại {0} lần', retries.length)}`}
+            </span>
+          </span>
+          <ChevronDown
+            className="h-4 w-4 shrink-0 text-muted transition-transform duration-200 group-open/question:rotate-180"
+            aria-hidden="true"
+          />
+        </summary>
+        <div className="space-y-3 border-t border-border-strong px-4 pb-4 pt-3 text-sm">
+          <div>
+            <Label>{t('Câu trả lời của bạn')}</Label>
+            {answers.some((answer) => answer.role !== 'assistant') ? (
+              <div className="mt-1.5 space-y-1.5">
+                {answers.map((answer) =>
+                  answer.role === 'assistant' ? (
+                    <p key={answer.turn_id} className="text-[13px] [overflow-wrap:anywhere]">
+                      <span className="font-medium">{t('Hỏi thêm:')}</span> {answer.text}
+                    </p>
+                  ) : (
+                    <Quotes
+                      key={answer.turn_id}
+                      items={[{ turn_id: answer.turn_id, quote: answer.text }]}
+                      spokenTurnIds={spokenTurnIds}
+                    />
+                  ),
+                )}
+              </div>
+            ) : (
+              <p className="mt-1 text-[13px] text-muted">{t('Bạn chưa trả lời câu này.')}</p>
+            )}
+          </div>
+          <QuestionBlock
+            evaluation={evaluation}
+            factChecks={(report.fact_checks ?? []).filter((check) => check.question_id === id)}
+            practice={practice}
+            spokenTurnIds={spokenTurnIds}
+          />
+          {again && (
+            <AnswerAgain
+              {...again}
+              questionId={id}
+              question={evaluation.question_text}
+              first={evaluation}
+              retries={retries}
+              maxRetries={report.max_retries ?? 3}
+            />
+          )}
+        </div>
+      </details>
     </li>
   );
 }
@@ -236,10 +321,6 @@ function CompetencyCard({
   const feedback = report.feedback.filter((item) => item.competency_id === cid);
   const strength = feedback.find((item) => item.kind === 'strength');
   const improvement = feedback.find((item) => item.kind === 'improvement');
-  const questions = report.question_evaluations.filter((item) => item.competency_id === cid);
-  const practice = new Map(
-    (report.practice_feedback?.question_feedbacks ?? []).map((item) => [item.question_id, item]),
-  );
   const found = competency.signals_found ?? [];
   const missing = competency.signals_missing ?? [];
   // Quotes already shown under a strength or improvement are not repeated.
@@ -342,26 +423,6 @@ function CompetencyCard({
               <Quotes items={otherEvidence} spokenTurnIds={spokenTurnIds} />
             </div>
           )}
-
-          {questions.length > 0 && (
-            <div>
-              <Label>{t('Câu hỏi ({0})', questions.length)}</Label>
-              <ul className="mt-1 divide-y divide-border-strong">
-                {questions.map((item) => (
-                  <QuestionBlock
-                    key={item.question_id}
-                    evaluation={item}
-                    factChecks={(report.fact_checks ?? []).filter(
-                      (check) => check.question_id === item.question_id,
-                    )}
-                    practice={practice.get(item.question_id)}
-                    shownQuotes={shown}
-                    spokenTurnIds={spokenTurnIds}
-                  />
-                ))}
-              </ul>
-            </div>
-          )}
         </div>
       </details>
     </li>
@@ -375,6 +436,7 @@ export function InterviewReport({
   codingTotal,
   onOpenCoding,
   onRegrade,
+  answerAgain,
 }: {
   report: CoreReport;
   sessionId: string;
@@ -382,6 +444,11 @@ export function InterviewReport({
   codingTotal: number;
   onOpenCoding: () => void;
   onRegrade: () => void;
+  /** Lets each question be answered again; left out where that is not possible. */
+  answerAgain?: Omit<
+    ComponentProps<typeof AnswerAgain>,
+    'questionId' | 'question' | 'first' | 'retries' | 'maxRetries'
+  >;
 }) {
   const t = useT();
   const titles = report.competency_titles ?? {};
@@ -492,14 +559,38 @@ export function InterviewReport({
         ) : null}
       </section>
 
-      {/* One card per competency: score, feedback, signals and its questions together */}
+      {/* One card per question: what you said, what was missing, and answering it again */}
+      {report.question_evaluations.length > 0 && (
+        <section className="ui-card rise-in p-4 sm:p-5" aria-labelledby="report-questions">
+          <h3 id="report-questions" className="text-base font-semibold">
+            {t('Từng câu hỏi')}
+          </h3>
+          <p className="mt-1 text-[13px] text-muted">
+            {t('Xem lại câu trả lời, phần còn thiếu và câu trả lời mẫu, rồi thử trả lời lại.')}
+          </p>
+          <ol className="mt-3 space-y-2">
+            {report.question_evaluations.map((item) => (
+              <QuestionCard
+                key={item.question_id}
+                evaluation={item}
+                topic={titleOf(item.competency_id)}
+                report={report}
+                spokenTurnIds={spokenTurnIds}
+                again={answerAgain}
+              />
+            ))}
+          </ol>
+        </section>
+      )}
+
+      {/* One card per competency: score, feedback and signals */}
       {report.competencies.length > 0 && (
         <section className="ui-card rise-in p-4 sm:p-5" aria-labelledby="report-competencies">
           <h3 id="report-competencies" className="text-base font-semibold">
             {t('Từng chủ đề')}
           </h3>
           <p className="mt-1 text-[13px] text-muted">
-            {t('Bấm vào một chủ đề để xem nhận xét, trích câu trả lời của bạn và câu trả lời mẫu.')}
+            {t('Điểm và nhận xét chung cho từng chủ đề.')}
           </p>
           <ul className="mt-3 space-y-2">
             {report.competencies.map((item) => (

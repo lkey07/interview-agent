@@ -305,6 +305,14 @@ class ControlInput(Contract):
     expected_revision: int = Field(ge=0)
 
 
+class RetryInput(Contract):
+    """A new answer to one question of a finished interview, for practice."""
+    question_id: str = Field(min_length=1, max_length=200)
+    answer: str = Field(min_length=1, max_length=12000)
+    input_mode: Literal['text', 'voice'] = 'text'
+    expected_revision: int = Field(ge=0)
+
+
 class StartInput(ControlInput):
     scenario_digest: str | None = Field(default=None, pattern=r'^[0-9a-f]{64}$')
 
@@ -440,6 +448,15 @@ class QuestionEvaluation(Contract):
             raise ValueError('unscored question must explain missing evidence and have no score')
         return self
 
+
+class AnswerRetry(Contract):
+    """An answer given again after the interview, and its grade. The interview's own score stays."""
+    retry_id: str
+    question_id: str
+    answer: str
+    input_mode: Literal['text', 'voice'] = 'text'
+    created_at: float
+    evaluation: QuestionEvaluation
 
 class CompetencyScore(Contract):
     competency_id: str
@@ -980,6 +997,8 @@ class SessionState(Contract):
     # None until the finished interview was checked, so a retried grading does not check again.
     fact_checks: list[FactCheck] | None = None
     part_coverage: list[PartCoverage] | None = None
+    # Answers given again after the interview; they never change its report.
+    retries: list[AnswerRetry] = Field(default_factory=list)
 
     @property
     def questions(self) -> list[Question]:

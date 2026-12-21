@@ -723,6 +723,35 @@ export const en = {
   'Bấm vào một chủ đề để xem nhận xét, trích câu trả lời của bạn và câu trả lời mẫu.':
     'Open a topic to see feedback, quotes from your answers and model answers.',
   'Nên làm gì tiếp': 'What to do next',
+  'Hỏi thêm:': 'Follow-up:',
+  'Lần trả lời lại {0}': 'Answer again {0}',
+  'Bạn đã trả lời lại câu này {0} lần.': 'You answered this question again {0} {0|time|times}.',
+  'Trả lời lại câu này': 'Answer this question again',
+  'Lần này chỉ để luyện: điểm của buổi phỏng vấn giữ nguyên. Còn {0} lượt.':
+    'This is practice only: the interview keeps its score. {0} {0|try|tries} left.',
+  'Câu trả lời mới': 'New answer',
+  'Gõ hoặc bấm Ghi âm để nói.': 'Type, or press Record to speak.',
+  'Gõ câu trả lời mới.': 'Type your new answer.',
+  'Không mở được micro. Bạn gõ câu trả lời nhé.':
+    'The microphone could not be opened. Please type your answer.',
+  'Chưa chép được giọng nói. Bạn thử lại hoặc gõ nhé.':
+    'Your speech could not be written down. Try again or type it.',
+  'Dừng ghi âm': 'Stop recording',
+  'Ghi âm': 'Record',
+  'AI đang chấm…': 'The AI is grading…',
+  'Chấm câu trả lời này': 'Grade this answer',
+  'đã trả lời lại {0} lần': 'answered again {0} {0|time|times}',
+  'Bạn chưa trả lời câu này.': 'You did not answer this question.',
+  'Từng câu hỏi': 'Question by question',
+  'Xem lại câu trả lời, phần còn thiếu và câu trả lời mẫu, rồi thử trả lời lại.':
+    'Read your answer, what was missing and a sample answer, then try it again.',
+  'Điểm và nhận xét chung cho từng chủ đề.': 'Score and feedback per topic.',
+  'Bạn đã trả lời lại câu này 3 lần. Hãy luyện thêm rồi làm một buổi phỏng vấn mới.':
+    'You answered this question again 3 times. Practise a little more, then start a new interview.',
+  'Câu trả lời có lời chỉ dẫn cho AI nên không được chấm. Hãy trả lời câu hỏi.':
+    'The answer contains instructions for the AI, so it was not graded. Please answer the question.',
+  'AI chưa chấm được câu trả lời này. Hãy thử lại sau ít phút.':
+    'The AI could not grade this answer yet. Please try again in a few minutes.',
   '{0} lần hỏi lại trước đó': '{0} {0|earlier check|earlier checks}',
   'Mở bài luyện tập': 'Open your exercises',
   'Việc cụ thể cho từng chủ đề': 'Concrete steps per topic',

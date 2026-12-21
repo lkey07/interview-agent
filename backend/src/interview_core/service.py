@@ -6,6 +6,7 @@ from contextlib import suppress
 from dataclasses import dataclass
 from uuid import NAMESPACE_URL, uuid4, uuid5
 
+from .answers import answers_question
 from .config import CoreSettings
 from .contracts import (
     ApiLogEntry,
@@ -55,6 +56,9 @@ from .telemetry import (
 )
 
 logger = logging.getLogger(__name__)
+
+# Each question of a finished interview can be answered again this often.
+MAX_RETRIES = 3
 
 
 @dataclass
@@ -458,6 +462,41 @@ class CoreService:
                 view_extra['block_message'] = block_result.message
         return await self._mutate(principal, sid, 'answer', body, key, apply, view_extra=view_extra)
 
+    async def retry(self, principal, sid, body, key):
+        """Answer one question of a finished interview again and grade only that answer."""
+        from .assessment import grade_again
+        from .contracts import AnswerRetry, Turn
+        if body.input_mode == 'voice':
+            check = getattr(self.d.privacy, 'check_speech_consent', None)
+            if check is not None and not await check(principal):
+                raise CoreError('SPEECH_CONSENT_REQUIRED', status=403)
+
+        async def apply(state, ctx):
+            asked = {t.question_id for t in state.transcript if t.role == 'assistant'}
+            if state.status != 'COMPLETED' or not state.report:
+                raise CoreError('INVALID_TRANSITION', status=409)
+            if body.question_id not in asked or body.question_id not in {q.question_id for q in state.questions}:
+                raise CoreError('QUESTION_CONFLICT', status=409)
+            if sum(r.question_id == body.question_id for r in state.retries) >= MAX_RETRIES:
+                raise CoreError('RETRY_LIMIT_REACHED', status=429)
+            if not self.d.grader:
+                raise CoreError('ADAPTER_UNAVAILABLE', status=503, retryable=True)
+            answer = await self.d.privacy.redact_text(body.answer.strip())
+            guard = getattr(self.d, 'prompt_guard', None)
+            if guard is not None and (await guard.check(answer)).blocked:
+                raise CoreError('ANSWER_BLOCKED', status=422)
+            if self.d.usage:
+                await self.d.usage.take(principal, 'retry')
+            retry_id = str(uuid4())
+            turn = Turn(turn_id=retry_id, role='user', question_id=body.question_id, text=answer,
+                        input_mode=body.input_mode)
+            evaluation = await grade_again(state, body.question_id, turn, ctx, self.budget(),
+                                           self.settings, self.d)
+            state.retries.append(AnswerRetry(retry_id=retry_id, question_id=body.question_id, answer=answer,
+                                             input_mode=body.input_mode, created_at=self.d.clock.now(),
+                                             evaluation=evaluation))
+        return await self._mutate(principal, sid, 'retry', body, key, apply)
+
     async def finish(self, principal, sid, body, key):
         from .assessment import AssessmentService, grading_id
         from .interviewing import apply_decision, time_expired_decision
@@ -645,6 +684,18 @@ class CoreService:
             'spoken_turn_ids': spoken_turn_ids,
         })
         body = report.model_dump(mode='json')
+        # The candidate's own words per question, with the follow-ups they answered, and what they
+        # answered again after the interview.
+        asked = set()
+        body['answers'] = []
+        for t in state.transcript:
+            first = t.role == 'assistant' and t.question_id not in asked
+            asked.add(t.question_id)
+            if t.text.strip() and not first and (t.role == 'assistant' or answers_question(t)):
+                body['answers'].append({'question_id': t.question_id, 'turn_id': t.turn_id, 'text': t.text,
+                                        'input_mode': t.input_mode, 'role': t.role})
+        body['retries'] = [item.model_dump(mode='json') for item in state.retries]
+        body['max_retries'] = MAX_RETRIES
         if coding is not None:
             body['coding'] = coding
         # The coding part is optional: the interview result never waits for it.
