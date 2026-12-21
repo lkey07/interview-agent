@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { TimingMeter } from '../src/lib/voice/timing';
 import { isEcho, patience, SpeechDetector } from '../src/lib/voice/turn-taking';
 import { expectUsable, signIn, uploadDocuments } from './steps';
 
@@ -55,6 +56,29 @@ test.describe('turn taking', () => {
     const speaking = (level: number) => detector.push(level).speaking;
     expect(Array.from({ length: 40 }, () => speaking(0.03)).pop()).toBe(false);
     expect(speaking(0.12)).toBe(true);
+  });
+
+  test('times an answer from its loudness', () => {
+    const meter = new TimingMeter();
+    let now = 0;
+    const run = (speaking: boolean, ms: number) => {
+      for (const end = now + ms; now < end; now += 100) meter.push(speaking, now);
+    };
+    expect(meter.result(), 'nothing said').toBeNull();
+    meter.listen(now);
+    run(false, 3000);
+    run(true, 2000);
+    run(false, 1000); // A breath.
+    run(true, 1000);
+    run(false, 2500);
+    run(true, 1000);
+    // The microphone was off: that silence is no pause, and the first wait stays.
+    meter.listen(now + 9000);
+    now += 9000;
+    run(true, 500);
+    expect(meter.result()).toEqual({ talk_ms: 8000, wait_ms: 3000, pauses_ms: [2500] });
+    meter.reset();
+    expect(meter.result()).toBeNull();
   });
 });
 
@@ -203,6 +227,17 @@ test('an interview can be spoken from the first question to the result', async (
   await page.getByRole('tab', { name: 'Phỏng vấn' }).click();
   await expect(page.getByText('Chỉ mục giúp tìm nhanh hơn.')).toBeVisible();
   await expect(page.getByText('trả lời bằng giọng nói')).toHaveCount(2);
+  // The result says how the answers were spoken, timed by the browser.
+  await page.getByRole('tab', { name: 'Kết quả' }).click();
+  await expect(page.getByText('2 câu trả lời bằng giọng nói')).toBeVisible();
+  await expect(page.getByText('Trả lời quá ngắn')).toBeVisible();
+  const question = page.locator('details', {
+    has: page.locator('summary', { hasText: 'Bạn phân biệt GET' }),
+  });
+  await question.locator('summary').click();
+  await expect(question.getByText(/^Nói trong \d giây$/)).toBeVisible();
+  await expect(question.getByText('Câu trả lời khá ngắn')).toBeVisible();
+  await expectUsable(page);
   const live = await page.evaluate(
     () => (window as unknown as { mic: MediaStream }).mic.getTracks()[0].readyState,
   );

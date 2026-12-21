@@ -5,6 +5,11 @@ import { AnswerAgain } from '@/components/interview/AnswerAgain';
 import { ChevronDown, Mic } from 'lucide-react';
 import { FactChecks } from '@/components/interview/FactChecks';
 import { GradingCouncilPanel } from '@/components/interview/GradingCouncilPanel';
+import {
+  DeliverySummary,
+  QuestionDelivery,
+  StarParts,
+} from '@/components/interview/SpeechDelivery';
 import { PracticeSchedulerCard } from '@/components/memory/PracticeSchedulerCard';
 import { isVietnamese, scoreWords } from '@/lib/wording';
 import type { CoreReport, FactCheck, QuestionFeedback } from '@/types/interview';
@@ -169,6 +174,12 @@ function QuestionBlock({
         </div>
       )}
 
+      {practice?.question_type === 'behavioral' && practice.star_parts && (
+        <div className="mt-2.5">
+          <StarParts parts={practice.star_parts} />
+        </div>
+      )}
+
       {(star || practice?.sample_answer) && (
         <details className="group/sample mt-2.5 text-[13px]">
           <summary className="inline-flex min-h-8 cursor-pointer list-none items-center gap-1 rounded text-primary underline underline-offset-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary [&::-webkit-details-marker]:hidden">
@@ -237,6 +248,7 @@ function QuestionCard({
   const practice = report.practice_feedback?.question_feedbacks.find(
     (item) => item.question_id === id,
   );
+  const delivery = report.delivery?.find((item) => item.question_id === id);
   return (
     <li>
       <details className="group/question rounded-2xl border border-border-strong">
@@ -283,6 +295,7 @@ function QuestionCard({
               <p className="mt-1 text-[13px] text-muted">{t('Bạn chưa trả lời câu này.')}</p>
             )}
           </div>
+          {delivery && <QuestionDelivery item={delivery} />}
           <QuestionBlock
             evaluation={evaluation}
             factChecks={(report.fact_checks ?? []).filter((check) => check.question_id === id)}
@@ -582,6 +595,8 @@ export function InterviewReport({
           </ol>
         </section>
       )}
+
+      {report.delivery && report.delivery.length > 0 && <DeliverySummary items={report.delivery} />}
 
       {/* One card per competency: score, feedback and signals */}
       {report.competencies.length > 0 && (

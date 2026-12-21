@@ -26,6 +26,7 @@ from interview_core.contracts import (
     MissingSignalItem,
     PracticeFeedback,
     QuestionFeedback,
+    StarPart,
     StarSampleAnswer,
 )
 from interview_core.errors import CoreError
@@ -131,6 +132,10 @@ class _QuestionFeedbackDraft(Contract):
     missing_points: list[_MissingSignalDraft] = Field(default_factory=list)
     sample_answer: str = Field(default="", max_length=3000)
     star_sample_answer: StarSampleAnswer | None = None
+    star_parts: list[StarPart] | None = Field(default=None, description=(
+        "Behavioral questions only: the STAR parts (situation, task, action, result) that the "
+        "candidate's own answers told, possibly none. Null for other questions."
+    ))
 
 
 class _PracticeFeedbackDraft(Contract):
@@ -179,6 +184,12 @@ def _format_star_answer(star: StarSampleAnswer, language: str) -> str:
         f"Action: {star.action}\n"
         f"Result: {star.result}"
     )
+
+
+def _star_parts(parts: list[StarPart] | None) -> list[StarPart] | None:
+    """The parts once each, in STAR order."""
+    order = ("situation", "task", "action", "result")
+    return None if parts is None else [part for part in order if part in parts]
 
 
 def validate_practice_feedback(
@@ -267,8 +278,10 @@ def validate_practice_feedback(
             sample_answer = (_clean_text(item.sample_answer) or "").strip()
             if not sample_answer:
                 sample_answer = _format_star_answer(star, request.language)
+            star_parts = _star_parts(item.star_parts)
         else:
             star = None
+            star_parts = None
             sample_answer = (_clean_text(item.sample_answer) or "").strip()
 
         validated_items.append(
@@ -281,6 +294,7 @@ def validate_practice_feedback(
                 missing_points=missing_points,
                 sample_answer=sample_answer,
                 star_sample_answer=star,
+                star_parts=star_parts,
             )
         )
 
@@ -419,7 +433,9 @@ def _reconcile_grounded_feedback(
             sample = (_clean_text(d_item.sample_answer) if d_item else "") or _format_star_answer(
                 star, request.language
             )
+            star_parts = d_item.star_parts if d_item else None
         else:
+            star_parts = None
             star = None
             sample = (_clean_text(d_item.sample_answer) if d_item else "") or (
                 "; ".join(allowed_signals) if allowed_signals else question.text
@@ -435,6 +451,7 @@ def _reconcile_grounded_feedback(
                 missing_points=missing_points,
                 sample_answer=sample,
                 star_sample_answer=star,
+                star_parts=star_parts,
             )
         )
 
@@ -619,6 +636,7 @@ class InterviewFeedbackService:
                         ],
                         sample_answer=item.sample_answer,
                         star_sample_answer=item.star_sample_answer,
+                        star_parts=item.star_parts,
                     )
                     for item in draft.question_feedbacks
                 ],

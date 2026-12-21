@@ -88,7 +88,8 @@ Nhiệm vụ của bạn sau mỗi phiên luyện tập đã hoàn thành là ph
         "task": "string",
         "action": "string",
         "result": "string"
-      }
+      },
+      "star_parts": ["situation | task | action | result"]
     }
   ],
   "improvement_plan": {
@@ -108,6 +109,7 @@ Nhiệm vụ của bạn sau mỗi phiên luyện tập đã hoàn thành là ph
 ```
 
 > Lưu ý: Với câu hỏi `technical` hoặc `situational`, `star_sample_answer` là `null`. Với câu hỏi `behavioral`, `star_sample_answer` **bắt buộc khác `null`** với đủ 4 trường `situation`, `task`, `action`, `result` đều không rỗng.
+> Với câu hỏi `behavioral`, `star_parts` liệt kê những phần STAR mà **chính câu trả lời của ứng viên** đã kể (bối cảnh, nhiệm vụ, hành động, kết quả), có thể rỗng; với các loại câu hỏi khác là `null`.
 
 ---
 

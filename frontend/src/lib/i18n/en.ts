@@ -1191,4 +1191,46 @@ export const en = {
   'Chưa nghe được câu trả lời nào. Bạn nói lại nhé.': 'No answer was heard. Please say it again.',
   'Máy này chưa có giọng đọc tiếng Anh nên câu hỏi không được đọc thành tiếng. Bạn có thể cài thêm trong cài đặt ngôn ngữ của hệ điều hành.':
     'This device has no English voice, so questions are not read aloud. You can install one in your system language settings.',
+  // components/interview/SpeechDelivery.tsx
+  'Ngừng lâu giữa chừng': 'Long pauses',
+  'Im lặng lâu trước khi nói': 'Long silence before speaking',
+  'Nói nhanh': 'Fast speech',
+  'Nói chậm': 'Slow speech',
+  'Nhiều tiếng đệm': 'Many fillers',
+  'Trả lời quá ngắn': 'Too short',
+  'Trả lời quá dài': 'Too long',
+  '{0} phút {1} giây': '{0} min {1} s',
+  '{0} giây': '{0} {0|second|seconds}',
+  'Có {0} lần ngừng trên 3 giây, lâu nhất {1} giây. Khi cần nghĩ, hãy nói hướng bạn đang nghĩ thay vì im lặng.':
+    'You paused for more than 3 seconds {0} {0|time|times}, the longest for {1} seconds. When you need to think, say where you are heading instead of going quiet.',
+  'Bạn im lặng {0} giây rồi mới bắt đầu. Có thể nói “Để em nghĩ một chút”, rồi nêu ý chính trước.':
+    'You were silent for {0} seconds before you began. You can say “Let me think for a moment”, then give the main point first.',
+  'Bạn nói khá nhanh ({0} từ/phút). Chậm lại một chút và ngừng ngắn sau mỗi ý.':
+    'You spoke quite fast ({0} words a minute). Slow down a little and pause briefly after each point.',
+  'Bạn nói khá chậm ({0} từ/phút). Chuẩn bị sẵn các ý chính giúp bạn nói liền mạch hơn.':
+    'You spoke quite slowly ({0} words a minute). Having your main points ready helps you speak more smoothly.',
+  'Có ít nhất {0} tiếng đệm như “à, ừm”. Thay chúng bằng một nhịp ngừng ngắn.':
+    'There were at least {0} fillers such as “um, uh”. Replace them with a short pause.',
+  'Câu trả lời khá ngắn ({0}). Thêm lý do hoặc một ví dụ từ việc bạn đã làm.':
+    'The answer was quite short ({0}). Add a reason or an example from your own work.',
+  'Câu trả lời dài {0}. Nêu ý chính trong một, hai câu trước rồi mới đi vào chi tiết.':
+    'The answer took {0}. Give the main point in one or two sentences before the details.',
+  'Cách bạn nói': 'How you spoke',
+  'Nói trong {0}': 'Spoke for {0}',
+  '{0} từ/phút': '{0} words a minute',
+  'Độ dài và nhịp nói ổn.': 'Length and pace were fine.',
+  'Đo từ âm lượng micro và bản chép lời nói, nên chỉ là ước lượng.':
+    'Measured from the loudness of the microphone and the transcript, so it is an estimate.',
+  '{0} câu trả lời bằng giọng nói': '{0} spoken {0|answer|answers}',
+  'trung bình {0} từ/phút': '{0} words a minute on average',
+  '{0} lần ngừng trên 3 giây': '{0} {0|pause|pauses} over 3 seconds',
+  'ít nhất {0} tiếng đệm': 'at least {0} {0|filler|fillers}',
+  '{0}/{1} câu': '{0} of {1} {1|question|questions}',
+  'Mở từng câu hỏi ở trên để xem lời khuyên.': 'Open each question above for advice.',
+  'Độ dài và nhịp nói ổn ở mọi câu.': 'Length and pace were fine on every question.',
+  'Bố cục STAR': 'STAR structure',
+  'đã kể': 'told',
+  'chưa kể': 'not told',
+  'Câu chuyện còn thiếu phần {0}. Xem câu trả lời mẫu theo khung STAR bên dưới.':
+    'Your story left out: {0}. See the STAR sample answer below.',
 } as const;

@@ -252,6 +252,8 @@ export interface QuestionFeedback {
   missing_points: MissingSignalItem[];
   sample_answer: string;
   star_sample_answer?: StarSampleAnswer | null;
+  /** Behavioural questions: the STAR parts the candidate's answers told; null when unknown. */
+  star_parts?: (keyof StarSampleAnswer)[] | null;
 }
 
 export interface ImprovementAction {
@@ -292,6 +294,26 @@ export interface AnswerRetry {
   input_mode: 'text' | 'voice';
   created_at: number;
   evaluation: CoreReport['question_evaluations'][number];
+}
+
+/** What to change about how an answer was spoken. */
+export type DeliveryNote =
+  'long_pauses' | 'slow_start' | 'fast' | 'slow' | 'fillers' | 'short' | 'long';
+
+/** How the spoken answers to one question went. The timing is missing for answers without it. */
+export interface SpokenDelivery {
+  question_id: string;
+  words: number;
+  /** Filler sounds in the transcript, which leaves out most of them. */
+  fillers: number;
+  talk_seconds?: number;
+  /** Words a minute, long pauses left out; null when there was too little speech. */
+  pace?: number | null;
+  /** Silences of 3 seconds or more. */
+  pauses?: number;
+  longest_pause_seconds?: number;
+  wait_seconds?: number;
+  notes: DeliveryNote[];
 }
 
 export interface CoreReport {
@@ -337,6 +359,8 @@ export interface CoreReport {
     /** 'assistant' for a follow-up question that was asked about the answer. */
     role?: 'user' | 'assistant';
   }[];
+  /** How each question with a spoken answer was spoken. */
+  delivery?: SpokenDelivery[];
   /** Answers given again after the interview; they do not change its score. */
   retries?: AnswerRetry[];
   /** How often each question can be answered again. */

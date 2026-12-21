@@ -6,6 +6,7 @@ import { TraceDisclosure } from '@/components/interview/TraceDisclosure';
 import { useT, type Message } from '@/lib/i18n';
 import { BROWSER_SPEECH, type SpeechCapabilities } from '@/lib/speech';
 import type { CallPhase, VoiceCall } from '@/lib/voice/call';
+import type { SpeechTiming } from '@/lib/voice/timing';
 import type { AnswerInputMode, ChatMessage, TraceStep } from '@/types/interview';
 import type { AnswerMode } from './AnswerMode';
 import { AnswerPanel } from './AnswerPanel';
@@ -54,8 +55,12 @@ export function InterviewRoom({
   failedTurnId,
 }: {
   messages: ChatMessage[];
-  /** inputMode is 'voice' when any part of the answer was spoken. */
-  onSendMessage: (text: string, inputMode: AnswerInputMode) => Promise<boolean>;
+  /** inputMode is 'voice' when any part of the answer was spoken; timing says how it was spoken. */
+  onSendMessage: (
+    text: string,
+    inputMode: AnswerInputMode,
+    timing?: SpeechTiming | null,
+  ) => Promise<boolean>;
   guardWarning: string | null;
   onClearGuardWarning: () => void;
   isStreaming: boolean;
@@ -118,10 +123,11 @@ export function InterviewRoom({
       return;
     }
     onClearGuardWarning();
+    const timing = spoken.current ? call.timing() : null;
     if (state.inCall) call.think();
     else call.suspend(); // Stops a question that is being read to someone who types.
     setInput('');
-    if (await onSendMessage(answer, spoken.current ? 'voice' : 'text')) {
+    if (await onSendMessage(answer, spoken.current ? 'voice' : 'text', timing)) {
       spoken.current = false;
       return;
     }

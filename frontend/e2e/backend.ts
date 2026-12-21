@@ -123,6 +123,8 @@ function finish(session: CoreSessionView): number {
 
 /** Answers given again after the interview, per session. */
 const retries = new Map<string, AnswerRetry[]>();
+/** How spoken answers went, by turn id. */
+const timings = new Map<string, { talk_ms: number; wait_ms: number }>();
 
 function control(session: CoreSessionView, action: string, body: Record<string, unknown>): number {
   let status = 200;
@@ -173,6 +175,7 @@ function control(session: CoreSessionView, action: string, body: Record<string, 
         text: answer,
         input_mode: body.input_mode === 'voice' ? 'voice' : 'text',
       });
+      if (body.timing) timings.set(String(body.client_turn_id), body.timing as never);
       if (session.progress.asked < session.progress.total) ask(session, session.progress.asked);
       else finish(session);
     }
@@ -241,6 +244,24 @@ function report(session: CoreSessionView): CoreReport {
     answers: answer ? [{ ...answer, input_mode: 'text' }] : [],
     retries: retries.get(session.session_id) ?? [],
     max_retries: 3,
+    // The real backend judges the timing; here every spoken answer is short.
+    delivery: session.transcript!.flatMap((turn) => {
+      const timing = timings.get(turn.turn_id);
+      if (!timing) return [];
+      return [
+        {
+          question_id: turn.question_id,
+          words: turn.text.split(' ').length,
+          fillers: 0,
+          talk_seconds: Math.round(timing.talk_ms / 1000),
+          pace: null,
+          pauses: 0,
+          longest_pause_seconds: 0,
+          wait_seconds: Math.round(timing.wait_ms / 1000),
+          notes: ['short' as const],
+        },
+      ];
+    }),
   };
 }
 

@@ -1,4 +1,4 @@
-from typing import Any, Literal
+from typing import Annotated, Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
@@ -293,12 +293,23 @@ class Turn(Contract):
     input_mode: Literal['text', 'voice'] = 'text'
 
 
+class SpeechTiming(Contract):
+    """How a spoken answer went, measured by the browser from the loudness of the microphone."""
+    # From the first word to the last, short pauses included.
+    talk_ms: int = Field(ge=0, le=3_600_000)
+    # Silence between the start of listening and the first word.
+    wait_ms: int = Field(ge=0, le=3_600_000)
+    # Silences of 2 s or more between words.
+    pauses_ms: list[Annotated[int, Field(ge=0, le=3_600_000)]] = Field(default_factory=list, max_length=500)
+
+
 class TurnInput(Contract):
     answer: str = Field(max_length=12000)
     client_turn_id: str = Field(min_length=1, max_length=128)
     answer_to_question_id: str = Field(min_length=1, max_length=200)
     expected_revision: int = Field(ge=0)
     input_mode: Literal['text', 'voice'] = 'text'
+    timing: SpeechTiming | None = None
 
 
 class ControlInput(Contract):
@@ -635,6 +646,9 @@ class MissingSignalItem(Contract):
     explanation: str = Field(min_length=1, max_length=600)
 
 
+StarPart = Literal['situation', 'task', 'action', 'result']
+
+
 class StarSampleAnswer(Contract):
     situation: str = Field(min_length=1, max_length=600)
     task: str = Field(min_length=1, max_length=600)
@@ -651,6 +665,8 @@ class QuestionFeedback(Contract):
     missing_points: list[MissingSignalItem] = Field(default_factory=list)
     sample_answer: str = Field(default='', max_length=3000)
     star_sample_answer: StarSampleAnswer | None = None
+    # Behavioural questions: the STAR parts the candidate's own answers told. None when unknown.
+    star_parts: list[StarPart] | None = None
 
 
 class ImprovementAction(Contract):
@@ -999,6 +1015,8 @@ class SessionState(Contract):
     part_coverage: list[PartCoverage] | None = None
     # Answers given again after the interview; they never change its report.
     retries: list[AnswerRetry] = Field(default_factory=list)
+    # turn_id -> how a spoken answer went. Kept apart from the turns, which prompts carry.
+    speech_timings: dict[str, SpeechTiming] = Field(default_factory=dict)
 
     @property
     def questions(self) -> list[Question]:
