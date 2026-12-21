@@ -1,7 +1,8 @@
 """The fact checker agent: verifies technical statements in the answers before they are graded.
 
-It decides what deserves checking and gathers evidence with tools: official documentation, the
-candidate's own repository, and Python run in the isolated sandbox. A conclusion counts only with a
+It first picks the statements that deserve checking, and the documentation is searched for each of them.
+Then it gathers what is still missing with tools: official documentation, the candidate's own repository,
+and Python run in the isolated sandbox. A conclusion counts only with a
 verbatim quote from something a tool returned, so graders and candidates can follow it.
 """
 
@@ -28,7 +29,17 @@ from .telemetry import record_event, span
 TIMEOUT_S = 50
 MAX_STEPS = 6
 MAX_CHECKS = 8
+MAX_STATEMENTS = 6
+PASSAGES_PER_SEARCH = 2
 SCRIPT_CHARS = 4_000
+
+
+# Links and roles of Markdown and reStructuredText. A quote is copied, and later shown, as it reads.
+_MARKUP = re.compile(r'!?\[([^\]\[]+)\]\([^)\s]*\)|:[a-z:]+:`~?([^`<]+?)(?:\s*<[^`]*>)?`|`([^`<]+?)\s*<[^`>]*>`__?')
+
+
+def _as_read(text: str) -> str:
+    return _MARKUP.sub(lambda match: match[1] or match[2] or match[3], text)
 
 
 class SearchDocs(BaseModel):
@@ -46,6 +57,21 @@ class RunPython(BaseModel):
         'Python 3.12 script that prints what you need to see. Standard library only, no network or files.'))
 
 
+class _Statement(BaseModel):
+    question_id: str
+    statement: str = Field(min_length=3, max_length=600, description='Copied verbatim from that answer: one claim.')
+    fact: str = Field(min_length=3, max_length=400, description=(
+        'In English, one sentence: what is true about exactly this point, as documentation would put it.'))
+    searches: list[str] = Field(min_length=1, max_length=2, description=(
+        'English search terms for that sentence, three to six words each, in two different wordings.'))
+    documentation: list[str] = Field(default_factory=list, max_length=2, description=(
+        'The one or two names from "documentation" that cover this subject; empty if none does.'))
+
+
+class _Statements(BaseModel):
+    statements: list[_Statement] = Field(max_length=MAX_STATEMENTS)
+
+
 class _Evidence(BaseModel):
     evidence_id: str
     quote: str = Field(min_length=3, max_length=500, description='Copied verbatim from that evidence.')
@@ -54,10 +80,11 @@ class _Evidence(BaseModel):
 class _Check(BaseModel):
     question_id: str
     claim: str = Field(min_length=3, max_length=600, description='Copied verbatim from the candidate\'s answer.')
-    verdict: Literal['correct', 'incorrect']
+    verdict: Literal['correct', 'incorrect', 'unsettled'] = Field(description=(
+        'unsettled: the evidence neither confirms nor contradicts the statement. It is then not reported.'))
     explanation: str = Field(min_length=1, max_length=500, description=(
         'One or two sentences in the interview language: what the evidence shows about this statement.'))
-    evidence: list[_Evidence] = Field(min_length=1, max_length=2)
+    evidence: list[_Evidence] = Field(default_factory=list, max_length=2, description='Required unless unsettled.')
 
 
 class _Review(BaseModel):
@@ -96,6 +123,8 @@ class FactChecker:
         self.code, self.doc_sources, self.about_code = code, doc_sources, about_code
         self.evidence: dict[str, _Found] = {}
         self.checks: list[FactCheck] = []
+        self.open: list[_Statement] = []  # Picked, and without a verdict yet.
+        self.searched_again = False
 
     @property
     def tools(self) -> list:
@@ -128,14 +157,36 @@ class FactChecker:
     async def _search(self, args: SearchDocs) -> dict:
         if args.source and args.source not in self.doc_sources:
             raise InvalidToolUse(f'Unknown source. Choose from: {", ".join(self.doc_sources)}, or null.')
-        passages = await self.d.reference.search(args.keywords, args.source, 4)
-        return {'passages': [
-            {'evidence_id': self._keep(_Found('docs', f'{passage.source} · {passage.title}', passage.text, passage.url)),
-             'source': passage.source, 'title': passage.title, 'text': passage.text} for passage in passages]}
+        return {'passages': self._shown(await self.d.reference.search(args.keywords, args.source, 4))}
+
+    def _shown(self, passages) -> list[dict]:
+        return [{'evidence_id': self._keep(_Found('docs', f'{passage.source} · {passage.title}', body, passage.url)),
+                 'source': passage.source, 'title': passage.title, 'text': body}
+                for passage in passages for body in [_as_read(passage.text)]]
+
+    async def look_up(self, statements: list[_Statement]) -> list[dict]:
+        """What the documentation has on every statement, searched for one statement at a time."""
+        real = [item for item in statements if any(
+            locate_quote(item.statement, turn.text) for turn in self.answers.get(item.question_id, []))]
+        self.open = real
+
+        async def passages(item: _Statement) -> dict:
+            # Without a source, "test set" finds the documentation of a test framework.
+            sources = [name for name in item.documentation if name in self.doc_sources] or [None]
+            found = await asyncio.gather(*(self.d.reference.search(keywords[:200], source, PASSAGES_PER_SEARCH)
+                                           for source in sources for keywords in item.searches))
+            unique = {(passage.url, passage.text): passage for group in found for passage in group}
+            return {'question_id': item.question_id, 'statement': item.statement,
+                    'passages': self._shown(unique.values())}
+        return await asyncio.gather(*(passages(item) for item in real))
 
     def _report(self, checks: list[_Check]) -> tuple[dict, bool]:
         rejected = []
+        unsettled = []
         for index, check in enumerate(checks):
+            if check.verdict == 'unsettled':
+                unsettled.append(check)
+                continue
             try:
                 accepted = self._accept(check)
             except InvalidToolUse as exc:
@@ -145,7 +196,24 @@ class FactChecker:
                 if not any(other.turn_id == accepted.turn_id and (other.claim in accepted.claim or accepted.claim in other.claim)
                            for other in self.checks):
                     self.checks.append(accepted)
-        return {'accepted': len(self.checks), 'rejected': rejected}, not rejected
+        result = {'accepted': len(self.checks), 'rejected': rejected}
+
+        def about(item, check):
+            return item.question_id == check.question_id and (item.statement in check.claim or check.claim in item.statement)
+
+        self.open = [item for item in self.open if not any(about(item, check) for check in self.checks)]
+        silent = [item.statement for item in self.open if not any(about(item, check) for check in checks)]
+        if silent:
+            # Small models report one easy statement, or nothing, and call it done.
+            return {**result, 'without_verdict': silent, 'instruction': (
+                'Read the passages of these statements again. Now report only these, with one verdict for each; '
+                'everything accepted is stored.')}, False
+        if unsettled and self.doc_sources and not self.searched_again:
+            self.searched_again = True
+            return {**result, 'unsettled': [check.claim for check in unsettled], 'instruction': (
+                'Search once more for each of these, one search_docs call per statement with other words, all in one '
+                'response. Then report a verdict for every one again.')}, False
+        return result, not rejected
 
     def _accept(self, check: _Check) -> FactCheck:
         turn_id, claim = next(((turn.turn_id, exact) for turn in self.answers.get(check.question_id, [])
@@ -154,13 +222,16 @@ class FactChecker:
             raise InvalidToolUse('claim must be copied verbatim from an answer to that question.')
         if self.language == 'vi' and not has_vietnamese_diacritics(check.explanation):
             raise InvalidToolUse('Write explanation in Vietnamese with full diacritics.')
+        if not check.evidence:
+            raise InvalidToolUse('Quote the evidence, or report the statement as unsettled.')
         sources = []
         for item in check.evidence:
             found = self.evidence.get(item.evidence_id)
             if found is None:
                 raise InvalidToolUse(f'Unknown evidence_id {item.evidence_id}.')
-            # Tool output showed "12: code"; the stored file has no line numbers.
-            exact = locate_quote(re.sub(r'(?m)^\s*\d+: ?', '', item.quote) if found.kind == 'code' else item.quote, found.text)
+            # Tool output showed "12: code"; the stored file has no line numbers. Line breaks come back as "\\n".
+            quote = item.quote if found.kind != 'docs' else item.quote.replace('\\n', '\n')
+            exact = locate_quote(re.sub(r'(?m)^\s*\d+: ?', '', quote) if found.kind == 'code' else quote, found.text)
             if exact is None:
                 raise InvalidToolUse(f'The quote is not in {item.evidence_id}. Copy it verbatim.')
             if found.kind == 'run' and locate_quote(exact, found.script):
@@ -212,7 +283,7 @@ async def check_facts(state, questions, ctx, settings, dependencies) -> list[Fac
     if not asked or not hasattr(getattr(dependencies, 'model', None), 'invoke_tools'):
         return []
     checks: list[FactCheck] = []
-    budget = Budget(max_requests=MAX_STEPS + 3, max_tools=30, timeout=TIMEOUT_S, request_timeout=20)
+    budget = Budget(max_requests=MAX_STEPS + 4, max_tools=30, timeout=TIMEOUT_S, request_timeout=20)
     try:
         async with span('step', 'check_facts'), asyncio.timeout(TIMEOUT_S):
             commits = {source.source_id: source.version for source in state.source_scope.sources if source.kind == 'code'}
@@ -237,8 +308,14 @@ async def check_facts(state, questions, ctx, settings, dependencies) -> list[Fac
                     **({'code': question.code} if question.code else {}),
                     **surroundings(checker, about.get(question.question_id)),
                     'answer': [turn.text for turn in answers[question.question_id]]} for question in asked]}
+            if checker.doc_sources:
+                chosen = await structured(dependencies.model, 'fact_statements', brief, _Statements, settings, budget,
+                                          Redactor(dependencies.privacy))
+                brief['statements'] = await checker.look_up(chosen.statements)
             messages = prompt('fact_checker', brief)
             messages.append(HumanMessage(content=(
+                f'Start now with report_fact_checks: one verdict for each of the {len(checker.open)} statements.'
+                if checker.open else
                 f'Start now: choose the statements to check in each of the {len(asked)} answers and call tools for all '
                 'of them in this one response.')))
             await run_agent(dependencies.model, messages, checker.tools, checker.use, budget=budget,

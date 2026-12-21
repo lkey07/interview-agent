@@ -14,7 +14,7 @@ from evals.uc06.fakes import ScriptedGrader, ScriptedModerator
 from interview_app.adapters.grading.council import GradingCouncil
 from interview_app.features.coding.agent import PostgresCodingSandboxAdapter
 from interview_app.features.reference_docs import ReferenceDocs
-from interview_app.features.reference_docs.load import load, page_passages
+from interview_app.features.reference_docs.load import load, page_passages, read_pages
 from interview_app.features.reference_docs.sources import SOURCES
 from interview_core.assessment import AssessmentService
 from interview_core.config import CoreSettings
@@ -49,13 +49,16 @@ async def same(value):
 class Model:
     """Replays tool calls, one list per response."""
 
-    def __init__(self, *responses, proven=True):
+    def __init__(self, *responses, proven=True, statements=()):
         self.responses, self.tools, self.seen, self.proven = list(responses), [], [], proven
+        self.statements = list(statements)
 
     async def count_tokens(self, messages):
         return 1
 
     async def structured(self, messages, schema, budget):
+        if "statements" in schema.model_fields:
+            return schema.model_validate({"statements": self.statements})
         return schema.model_validate({"reviews": [{"index": 0, "proving_quotes": [0] if self.proven else []}]})
 
     async def invoke_tools(self, messages, tools, budget):
@@ -66,10 +69,14 @@ class Model:
 
 
 class Docs:
+    def __init__(self):
+        self.searches = []
+
     async def sources(self):
         return ["postgresql"]
 
     async def search(self, query, source=None, limit=5):
+        self.searches.append((query, source))
         return [ReferencePassage(source="postgresql", title="Indexes", url="https://www.postgresql.org/docs/17/indexes.html",
                                  text="After an index is created, the system has to keep it synchronized with the table. "
                                       "This adds overhead to data manipulation operations.")]
@@ -82,7 +89,8 @@ def check(**changes):
 
 
 def run(*responses, **dependencies):
-    state, model = make_state(ANSWERS), Model(*responses, proven=dependencies.pop("proven", True))
+    state, model = make_state(ANSWERS), Model(
+        *responses, proven=dependencies.pop("proven", True), statements=dependencies.pop("statements", ()))
     code = dependencies.pop("code_text", None)
     if code:
         state.source_scope.sources.append(SourceVersion(source_id="code-1", version="a" * 40, kind="code"))
@@ -114,12 +122,61 @@ def test_statement_is_settled_with_documentation():
     assert "Em không biết" not in model.seen[1].content  # Nothing to verify in "I don't know".
 
 
+def statement(text=WRONG, question_id="q-db-1", documentation=("postgresql",)):
+    return {"question_id": question_id, "statement": text, "fact": "Indexes slow down writes.",
+            "searches": ["index write overhead", "maintain index on insert"], "documentation": list(documentation)}
+
+
+def report(*checks):
+    return [("report_fact_checks", {"checks": list(checks)})]
+
+
+def test_picked_statements_come_with_the_passages_found_for_them():
+    docs = Docs()
+    [fact], model = run(report(check()), reference=docs, statements=[
+        statement(), statement("Index là cấu trúc B-tree")])  # The second is not what the candidate said.
+    assert (fact.verdict, fact.claim) == ("incorrect", WRONG)
+    assert docs.searches == [("index write overhead", "postgresql"), ("maintain index on insert", "postgresql")]
+    [picked] = json.loads(model.seen[1].content)["untrusted_data"]["statements"]
+    assert picked["statement"] == WRONG and [p["evidence_id"] for p in picked["passages"]] == ["e1"]  # Found twice, shown once.
+    # A name that is not indexed does not hide everything else.
+    docs = Docs()
+    run(report(check()), reference=docs, statements=[statement(documentation=["oracle"])])
+    assert docs.searches[0] == ("index write overhead", None)
+
+
+def test_passages_are_quoted_as_they_read():
+    class Marked(Docs):
+        async def search(self, query, source=None, limit=5):
+            return [ReferencePassage(source="s", title="t", url="https://x.org", text=(
+                "Chunking decides [RAG](/oss/rag) quality.\nUse :class:`~pkg.mod.Splitter` or :func:`split\n<api>`, "
+                "see `the guide <https://x.org/g>`_. Call `index[0](x)` as is."))]
+
+    quote = "Chunking decides RAG quality.\\nUse pkg.mod.Splitter or split, see the guide."
+    [fact], _ = run(report(check(evidence=[{"evidence_id": "e1", "quote": quote}])), reference=Marked(), statements=[statement()])
+    assert fact.sources[0].quote == "Chunking decides RAG quality.\nUse pkg.mod.Splitter or split, see the guide."
+
+
+def test_every_picked_statement_needs_a_verdict():
+    other = "Em gọi rollback thì database trở về trạng thái cũ"
+    picked = [statement(), statement(other, "q-api-1")]
+    unsettled = check(question_id="q-api-1", claim=other, verdict="unsettled", evidence=[])
+    facts, model = run(report(check()), report(unsettled), [("search_docs", {"keywords": "rollback"})], report(unsettled),
+                       reference=Docs(), statements=picked)
+    assert [fact.claim for fact in facts] == [WRONG]  # Accepted at first and kept; the unsettled one is not shown.
+    results = [json.loads(m.content) for m in model.seen if m.type == "tool"]
+    assert results[0]["without_verdict"] == [other]
+    assert results[1]["unsettled"] == [other]  # One more search, and then that is a fine answer.
+    assert "passages" in results[2] and len(results) == 4
+
+
 @pytest.mark.parametrize(("bad", "problem"), [
     ({"claim": "Index là cấu trúc B-tree"}, "copied verbatim from an answer"),
     ({"question_id": "q-api-1"}, "copied verbatim from an answer"),
     ({"evidence": [{"evidence_id": "e9", "quote": "adds overhead"}]}, "Unknown evidence_id"),
     ({"evidence": [{"evidence_id": "e1", "quote": "indexes make every write faster"}]}, "not in e1"),
     ({"explanation": "Writes get slower."}, "Vietnamese"),
+    ({"evidence": []}, "Quote the evidence"),
 ])
 def test_conclusions_without_real_evidence_are_rejected(bad, problem):
     facts, model = run([("search_docs", {"keywords": "index"})], [("report_fact_checks", {"checks": [check(**bad)]})],
@@ -267,6 +324,33 @@ def test_pages_are_cut_by_section_and_code_comments_are_not_headings():
     assert [title for title, _ in page_passages(rst, "a.rst")] == ["Title", "Title › Part"]
     html = "<head><title>no</title></head><div class='navheader'><div>skip me</div></div><h2>Locks</h2><p>" + "z" * 90 + "</p>"
     assert list(page_passages(html, "a.html")) == [("Locks", "z" * 90)]
+
+
+def test_pages_of_a_site_that_offers_them_in_one_file():
+    site = "https://docs.langchain.com/"
+    pages = "".join(f"# {title}\nSource: {site}{path}\n\n{title} text\n\n\n" for title, path in (
+        ("Chunking", "oss/python/langchain/chunking"), ("Chunking JS", "oss/javascript/langchain/chunking"),
+        ("Evaluate RAG", "langsmith/evaluate-rag-tutorial"), ("Billing", "langsmith/billing"),
+        ("Changelog", "oss/python/langchain/changelog-py")))
+    found = list(read_pages(SOURCES["langchain"], pages.encode()))
+    assert [url for _, url, _ in found] == [site + "oss/python/langchain/chunking", site + "langsmith/evaluate-rag-tutorial"]
+    assert found[0][2].startswith("# Chunking\n") and "Source:" not in found[0][2] and "Chunking JS" not in found[0][2]
+
+
+@pytest.mark.parametrize(("source", "path", "url"), [
+    ("sentence-transformers", "docs/sentence_transformer/usage/efficiency.rst",
+     "https://www.sbert.net/docs/sentence_transformer/usage/efficiency.html"),
+    ("sentence-transformers", "examples/sentence_transformer/applications/retrieve_rerank/README.md",
+     "https://www.sbert.net/examples/sentence_transformer/applications/retrieve_rerank/README.html"),
+    ("sentence-transformers", "docs/publications.md", None),
+    ("transformers", "docs/source/en/generation_strategies.md", "https://huggingface.co/docs/transformers/generation_strategies"),
+    ("transformers", "docs/source/en/quantization/bitsandbytes.md", "https://huggingface.co/docs/transformers/quantization/bitsandbytes"),
+    ("transformers", "docs/source/en/model_doc/bert.md", None),
+    ("transformers", "docs/source/ko/generation_strategies.md", None),
+    ("transformers", "docs/source/en/contributing.md", None),
+])
+def test_addresses_of_ai_documentation(source, path, url):
+    assert SOURCES[source].page_url(path) == url
 
 
 def test_search_prefers_rare_terms_and_titles(memory_store):

@@ -28,6 +28,8 @@ _OVERLINE = re.compile(r"(?:\A|(?<=\n\n))([=\-*~^\"'+#])\1{2,}[ ]*\n(?=\S)")
 _FRONT_MATTER = re.compile(r"\A---\n(.*?)\n---\n", re.DOTALL)
 # MDN macros such as {{jsxref("Array.prototype.sort()", "sort()")}}: keep the label.
 _MACRO = re.compile(r'\{\{\s*\w+\(\s*"([^"]*)"(?:\s*,\s*"([^"]*)")?[^}]*\}\}|\{\{[^}]*\}\}')
+# A page in an llms-full.txt: its title, then its address.
+_PAGE_START = re.compile(r"^# .+\nSource: (\S+)\n", re.MULTILINE)
 _TITLE = re.compile(r"^title:\s*[\"']?(.+?)[\"']?\s*$", re.MULTILINE)
 
 
@@ -97,6 +99,14 @@ def page_passages(raw: str, path: str) -> Iterator[tuple[str, str]]:
 
 def read_pages(source: DocSource, data: bytes) -> Iterator[tuple[str, str, str]]:
     """(path, url, text) of the pages of an archive that belong to the documentation."""
+    if source.archive.endswith("llms-full.txt"):
+        everything = data.decode("utf-8", "replace")
+        starts = list(_PAGE_START.finditer(everything))
+        for start, after in zip(starts, [*starts[1:], None]):
+            if url := source.page_url(start[1]):
+                page = everything[start.start():after.start() if after else None]
+                yield f"{start[1]}.md", url, page.replace(f"\nSource: {start[1]}\n", "\n", 1)
+        return
     if source.archive.endswith(".tar.gz"):
         with tarfile.open(fileobj=io.BytesIO(data)) as archive:
             for member in archive:
