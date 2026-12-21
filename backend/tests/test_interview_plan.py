@@ -211,7 +211,7 @@ def test_rejected_revision_goes_back_to_the_agent():
     state = make_state()
     model = answer(
         state,
-        [("revise_plan", {"reason": "Candidate asked to stop", "drop_question_ids": ["A2", "S1", "S2"]}), submit("end")],
+        [("revise_plan", {"reason": "You asked to stop", "drop_question_ids": ["A2", "S1", "S2"]}), submit("end")],
         [submit("next_question")],
     )
     assert any("PLAN_REJECTED" in str(m.content) for m in model.seen[1])
@@ -261,6 +261,25 @@ def test_a_follow_up_too_long_to_hear_is_written_again_once():
     state = make_state()
     answer(state, *[[submit("follow_up", utterance=long, referenced_answer_span=span)]] * 2)
     assert state.last_decision.action == "follow_up" and state.last_decision.utterance == long
+
+
+@pytest.mark.parametrize(("reason", "problem"), [
+    ("The candidate already explained retries.", "not about them"),
+    ("Ứng viên đã nhắc đến lỗi này ở câu A1.", "not about them"),
+    ("You already covered this in A1, so S2 is not needed.", "A1"),
+    ("Bạn đã trả lời phần này rồi.", "session language"),
+])
+def test_reasons_the_candidate_cannot_read_go_back(reason, problem):
+    from interview_core.plan import reason_problem
+
+    assert problem in reason_problem(make_state(), reason)
+
+
+def test_a_reason_written_to_the_candidate_is_kept():
+    from interview_core.plan import reason_problem
+
+    assert reason_problem(make_state(), "You already explained how retries stay safe.") is None
+    assert reason_problem(make_state(language="vi"), "Bạn đã giải thích rõ cách retry an toàn.") is None
 
 
 def test_dont_know_is_remembered_without_a_model_call():

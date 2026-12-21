@@ -98,6 +98,7 @@ def register_memory_routes(
                 ],
                 sessions=[],
                 improvement_plan=(body.improvement_plan or "").strip(),
+                candidate_note=(body.candidate_note or "").strip(),
                 retention_days=retention_days,
                 updated_at=iso_from_timestamp(now_ts),
                 expires_at=iso_from_timestamp(now_ts + retention_days * 86400),
@@ -129,6 +130,13 @@ def register_memory_routes(
             else:
                 improvement_plan = existing.improvement_plan
 
+            if body.candidate_note is not None:
+                candidate_note = body.candidate_note.strip()
+            elif role_changed:
+                candidate_note = ""
+            else:
+                candidate_note = existing.candidate_note
+
             retention_days = (
                 body.retention_days if body.retention_days is not None else existing.retention_days
             )
@@ -139,6 +147,7 @@ def register_memory_routes(
                 weak_competencies=weak_competencies,
                 sessions=list(existing.sessions),
                 improvement_plan=improvement_plan,
+                candidate_note=candidate_note,
                 retention_days=retention_days,
                 updated_at=iso_from_timestamp(now_ts),
                 expires_at=iso_from_timestamp(now_ts + retention_days * 86400),

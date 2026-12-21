@@ -57,6 +57,7 @@ export default function MemoryDashboardPage() {
   const [targetLevel, setTargetLevel] = useState<InterviewLevel>('junior');
   const [weakCompetencies, setWeakCompetencies] = useState<string[]>([]);
   const [improvementPlan, setImprovementPlan] = useState('');
+  const [note, setNote] = useState('');
   const [retentionDays, setRetentionDays] = useState(90);
 
   const syncForm = (res: MemoryResponse) => {
@@ -66,6 +67,7 @@ export default function MemoryDashboardPage() {
       setTargetLevel('junior');
       setWeakCompetencies([]);
       setImprovementPlan('');
+      setNote('');
       setRetentionDays(90);
       return;
     }
@@ -73,6 +75,7 @@ export default function MemoryDashboardPage() {
     setTargetLevel(mem.target_level || 'junior');
     setWeakCompetencies(mem.weak_competencies || []);
     setImprovementPlan(toReader(mem.improvement_plan || '', competencyNames(res, t.language)));
+    setNote(mem.candidate_note || '');
     setRetentionDays(mem.retention_days || 90);
   };
 
@@ -124,7 +127,7 @@ export default function MemoryDashboardPage() {
           target_role: targetRole.trim(),
           target_level: targetLevel,
           weak_competencies: weakCompetencies,
-          improvement_plan: improvementPlan.trim(),
+          candidate_note: note.trim(),
           retention_days: retentionDays,
         }),
       });
@@ -454,12 +457,31 @@ export default function MemoryDashboardPage() {
                 )}
               </fieldset>
 
+              {improvementPlan && (
+                <details className="group/plan rounded-xl bg-secondary px-3.5 py-2.5 text-sm">
+                  <summary className="flex min-h-9 cursor-pointer list-none items-center gap-2 font-medium [&::-webkit-details-marker]:hidden">
+                    <span className="min-w-0 flex-1">{t('AI sẽ tập trung vào gì')}</span>
+                    <ChevronDown
+                      className="h-4 w-4 shrink-0 text-muted transition-transform group-open/plan:rotate-180"
+                      aria-hidden="true"
+                    />
+                  </summary>
+                  <p className="mt-1 whitespace-pre-line leading-relaxed text-muted">
+                    {improvementPlan}
+                  </p>
+                </details>
+              )}
+
               <label className="block text-sm font-medium">
-                {t('Ghi chú cho buổi sau')}
+                {t('Lời nhắn của bạn cho buổi sau')}
+                <span className="block font-normal text-muted">
+                  {t('Không bắt buộc. AI đọc lời nhắn này khi soạn câu hỏi.')}
+                </span>
                 <textarea
-                  rows={4}
-                  value={improvementPlan}
-                  onChange={(e) => setImprovementPlan(e.target.value)}
+                  rows={3}
+                  maxLength={1000}
+                  value={note}
+                  onChange={(e) => setNote(e.target.value)}
                   placeholder={t(
                     'Ví dụ: hỏi thêm về index và transaction. Đừng ghi thông tin cá nhân.',
                   )}

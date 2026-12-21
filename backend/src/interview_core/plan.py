@@ -6,6 +6,7 @@ approved competency covered.
 """
 
 import math
+import re
 
 from pydantic import BaseModel, Field
 
@@ -108,8 +109,27 @@ def _new_question(state, args, remaining_seconds, bank_question_ids) -> Question
                     source_refs=[code.ref] if code else [])
 
 
+# The reason is shown to the candidate after the interview.
+_ABOUT_CANDIDATE = re.compile(r'\b(?:ứng viên|the candidate|candidate)\b', re.IGNORECASE)
+
+
+def reason_problem(state, reason: str) -> str | None:
+    """Why the candidate could not read this reason as it is, if they could not."""
+    if _ABOUT_CANDIDATE.search(reason):
+        return 'Write the reason to the candidate ("bạn" / "you"), not about them.'
+    ids = {*(q.question_id for q in state.questions), *(q.competency_id for q in state.questions)}
+    if named := sorted(key for key in ids if re.search(rf'(?<![\w-]){re.escape(key)}(?![\w-])', reason)):
+        return f'The candidate does not know internal IDs ({", ".join(named)}). Name the topic in words.'
+    vietnamese = state.config.language == 'vi'
+    if (vietnamese and not has_vietnamese_diacritics(reason)) or (not vietnamese and has_vietnamese_prose(reason)):
+        return f'Write the reason in the session language ({state.config.language}).'
+    return None
+
+
 def revise_plan(state, args: RevisePlanArgs, *, remaining_seconds: float, bank_question_ids=frozenset()) -> None:
     """Apply one revision completely, or raise PlanRejected and leave the plan as it was."""
+    if problem := reason_problem(state, args.reason):
+        raise PlanRejected(problem)
     later = upcoming(state)
     by_id = {q.question_id: q for q in later}
     dropped = set(args.drop_question_ids)

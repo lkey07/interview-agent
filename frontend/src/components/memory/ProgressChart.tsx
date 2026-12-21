@@ -20,6 +20,9 @@ const SERIES_THEME = [
   '[.dark_&]:[--series-4:#9b7cf0] [.dark_&]:[--series-5:#b08a0c] [.dark_&]:[--series-6:#da5f95]',
 ].join(' ');
 
+/** Vertical distance between topics with the same score, in chart units (one score is 52). */
+const SERIES_GAP = 5;
+
 type Props = {
   sessions: MemorySessionRecord[];
   trends: CompetencyProgressTrend[];
@@ -104,11 +107,13 @@ export function ProgressChart({ sessions, trends, nameOf }: Props) {
 
           {trends.map((trend, trendIdx) => {
             const color = SERIES_COLORS[trendIdx % SERIES_COLORS.length];
+            // Scores are whole numbers, so topics often share a point: each line sits a little apart.
+            const shift = (trendIdx - (trends.length - 1) / 2) * SERIES_GAP;
             const points = trend.history
               .map((point) => {
                 const idx = sessionIndex.get(point.session_id);
                 if (idx === undefined) return null;
-                return { x: xForIndex(idx), y: yForScore(point.score), point };
+                return { x: xForIndex(idx), y: yForScore(point.score) + shift, point };
               })
               .filter((p): p is NonNullable<typeof p> => p !== null);
 

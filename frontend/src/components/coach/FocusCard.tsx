@@ -33,24 +33,40 @@ function History({ focus }: { focus: CoachFocus }) {
       <p className="text-muted [overflow-wrap:anywhere]">{t('Bạn nói: “{0}”', focus.quote)}</p>
     </li>
   );
+  const recheck = (result: RecheckResult, withQuestion: boolean) => (
+    <li key={result.session_id}>
+      <p>
+        <span className={`font-semibold ${OUTCOMES[result.outcome].tone}`}>
+          {t(OUTCOMES[result.outcome].label)}: {score(result.score, t.locale)}
+        </span>{' '}
+        <span className="text-muted">
+          {t('sau khi luyện theo cách “{0}”', t(APPROACHES[result.approach]).toLowerCase())}
+        </span>
+      </p>
+      {withQuestion && (
+        <p className="text-muted [overflow-wrap:anywhere]">
+          {t('Câu hỏi lại: {0}', result.question)}
+        </p>
+      )}
+    </li>
+  );
+  // The latest check says where things stand; earlier ones only on demand.
+  const earlier = focus.rechecks.slice(0, -1);
+  const latest = focus.rechecks.at(-1);
   return (
     <ol className="space-y-2.5 border-l-2 border-border-strong pl-4 text-[13px] leading-relaxed">
       {!cameBack && found}
-      {focus.rechecks.map((result) => (
-        <li key={result.session_id}>
-          <p>
-            <span className={`font-semibold ${OUTCOMES[result.outcome].tone}`}>
-              {t(OUTCOMES[result.outcome].label)}: {score(result.score, t.locale)}
-            </span>{' '}
-            <span className="text-muted">
-              {t('sau khi luyện theo cách “{0}”', t(APPROACHES[result.approach]).toLowerCase())}
-            </span>
-          </p>
-          <p className="text-muted [overflow-wrap:anywhere]">
-            {t('Câu hỏi lại: {0}', result.question)}
-          </p>
+      {earlier.length > 0 && (
+        <li>
+          <details>
+            <summary className="cursor-pointer text-muted">
+              {t('{0} lần hỏi lại trước đó', earlier.length)}
+            </summary>
+            <ol className="mt-2 space-y-2">{earlier.map((result) => recheck(result, false))}</ol>
+          </details>
         </li>
-      ))}
+      )}
+      {latest && recheck(latest, true)}
       {cameBack && found}
     </ol>
   );

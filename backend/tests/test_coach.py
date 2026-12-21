@@ -8,6 +8,10 @@ from types import SimpleNamespace
 
 import httpx
 import pytest
+from langchain_core.messages import AIMessage
+from sqlalchemy import text
+from test_scenario_planning import preparation, service_test_anchor
+
 from evals.uc06.cases import BEHAV, CRITIC, TECH, make_state, run_council
 from evals.uc06.fakes import ScriptedGrader
 from interview_app.adapters.storage.memory_store import PostgresMemoryStore
@@ -16,7 +20,13 @@ from interview_app.features.coach import (
     CoachStore,
     register_coach_routes,
 )
-from interview_core.coaching import _TELLS, check_answer, may_use, question_score, review
+from interview_core.coaching import (
+    _TELLS,
+    check_answer,
+    may_use,
+    question_score,
+    review,
+)
 from interview_core.config import CoreSettings
 from interview_core.contracts import (
     BankQuestion,
@@ -41,9 +51,6 @@ from interview_core.openers import (
     recheck_questions,
 )
 from interview_core.plan import PlanRejected, RevisePlanArgs, revise_plan
-from langchain_core.messages import AIMessage
-from sqlalchemy import text
-from test_scenario_planning import preparation, service_test_anchor
 
 CTX = CallContext(owner_id="ana", session_id="s1", run_id="r", operation_id="o")
 WRONG = "Index làm mọi thao tác nhanh hơn, kể cả ghi"
@@ -517,7 +524,7 @@ def test_interviewer_cannot_drop_the_recheck():
     later = state.questions[1]
     later.recheck = "focus-1"
     with pytest.raises(PlanRejected, match="has to be asked"):
-        revise_plan(state, RevisePlanArgs(reason="r", drop_question_ids=[later.question_id]), remaining_seconds=600)
+        revise_plan(state, RevisePlanArgs(reason="Bạn đã trả lời phần này.", drop_question_ids=[later.question_id]), remaining_seconds=600)
 
 
 @pytest.mark.parametrize("coach_language", ["en", "vi"])

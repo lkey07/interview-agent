@@ -352,6 +352,8 @@ export interface CandidateMemory {
   weak_competencies: string[];
   sessions: MemorySessionRecord[];
   improvement_plan: string;
+  /** The candidate's own request; interviews do not rewrite it. */
+  candidate_note?: string;
   retention_days: number;
   updated_at: string;
   expires_at: string;
