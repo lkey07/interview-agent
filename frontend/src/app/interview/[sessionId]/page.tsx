@@ -24,6 +24,7 @@ import { SiteHeader } from '@/components/SiteHeader';
 import { readableReport, shortName } from '@/lib/wording';
 import { foldEvents, mergeEvents, watchTurnTrace } from '@/lib/trace';
 import { BROWSER_SPEECH, parseSpeechCapabilities, type SpeechCapabilities } from '@/lib/speech';
+import { canSpeak } from '@/components/interview/AnswerAgain';
 import { canTalk, VoiceCall } from '@/lib/voice/call';
 import type {
   AnswerInputMode,
@@ -437,6 +438,24 @@ export default function InterviewSessionPage({
     }
     delete pendingRequests.current[path];
     return data as CoreSessionView;
+  };
+
+  /** A new answer to one question of the finished interview; resolves with an error message or null. */
+  const answerAgain = async (questionId: string, answer: string, mode: 'text' | 'voice') => {
+    if (!view) return t('Không thể xử lý phiên.');
+    try {
+      const next = await post('retry', {
+        question_id: questionId,
+        answer,
+        input_mode: mode,
+        expected_revision: view.revision,
+      });
+      setView((current) => (!current || next.revision >= current.revision ? next : current));
+      await loadReport(new AbortController().signal);
+      return null;
+    } catch (error) {
+      return error instanceof Error ? error.message : t('Không thể xử lý phiên.');
+    }
   };
 
   const control = async (
@@ -1188,6 +1207,13 @@ export default function InterviewSessionPage({
                         onRegrade={() => {
                           setReport(null);
                           void control('finish');
+                        }}
+                        answerAgain={{
+                          language: sessionLanguage,
+                          sessionId,
+                          speech,
+                          canRecord: voiceAllowed && canSpeak(speech, sessionLanguage),
+                          onSubmit: answerAgain,
                         }}
                       />
                       <PlanChanges changes={view?.plan_changes ?? []} />

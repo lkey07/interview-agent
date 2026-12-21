@@ -14,8 +14,8 @@ from interview_core.contracts import Principal
 from interview_core.errors import CoreError
 
 # Uses allowed per allowed interview. Uploading and preparing can fail and be repeated; a long
-# spoken interview is about 100 recordings and questions read aloud.
-PER_INTERVIEW = {"interview": 1, "upload": 3, "prepare": 4, "speech": 150}
+# spoken interview is about 100 recordings and questions read aloud; up to 12 answers can be given again.
+PER_INTERVIEW = {"interview": 1, "upload": 3, "prepare": 4, "speech": 150, "retry": 12}
 # Any constant works; it only has to differ from the one of interview_app.database.
 _LOCK = 70422160
 

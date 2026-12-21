@@ -40,6 +40,13 @@ export function readableReport(report: CoreReport): CoreReport {
       rubric_level_matched: competency.rubric_level_matched && say(competency.rubric_level_matched),
     })),
     feedback: report.feedback.map(item),
+    retries: report.retries?.map((retry) => ({
+      ...retry,
+      evaluation: {
+        ...retry.evaluation,
+        comment: retry.evaluation.comment && say(retry.evaluation.comment),
+      },
+    })),
     question_evaluations: report.question_evaluations.map((evaluation) => ({
       ...evaluation,
       comment: evaluation.comment && say(evaluation.comment),

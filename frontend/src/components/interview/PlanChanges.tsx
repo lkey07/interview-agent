@@ -1,4 +1,5 @@
 import { useT, type Message } from '@/lib/i18n';
+import { toReader } from '@/lib/wording';
 import { ChevronDown } from 'lucide-react';
 import type { PlanChange } from '@/types/interview';
 
@@ -35,7 +36,10 @@ export function PlanChanges({ changes }: { changes: PlanChange[] }) {
               <span className="font-medium">{t(KIND_LABELS[change.kind])}:</span>{' '}
               {change.question_text}
             </p>
-            <p className="mt-0.5 text-muted">{change.reason}</p>
+            <p className="mt-0.5 text-muted">
+              {/* Reasons written before they were checked can still name a question by its ID. */}
+              {toReader(change.reason).replace(/\s*\((?:[a-z]+-)+\d+\)/g, '')}
+            </p>
           </li>
         ))}
       </ol>

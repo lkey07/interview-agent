@@ -285,6 +285,15 @@ export interface FactCheck {
   sources: { kind: 'docs' | 'code' | 'run'; title: string; url?: string | null; quote: string }[];
 }
 
+export interface AnswerRetry {
+  retry_id: string;
+  question_id: string;
+  answer: string;
+  input_mode: 'text' | 'voice';
+  created_at: number;
+  evaluation: CoreReport['question_evaluations'][number];
+}
+
 export interface CoreReport {
   fact_checks?: FactCheck[];
   coding?: {
@@ -319,6 +328,19 @@ export interface CoreReport {
   competency_titles?: Record<string, string>;
   /** Candidate turn IDs answered by voice (speech recognition), used to mark ASR quotes. */
   spoken_turn_ids?: string[];
+  /** The candidate's own answers, per question. */
+  answers?: {
+    question_id: string;
+    turn_id: string;
+    text: string;
+    input_mode: 'text' | 'voice';
+    /** 'assistant' for a follow-up question that was asked about the answer. */
+    role?: 'user' | 'assistant';
+  }[];
+  /** Answers given again after the interview; they do not change its score. */
+  retries?: AnswerRetry[];
+  /** How often each question can be answered again. */
+  max_retries?: number;
   question_evaluations: {
     question_id: string;
     competency_id: string;

@@ -36,6 +36,23 @@ test('an interview goes from the documents to the result', async ({ page }) => {
   await expect(page.getByRole('button', { name: 'Mở bài lập trình' })).toBeVisible();
   await expectUsable(page);
 
+  // Each question can be read again and answered once more, beside its first grade.
+  const question = page.locator('details', {
+    has: page.locator('summary', { hasText: 'Bạn phân biệt GET' }),
+  });
+  await question.locator('summary').click();
+  await expect(question.getByText('GET để đọc, POST để tạo, PUT để thay thế.')).toBeVisible();
+  await question.getByRole('button', { name: 'Trả lời lại câu này' }).click();
+  await question
+    .getByRole('textbox', { name: 'Câu trả lời mới' })
+    .fill('PUT gửi lại nhiều lần vẫn vậy.');
+  await question.getByRole('button', { name: 'Chấm câu trả lời này' }).click();
+  await expect(question.getByText('Lần trả lời lại 1')).toBeVisible();
+  await expect(question.getByText('Lần này bạn đã nói về tính idempotent.')).toBeVisible();
+  await expect(question.getByText('(+2)')).toBeVisible();
+  await expect(page.getByText('3,0')).toBeVisible(); // The interview keeps its score.
+  await expectUsable(page);
+
   await page.goto('/');
   await expect(page.getByText('Buổi gần nhất')).toBeVisible();
 });

@@ -2,6 +2,7 @@ import asyncio
 import hashlib
 import json
 import statistics
+from types import SimpleNamespace
 
 from .answer_parts import check_parts
 from .answers import (
@@ -22,6 +23,7 @@ from .contracts import (
     MemorySessionRecord,
     PublicScore,
     QuestionEvaluation,
+    Turn,
 )
 from .errors import CoreError
 from .fact_checking import check_facts
@@ -212,23 +214,54 @@ def validate_grades(outcome, request, answered_ids, answered_question_ids, no_st
                 raise CoreError('INVALID_PUBLIC_FEEDBACK', status=502)
 
 
+def grade_questions(state) -> list[GradeQuestion]:
+    """The questions of an interview as the graders get them."""
+    code = {chunk.ref.chunk_id: chunk.text for chunk in state.chunks if chunk.ref.chunk_id in state.code_findings}
+    questions = [GradeQuestion(question_id=q.question_id,
+        bank_question_id=q.based_on if q.source == 'generated' else q.source, based_on=q.based_on,
+        competency_id=q.competency_id, text=q.text, type=q.type,
+        code=next((code[ref.chunk_id] for ref in q.source_refs if ref.chunk_id in code), None),
+        expected_signals=state.recheck_points.get(q.recheck, []))
+        for q in state.questions]
+    for question in questions:
+        if question.code or question.expected_signals:
+            # Its bank anchor only fixed the competency and level; that reference answer is about another question.
+            question.bank_question_id = question.based_on = None
+    return questions
+
+
+async def grade_again(state, question_id: str, answer: Turn, ctx, budget, settings, dependencies) -> QuestionEvaluation:
+    """Grade a new answer to one question the way the interview was graded, without changing its report.
+
+    The question is graded alone, so the score compares with the question's own evaluation, not with
+    its competency. Unanswered parts are looked for as in the interview; facts are not checked again.
+    """
+    question = next(q for q in grade_questions(state) if q.question_id == question_id)
+    asked = next((t for t in state.transcript if t.role == 'assistant' and t.question_id == question_id), None)
+    transcript = [asked or Turn(turn_id=f'{answer.turn_id}-q', role='assistant', question_id=question_id,
+                                text=question.text), answer]
+    redactor = Redactor(dependencies.privacy)
+    coverage = await check_parts(SimpleNamespace(transcript=transcript), [question], ctx, settings, dependencies)
+    request = GradeRequest(questions=[question], competency_ids=[question.competency_id], transcript=transcript,
+                           language=state.config.language, role=state.config.role, level=state.config.level,
+                           competency_descriptions=state.scenario_topics, part_coverage=coverage)
+    request = GradeRequest.model_validate(await redactor.structure(request.model_dump()))
+    async with trace_tool('grade_answer_again', session_id=ctx.session_id, run_id=ctx.run_id,
+                          sink=getattr(dependencies, 'trace', None)):
+        outcome = GradingOutcome.model_validate(await external(dependencies.grader.grade(ctx, request), budget))
+    evaluation = next((item for item in outcome.question_evaluations if item.question_id == question_id), None)
+    if outcome.status != 'ready' or evaluation is None or evaluation.status != 'scored':
+        raise CoreError('GRADING_UNAVAILABLE', status=503, retryable=True)
+    return QuestionEvaluation.model_validate(await redactor.structure(evaluation.model_dump()))
+
+
 class AssessmentService:
     def __init__(self, settings, dependencies):
         self.settings, self.d = settings, dependencies
 
     async def finish(self, state, ctx, budget):
         redactor = Redactor(self.d.privacy)
-        code = {chunk.ref.chunk_id: chunk.text for chunk in state.chunks if chunk.ref.chunk_id in state.code_findings}
-        questions = [GradeQuestion(question_id=q.question_id,
-            bank_question_id=q.based_on if q.source == 'generated' else q.source, based_on=q.based_on,
-            competency_id=q.competency_id, text=q.text, type=q.type,
-            code=next((code[ref.chunk_id] for ref in q.source_refs if ref.chunk_id in code), None),
-            expected_signals=state.recheck_points.get(q.recheck, []))
-            for q in state.questions]
-        for question in questions:
-            if question.code or question.expected_signals:
-                # Its bank anchor only fixed the competency and level; that reference answer is about another question.
-                question.bank_question_id = question.based_on = None
+        questions = grade_questions(state)
         if state.fact_checks is None:
             state.fact_checks, state.part_coverage = await asyncio.gather(
                 check_facts(state, questions, ctx, self.settings, self.d),
