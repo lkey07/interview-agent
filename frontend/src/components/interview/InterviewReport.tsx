@@ -304,11 +304,13 @@ function QuestionCard({
           {hints.length > 0 && (
             <div>
               <Label>
-                {t(
-                  'Đã dùng {0} gợi ý: trừ {1} điểm',
-                  hints.length,
-                  (HINT_PENALTY * hints.length).toLocaleString(t.locale),
-                )}
+                {graded !== null && score !== null && graded > score
+                  ? t(
+                      'Đã dùng {0} gợi ý: trừ {1} điểm',
+                      hints.length,
+                      (graded - score).toLocaleString(t.locale),
+                    )
+                  : t('Đã dùng {0} gợi ý', hints.length)}
               </Label>
               <ul className="mt-1.5 space-y-1 text-[13px] leading-relaxed">
                 {hints.map((hint, index) => (

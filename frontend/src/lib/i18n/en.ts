@@ -1245,6 +1245,7 @@ export const en = {
   'Câu này đã dùng hết gợi ý.': 'No hints left for this question.',
   'Làm lại câu trả lời vừa rồi': 'Redo your last answer',
   'Đã dùng {0} gợi ý: trừ {1} điểm': '{0} {0|hint|hints} used: {1} {1|point|points} off',
+  'Đã dùng {0} gợi ý': '{0} {0|hint|hints} used',
   'Đã trừ {0} điểm vì dùng {1} gợi ý.': '{0} taken off the average for {1} {1|hint|hints}.',
   'Luyện tập {0}': 'Practice {0}',
 } as const;

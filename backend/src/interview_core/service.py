@@ -713,14 +713,15 @@ class CoreService:
             final_conclusion,
         )
         from .delivery import delivery
-        from .practice import hint_penalty, with_hint_penalty
+        from .practice import with_hint_penalty
 
         state = await self.d.store.get_owned(sid, principal.owner_id)
         if not state.report:
             return CommandResult(http_status=202, body={'status': state.status, 'report': None, 'revision': state.revision})
         coding = self.d.coding_report(state) if self.d.coding_report else None
         competencies = backfill_competency_signals(state.report.competencies, state.report.council)
-        conclusion = with_hint_penalty(build_final_conclusion(competencies, state.report.feedback), state)
+        graded = build_final_conclusion(competencies, state.report.feedback)
+        conclusion = with_hint_penalty(graded, state)
         spoken_turn_ids = state.report.spoken_turn_ids or [
             turn.turn_id for turn in state.transcript
             if turn.role == 'user' and turn.input_mode == 'voice'
@@ -747,7 +748,9 @@ class CoreService:
         body['delivery'] = delivery(state)
         body['mode'] = state.config.mode
         body['hints'] = [hint.model_dump(mode='json') for hint in state.hints]
-        body['hint_penalty'] = hint_penalty(state)
+        # What the hints really took: an average cannot go below 1.
+        body['hint_penalty'] = (round(graded.average_score - conclusion.average_score, 2)
+                                if graded.average_score is not None else 0.0)
         body['retries'] = [item.model_dump(mode='json') for item in state.retries]
         body['max_retries'] = MAX_RETRIES
         if coding is not None:

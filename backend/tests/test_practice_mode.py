@@ -105,8 +105,15 @@ def test_hints_take_from_the_average_in_the_report_and_the_session_list(tmp_path
             await save(h, state)
             report = (await client.get("/core/v1/sessions/s-1/report", headers=auth)).json()
             assert report["mode"] == "practice" and len(report["hints"]) == 3
-            assert report["hint_penalty"] == 1.0  # 0.5 for each hint over the one graded question.
+            # 0.5 for each hint over the one graded question, but never below 1.
             assert report["conclusion"]["average_score"] == max(1.0, raw - 1.0)
+            assert report["hint_penalty"] == round(raw - report["conclusion"]["average_score"], 2)
+
+            state.hints *= 10  # Far more than the score: the report says what was really taken.
+            h.store.sessions["s-1"] = state
+            report = (await client.get("/core/v1/sessions/s-1/report", headers=auth)).json()
+            assert report["conclusion"]["average_score"] == 1.0
+            assert report["hint_penalty"] == round(raw - 1.0, 2)
     asyncio.run(scenario())
 
 
