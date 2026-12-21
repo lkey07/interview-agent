@@ -456,6 +456,9 @@ class CoreService:
             block_result = await InterviewWorkflow(self.settings, self.d).answer(
                 state, answer, ctx, budget, user_turn=user_turn,
             )
+            if body.input_mode == 'voice' and body.timing and any(
+                    t.turn_id == user_turn.turn_id for t in state.transcript):
+                state.speech_timings[user_turn.turn_id] = body.timing
             if block_result is not None and block_result.blocked:
                 view_extra['blocked'] = True
                 view_extra['block_reason'] = block_result.reason
@@ -664,6 +667,7 @@ class CoreService:
             build_final_conclusion,
             final_conclusion,
         )
+        from .delivery import delivery
 
         state = await self.d.store.get_owned(sid, principal.owner_id)
         if not state.report:
@@ -694,6 +698,7 @@ class CoreService:
             if t.text.strip() and not first and (t.role == 'assistant' or answers_question(t)):
                 body['answers'].append({'question_id': t.question_id, 'turn_id': t.turn_id, 'text': t.text,
                                         'input_mode': t.input_mode, 'role': t.role})
+        body['delivery'] = delivery(state)
         body['retries'] = [item.model_dump(mode='json') for item in state.retries]
         body['max_retries'] = MAX_RETRIES
         if coding is not None:

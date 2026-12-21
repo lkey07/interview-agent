@@ -26,6 +26,7 @@ import { foldEvents, mergeEvents, watchTurnTrace } from '@/lib/trace';
 import { BROWSER_SPEECH, parseSpeechCapabilities, type SpeechCapabilities } from '@/lib/speech';
 import { canSpeak } from '@/components/interview/AnswerAgain';
 import { canTalk, VoiceCall } from '@/lib/voice/call';
+import type { SpeechTiming } from '@/lib/voice/timing';
 import type {
   AnswerInputMode,
   ChatMessage,
@@ -619,6 +620,7 @@ export default function InterviewSessionPage({
   const sendMessage = async (
     answer: string,
     inputMode: AnswerInputMode = 'text',
+    timing?: SpeechTiming | null,
   ): Promise<boolean> => {
     if (!view || view.status !== 'ACTIVE' || !view.question_id || busy) return false;
     const existing = pendingTurn.current;
@@ -681,6 +683,7 @@ export default function InterviewSessionPage({
         client_turn_id: turnId,
         expected_revision: view.revision,
         input_mode: inputMode,
+        ...(timing ? { timing } : {}),
       });
       await finishTrace();
       setView(next);

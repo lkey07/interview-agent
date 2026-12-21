@@ -9,6 +9,7 @@ import {
   type Listener,
 } from './listeners';
 import { BrowserSpeaker, LiveSpeaker, ServerSpeaker, SpeakerError, type Speaker } from './speakers';
+import { TimingMeter } from './timing';
 import { isEcho, patience, SpeechDetector, wordCount } from './turn-taking';
 
 /** Speech this long interrupts the interviewer; a cough is shorter. */
@@ -99,6 +100,9 @@ export class VoiceCall {
   private player: Player | null = null;
   private microphone: Microphone | null = null;
   private detector = new SpeechDetector();
+  private meter = new TimingMeter();
+  /** The meter before an interruption that may turn out to be none. */
+  private meterBeforeHold: TimingMeter | null = null;
 
   /** Grows with every new step, so that what an earlier step was waiting for is ignored. */
   private step = 0;
@@ -195,6 +199,7 @@ export class VoiceCall {
 
   /** Reads a question, then listens. `answer` is text the candidate already had. */
   async ask(question: string, answer = '') {
+    if (!answer) this.meter.reset();
     const { done, notice } = await this.say(question, answer);
     if (!done) return;
     this.listen(answer);
@@ -257,6 +262,7 @@ export class VoiceCall {
   /** Waits for the answer, or for the rest of it. */
   listen(answer = this.state.text) {
     this.begin();
+    this.meter.listen(performance.now());
     this.set({ phase: 'listening', text: answer, notice: null });
     this.startListening(answer, []);
   }
@@ -317,6 +323,7 @@ export class VoiceCall {
     if (this.kept.length > KEPT_CHUNKS) this.kept.shift();
     if (this.state.phase === 'listening') {
       if (speaking) this.spokeAt = performance.now();
+      this.meter.push(speaking, performance.now());
       this.listener?.push(chunk, speaking);
     } else if (this.state.phase === 'speaking' && this.state.interruptible) {
       this.loudChunks = Math.max(0, this.loudChunks + (loud ? 1 : -1));
@@ -329,6 +336,8 @@ export class VoiceCall {
     this.player?.pause();
     this.held = true;
     this.loudChunks = 0;
+    this.meterBeforeHold = this.meter.copy();
+    this.meter.listen(performance.now());
     this.set({ phase: 'listening' });
     this.startListening(this.state.text, this.kept.splice(0));
   }
@@ -352,6 +361,8 @@ export class VoiceCall {
   private resumeVoice() {
     clearInterval(this.clock);
     this.held = false;
+    // It was no answer, so its speech does not count.
+    if (this.meterBeforeHold) this.meter = this.meterBeforeHold;
     this.listener?.stop();
     this.listener = null;
     this.set({ phase: 'speaking' });
@@ -422,10 +433,15 @@ export class VoiceCall {
     if (this.held) this.resumeVoice(); // Nothing more will be heard that could decide it.
     this.micLevel = 0;
     this.spokeAt = this.changedAt = performance.now();
+    // Time with the microphone off is no pause.
+    if (this.state.phase === 'listening') this.meter.listen(this.spokeAt);
     this.set({ muted, sendsIn: null });
   }
 
   setAutoSend = (autoSend: boolean) => this.set({ autoSend, sendsIn: null });
+
+  /** How the answer so far was spoken; null when nothing was heard. */
+  timing = () => this.meter.result();
 
   /** Leaves the call: no sound, and the microphone is released. The text stays. */
   suspend() {
