@@ -36,19 +36,39 @@ const join = (parts: string[]) =>
 const letters = (text: string) => text.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '');
 const wait = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
 
+/** Speech without any text after which a connection is dead, whatever it says; text takes about 1 s. */
+const DEAF_CHUNKS = 2500 / CHUNK_MS;
+/** While nobody speaks this much is kept, for words too quiet to be noticed. */
+const QUIET_CHUNKS = 5000 / CHUNK_MS;
+/** A final text comes after a pause: what was said since then is at most this long. */
+const AFTER_FINAL_CHUNKS = 500 / CHUNK_MS;
+/** Text that was sent again comes in quick succession; after this long without any, it is all there. */
+const CAUGHT_UP_MS = 3000;
+
 /** Gemini Live: words appear about a second after they are spoken. */
 export class LiveListener implements Listener {
   delay = 1000;
   failures = 0;
   private connection: LiveConnection | null = null;
   private opening = false;
-  private waiting: Int16Array[] = [];
   private events: ListenerEvents | null = null;
   private final: string[] = [];
   private interim = '';
-  private onFinal: (() => void) | null = null;
+  /** Audio without a final text. A connection can die with it, so the next one gets it again. */
+  private unwritten: Int16Array[] = [];
+  private loud = false;
+  /** Chunks of speech since the last text. */
+  private unanswered = 0;
+  /** Reconnected because no text came. Not again before there is some: it may be a noisy room. */
+  private retried = false;
+  private behind = false;
+  private textAt = 0;
+  private gotFinal = false;
 
   constructor(private options: Omit<LiveOptions, 'kind'>) {}
+
+  /** There are words in the unwritten audio; quiet ones show only in the text. */
+  private hasWords = () => this.loud || this.interim !== '';
 
   prepare() {
     if (!this.connection?.isFresh()) void this.open();
@@ -65,12 +85,16 @@ export class LiveListener implements Listener {
         (content) => this.receive(content),
         () => this.lost(),
       );
-      for (const chunk of this.waiting.splice(0)) this.send(chunk);
+      this.unanswered = 0;
+      this.behind = this.hasWords();
+      this.textAt = performance.now();
+      for (const chunk of this.unwritten) this.send(chunk);
     } catch {
       // Before an answer started this costs nothing: the next push() tries again.
       const { events } = this;
+      events?.onText(join(this.final)); // The interim words are in the unwritten audio.
       this.events = null;
-      events?.onFail(this.waiting.splice(0));
+      events?.onFail(this.unwritten.splice(0));
     } finally {
       this.opening = false;
     }
@@ -79,39 +103,54 @@ export class LiveListener implements Listener {
   /** Google closes every connection after some minutes. The next words open a new one. */
   private lost() {
     this.connection = null;
-    if (this.interim) this.final.push(this.interim);
-    this.interim = '';
-    this.onFinal?.();
+    this.gotFinal = true; // Nothing more to wait for.
   }
 
   private receive({ interimInputTranscription, inputTranscription }: LiveContent) {
     if (!this.events) return;
+    const text = inputTranscription?.text ?? interimInputTranscription?.text;
+    if (!text) return;
+    this.textAt = performance.now();
+    this.unanswered = 0;
+    this.retried = false;
     if (inputTranscription?.text) {
-      this.final.push(inputTranscription.text);
+      this.final.push(text);
       this.interim = '';
-    } else if (interimInputTranscription?.text) {
-      const { text } = interimInputTranscription;
+      this.gotFinal = true;
+      this.unwritten = this.unwritten.slice(-AFTER_FINAL_CHUNKS);
+      this.loud = false;
+    } else {
       // An interim text can arrive after the final one that already contains it.
       const last = this.final[this.final.length - 1];
       if (last && letters(last).startsWith(letters(text))) return;
+      // Words that are already on the screen stay there while they are written down again.
+      if (this.behind && text.length < this.interim.length) return;
       this.interim = text;
-    } else return;
+    }
     this.events.onText(join([...this.final, this.interim]));
-    if (!this.interim) this.onFinal?.();
   }
 
   start(events: ListenerEvents) {
     this.events = events;
     this.final = [];
     this.interim = '';
-    this.waiting = [];
+    this.unwritten = [];
+    this.loud = this.retried = this.behind = false;
+    this.unanswered = 0;
     this.prepare();
   }
 
-  push(chunk: Int16Array) {
+  push(chunk: Int16Array, speaking: boolean) {
     if (!this.events) return;
-    if (this.connection?.isOpen()) return this.send(chunk);
-    this.waiting.push(chunk);
+    this.unwritten.push(chunk);
+    if (speaking) {
+      this.loud = true;
+      this.unanswered += 1;
+    }
+    if (!this.hasWords() && this.unwritten.length > QUIET_CHUNKS) this.unwritten.shift();
+    const deaf = this.unanswered >= DEAF_CHUNKS && !this.retried;
+    if (this.connection?.isOpen() && !deaf) return this.send(chunk);
+    if (!this.opening) this.retried = deaf;
     void this.open();
   }
 
@@ -119,21 +158,28 @@ export class LiveListener implements Listener {
     this.connection?.send({ audio: { data: toBase64(chunk), mimeType: 'audio/pcm;rate=16000' } });
   }
 
-  isBehind = () => this.waiting.length > 0;
+  isBehind = () => {
+    if (performance.now() - this.textAt > CAUGHT_UP_MS) this.behind = false;
+    return (this.opening && this.hasWords()) || this.behind;
+  };
 
   async finish(justSpoke: boolean) {
+    if (this.hasWords() && !this.connection?.isOpen()) void this.open();
     for (let waited = 0; this.opening && waited < 5000; waited += 100) await wait(100);
-    const final = new Promise<void>((resolve) => (this.onFinal = resolve));
     // Always, or the end of this answer comes back at the beginning of the next one.
     this.connection?.send({ audioStreamEnd: true });
-    if (!justSpoke && !this.interim) return;
-    await Promise.race([final, wait(2000)]);
-    this.onFinal = null;
+    const behind = this.isBehind();
+    if (!justSpoke && !this.interim && !behind) return;
+    this.gotFinal = false;
+    this.textAt = performance.now();
+    // Audio that was sent again can hold several pauses, each with its own final text.
+    while ((behind || !this.gotFinal) && performance.now() - this.textAt < 2000) await wait(50);
   }
 
   stop() {
     this.events = null;
-    this.waiting = [];
+    this.unwritten = [];
+    this.loud = false;
   }
 
   close() {

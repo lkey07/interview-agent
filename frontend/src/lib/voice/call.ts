@@ -295,7 +295,12 @@ export class VoiceCall {
         if (!current()) return;
         listener.failures += 1;
         if (this.held) this.resumeVoice();
-        else if (this.state.phase === 'listening') this.startListening(this.state.text, unheard);
+        else {
+          // finishAnswer() may be waiting for the last words, which the next listener writes down.
+          this.step += 1;
+          this.set({ phase: 'listening' });
+          this.startListening(this.state.text, unheard);
+        }
       },
     });
     audio.forEach((chunk) => listener.push(chunk, true));
@@ -370,7 +375,7 @@ export class VoiceCall {
       const unchanged = delay === null ? 0 : now - this.changedAt;
       const left = Math.min(needed - quiet, Math.max(UNCHANGED_MS, needed) - unchanged);
       if (left <= 0) return void this.finishAnswer();
-      if (quiet >= COUNTDOWN_AFTER_MS || left < 2000) sendsIn = left;
+      if (needed < Infinity && (quiet >= COUNTDOWN_AFTER_MS || left < 2000)) sendsIn = left;
     }
     if (sendsIn !== this.state.sendsIn) this.set({ sendsIn });
   }
