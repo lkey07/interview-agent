@@ -1,10 +1,10 @@
 import asyncio
 import json
-from pathlib import Path
 import sys
 import tempfile
 import time
 import unittest
+from pathlib import Path
 from types import SimpleNamespace
 
 import httpx
@@ -14,15 +14,18 @@ BACKEND_SRC = Path(__file__).resolve().parent.parent / "src"
 if str(BACKEND_SRC) not in sys.path:
     sys.path.insert(0, str(BACKEND_SRC))
 
-from interview_app.adapters.identity.local import LocalClock, LocalIdentity, LocalPrivacy, UserIdentity
+from interview_app.adapters.identity.local import (
+    LocalClock,
+    LocalIdentity,
+    LocalPrivacy,
+    UserIdentity,
+)
 from interview_app.features.auth.service import InMemoryAuthStore
 from interview_app.usage_reconciliation import check_usage
 from interview_core.api import create_app
 from interview_core.assessment import AssessmentService
-from interview_core.errors import CoreError
-from interview_core.observability import RunAttempt, RunMeasurement, dashboard
-from interview_core.planning import PreparationWorkflow
-from interview_core.service import CoreDependencies, CoreService
+from interview_core.config import CoreSettings
+from interview_core.context import FullHistoryContext
 from interview_core.contracts import (
     CallContext,
     ClaimProbe,
@@ -34,10 +37,12 @@ from interview_core.contracts import (
     Turn,
     TurnDecision,
 )
-from interview_core.context import FullHistoryContext
-from interview_core.config import CoreSettings
+from interview_core.errors import CoreError
 from interview_core.interviewing import InterviewWorkflow
 from interview_core.llm import Budget, LLMClient, _response_accounting
+from interview_core.observability import RunAttempt, RunMeasurement, dashboard
+from interview_core.planning import PreparationWorkflow
+from interview_core.service import CoreDependencies, CoreService
 from interview_core.telemetry import (
     DatabaseTraceSink,
     JsonlTraceSink,
@@ -175,7 +180,7 @@ class TestTelemetryAndLogging(unittest.IsolatedAsyncioTestCase):
         """Ensures logging exceptions are caught and never crash the caller."""
         class BrokenSink:
             async def emit(self, event):
-                raise IOError("Disk full simulation")
+                raise OSError("Disk full simulation")
 
         broken = BrokenSink()
         # Should not raise exception

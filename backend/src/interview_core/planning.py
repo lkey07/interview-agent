@@ -575,12 +575,16 @@ class PreparationWorkflow:
                     'missing_competency_ids': missing,
                     'competencies': [item.model_dump() for item in holder['framework'].competencies
                                      if item.competency_id in required]}
-            if active_weak and holder.get('memory') is not None:
-                mem = holder['memory']
+            mem = holder.get('memory')
+            # The candidate's own note counts for the role it was written for, also with nothing weak yet.
+            note = mem.candidate_note if mem is not None and (
+                mem.target_role.strip().casefold() == state.config.role.strip().casefold()) else ''
+            if mem is not None and (active_weak or note):
                 data['memory_focus'] = {
                     'target_role': mem.target_role,
                     'weak_competencies': active_weak,
                     'improvement_plan': mem.improvement_plan,
+                    **({'candidate_note': note} if note else {}),
                 }
             if holder.get('code_findings'):
                 data['code_findings'] = [

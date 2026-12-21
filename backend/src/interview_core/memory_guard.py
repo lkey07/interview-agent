@@ -25,6 +25,7 @@ ALLOWED_MEMORY_TOP_KEYS = frozenset({
     'weak_competencies',
     'sessions',
     'improvement_plan',
+    'candidate_note',
     'retention_days',
     'updated_at',
     'expires_at',
@@ -238,6 +239,8 @@ def sanitize_memory(memory: CandidateMemory) -> tuple[CandidateMemory, list[str]
     all_categories.update(plan_cats)
     if len(clean_plan) > 4000:
         clean_plan = clean_plan[:4000].rstrip()
+    clean_note, note_cats = sanitize_memory_text(memory.candidate_note)
+    all_categories.update(note_cats)
 
     clean_sessions: list[MemorySessionRecord] = []
     for session in memory.sessions:
@@ -259,6 +262,7 @@ def sanitize_memory(memory: CandidateMemory) -> tuple[CandidateMemory, list[str]
         'target_role': clean_role,
         'weak_competencies': clean_weak,
         'improvement_plan': clean_plan,
+        'candidate_note': clean_note[:1000].rstrip(),
         'sessions': clean_sessions,
     })
     return cleaned, sorted(all_categories)
@@ -361,6 +365,7 @@ def merge_session_into_memory(
         weak_competencies=sorted_weak,
         sessions=merged_sessions,
         improvement_plan=clean_plan,
+        candidate_note=existing.candidate_note if existing and not role_changed else '',
         retention_days=retention_days,
         updated_at=iso_from_timestamp(now_ts),
         expires_at=iso_from_timestamp(now_ts + retention_days * 86400),

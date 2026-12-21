@@ -25,16 +25,6 @@ test-results/
 *.jsonl
 !docs/evidence/*.jsonl
 
-# Test directories & source files
-tests/
-__tests__/
-test_*.py
-*_test.py
-*.test.ts
-*.test.tsx
-*.spec.ts
-*.spec.tsx
-
 # evals/uc06/data/scored_answers.json is committed (spec 7.1: the gold scores live in evals/): it holds
 # only public question text, fictional answers and the two raters' scores, no expected_signals.
 

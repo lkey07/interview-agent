@@ -3,12 +3,13 @@
 Providers are replaced by an httpx MockTransport, so these tests never reach the network.
 """
 
-import asyncio
 import base64
 import json
 
 import httpx
 import pytest
+from test_turn_trace import Harness, run
+
 from interview_app.adapters.identity.local import LocalPrivacy
 from interview_app.features.speech import common as common_module
 from interview_app.features.speech.common import (
@@ -19,7 +20,6 @@ from interview_app.features.speech.common import (
     retry_after_seconds,
 )
 from interview_app.features.speech.settings import OpenAIEndpoint, SpeechSettings
-from test_turn_trace import Harness, run
 
 GEMINI = SpeechSettings(stt="gemini", tts="gemini", gemini_key="test-key")
 LOCAL = SpeechSettings(

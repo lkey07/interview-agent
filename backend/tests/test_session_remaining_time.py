@@ -3,6 +3,7 @@ from contextlib import asynccontextmanager
 from types import SimpleNamespace
 
 import httpx
+
 from interview_app.adapters.identity.local import LocalIdentity, LocalPrivacy
 from interview_app.main import create_application
 from interview_core.config import CoreSettings

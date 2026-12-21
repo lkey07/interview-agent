@@ -17,6 +17,7 @@ import asyncio
 from types import SimpleNamespace
 
 import pytest
+
 from interview_app.adapters.grading.council import (
     GraderDraft,
     GradingCouncil,

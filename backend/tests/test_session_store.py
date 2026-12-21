@@ -5,10 +5,18 @@ import time
 from types import SimpleNamespace
 
 import pytest
+
 from interview_app.adapters.storage.postgres import PostgresSessionStore
 from interview_core.assessment import AssessmentService
 from interview_core.config import CoreSettings
-from interview_core.contracts import CommandResult, ControlInput, FeedbackReport, Principal, SessionConfig, SessionState
+from interview_core.contracts import (
+    CommandResult,
+    ControlInput,
+    FeedbackReport,
+    Principal,
+    SessionConfig,
+    SessionState,
+)
 from interview_core.errors import CoreError
 from interview_core.service import CoreDependencies, CoreService
 

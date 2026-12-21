@@ -12,6 +12,8 @@ E. A competency scored 2 had to have a strength, so the grader praised a misconc
 """
 
 import pytest
+from test_uc06_followup_fixes import CV_REF, _answer, _Model, _state
+
 from interview_app.adapters.grading.basic import (
     _dont_know_question_ids,
     _group_answers,
@@ -32,7 +34,6 @@ from interview_core.contracts import (
 )
 from interview_core.interviewing import apply_decision
 from interview_core.service import CoreService
-from test_uc06_followup_fixes import CV_REF, _answer, _Model, _state
 
 DONT_KNOW_LONG = (
     "Dạ thật lòng thì phần streaming em chưa làm thực tế bao giờ ạ. Các project của em toàn chạy batch "
@@ -99,10 +100,11 @@ def test_no_claim_follow_up_once_the_follow_up_budget_is_spent():
     state.followup_count = 2
     import asyncio
 
+    from test_uc06_followup_fixes import _Deps
+
     from interview_core.contracts import CallContext
     from interview_core.interviewing import InterviewWorkflow
     from interview_core.llm import Budget
-    from test_uc06_followup_fixes import _Deps
     ctx = CallContext(owner_id="o", session_id="s", run_id="r", operation_id="op")
     asyncio.run(InterviewWorkflow(CoreSettings(), _Deps(_Model(_decision("next_question"))))
                 .answer(state, FABRICATED, ctx, Budget(timeout=30)))

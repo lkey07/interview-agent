@@ -515,40 +515,59 @@ export function InterviewReport({
         </section>
       )}
 
-      {/* Improvement plan */}
+      {/* What next: the exercises live on the practice page, so this only points there. */}
       {plan && (
         <section className="ui-card rise-in space-y-3 p-4 sm:p-5" aria-labelledby="report-plan">
-          <h3 id="report-plan" className="text-base font-semibold">
-            {t('Nên làm gì tiếp')}
-          </h3>
-          <p className="text-sm leading-relaxed">{plan.summary}</p>
-          {plan.next_session_focus && (
-            <p className="text-sm leading-relaxed">
-              <span className="font-semibold">{t('Buổi sau tập trung vào:')}</span>{' '}
-              {plan.next_session_focus}
-            </p>
-          )}
+          <div className="flex flex-wrap items-start justify-between gap-3">
+            <div className="min-w-0 flex-1 basis-64">
+              <h3 id="report-plan" className="text-base font-semibold">
+                {t('Nên làm gì tiếp')}
+              </h3>
+              <p className="mt-1 text-sm leading-relaxed">
+                {plan.next_session_focus ? (
+                  <>
+                    <span className="font-semibold">{t('Buổi sau tập trung vào:')}</span>{' '}
+                    {plan.next_session_focus}
+                  </>
+                ) : (
+                  plan.summary
+                )}
+              </p>
+            </div>
+            <Link href="/coach" className="ui-btn ui-btn-secondary w-full sm:w-auto">
+              {t('Mở bài luyện tập')}
+            </Link>
+          </div>
           {plan.action_items.length > 0 && (
-            <ol className="space-y-3 border-t border-border-strong pt-3 text-sm">
-              {plan.action_items.map((act) => (
-                <li key={act.competency_id} className="[overflow-wrap:anywhere]">
-                  <p className="font-semibold">{titleOf(act.competency_id)}</p>
-                  <p className="leading-relaxed">{act.goal}</p>
-                  {act.concrete_actions.length > 0 && (
-                    <ul className="mt-1 list-disc space-y-0.5 pl-5 text-[13px] leading-relaxed text-muted">
-                      {act.concrete_actions.map((step, index) => (
-                        <li key={index}>{step}</li>
-                      ))}
-                    </ul>
-                  )}
-                  {act.practice_focus && (
-                    <p className="mt-1 text-[13px] text-muted">
-                      {t('Luyện tập: {0}', act.practice_focus)}
-                    </p>
-                  )}
-                </li>
-              ))}
-            </ol>
+            <details className="group/actions border-t border-border-strong pt-2 text-sm">
+              <summary className="flex min-h-10 cursor-pointer list-none items-center gap-2 font-medium [&::-webkit-details-marker]:hidden">
+                <span className="min-w-0 flex-1">{t('Việc cụ thể cho từng chủ đề')}</span>
+                <ChevronDown
+                  className="h-4 w-4 shrink-0 text-muted transition-transform group-open/actions:rotate-180"
+                  aria-hidden="true"
+                />
+              </summary>
+              <ol className="space-y-3 pt-2">
+                {plan.action_items.map((act) => (
+                  <li key={act.competency_id} className="[overflow-wrap:anywhere]">
+                    <p className="font-semibold">{titleOf(act.competency_id)}</p>
+                    <p className="leading-relaxed">{act.goal}</p>
+                    {act.concrete_actions.length > 0 && (
+                      <ul className="mt-1 list-disc space-y-0.5 pl-5 text-[13px] leading-relaxed text-muted">
+                        {act.concrete_actions.map((step, index) => (
+                          <li key={index}>{step}</li>
+                        ))}
+                      </ul>
+                    )}
+                    {act.practice_focus && (
+                      <p className="mt-1 text-[13px] text-muted">
+                        {t('Luyện tập: {0}', act.practice_focus)}
+                      </p>
+                    )}
+                  </li>
+                ))}
+              </ol>
+            </details>
           )}
           <PracticeSchedulerCard
             defaultCollapsed

@@ -5,13 +5,14 @@ import time
 from types import SimpleNamespace
 
 import pytest
+from sqlalchemy import text
+
 from interview_app.retention import remove_expired
 from interview_app.usage_limits import PER_INTERVIEW, UsageLimits
 from interview_core.config import CoreSettings
 from interview_core.contracts import Principal, SessionConfig
 from interview_core.errors import CoreError
 from interview_core.service import CoreDependencies, CoreService
-from sqlalchemy import text
 
 ANA, BO = Principal(owner_id="ana"), Principal(owner_id="bo")
 ADMIN = Principal(owner_id="root", role="admin")

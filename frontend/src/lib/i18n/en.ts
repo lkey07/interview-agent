@@ -253,7 +253,10 @@ export const en = {
   'Cấp độ': 'Level',
   'Chủ đề muốn được hỏi nhiều hơn': 'Topics you want more questions on',
   'Chọn vị trí để xem các chủ đề.': 'Choose a role to see its topics.',
-  'Ghi chú cho buổi sau': 'Note for the next interview',
+  'AI sẽ tập trung vào gì': 'What the AI will focus on',
+  'Lời nhắn của bạn cho buổi sau': 'Your message for the next interview',
+  'Không bắt buộc. AI đọc lời nhắn này khi soạn câu hỏi.':
+    'Optional. The AI reads it when it writes your questions.',
   'Ví dụ: hỏi thêm về index và transaction. Đừng ghi thông tin cá nhân.':
     'For example: ask more about indexes and transactions. Leave out personal details.',
   'Đang lưu…': 'Saving…',
@@ -720,6 +723,10 @@ export const en = {
   'Bấm vào một chủ đề để xem nhận xét, trích câu trả lời của bạn và câu trả lời mẫu.':
     'Open a topic to see feedback, quotes from your answers and model answers.',
   'Nên làm gì tiếp': 'What to do next',
+  '{0} lần hỏi lại trước đó': '{0} {0|earlier check|earlier checks}',
+  'Mở bài luyện tập': 'Open your exercises',
+  'Việc cụ thể cho từng chủ đề': 'Concrete steps per topic',
+  '{0} thay đổi so với kịch bản ban đầu': '{0} {0|change|changes} to the original plan',
   'Buổi sau tập trung vào:': 'Focus of the next interview:',
   'Luyện tập: {0}': 'Practise: {0}',
   'Trọng tâm phiên sau: {0}': 'Focus of the next session: {0}',

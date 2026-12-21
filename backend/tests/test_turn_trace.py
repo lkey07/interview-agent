@@ -3,11 +3,11 @@ runs, scoped to one turn/session/owner, and never carry prompts, answers or raw 
 
 import asyncio
 import json
+import sys
 from contextlib import asynccontextmanager, suppress
 from dataclasses import dataclass
 from pathlib import Path
 from types import SimpleNamespace
-import sys
 from uuid import uuid4
 
 import httpx
@@ -20,21 +20,40 @@ if str(BACKEND_SRC) not in sys.path:
 
 from interview_app.adapters.identity.local import LocalClock, LocalIdentity
 from interview_app.adapters.storage.trace import SqlTraceStore
-from interview_app.features.auth.service import AuthService, InMemoryAuthStore, hash_password
+from interview_app.features.auth.service import (
+    AuthService,
+    InMemoryAuthStore,
+    hash_password,
+)
 from interview_app.main import create_application
 from interview_app.utils.trace_log import LoggingTraceSink
 from interview_core import telemetry
 from interview_core.config import CoreSettings
 from interview_core.context import FullHistoryContext
 from interview_core.contracts import (
-    CallContext, ClaimProbe, CommandResult, Question, Scenario, Section, SessionConfig,
-    SessionState, Turn, TurnDecision,
+    CallContext,
+    ClaimProbe,
+    CommandResult,
+    Question,
+    Scenario,
+    Section,
+    SessionConfig,
+    SessionState,
+    Turn,
+    TurnDecision,
 )
 from interview_core.errors import CoreError
 from interview_core.llm import Budget, LLMClient, external
 from interview_core.telemetry import (
-    MemoryTraceSink, SpanEvent, sanitize_event, set_active_sink, span, start_event_collection,
-    stop_event_collection, trace_scope, trace_tool,
+    MemoryTraceSink,
+    SpanEvent,
+    sanitize_event,
+    set_active_sink,
+    span,
+    start_event_collection,
+    stop_event_collection,
+    trace_scope,
+    trace_tool,
 )
 
 ANSWER = "SECRET-ANSWER-12345 em dùng PostgreSQL"
@@ -546,7 +565,7 @@ def agent_turn(tmp_path, **options):
 
 
 def test_agent_loop_steps_tools_and_model_calls_are_traced(tmp_path):
-    h, events, body, _ = agent_turn(tmp_path)
+    _h, events, body, _ = agent_turn(tmp_path)
     spans = folded(events)
     by_name = {e["name"]: e for e in spans}
     for step in ("answer", "guard", "compact_context", "retrieve_context", "agent_reason",

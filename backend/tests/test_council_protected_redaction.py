@@ -1,6 +1,7 @@
 """Protected attributes are hidden from the grading council (rule 1.5.2 of the brief)."""
 
 import pytest
+
 from interview_app.adapters.grading.protected import (
     PLACEHOLDER,
     redact_grade_request,

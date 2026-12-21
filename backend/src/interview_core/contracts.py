@@ -700,6 +700,8 @@ class CandidateMemory(Contract):
     weak_competencies: list[str] = Field(default_factory=list)
     sessions: list[MemorySessionRecord] = Field(default_factory=list)
     improvement_plan: str = Field(default='', max_length=4000)
+    # What the candidate asks for themselves; unlike improvement_plan no interview rewrites it.
+    candidate_note: str = Field(default='', max_length=1000)
     retention_days: int = Field(default=90, ge=1, le=365)
     updated_at: str = Field(min_length=1)
     expires_at: str = Field(min_length=1)
@@ -710,6 +712,7 @@ class MemoryUpdateInput(Contract):
     target_level: Level | None = None
     weak_competencies: list[str] | None = None
     improvement_plan: str | None = Field(default=None, max_length=4000)
+    candidate_note: str | None = Field(default=None, max_length=1000)
     retention_days: int | None = Field(default=None, ge=1, le=365)
 
 

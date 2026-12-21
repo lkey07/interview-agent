@@ -7,8 +7,9 @@ from collections import Counter
 from pathlib import Path
 from unittest.mock import Mock
 
-import interview_app.features.knowledge as knowledge_package
 import pytest
+
+import interview_app.features.knowledge as knowledge_package
 from interview_app.adapters.rag.question_bank import VectorKnowledgePort
 from interview_app.features.knowledge.catalog import (
     CATALOG_DIR_ENV,

@@ -4,6 +4,8 @@ import asyncio
 import json
 from types import SimpleNamespace
 
+from langchain_core.messages import AIMessage, HumanMessage
+
 from interview_app.adapters.rag.chunking import split_passages
 from interview_app.adapters.rag.context import RetrievedContext
 from interview_core.agent_tools import build_interview_tools
@@ -25,7 +27,6 @@ from interview_core.contracts import (
 from interview_core.llm import Budget, LLMClient
 from interview_core.prompting import ensure_budget
 from interview_core.verification import verify_claim
-from langchain_core.messages import AIMessage, HumanMessage
 
 CTX = CallContext(owner_id="u", session_id="s", run_id="r", operation_id="o")
 

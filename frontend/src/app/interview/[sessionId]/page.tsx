@@ -20,6 +20,7 @@ import { FlowSteps } from '@/components/candidate/FlowSteps';
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
 import { LanguageToggle } from '@/components/LanguageToggle';
 import { ThemeToggle } from '@/components/ThemeToggle';
+import { SiteHeader } from '@/components/SiteHeader';
 import { readableReport, shortName } from '@/lib/wording';
 import { foldEvents, mergeEvents, watchTurnTrace } from '@/lib/trace';
 import { BROWSER_SPEECH, parseSpeechCapabilities, type SpeechCapabilities } from '@/lib/speech';
@@ -897,71 +898,80 @@ export default function InterviewSessionPage({
             )}
           </div>
         </dialog>
-        <header
-          data-site-header=""
-          hidden={paused}
-          inert={paused}
-          className="relative z-30 border-b border-border-strong bg-surface sm:sticky sm:top-0"
-        >
-          <div
-            className={`mx-auto flex flex-wrap items-center justify-between gap-x-4 gap-y-2 px-4 py-3 transition-[max-width] sm:px-6 ${pageWidth}`}
+        {completed && !codingActive ? (
+          // Over: the page is a result like any other, so the whole app is a click away.
+          <SiteHeader active="resume" />
+        ) : (
+          <header
+            data-site-header=""
+            hidden={paused}
+            inert={paused}
+            className="relative z-30 border-b border-border-strong bg-surface sm:sticky sm:top-0"
           >
-            {view?.status === 'ACTIVE' ? (
-              // Leaving while the clock runs would cost time, so this pauses and offers the way out.
-              <button
-                type="button"
-                disabled={busy}
-                onClick={() => void control('pause')}
-                className={brandClass}
-                aria-label={t('Tạm dừng và rời phòng phỏng vấn')}
-              >
-                {brand}
-              </button>
-            ) : (
-              <Link href="/" className={brandClass} aria-label={t('Interview Agent, về trang chủ')}>
-                {brand}
-              </Link>
-            )}
-            <div className="ml-auto flex flex-wrap items-center justify-end gap-3 text-sm text-muted">
-              {view && interviewActive && (
-                <span className="tabular-nums">
-                  {t('Câu {0}/{1}', view.progress.asked, view.progress.total)}
-                  {(view.plan_change_count ?? 0) > 0 && (
-                    <span className="hidden sm:inline">
-                      {' '}
-                      {t('· đã điều chỉnh theo câu trả lời')}
-                    </span>
-                  )}
-                </span>
-              )}
-              {interviewActive && timer}
-              {((view?.status === 'ACTIVE' && !ending) ||
-                (codingActive && (codingRemainingSeconds ?? 0) > 0)) && (
+            <div
+              className={`mx-auto flex flex-wrap items-center justify-between gap-x-4 gap-y-2 px-4 py-3 transition-[max-width] sm:px-6 ${pageWidth}`}
+            >
+              {view?.status === 'ACTIVE' ? (
+                // Leaving while the clock runs would cost time, so this pauses and offers the way out.
                 <button
                   type="button"
                   disabled={busy}
                   onClick={() => void control('pause')}
-                  className="ui-btn ui-btn-secondary px-4"
+                  className={brandClass}
+                  aria-label={t('Tạm dừng và rời phòng phỏng vấn')}
                 >
-                  {t('Tạm dừng')}
+                  {brand}
                 </button>
+              ) : (
+                <Link
+                  href="/"
+                  className={brandClass}
+                  aria-label={t('Interview Agent, về trang chủ')}
+                >
+                  {brand}
+                </Link>
               )}
-              {isAdmin && <ContextStatusBadge status={view?.context_status} />}
-              {sessionLanguage === 'vi' && <LanguageToggle />}
-              <ThemeToggle variant="inline" />
+              <div className="ml-auto flex flex-wrap items-center justify-end gap-3 text-sm text-muted">
+                {view && interviewActive && (
+                  <span className="tabular-nums">
+                    {t('Câu {0}/{1}', view.progress.asked, view.progress.total)}
+                    {(view.plan_change_count ?? 0) > 0 && (
+                      <span className="hidden sm:inline">
+                        {' '}
+                        {t('· đã điều chỉnh theo câu trả lời')}
+                      </span>
+                    )}
+                  </span>
+                )}
+                {interviewActive && timer}
+                {((view?.status === 'ACTIVE' && !ending) ||
+                  (codingActive && (codingRemainingSeconds ?? 0) > 0)) && (
+                  <button
+                    type="button"
+                    disabled={busy}
+                    onClick={() => void control('pause')}
+                    className="ui-btn ui-btn-secondary px-4"
+                  >
+                    {t('Tạm dừng')}
+                  </button>
+                )}
+                {isAdmin && <ContextStatusBadge status={view?.context_status} />}
+                {sessionLanguage === 'vi' && <LanguageToggle />}
+                <ThemeToggle variant="inline" />
+              </div>
             </div>
-          </div>
-          {view && interviewActive && (
-            <div aria-hidden="true" className="h-1 bg-secondary">
-              <div
-                className="h-full bg-primary transition-[width] duration-500"
-                style={{
-                  width: `${(100 * (view.progress.asked - 1)) / Math.max(1, view.progress.total)}%`,
-                }}
-              />
-            </div>
-          )}
-        </header>
+            {view && interviewActive && (
+              <div aria-hidden="true" className="h-1 bg-secondary">
+                <div
+                  className="h-full bg-primary transition-[width] duration-500"
+                  style={{
+                    width: `${(100 * (view.progress.asked - 1)) / Math.max(1, view.progress.total)}%`,
+                  }}
+                />
+              </div>
+            )}
+          </header>
+        )}
 
         <main
           hidden={paused}

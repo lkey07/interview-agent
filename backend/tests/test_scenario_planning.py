@@ -10,13 +10,31 @@ import pytest
 
 from interview_app.main import create_application
 from interview_core.config import CoreSettings
-from interview_core.contracts import (BankQuestion, CallContext, CompetencyProfile, CompetencyProfileDraft,
-                                      EvidenceChunk, OpeningTranslations, Question, Scenario, ScenarioReview,
-                                      Section, SectionAllocation, SessionConfig, SourceBundle, SourceDocument,
-                                      SourceRef, SourceVersion)
+from interview_core.contracts import (
+    BankQuestion,
+    CallContext,
+    CompetencyProfile,
+    CompetencyProfileDraft,
+    EvidenceChunk,
+    OpeningTranslations,
+    Question,
+    Scenario,
+    ScenarioReview,
+    Section,
+    SectionAllocation,
+    SessionConfig,
+    SourceBundle,
+    SourceDocument,
+    SourceRef,
+    SourceVersion,
+)
 from interview_core.errors import CoreError
 from interview_core.llm import Budget
-from interview_core.planning import PreparationWorkflow, allocate_scenario, plan_bank_openers
+from interview_core.planning import (
+    PreparationWorkflow,
+    allocate_scenario,
+    plan_bank_openers,
+)
 from interview_core.sources import validate_scenario, validate_scenario_review
 from interview_core.telemetry import MemoryTraceSink
 

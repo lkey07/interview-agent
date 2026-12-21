@@ -13,6 +13,7 @@ import asyncio
 from types import SimpleNamespace
 
 import pytest
+
 from interview_core.answers import find_self_claim, is_clarification_request
 from interview_core.config import CoreSettings
 from interview_core.context import FullHistoryContext

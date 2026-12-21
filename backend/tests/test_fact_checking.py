@@ -9,6 +9,9 @@ import zipfile
 from types import SimpleNamespace
 
 import pytest
+from langchain_core.messages import AIMessage
+from sqlalchemy import text
+
 from evals.uc06.cases import make_state
 from evals.uc06.fakes import ScriptedGrader, ScriptedModerator
 from interview_app.adapters.grading.council import GradingCouncil
@@ -33,8 +36,6 @@ from interview_core.errors import CoreError
 from interview_core.fact_checking import check_facts
 from interview_core.investigation import CodeRepository
 from interview_core.llm import Budget
-from langchain_core.messages import AIMessage
-from sqlalchemy import text
 
 CTX = CallContext(owner_id="candidate-uc06", session_id="uc06-session", run_id="r", operation_id="o")
 WRONG = "Index làm cho mọi thao tác ghi nhanh hơn"

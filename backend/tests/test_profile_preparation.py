@@ -4,7 +4,13 @@ from types import SimpleNamespace
 from unittest.mock import AsyncMock
 
 from interview_core.config import CoreSettings
-from interview_core.contracts import CallContext, CompetencyProfile, Scenario, ScenarioReview, SessionConfig
+from interview_core.contracts import (
+    CallContext,
+    CompetencyProfile,
+    Scenario,
+    ScenarioReview,
+    SessionConfig,
+)
 from interview_core.llm import Budget
 from interview_core.planning import PreparationWorkflow
 
