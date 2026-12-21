@@ -97,7 +97,11 @@ export function ProgressChart({ sessions, trends, nameOf }: Props) {
                 textAnchor="middle"
                 fill="var(--muted)"
               >
-                <tspan x={x}>{t('Buổi {0}', idx + 1)}</tspan>
+                <tspan x={x}>
+                  {session.mode === 'practice'
+                    ? t('Luyện tập {0}', idx + 1)
+                    : t('Buổi {0}', idx + 1)}
+                </tspan>
                 <tspan x={x} dy="1.25em">
                   {shortDate(session.date, t.locale)}
                 </tspan>

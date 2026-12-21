@@ -77,8 +77,12 @@ function account(token: string): Account {
   return created;
 }
 
-function newSession(language: 'vi' | 'en'): Account['session'] {
+function newSession(language: 'vi' | 'en', mode: 'exam' | 'practice'): Account['session'] {
   return {
+    mode,
+    hints: [],
+    hints_left: 0,
+    can_redo: false,
     session_id: crypto.randomUUID(),
     created_at: new Date().toISOString(),
     revision: 0,
@@ -103,6 +107,12 @@ function ask(session: CoreSessionView, index: number) {
   session.question_id = `question-${index + 1}`;
   session.utterance = contentOf(session).questions[index];
   session.progress.asked = index + 1;
+  if (session.mode === 'practice') {
+    session.hints = (givenHints.get(session.session_id) ?? [])
+      .filter((hint) => hint.question_id === session.question_id)
+      .map((hint) => hint.text);
+    session.hints_left = 2 - session.hints.length;
+  }
   session.transcript!.push({
     turn_id: `assistant-${index + 1}`,
     role: 'assistant',
@@ -123,6 +133,10 @@ function finish(session: CoreSessionView): number {
 
 /** Answers given again after the interview, per session. */
 const retries = new Map<string, AnswerRetry[]>();
+/** Practice: the hints given, per session, and the session before its last answer. */
+const givenHints = new Map<string, { question_id: string; text: string; created_at: number }[]>();
+const beforeAnswer = new Map<string, string>();
+
 /** How spoken answers went, by turn id. */
 const timings = new Map<string, { talk_ms: number; wait_ms: number }>();
 
@@ -146,7 +160,20 @@ function control(session: CoreSessionView, action: string, body: Record<string, 
     session.revision += 1;
     return status;
   }
-  if (action === 'prepare') {
+  if (action === 'hint') {
+    const own = givenHints.get(session.session_id) ?? [];
+    own.push({
+      question_id: session.question_id!,
+      text: `Gợi ý ${session.hints!.length + 1}: nghĩ xem gọi lại nhiều lần thì sao.`,
+      created_at: Date.now() / 1000,
+    });
+    givenHints.set(session.session_id, own);
+    session.hints = [...session.hints!, own[own.length - 1].text];
+    session.hints_left! -= 1;
+  } else if (action === 'redo') {
+    const before = JSON.parse(beforeAnswer.get(session.session_id)!) as CoreSessionView;
+    Object.assign(session, before, { revision: session.revision, can_redo: false });
+  } else if (action === 'prepare') {
     session.status = 'READY';
     session.scenario_preview = {
       scenario_digest: 'digest',
@@ -168,6 +195,8 @@ function control(session: CoreSessionView, action: string, body: Record<string, 
     session.blocked = answer.includes('điểm tối đa');
     session.block_message = session.blocked ? contentOf(session).blocked : null;
     if (!session.blocked) {
+      if (session.mode === 'practice')
+        beforeAnswer.set(session.session_id, JSON.stringify(session));
       session.transcript!.push({
         turn_id: String(body.client_turn_id),
         role: 'user',
@@ -178,6 +207,7 @@ function control(session: CoreSessionView, action: string, body: Record<string, 
       if (body.timing) timings.set(String(body.client_turn_id), body.timing as never);
       if (session.progress.asked < session.progress.total) ask(session, session.progress.asked);
       else finish(session);
+      session.can_redo = session.mode === 'practice' && session.status === 'ACTIVE';
     }
   }
   session.revision += 1;
@@ -186,6 +216,9 @@ function control(session: CoreSessionView, action: string, body: Record<string, 
 
 function report(session: CoreSessionView): CoreReport {
   const content = contentOf(session);
+  const hints = givenHints.get(session.session_id) ?? [];
+  // Only the first question is graded here.
+  const penalty = 0.5 * hints.filter((hint) => hint.question_id === 'question-1').length;
   const answer = session.transcript!.find((turn) => turn.role === 'user');
   const evidence = answer ? [{ turn_id: answer.turn_id, quote: answer.text }] : [];
   return {
@@ -196,7 +229,7 @@ function report(session: CoreSessionView): CoreReport {
       total_count: 2,
       insufficient_evidence_count: 1,
       unavailable_count: 0,
-      average_score: 3,
+      average_score: 3 - penalty,
       strength: null,
       improvement: {
         competency_id: 'BEJ-API',
@@ -244,6 +277,9 @@ function report(session: CoreSessionView): CoreReport {
     answers: answer ? [{ ...answer, input_mode: 'text' }] : [],
     retries: retries.get(session.session_id) ?? [],
     max_retries: 3,
+    mode: session.mode,
+    hints,
+    hint_penalty: penalty,
     // The real backend judges the timing; here every spoken answer is short.
     delivery: session.transcript!.flatMap((turn) => {
       const timing = timings.get(turn.turn_id);
@@ -421,7 +457,10 @@ function route(method: string, path: string, token: string, body: Record<string,
       },
     ];
   if (path === '/core/v1/sessions' && method === 'POST') {
-    own.session = newSession(body.language === 'en' ? 'en' : 'vi');
+    own.session = newSession(
+      body.language === 'en' ? 'en' : 'vi',
+      body.mode === 'practice' ? 'practice' : 'exam',
+    );
     return [201, own.session];
   }
   const [, id, action] = path.match(/^\/core\/v1\/sessions\/([\w-]+)(?:\/(\w+))?$/) ?? [];

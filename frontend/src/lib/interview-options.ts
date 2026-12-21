@@ -31,6 +31,13 @@ export const interviewLanguages = [
   { value: 'en', label: 'English' },
 ] as const;
 
+export const interviewModes = [
+  { value: 'exam', label: 'Thi thật' },
+  { value: 'practice', label: 'Luyện tập' },
+] as const;
+
+export type InterviewModeChoice = (typeof interviewModes)[number]['value'];
+
 export type InterviewLanguage = (typeof interviewLanguages)[number]['value'];
 export const defaultInterviewLanguage: InterviewLanguage = 'vi';
 

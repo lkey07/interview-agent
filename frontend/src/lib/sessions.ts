@@ -6,6 +6,7 @@ export type SessionSummary = {
   level: string;
   language?: 'vi' | 'en';
   duration_min: number;
+  mode?: 'exam' | 'practice';
   created_at: string;
   average_score: number | null;
   /** The documents of that interview; a new one can use them again. */
@@ -32,7 +33,10 @@ export function startHref(config: {
   level: string;
   duration: number;
   language: string;
+  mode?: string;
 }): string {
-  const query = new URLSearchParams({ ...config, duration: String(config.duration) });
+  const { mode, ...rest } = config;
+  const query = new URLSearchParams({ ...rest, duration: String(config.duration) });
+  if (mode === 'practice') query.set('mode', mode);
   return `/candidate/consent?${query}`;
 }

@@ -31,6 +31,7 @@ export async function POST(request: NextRequest) {
     level: body.level,
     language,
     duration_min: Number(body.duration_minutes),
+    mode: body.mode === 'practice' ? 'practice' : 'exam',
     consent_ref: 'user-db-consent',
   };
   try {

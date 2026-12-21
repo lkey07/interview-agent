@@ -1233,4 +1233,19 @@ export const en = {
   'chưa kể': 'not told',
   'Câu chuyện còn thiếu phần {0}. Xem câu trả lời mẫu theo khung STAR bên dưới.':
     'Your story left out: {0}. See the STAR sample answer below.',
+  // Practice mode
+  'Thi thật': 'Real interview',
+  'Chế độ': 'Mode',
+  'Được xin gợi ý (mỗi gợi ý trừ 0,5 điểm của câu đó) và làm lại câu trả lời vừa gửi.':
+    'You can ask for hints (each takes 0.5 from that question’s score) and redo the answer you just gave.',
+  'Như phỏng vấn thật: không gợi ý, không làm lại.': 'Like a real interview: no hints, no redos.',
+  'Gợi ý': 'Hints',
+  'Đang nghĩ gợi ý…': 'Thinking of a hint…',
+  'Xin gợi ý (còn {0}, trừ 0,5 điểm)': 'Get a hint ({0} left, costs 0.5 points)',
+  'Câu này đã dùng hết gợi ý.': 'No hints left for this question.',
+  'Làm lại câu trả lời vừa rồi': 'Redo your last answer',
+  'Đã dùng {0} gợi ý: trừ {1} điểm': '{0} {0|hint|hints} used: {1} {1|point|points} off',
+  'Đã dùng {0} gợi ý': '{0} {0|hint|hints} used',
+  'Đã trừ {0} điểm vì dùng {1} gợi ý.': '{0} taken off the average for {1} {1|hint|hints}.',
+  'Luyện tập {0}': 'Practice {0}',
 } as const;

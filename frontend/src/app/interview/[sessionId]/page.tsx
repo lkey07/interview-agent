@@ -460,7 +460,7 @@ export default function InterviewSessionPage({
   };
 
   const control = async (
-    action: 'prepare' | 'start' | 'pause' | 'resume' | 'finish' | 'start_coding',
+    action: 'prepare' | 'start' | 'pause' | 'resume' | 'finish' | 'start_coding' | 'hint' | 'redo',
   ) => {
     if (!view || busy) return;
     setOperation(action);
@@ -1141,6 +1141,19 @@ export default function InterviewSessionPage({
                         traces={traces}
                         liveTurnId={liveTurnId}
                         failedTurnId={failedTurnId}
+                        practice={
+                          view.mode === 'practice'
+                            ? {
+                                hints: view.hints ?? [],
+                                hintsLeft: view.hints_left ?? 0,
+                                canRedo: !!view.can_redo,
+                                loadingHint: operation === 'hint',
+                                disabled: view.status !== 'ACTIVE' || busy,
+                                onHint: () => void control('hint'),
+                                onRedo: () => void control('redo'),
+                              }
+                            : null
+                        }
                       />
                     ) : (
                       <div className="ui-card space-y-5 p-4 sm:p-6">

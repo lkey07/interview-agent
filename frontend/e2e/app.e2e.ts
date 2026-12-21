@@ -57,6 +57,45 @@ test('an interview goes from the documents to the result', async ({ page }) => {
   await expect(page.getByText('Buổi gần nhất')).toBeVisible();
 });
 
+test('a practice interview gives hints and lets the last answer be redone', async ({ page }) => {
+  await signIn(page);
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Luyện tập' }).click();
+  await expect(page.getByText('mỗi gợi ý trừ 0,5 điểm của câu đó')).toBeVisible();
+  await uploadDocuments(page, false);
+  await expect(page.getByText(/· Luyện tập/)).toBeVisible();
+  await page.getByText('Gõ chữ', { exact: true }).click();
+  await page.getByRole('button', { name: 'Bắt đầu phỏng vấn' }).click();
+  await expect(page.getByText('Bạn phân biệt GET, POST, PUT và PATCH')).toBeVisible();
+
+  await page.getByRole('button', { name: 'Xin gợi ý (còn 2, trừ 0,5 điểm)' }).click();
+  await expect(page.getByText('Gợi ý 1: nghĩ xem gọi lại nhiều lần thì sao.')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Xin gợi ý (còn 1, trừ 0,5 điểm)' })).toBeVisible();
+  await expectUsable(page);
+
+  // The answer is taken back: the same question again, its hint still there.
+  await answer(page, 'GET để đọc.');
+  await expect(page.getByText('Vì sao cần chỉ mục')).toBeVisible();
+  await page.getByRole('button', { name: 'Làm lại câu trả lời vừa rồi' }).click();
+  await expect(page.getByText('Bạn phân biệt GET, POST, PUT và PATCH')).toBeVisible();
+  await expect(page.getByText('Gợi ý 1: nghĩ xem gọi lại nhiều lần thì sao.')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Làm lại câu trả lời vừa rồi' })).toHaveCount(0);
+
+  await answer(page, 'GET để đọc, PUT gọi lại nhiều lần vẫn vậy.');
+  await expect(page.getByText('Vì sao cần chỉ mục')).toBeVisible();
+  await answer(page, 'Chỉ mục giúp tìm nhanh hơn.');
+  await page.getByRole('tab', { name: 'Kết quả' }).click();
+  await expect(page.getByText('Đã trừ 0,5 điểm vì dùng 1 gợi ý.')).toBeVisible();
+  await expect(page.getByText('2,5', { exact: true }).first()).toBeVisible();
+  const question = page.locator('details', {
+    has: page.locator('summary', { hasText: 'Bạn phân biệt GET' }),
+  });
+  await question.locator('summary').click();
+  await expect(question.getByText('Đã dùng 1 gợi ý: trừ 0,5 điểm')).toBeVisible();
+  await expect(question.getByText('GET để đọc.', { exact: true })).toHaveCount(0);
+  await expectUsable(page);
+});
+
 test('an interview can be paused, left, reopened and ended early', async ({ page }) => {
   await signIn(page);
   await startInterview(page);
