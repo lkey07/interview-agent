@@ -241,7 +241,18 @@ class CoreService:
                            context_status=context_status, citations=citations, transcript=state.transcript,
                            plan_change_count=len(state.plan_changes),
                            plan_changes=state.plan_changes if state.status == 'COMPLETED' else [],
-                           blocked=blocked, block_reason=block_reason, block_message=block_message)
+                           blocked=blocked, block_reason=block_reason, block_message=block_message,
+                           **self._practice_view(state, asking))
+
+    @staticmethod
+    def _practice_view(state, asking) -> dict:
+        from .practice import MAX_HINTS, hints_for
+        if state.config.mode != 'practice':
+            return {}
+        hints = hints_for(state, asking.question_id) if asking else []
+        return {'mode': 'practice', 'hints': hints,
+                'hints_left': MAX_HINTS - len(hints) if asking and state.status == 'ACTIVE' else 0,
+                'can_redo': state.status == 'ACTIVE' and state.redo_point is not None}
 
     async def get(self, principal, session_id):
         return self.view(await self.d.store.get_owned(session_id, principal.owner_id))
@@ -427,6 +438,7 @@ class CoreService:
     async def answer(self, principal, sid, body, key):
         from .contracts import Turn
         from .interviewing import InterviewWorkflow
+        from .practice import redo_point
         from .telemetry import span
         if body.input_mode == 'voice':
             # Speech input needs its own consent. Adapters that do not track it allow it.
@@ -451,6 +463,7 @@ class CoreService:
             user_turn = Turn(turn_id=body.client_turn_id, role='user',
                              question_id=body.answer_to_question_id, text=answer,
                              input_mode=body.input_mode)
+            point = redo_point(state) if state.config.mode == 'practice' else None
             budget = self.budget()
             budget.request_timeout = TURN_REQUEST_TIMEOUT_S
             block_result = await InterviewWorkflow(self.settings, self.d).answer(
@@ -459,11 +472,43 @@ class CoreService:
             if body.input_mode == 'voice' and body.timing and any(
                     t.turn_id == user_turn.turn_id for t in state.transcript):
                 state.speech_timings[user_turn.turn_id] = body.timing
+            if point is not None and any(t.turn_id == user_turn.turn_id for t in state.transcript):
+                # Only the last answer can be taken back, and only while the interview goes on.
+                state.redo_point = point if state.status == 'ACTIVE' else None
             if block_result is not None and block_result.blocked:
                 view_extra['blocked'] = True
                 view_extra['block_reason'] = block_result.reason
                 view_extra['block_message'] = block_result.message
         return await self._mutate(principal, sid, 'answer', body, key, apply, view_extra=view_extra)
+
+    async def hint(self, principal, sid, body, key):
+        """Practice mode: a hint for the question being asked, at a small cost to its score."""
+        from .contracts import Hint
+        from .practice import MAX_HINTS, hints_for, make_hint
+
+        async def apply(state, ctx):
+            question = state.current_question
+            if state.config.mode != 'practice' or state.status != 'ACTIVE' or not question:
+                raise CoreError('INVALID_TRANSITION', status=409)
+            if len(hints_for(state, question.question_id)) >= MAX_HINTS:
+                raise CoreError('HINT_LIMIT_REACHED', status=429)
+            if not self.d.model:
+                raise CoreError('ADAPTER_UNAVAILABLE', status=503, retryable=True)
+            if self.d.usage:
+                await self.d.usage.take(principal, 'hint')
+            text = await make_hint(state, self.settings, self.budget(), self.d)
+            state.hints.append(Hint(question_id=question.question_id, text=text, created_at=self.d.clock.now()))
+        return await self._mutate(principal, sid, 'hint', body, key, apply)
+
+    async def redo(self, principal, sid, body, key):
+        """Practice mode: take back the last answer; the question it answered is asked again."""
+        from .practice import take_back
+
+        async def apply(state, ctx):
+            if state.config.mode != 'practice' or state.status != 'ACTIVE' or state.redo_point is None:
+                raise CoreError('INVALID_TRANSITION', status=409)
+            take_back(state)
+        return await self._mutate(principal, sid, 'redo', body, key, apply)
 
     async def retry(self, principal, sid, body, key):
         """Answer one question of a finished interview again and grade only that answer."""
@@ -668,13 +713,14 @@ class CoreService:
             final_conclusion,
         )
         from .delivery import delivery
+        from .practice import hint_penalty, with_hint_penalty
 
         state = await self.d.store.get_owned(sid, principal.owner_id)
         if not state.report:
             return CommandResult(http_status=202, body={'status': state.status, 'report': None, 'revision': state.revision})
         coding = self.d.coding_report(state) if self.d.coding_report else None
         competencies = backfill_competency_signals(state.report.competencies, state.report.council)
-        conclusion = build_final_conclusion(competencies, state.report.feedback)
+        conclusion = with_hint_penalty(build_final_conclusion(competencies, state.report.feedback), state)
         spoken_turn_ids = state.report.spoken_turn_ids or [
             turn.turn_id for turn in state.transcript
             if turn.role == 'user' and turn.input_mode == 'voice'
@@ -699,6 +745,9 @@ class CoreService:
                 body['answers'].append({'question_id': t.question_id, 'turn_id': t.turn_id, 'text': t.text,
                                         'input_mode': t.input_mode, 'role': t.role})
         body['delivery'] = delivery(state)
+        body['mode'] = state.config.mode
+        body['hints'] = [hint.model_dump(mode='json') for hint in state.hints]
+        body['hint_penalty'] = hint_penalty(state)
         body['retries'] = [item.model_dump(mode='json') for item in state.retries]
         body['max_retries'] = MAX_RETRIES
         if coding is not None:

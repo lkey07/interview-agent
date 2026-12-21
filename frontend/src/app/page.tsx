@@ -146,6 +146,7 @@ export default async function HomePage({
     language:
       interviewLanguages.find((item) => item.value === (query.language ?? last?.language))?.value ??
       defaultInterviewLanguage,
+    mode: (query.mode ?? last?.mode) === 'practice' ? 'practice' : 'exam',
   };
 
   return (

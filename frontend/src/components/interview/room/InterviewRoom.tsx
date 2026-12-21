@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type ComponentProps } from 'react';
 import { AlertCircle, X } from 'lucide-react';
 import { TraceDisclosure } from '@/components/interview/TraceDisclosure';
 import { useT, type Message } from '@/lib/i18n';
@@ -14,6 +14,7 @@ import { CameraView } from './CameraView';
 import { ControlBar } from './ControlBar';
 import { Conversation } from './Conversation';
 import { InterviewerFace } from './InterviewerFace';
+import { PracticeHelp } from './PracticeHelp';
 import { Question } from './Question';
 import type { Camera } from './useCamera';
 import { useCallState } from './useCallState';
@@ -53,6 +54,7 @@ export function InterviewRoom({
   traces,
   liveTurnId,
   failedTurnId,
+  practice,
 }: {
   messages: ChatMessage[];
   /** inputMode is 'voice' when any part of the answer was spoken; timing says how it was spoken. */
@@ -85,6 +87,8 @@ export function InterviewRoom({
   liveTurnId: string | null;
   /** Last turn that failed, so its trace stays reachable next to the error. */
   failedTurnId: string | null;
+  /** Hints and taking back an answer; null in the real mode. */
+  practice: ComponentProps<typeof PracticeHelp> | null;
 }) {
   const t = useT();
   const state = useCallState(call);
@@ -203,7 +207,14 @@ export function InterviewRoom({
             className={`shrink-0 ${talking ? 'h-20 w-20 sm:h-28 sm:w-28' : 'h-14 w-14'}`}
           />
           <div className="min-w-0 flex-1">
-            <p className="text-sm font-semibold">{t('Người phỏng vấn AI')}</p>
+            <p className="flex flex-wrap items-center gap-2 text-sm font-semibold">
+              {t('Người phỏng vấn AI')}
+              {practice && (
+                <span className="rounded-md bg-secondary px-1.5 py-0.5 text-[11px] font-medium text-muted">
+                  {t('Luyện tập')}
+                </span>
+              )}
+            </p>
             <p role="status" className="text-sm text-muted">
               {phase === 'listening' && state.muted ? t('Micro đang tắt') : t(PHASE_LABELS[phase])}
             </p>
@@ -225,6 +236,7 @@ export function InterviewRoom({
           {question?.traceTurnId && traces[question.traceTurnId] && (
             <TraceDisclosure steps={traces[question.traceTurnId]} />
           )}
+          {practice && question && !isStreaming && <PracticeHelp {...practice} />}
         </div>
 
         {guardWarning && (

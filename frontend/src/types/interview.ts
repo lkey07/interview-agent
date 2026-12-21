@@ -12,6 +12,7 @@ export interface TranscriptTurn {
 }
 
 export type AnswerInputMode = 'text' | 'voice';
+export type InterviewMode = 'exam' | 'practice';
 
 export interface ApiLogEntry {
   turn: number;
@@ -103,6 +104,12 @@ export interface CoreSessionView {
   remaining_seconds: number;
   question_id: string | null;
   bank_question_id?: string | null;
+  /** 'practice' offers hints and taking back the last answer. */
+  mode?: InterviewMode;
+  /** Practice: hints for the question being asked, how many more it may have, whether the last answer can be taken back. */
+  hints?: string[];
+  hints_left?: number;
+  can_redo?: boolean;
   utterance: string | null;
   progress: { asked: number; total: number };
   warnings: string[];
@@ -361,6 +368,10 @@ export interface CoreReport {
   }[];
   /** How each question with a spoken answer was spoken. */
   delivery?: SpokenDelivery[];
+  mode?: InterviewMode;
+  /** Practice: the hints given, and what they took from the average (already taken). */
+  hints?: { question_id: string; text: string; created_at: number }[];
+  hint_penalty?: number;
   /** Answers given again after the interview; they do not change its score. */
   retries?: AnswerRetry[];
   /** How often each question can be answered again. */
@@ -389,6 +400,7 @@ export interface MemorySessionRecord {
   level: 'intern' | 'junior' | 'middle' | 'senior';
   scores: Record<string, number>;
   average_score: number | null;
+  mode?: InterviewMode;
 }
 
 export interface CandidateMemory {

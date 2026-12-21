@@ -222,7 +222,7 @@ def create_app(settings, service, identity_provider):
         app.add_api_route('/v1/sessions/{session_id}/' + action, control, methods=['POST'],
                           name=action, response_model=SessionView)
 
-    for action in ('prepare', 'pause', 'resume', 'finish', 'start_coding'):
+    for action in ('prepare', 'pause', 'resume', 'finish', 'start_coding', 'hint', 'redo'):
         register_control(action)
 
     @app.post('/v1/sessions/{session_id}/retry', response_model=SessionView)

@@ -55,11 +55,13 @@ export default function CandidateConsentPage() {
     level: string;
     duration: number;
     language: InterviewLanguage;
+    mode: 'exam' | 'practice';
   }>({
     role: defaultInterviewRole,
     level: 'junior',
     duration: 45,
     language: defaultInterviewLanguage,
+    mode: 'exam',
   });
   const [stage, setStage] = useState<'consent' | 'upload' | 'session' | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -121,6 +123,7 @@ export default function CandidateConsentPage() {
       level: selectedLevel?.value || 'junior',
       duration: [30, 45, 60].includes(duration) ? duration : 45,
       language: selectedLanguage?.value || defaultInterviewLanguage,
+      mode: query.get('mode') === 'practice' ? 'practice' : 'exam',
     });
   }, []);
 
@@ -216,6 +219,7 @@ export default function CandidateConsentPage() {
     interviewLevels.find((level) => level.value === config.level)?.label,
     t('{0} phút', config.duration),
     t(languageLabel(config.language)),
+    ...(config.mode === 'practice' ? [t('Luyện tập')] : []),
   ].join(' · ');
 
   const changeDraft = (patch: Partial<DocumentDraft>) => {
@@ -301,6 +305,7 @@ export default function CandidateConsentPage() {
           level: config.level,
           duration_minutes: config.duration,
           language: config.language,
+          mode: config.mode,
           cv_id: documents.cv_id,
           jd_id: documents.jd_id,
         }),

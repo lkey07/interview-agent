@@ -21,6 +21,7 @@ class CoreError(Exception):
             'AUDIO_TOO_LARGE': 'Bản ghi âm quá dài. Hãy chia câu trả lời thành các đoạn ngắn hơn.',
             'INVALID_SPEECH_TEXT': 'Không có nội dung để đọc.',
             'SPEECH_TEXT_TOO_LONG': 'Nội dung quá dài để đọc thành tiếng.',
+            'HINT_LIMIT_REACHED': 'Câu này đã dùng hết gợi ý.',
             'RETRY_LIMIT_REACHED': 'Bạn đã trả lời lại câu này 3 lần. Hãy luyện thêm rồi làm một buổi phỏng vấn mới.',
             'ANSWER_BLOCKED': 'Câu trả lời có lời chỉ dẫn cho AI nên không được chấm. Hãy trả lời câu hỏi.',
             'GRADING_UNAVAILABLE': 'AI chưa chấm được câu trả lời này. Hãy thử lại sau ít phút.',

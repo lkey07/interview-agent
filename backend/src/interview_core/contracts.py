@@ -276,6 +276,8 @@ class SessionConfig(Contract):
     # Accepted for older clients; the prepared scenario determines its own count.
     question_count: int | None = Field(default=None, ge=1, le=12)
     consent_ref: str = Field(min_length=1, max_length=200)
+    # 'practice' offers hints (each costs a little of that question's score) and taking back the last answer.
+    mode: Literal['exam', 'practice'] = 'exam'
 
 
 class Turn(Contract):
@@ -291,6 +293,13 @@ class Turn(Contract):
     # 'voice': the candidate spoke and the browser transcribed it (the text may carry
     # recognition errors). Assistant turns and older turns are 'text'.
     input_mode: Literal['text', 'voice'] = 'text'
+
+
+class Hint(Contract):
+    """A hint given in practice mode for the question being answered."""
+    question_id: str
+    text: str
+    created_at: float
 
 
 class SpeechTiming(Contract):
@@ -724,6 +733,7 @@ class MemorySessionRecord(Contract):
     level: Level = 'junior'
     scores: dict[str, int] = Field(default_factory=dict)
     average_score: float | None = Field(default=None, ge=1, le=5)
+    mode: Literal['exam', 'practice'] = 'exam'
 
 
 class CandidateMemory(Contract):
@@ -1017,6 +1027,9 @@ class SessionState(Contract):
     retries: list[AnswerRetry] = Field(default_factory=list)
     # turn_id -> how a spoken answer went. Kept apart from the turns, which prompts carry.
     speech_timings: dict[str, SpeechTiming] = Field(default_factory=dict)
+    # Practice mode: the hints given, and the state before the last answer so that it can be taken back.
+    hints: list[Hint] = Field(default_factory=list)
+    redo_point: dict[str, Any] | None = None
 
     @property
     def questions(self) -> list[Question]:
@@ -1108,6 +1121,12 @@ class SessionView(Contract):
     blocked: bool = False
     block_reason: str | None = None
     block_message: str | None = None
+    mode: Literal['exam', 'practice'] = 'exam'
+    # Practice mode: hints for the question being asked, how many more it may have, and whether
+    # the last answer can be taken back.
+    hints: list[str] = Field(default_factory=list)
+    hints_left: int = 0
+    can_redo: bool = False
 
 
 class SandboxRunRequest(Contract):

@@ -33,6 +33,7 @@ const errors = {
   EXPLANATION_ALREADY_SAVED: 'Your explanation is already recorded.',
   FRAMEWORK_UNAVAILABLE: 'This role or level is not supported yet.',
   GEMINI_CONFIG_REQUIRED: 'The AI service is not configured.',
+  HINT_LIMIT_REACHED: 'No hints left for this question.',
   INTERNAL_ERROR: 'Something went wrong on the server. Please try again.',
   INVALID_AUDIO: 'The recording could not be read. Please speak again.',
   INVALID_CREDENTIALS: 'The email or password is not correct.',

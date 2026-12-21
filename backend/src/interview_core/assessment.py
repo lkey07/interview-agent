@@ -29,6 +29,7 @@ from .errors import CoreError
 from .fact_checking import check_facts
 from .llm import external
 from .memory_guard import iso_from_timestamp, merge_session_into_memory
+from .practice import with_hint_penalty
 from .privacy import Redactor
 from .telemetry import trace_tool
 
@@ -390,6 +391,10 @@ class AssessmentService:
             competency_titles=dict(state.scenario_topics),
             spoken_turn_ids=spoken_turn_ids, fact_checks=state.fact_checks)
         state.report = FeedbackReport.model_validate(await redactor.structure(report.model_dump()))
+        if state.config.mode == 'practice':
+            conclusion = with_hint_penalty(state.report.conclusion, state)
+            state.report.conclusion = conclusion
+            state.report.summary = final_conclusion(conclusion, state.config.language)
 
         memory_port = getattr(self.d, 'memory', None)
         if outcome.status == 'ready' and memory_port is not None:
@@ -407,6 +412,7 @@ class AssessmentService:
                     level=state.config.level,
                     scores=scored_map,
                     average_score=state.report.conclusion.average_score if state.report.conclusion else None,
+                    mode=state.config.mode,
                 )
                 plan_parts: list[str] = []
                 if state.report.practice_feedback is not None:

@@ -2,7 +2,7 @@ import { useT, type Message } from '@/lib/i18n';
 import Link from 'next/link';
 import type { ComponentProps, ReactNode } from 'react';
 import { AnswerAgain } from '@/components/interview/AnswerAgain';
-import { ChevronDown, Mic } from 'lucide-react';
+import { ChevronDown, Lightbulb, Mic } from 'lucide-react';
 import { FactChecks } from '@/components/interview/FactChecks';
 import { GradingCouncilPanel } from '@/components/interview/GradingCouncilPanel';
 import {
@@ -35,6 +35,9 @@ const WARNING_TEXT: Record<string, Message | undefined> = {
   PRACTICE_FEEDBACK_UNAVAILABLE: 'Chưa tạo được phản hồi chi tiết và kế hoạch cải thiện.',
   MEMORY_WRITE_FAILED: 'Chưa lưu được kết quả vào tiến bộ của bạn.',
 };
+
+/** What a hint takes from the score of its question; the backend takes the same from the average. */
+const HINT_PENALTY = 0.5;
 
 const SECTION_SUMMARY =
   'flex min-h-12 cursor-pointer list-none items-center gap-3 rounded-2xl px-4 py-3 transition-colors hover:bg-item-hover focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary [&::-webkit-details-marker]:hidden';
@@ -241,8 +244,11 @@ function QuestionCard({
   >;
 }) {
   const t = useT();
-  const score = scoreOf(evaluation);
   const id = evaluation.question_id;
+  const hints = (report.hints ?? []).filter((hint) => hint.question_id === id);
+  const graded = scoreOf(evaluation);
+  // Each hint takes HINT_PENALTY from the score of its question.
+  const score = graded === null ? null : Math.max(1, graded - HINT_PENALTY * hints.length);
   const answers = (report.answers ?? []).filter((answer) => answer.question_id === id);
   const retries = (report.retries ?? []).filter((retry) => retry.question_id === id);
   const practice = report.practice_feedback?.question_feedbacks.find(
@@ -256,7 +262,7 @@ function QuestionCard({
           <span
             className={`inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border text-base font-semibold tabular-nums ${badgeTone(score)}`}
           >
-            {score ?? '—'}
+            {score === null ? '—' : score.toLocaleString(t.locale, { maximumFractionDigits: 1 })}
           </span>
           <span className="min-w-0 flex-1">
             <span className="block font-medium leading-snug [overflow-wrap:anywhere]">
@@ -295,6 +301,28 @@ function QuestionCard({
               <p className="mt-1 text-[13px] text-muted">{t('Bạn chưa trả lời câu này.')}</p>
             )}
           </div>
+          {hints.length > 0 && (
+            <div>
+              <Label>
+                {t(
+                  'Đã dùng {0} gợi ý: trừ {1} điểm',
+                  hints.length,
+                  (HINT_PENALTY * hints.length).toLocaleString(t.locale),
+                )}
+              </Label>
+              <ul className="mt-1.5 space-y-1 text-[13px] leading-relaxed">
+                {hints.map((hint, index) => (
+                  <li key={index} className="flex gap-2">
+                    <Lightbulb
+                      className="mt-0.5 h-3.5 w-3.5 shrink-0 text-warning"
+                      aria-hidden="true"
+                    />
+                    {hint.text}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
           {delivery && <QuestionDelivery item={delivery} />}
           <QuestionBlock
             evaluation={evaluation}
@@ -481,8 +509,13 @@ export function InterviewReport({
       <section className="ui-card rise-in space-y-4 p-4 sm:p-5" aria-labelledby="report-overview">
         <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
           <div className="min-w-0">
-            <h2 id="report-overview" className="text-sm text-muted">
+            <h2 id="report-overview" className="flex items-center gap-2 text-sm text-muted">
               {t('Kết quả phỏng vấn')}
+              {report.mode === 'practice' && (
+                <span className="rounded-md bg-secondary px-1.5 py-0.5 text-[11px] font-medium">
+                  {t('Luyện tập')}
+                </span>
+              )}
             </h2>
             {conclusion?.average_score != null ? (
               <p className="mt-1 flex flex-wrap items-baseline gap-x-3">
@@ -504,6 +537,19 @@ export function InterviewReport({
             {gradingFailed && (
               <p className="mt-1 text-sm text-muted">
                 {t('Câu trả lời của bạn vẫn được lưu. Hãy chấm lại, thường mất dưới một phút.')}
+              </p>
+            )}
+            {!!report.hint_penalty && (
+              <p className="mt-1 text-sm text-muted">
+                {t(
+                  'Đã trừ {0} điểm vì dùng {1} gợi ý.',
+                  report.hint_penalty.toLocaleString(t.locale, { maximumFractionDigits: 2 }),
+                  (report.hints ?? []).filter((hint) =>
+                    report.question_evaluations.some(
+                      (item) => item.question_id === hint.question_id && item.status === 'scored',
+                    ),
+                  ).length,
+                )}
               </p>
             )}
             {report.coding && codingTotal > 0 && (

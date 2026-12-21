@@ -38,6 +38,7 @@ ALLOWED_SESSION_KEYS = frozenset({
     'level',
     'scores',
     'average_score',
+    'mode',
 })
 
 FORBIDDEN_PII_KEY_TOKENS = (

@@ -9,9 +9,11 @@ import {
   durations,
   interviewLanguages,
   interviewLevels,
+  interviewModes,
   interviewRoles,
   type InterviewLanguage,
   type InterviewLevel,
+  type InterviewModeChoice,
   type InterviewRole,
 } from '@/lib/interview-options';
 import { startHref } from '@/lib/sessions';
@@ -197,6 +199,7 @@ export type StartChoice = {
   level: InterviewLevel;
   duration: number;
   language: InterviewLanguage;
+  mode: InterviewModeChoice;
 };
 
 /** Chọn vai trò, cấp độ, thời lượng và ngôn ngữ rồi sang bước tải tài liệu. */
@@ -206,6 +209,7 @@ export function StartForm({ initial }: { initial: StartChoice }) {
   const [level, setLevel] = useState(initial.level);
   const [duration, setDuration] = useState(initial.duration);
   const [language, setLanguage] = useState(initial.language);
+  const [mode, setMode] = useState(initial.mode);
 
   return (
     <section className="ui-ink relative p-6 shadow-lift sm:p-8" aria-labelledby="quick-start">
@@ -257,8 +261,25 @@ export function StartForm({ initial }: { initial: StartChoice }) {
             onChange={setLanguage}
           />
         </div>
+        <div className="mt-5">
+          <span className="mb-2 block text-sm font-semibold">{t('Chế độ')}</span>
+          <SegmentedControl
+            label={t('Chế độ')}
+            tone="ink"
+            options={interviewModes.map((item) => ({ value: item.value, label: t(item.label) }))}
+            value={mode}
+            onChange={setMode}
+          />
+          <p className="mt-2 text-xs leading-relaxed text-ink-muted">
+            {mode === 'practice'
+              ? t(
+                  'Được xin gợi ý (mỗi gợi ý trừ 0,5 điểm của câu đó) và làm lại câu trả lời vừa gửi.',
+                )
+              : t('Như phỏng vấn thật: không gợi ý, không làm lại.')}
+          </p>
+        </div>
         <Link
-          href={startHref({ role, level, duration, language })}
+          href={startHref({ role, level, duration, language, mode })}
           className="ui-btn ui-btn-primary group mt-8 flex min-h-14 w-full text-base"
         >
           {t('Tiếp tục')}
