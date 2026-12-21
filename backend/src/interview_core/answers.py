@@ -3,7 +3,8 @@
 A skip ("bỏ qua", "skip this one") gives no evidence, so the question is left ungraded.
 An "I don't know" answer is different: it is evidence that the candidate cannot answer,
 so it is graded (as the lowest score) instead of being treated as a skip.
-Both end the current question without a follow-up.
+Both end the current question without a follow-up. "I don't know this, let us skip it" is both:
+what the candidate cannot answer counts, whichever way they ask to go on.
 
 Detection is deliberately conservative: an answer counts as "I don't know" only when it is
 short, contains an admission phrase, and does not go on to attempt an answer ("but",
@@ -19,14 +20,24 @@ SKIPS = frozenset({'bỏ qua', 'skip', 'next', 'next question', 'câu tiếp', '
 # Politeness and pointers that do not change the meaning of a short reply.
 _FILLER = re.compile(
     r"\b(xin lỗi|sorry|please|xin|cho (?:em|tôi|mình)|dạ|vâng|ạ|à|nhé|nha|nhá|ah|uh|um|hmm|ok|okay|"
-    r"câu (?:này|hỏi này)|phần này|this one|this question|the question|for now|thôi|luôn|nữa)\b")
+    r"câu (?:này|hỏi này)|phần này|this one|this question|the question|for now|thôi|luôn|nữa|"
+    r"ừ|ừm|ờ|ờm|ô|ồ|ơ|ôi|er|erm|oh|hm)\b")
+# Asking for a moment to think: neither an answer nor a sign of one ("để em nghĩ" is not "em nghĩ là").
+_THINKING = re.compile(
+    r"\b(?:(?:để|cho|chờ|đợi)\s+(?:em|tôi|mình|con)\s+(?:xin\s+)?(?:suy\s+nghĩ|nghĩ|nhớ|xem)"
+    r"(?:\s+(?:lại|thêm|đã|một|chút|tí|lát|xíu))*|let\s+me\s+(?:think|see)(?:\s+(?:about\s+(?:it|that|this)|"
+    r"for\s+)?(?:\s*(?:a|one)\s+(?:second|moment|minute))?)?)\b")
 _ADMISSION = re.compile(
-    r"(\bi\s*(?:really\s*|honestly\s*|just\s*)?(?:do\s*not|don'?t|dont)\s*(?:really\s*)?(?:know|remember)\b|"
+    r"(\bi\s*(?:really\s*|honestly\s*|just\s*)?(?:do\s*not|don'?t|dont)\s*(?:really\s*)?(?:know|remember|recall)\b|"
+    r"\b(?:can'?t|cannot|can\s*not)\s*(?:really\s*)?(?:remember|recall|explain|think\s*of)\b|\bnot\s*(?:really\s*)?familiar\b|"
+    r"\bi\s*(?:have\s*|'?ve\s*)?(?:completely\s*|totally\s*)?forgot(?:ten)?\b(?!\s+to\b)|"
     r"\bidk\b|\bdunno\b|"
     r"\bno\s*(?:idea|clue)\b|\bnot\s*sure\b|\bunsure\b|\bhave\s*no\s*(?:idea|clue)\b|"
     r"\bcan'?t\s*answer\b|\bcannot\s*answer\b|\bhaven'?t\s*(?:learned|studied|used|worked)\b|"
     r"\bnever\s*(?:learned|studied|used|worked\s*with)\b|\bi\s*pass\b|"
-    r"không\s*biết|không\s*rõ|chưa\s*biết|không\s*nhớ|không\s*trả\s*lời\s*được|"
+    r"(?:không|chưa)\s*(?:còn\s*|hề\s*|thể\s*|thật\s*sự\s*|thực\s*sự\s*)?"
+    r"(?:biết|rõ|nhớ|nắm|rành|nghĩ\s*ra|hiểu\s*(?:rõ|sâu|về|phần)|trả\s*lời\s*được|giải\s*thích\s*được)\b|"
+    r"không\s*thể\s*(?:trả\s*lời|giải\s*thích)\b|nghĩ\s*(?:mãi\s*)?(?:không|chưa)\s*ra\b|quên\s*(?:mất|rồi|hết)\b|"
     r"chưa\s*(?:học|tìm\s*hiểu|làm|dùng|từng)|"
     r"^(?:em|tôi|mình)?\s*chịu$)")
 # Signs that the candidate goes on to attempt an answer: grade it normally.
@@ -67,7 +78,7 @@ def _normalize(text: str) -> str:
 
 def _core(text: str) -> str:
     """The reply without politeness words, e.g. "bỏ qua câu này ạ" -> "bỏ qua"."""
-    return " ".join(_FILLER.sub(" ", _normalize(text)).split())
+    return " ".join(_FILLER.sub(" ", _THINKING.sub(" ", _normalize(text))).split())
 
 
 # A request to move on without answering, however politely it is worded ("Dạ câu này em xin
@@ -102,7 +113,9 @@ def is_skip_answer(text: str) -> bool:
 def is_dont_know_answer(text: str) -> bool:
     """A short admission of not knowing, with no attempt at an answer."""
     normalized = _normalize(text)
-    if not normalized or len(normalized.split()) > _MAX_ADMISSION_WORDS or _ATTEMPT.search(normalized):
+    if not normalized or len(normalized.split()) > _MAX_ADMISSION_WORDS or is_clarification_request(text):
+        return False
+    if _ATTEMPT.search(_ADMISSION.sub(" ", _THINKING.sub(" ", normalized))):
         return False
     core = _core(text)
     if not _ADMISSION.search(core):
@@ -133,11 +146,28 @@ def answer_kind(text: str, model_label: str | None = None) -> str:
     if not core or len(core.split()) > _MAX_MODEL_LABEL_WORDS:
         # A long message is an answer whatever it admits; graders still see the admission.
         return 'answer'
-    if model_label == 'skip' and _SKIP.search(core):
-        return 'skip'
-    if model_label == 'dont_know' and _ADMISSION.search(core):
-        return 'dont_know'
+    if model_label in ('skip', 'dont_know'):
+        # The two labels are close ("I used AI for this and no longer know it, let us skip it"), so
+        # the words decide: the same message must not be graded once and left out the next time.
+        if _ADMISSION.search(core):
+            return 'dont_know'
+        if _SKIP.search(core):
+            return 'skip'
     return 'answer'
+
+
+_EMPTY_WORDS = frozenset({'là', 'thì', 'mà', 'và', 'rồi', 'nên', 'so', 'well', 'and', 'the', 'i', 'em', 'tôi', 'mình'})
+
+
+def says_nothing(text: str) -> bool:
+    """A fragment without content, such as "Ừm" or "Ô là", which speech recognition sends now and then."""
+    return all(word in _EMPTY_WORDS for word in _core(text).split())
+
+
+def could_not_answer(turns) -> bool:
+    """Whether everything said about a question is that the candidate does not know. Skips are left out before."""
+    said = [turn for turn in turns if not says_nothing(turn.text)]
+    return bool(said) and all(is_dont_know_turn(turn) for turn in said)
 
 
 def answers_question(turn) -> bool:
@@ -182,7 +212,7 @@ _CLARIFY = re.compile(
     rf"\b{_ADDRESS}\s+(?:có\s+thể\s+)?(?:nhắc|đọc|nói|lặp)\s+lại\b|"
     rf"\b{_ADDRESS}\s+(?:có\s+thể\s+)?(?:nói|giải\s+thích|làm)\s+rõ\b|"
     r"\bnhắc\s+lại\s+câu\s+hỏi\b|\bgiải\s+thích\s+(?:lại|rõ\s+hơn)\s+câu\s+hỏi\b|\bphạm\s+vi\s+(?:của\s+)?câu\s+hỏi\b|"
-    rf"\b(?:chưa|không)\s+(?:hiểu|rõ)\s+(?:câu\s+hỏi|ý\s+câu\s+hỏi|ý\s+{_ADDRESS})\b|"
+    rf"\b(?:chưa|không)\s+(?:(?:hiểu|nghe|nắm)(?:\s+(?:rõ|được|kịp|hết))?|rõ)\s+(?:câu\s+hỏi|ý\s+câu\s+hỏi|ý\s+{_ADDRESS})\b|"
     rf"\b{_SELF}\s+(?:có\s+)?(?:nên|cần|phải)\s+{_SCOPE_VERBS}\b.*\?|"
     r"\bhay\s+là\b.*\?)"
 )
@@ -311,8 +341,7 @@ def dont_know_only_competencies(answers_by_question: dict, competency_of: dict[s
     flags: dict[str, list[bool]] = {}
     for question_id, turns in answers_by_question.items():
         if turns:
-            flags.setdefault(competency_of[question_id], []).append(
-                all(is_dont_know_turn(turn) for turn in turns))
+            flags.setdefault(competency_of[question_id], []).append(could_not_answer(turns))
     return {cid for cid, values in flags.items() if all(values)}
 
 

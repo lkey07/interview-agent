@@ -10,6 +10,7 @@
 """
 
 import asyncio
+from types import SimpleNamespace
 
 import pytest
 from interview_core.answers import find_self_claim, is_clarification_request
@@ -37,6 +38,7 @@ from interview_core.contracts import (
     Turn,
     TurnDecision,
 )
+from interview_core.errors import CoreError
 from interview_core.interviewing import InterviewWorkflow, allowed_actions
 from interview_core.llm import Budget
 
@@ -452,3 +454,90 @@ def test_key_points_need_verbatim_quotes_and_bound_explanation():
     draft["questions"][0]["explanation"] = 3
     errors = run._validate_grader(GraderDraft.model_validate(draft), _grader_ctx())
     assert any("explanation must be at most 2" in e for e in errors)
+
+
+# -- questions with several parts -------------------------------------------------------------------
+
+FIXES = "I add an index on the filtered columns and stop selecting columns nobody reads."
+
+
+def _repaired(coverage, rubric="council-rubric-v5", language="en"):
+    """Completeness and comment after the adapter applied the rules to a grader that gave 5."""
+    from interview_app.adapters.grading.council import GraderDraft
+
+    evidence = [{"turn_id": "u1", "quote": FIXES}]
+    draft = GraderDraft.model_validate({
+        "questions": [{"question_id": "Q-01", "accuracy": 5, "completeness": 5, "explanation": 5,
+                       "comment": "Good answer.", "evidence": evidence,
+                       "key_points": [{"point": "index", "coverage": "covered", "quote": "add an index"},
+                                      {"point": "columns", "coverage": "covered", "quote": "stop selecting columns"}]}],
+        "competencies": [{"competency_id": "ops", "insufficient_evidence": False, "score": 5, "rationale": "Good.",
+                          "evidence": evidence, "confidence": 0.8}],
+        "feedback": []})
+    run = _council_run(rubric)
+    run._part_coverage = {item.question_id: item for item in coverage}
+    run._repair_grader_draft(draft, {**_grader_ctx(language), "proven_errors": {},
+                                     "turns": {"u1": Turn(turn_id="u1", role="user", question_id="Q-01", text=FIXES)}})
+    return draft.questions[0].completeness, draft.questions[0].comment
+
+
+def test_an_unanswered_part_limits_completeness_and_is_named():
+    from interview_core.contracts import PartCoverage
+
+    half = [PartCoverage(question_id="Q-01", parts=2, unanswered=["how to find it"])]
+    assert _repaired(half) == (3, "Good answer. Not answered: how to find it.")
+    assert _repaired(half, language="vi")[1] == "Good answer. Phần chưa trả lời: how to find it."
+    assert _repaired([PartCoverage(question_id="Q-01", parts=2, unanswered=[])]) == (5, "Good answer.")
+    assert _repaired([]) == (5, "Good answer.")
+
+
+def _parts(*parts):
+    return {"parts": [{"part": part, "says": says, "answer_quote": quote} for part, says, quote in parts]}
+
+
+def _check_parts(reply, question="How do you find and fix a slow query?"):
+    from evals.uc06.cases import make_state
+    from interview_core.answer_parts import check_parts
+    from interview_core.config import CoreSettings
+    from interview_core.contracts import GradeQuestion
+
+    async def same(value):
+        return value
+
+    class Model:
+        seen = None
+
+        async def count_tokens(self, messages):
+            return 1
+
+        async def structured(self, messages, schema, budget):
+            self.seen = messages[-1].content
+            if isinstance(reply, Exception):
+                raise reply
+            return schema.model_validate(reply)
+
+    state = make_state({"q-db-1": FIXES, "q-api-1": "Em không biết ạ."})
+    questions = [GradeQuestion(question_id=q.question_id, based_on=None, competency_id=q.competency_id, text=question)
+                 for q in state.questions]
+    model = Model()
+    ctx = CallContext(owner_id="o", session_id="s", run_id="r", operation_id="op")
+    found = asyncio.run(check_parts(state, questions, ctx, CoreSettings(),
+                                    SimpleNamespace(model=model, privacy=SimpleNamespace(redact_text=same))))
+    return found, model
+
+
+def test_parts_without_a_real_quote_count_as_unanswered():
+    from interview_core.contracts import PartCoverage
+
+    fixing = ("fixing", "adds an index", "I add an index on the filtered columns")
+    # Nothing said, or a "quote" that is not in the answer, such as the words of the question.
+    for finding in (("finding", None, None), ("finding", "reads the plan", "How do you find")):
+        found, model = _check_parts(_parts(finding, fixing))
+        assert found == [PartCoverage(question_id="q-db-1", parts=2, unanswered=["finding"])]
+    assert "Em không biết" not in model.seen  # An admission has nothing to split.
+    assert _check_parts(_parts(fixing))[0] == []  # One part: the graders' key points are enough.
+    assert _check_parts(_parts(fixing), "Why is this query slow?")[1].seen is None  # Nothing is joined: no call.
+
+
+def test_grading_goes_on_without_the_parts_check():
+    assert _check_parts(CoreError("MODEL_UNAVAILABLE", status=503, retryable=True))[0] == []

@@ -12,7 +12,7 @@ type Competency = CoreReport['competencies'][number];
 type QuestionEvaluation = CoreReport['question_evaluations'][number];
 type Quote = { turn_id: string; quote: string };
 
-// Same scale as the grading rubric; used when an older report carries no rubric_level_matched.
+// Same scale as the grading rubric.
 const RUBRIC_LEVELS: Record<number, Message> = {
   1: 'Thiếu hoặc sai cơ bản',
   2: 'Yếu: thiếu nhiều ý hoặc có lỗi lớn',
@@ -245,17 +245,14 @@ function CompetencyCard({
   // Quotes already shown under a strength or improvement are not repeated.
   const shown = new Set(feedback.flatMap((item) => item.evidence.map((e) => e.quote)));
   const otherEvidence = competency.evidence.filter((e) => !shown.has(e.quote));
-  // The rubrics are written in Vietnamese.
+  // Not rubric_level_matched: it describes what is typical for the level, for example an error that
+  // this candidate did not make.
   const level =
-    competency.rubric_level_matched &&
-    competency.score !== null &&
-    isVietnamese(competency.rubric_level_matched) === (t.language === 'vi')
-      ? competency.rubric_level_matched
-      : competency.score !== null
-        ? t(RUBRIC_LEVELS[competency.score])
-        : competency.status === 'unavailable'
-          ? t('Chưa thể chấm')
-          : t('Chưa đủ dữ liệu để chấm');
+    competency.score !== null
+      ? t(RUBRIC_LEVELS[competency.score])
+      : competency.status === 'unavailable'
+        ? t('Chưa thể chấm')
+        : t('Chưa đủ dữ liệu để chấm');
 
   return (
     <li>

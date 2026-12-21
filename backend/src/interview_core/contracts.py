@@ -383,6 +383,13 @@ class FactCheck(Contract):
     sources: list[FactSource] = Field(min_length=1)
 
 
+class PartCoverage(Contract):
+    """A question that asks for several things, and those the answer says nothing about."""
+    question_id: str
+    parts: int = Field(ge=2)
+    unanswered: list[str]
+
+
 class GradeQuestion(Contract):
     question_id: str
     bank_question_id: str | None = Field(default=None, min_length=1)
@@ -407,6 +414,7 @@ class GradeRequest(Contract):
     claim_checks: list[ClaimCheck] = Field(default_factory=list)
     # Technical statements verified against documentation, code or a run.
     fact_checks: list[FactCheck] = Field(default_factory=list)
+    part_coverage: list[PartCoverage] = Field(default_factory=list)
 
 
 class QuestionEvaluation(Contract):
@@ -968,6 +976,7 @@ class SessionState(Contract):
     recheck_points: dict[str, list[str]] = Field(default_factory=dict)
     # None until the finished interview was checked, so a retried grading does not check again.
     fact_checks: list[FactCheck] | None = None
+    part_coverage: list[PartCoverage] | None = None
 
     @property
     def questions(self) -> list[Question]:

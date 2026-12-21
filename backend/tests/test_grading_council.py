@@ -79,7 +79,7 @@ def test_build_grader_council_options(monkeypatch):
     monkeypatch.delenv("COUNCIL_RUBRIC_VERSION", raising=False)
     monkeypatch.delenv("COUNCIL_AGENT_MODELS", raising=False)
     council = build_grader(object(), settings, "council")
-    assert council.rubric_version == "council-rubric-v4"
+    assert council.rubric_version == "council-rubric-v5"
     assert council.model_labels["grader_critic"] == "gemini-test"
 
     monkeypatch.setenv("COUNCIL_RUBRIC_VERSION", "council-rubric-v1")
@@ -106,6 +106,11 @@ def test_build_grader_council_options(monkeypatch):
     ("I'm not sure.", False, True), ("No idea", False, True), ("idk", False, True),
     ("Em chịu", False, True), ("Mình không nhớ", False, True), ("I haven't used Terraform", False, True),
     ("Em không trả lời được câu này", False, True), ("Honestly, I don't know.", False, True),
+    ("Tôi chưa nghĩ ra.", False, True), ("Em nghĩ mãi không ra ạ", False, True), ("Em quên mất rồi", False, True),
+    ("Phần này em chưa nắm được ạ", False, True), ("Em không nắm rõ nữa", False, True), ("I can't recall.", False, True),
+    ("I've completely forgotten.", False, True), ("I'm not familiar with Kafka", False, True),
+    ("Để em nghĩ một chút. Em không biết ạ.", False, True), ("Let me think. I don't know.", False, True),
+    ("Em không biết, mình qua câu khác nhé", False, True),
     ("Bỏ qua câu này ạ", True, False), ("Skip this one please", True, False), ("next question", True, False),
     ("cho em qua câu khác", True, False),
     # Real answers or stop-word utterances (handled by UI /finish button, not chat text).
@@ -115,6 +120,8 @@ def test_build_grader_council_options(monkeypatch):
     ("Em không chắc nhưng em nghĩ CI là tích hợp liên tục", False, False),
     ("Hệ thống chịu tải bằng load balancer", False, False),
     ("Em chưa làm thực tế nhưng em biết Terraform dùng HCL", False, False),
+    ("Em không hiểu rõ câu hỏi ạ", False, False), ("I forgot to close the connection", False, False),
+    ("Do quên đóng kết nối nên hết pool", False, False), ("Để em nghĩ một chút", False, False),
     ("A skip list", False, False), ("skip connections in ResNet", False, False),
 ])
 def test_skip_and_dont_know_are_distinct(text, skip, dont_know):
@@ -127,6 +134,73 @@ def test_skip_and_dont_know_are_distinct(text, skip, dont_know):
     assert is_skip_answer(text) is skip
     assert is_dont_know_answer(text) is dont_know
     assert ends_question(text) is (skip or dont_know)
+
+
+@pytest.mark.parametrize("label", ["skip", "dont_know"])
+@pytest.mark.parametrize("text", [
+    "Trong quá trình xây dựng code, tôi có sử dụng AI để code phần này nên bây giờ tôi cũng không nắm rõ nữa. "
+    "Hãy bỏ qua câu này nhé.",
+    "Phần này giống như trước, trong lúc code em sử dụng AI nên bây giờ em chưa nắm rõ code. Mình bỏ qua câu này nhé.",
+    "I let an assistant write that part of the project, so I can't explain how it works any more. Can we skip it?",
+])
+def test_the_same_admission_is_graded_whichever_label_the_model_gives(text, label):
+    from interview_core.answers import answer_kind
+
+    assert answer_kind(text, label) == "dont_know"
+
+
+def test_a_fragment_does_not_hide_an_admission():
+    from interview_app.adapters.grading.basic import _dont_know_question_ids
+    from interview_core.contracts import Turn
+
+    def turns(*texts):
+        return [Turn(turn_id=f"u{i}", role="user", question_id="q", text=text) for i, text in enumerate(texts)]
+
+    assert _dont_know_question_ids({"q": turns("Ô là", "Tôi chưa nghĩ ra.")}) == {"q"}
+    assert _dont_know_question_ids({"q": turns("Index giúp tìm nhanh.", "Tôi chưa nghĩ ra.")}) == set()
+    assert _dont_know_question_ids({"q": turns("Ô là")}) == set()
+
+
+def _grade_database(scores, **grader):
+    """The council's database score for a strong answer and an admission."""
+    from evals.uc06.cases import BEHAV, CRITIC, GOOD_ANSWERS, TECH, make_state, run_council
+    from evals.uc06.fakes import ScriptedGrader
+    from interview_core.contracts import Question
+
+    state = make_state({"q-db-1": GOOD_ANSWERS["q-db-1"]})
+    first = state.scenario.sections[0].questions[0]
+    second = Question(**{**first.model_dump(), "question_id": "q-db-9", "text": "Deadlock là gì?"})
+    state.scenario.sections[0].questions.append(second)
+    state.transcript += [
+        state.transcript[0].model_copy(update={"turn_id": "q9", "role": "assistant", "question_id": "q-db-9", "text": second.text}),
+        state.transcript[0].model_copy(update={"turn_id": "a9", "role": "user", "question_id": "q-db-9", "text": "Em không biết ạ."})]
+    graders = {gid: ScriptedGrader({"DATABASE": score}, **grader) for gid, score in zip((TECH, BEHAV, CRITIC), scores)}
+    status, report = asyncio.run(run_council(state, graders))
+    assert status == 200
+    return next(item for item in report.competencies if item.competency_id == "DATABASE")
+
+
+def test_a_competency_scores_around_the_average_of_its_questions():
+    from types import SimpleNamespace
+
+    from interview_app.adapters.grading.council import near_question_average
+
+    def question(*dims):
+        return SimpleNamespace(**dict(zip(("accuracy", "completeness", "explanation"), dims)))
+
+    strong, unknown = question(5, 5, 5), question(1, 1, 1)
+    assert near_question_average(2, [strong, unknown]) == 3
+    assert near_question_average(5, [strong, unknown]) == 3
+    good = question(5, 4, 4)
+    assert [near_question_average(score, [good, unknown]) for score in (1, 2, 3, 4)] == [2, 2, 3, 3]
+    # Insufficient evidence stays; one question keeps the grader's overall judgement.
+    assert near_question_average(0, [strong, unknown]) == 0
+    assert near_question_average(2, [strong]) == 2
+
+
+def test_council_keeps_a_competency_next_to_its_questions():
+    # Every grader gives both questions its holistic score; the admission is then set to 1.
+    assert _grade_database((5, 5, 5)).score == 3
 
 
 def test_basic_grader_scores_dont_know_lowest_and_caps_competency():

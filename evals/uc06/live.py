@@ -235,7 +235,7 @@ def build_model(fake: bool, items, timeout: float, allow_fallbacks: bool = False
 
 async def run_live(*, fake: bool = False, limit: int | None = None, repeats: int = 1,
                    concurrency: int = 2, timeout: float = 180,
-                   rubric_version: str = "council-rubric-v4", agent_models: str | None = None,
+                   rubric_version: str = "council-rubric-v5", agent_models: str | None = None,
                    bias_items: int = 0, bias_repeats: int = 1, bias_only: bool = False,
                    checkpoint: Path | None = None, resume: bool = False,
                    allow_fallbacks: bool = False, max_consecutive_failures: int = 3) -> dict:

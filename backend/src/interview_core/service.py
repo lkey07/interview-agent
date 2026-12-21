@@ -529,6 +529,7 @@ class CoreService:
                                     )
                             except TimeoutError:
                                 before.fact_checks = snapshot.fact_checks
+                                before.part_coverage = snapshot.part_coverage
                                 snapshot = before
                                 snapshot.warnings = ['GRADING_PENDING']
                                 status = 202
@@ -547,6 +548,7 @@ class CoreService:
                             state.warnings = snapshot.warnings
                             state.grading_job_id = snapshot.grading_job_id
                             state.fact_checks = snapshot.fact_checks
+                            state.part_coverage = snapshot.part_coverage
                             self._append_telemetry_logs(state, 'finish', collected)
                         else:
                             status = 200
