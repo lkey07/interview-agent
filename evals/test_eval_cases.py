@@ -3,9 +3,9 @@ from __future__ import annotations
 import asyncio
 import json
 import os
-from pathlib import Path
 import sys
 import unittest
+from pathlib import Path
 from uuid import uuid4
 
 # Setup paths
@@ -17,10 +17,12 @@ if str(ROOT_DIR) not in sys.path:
     sys.path.insert(0, str(ROOT_DIR))
 
 from dotenv import load_dotenv
+
 load_dotenv(ROOT_DIR / ".env")
 
 from interview_app.adapters.rag.redaction import redact_pii
 from interview_core.config import CoreSettings
+from interview_core.context import FullHistoryContext
 from interview_core.contracts import (
     CallContext,
     ClaimProbe,
@@ -32,7 +34,6 @@ from interview_core.contracts import (
     Turn,
     TurnDecision,
 )
-from interview_core.context import FullHistoryContext
 from interview_core.interviewing import InterviewWorkflow
 from interview_core.llm import Budget, LLMClient
 from interview_core.prompt_guard import PromptGuardResult

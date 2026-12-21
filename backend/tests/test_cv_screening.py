@@ -9,7 +9,12 @@ from reportlab.pdfgen import canvas
 from interview_app.adapters.rag.embedding import convert
 from interview_app.adapters.rag.hidden_text import visible_text
 from interview_app.adapters.rag.ingesting import _extract_pdf_chunks
-from interview_core.contracts import CompetencyProfile, SourceBundle, SourceDocument, SourceVersion
+from interview_core.contracts import (
+    CompetencyProfile,
+    SourceBundle,
+    SourceDocument,
+    SourceVersion,
+)
 from interview_core.prompt_guard import INJECTION_PLACEHOLDER, neutralize_injection
 from interview_core.sources import validate_profile
 

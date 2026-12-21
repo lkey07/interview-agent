@@ -5,10 +5,11 @@ import os
 from uuid import uuid4
 
 import pytest
+from sqlalchemy import create_engine, text
+
 from interview_app.adapters.storage.postgres import PostgresSessionStore
 from interview_app.database import upgrade
 from interview_app.retention import remove_expired
-from sqlalchemy import create_engine, text
 
 
 @pytest.fixture

@@ -1,5 +1,5 @@
-from pathlib import Path
 import sys
+from pathlib import Path
 
 BACKEND_SRC = Path(__file__).resolve().parent.parent / "src"
 if str(BACKEND_SRC) not in sys.path:
@@ -39,6 +39,7 @@ def test_known_names_case_insensitive():
 def test_ingested_chunks_are_nfc_so_llm_quotes_match():
     import unicodedata
     from types import SimpleNamespace
+
     from interview_app.adapters.rag.embedding import convert
 
     nfd = unicodedata.normalize("NFD", "Đảm bảo chất lượng dữ liệu")

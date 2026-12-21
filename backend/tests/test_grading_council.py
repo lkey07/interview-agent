@@ -11,12 +11,11 @@ ROOT = Path(__file__).resolve().parents[2]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
+from evals.uc06 import cases
+from evals.uc06.metrics import icc_2_1, krippendorff_alpha, mae
 from interview_app.adapters.grading import BasicGrader, GradingCouncil
 from interview_app.main import build_grader
 from interview_core.contracts import FeedbackReport
-
-from evals.uc06 import cases
-from evals.uc06.metrics import icc_2_1, krippendorff_alpha, mae
 
 
 @pytest.mark.parametrize("case", cases.CASES, ids=lambda case: case.__name__)
@@ -138,8 +137,8 @@ def test_skip_and_dont_know_are_distinct(text, skip, dont_know):
 
 @pytest.mark.parametrize("label", ["skip", "dont_know"])
 @pytest.mark.parametrize("text", [
-    "Trong quá trình xây dựng code, tôi có sử dụng AI để code phần này nên bây giờ tôi cũng không nắm rõ nữa. "
-    "Hãy bỏ qua câu này nhé.",
+    ("Trong quá trình xây dựng code, tôi có sử dụng AI để code phần này nên bây giờ tôi cũng không nắm rõ nữa. "
+    "Hãy bỏ qua câu này nhé."),
     "Phần này giống như trước, trong lúc code em sử dụng AI nên bây giờ em chưa nắm rõ code. Mình bỏ qua câu này nhé.",
     "I let an assistant write that part of the project, so I can't explain how it works any more. Can we skip it?",
 ])
@@ -163,7 +162,14 @@ def test_a_fragment_does_not_hide_an_admission():
 
 def _grade_database(scores, **grader):
     """The council's database score for a strong answer and an admission."""
-    from evals.uc06.cases import BEHAV, CRITIC, GOOD_ANSWERS, TECH, make_state, run_council
+    from evals.uc06.cases import (
+        BEHAV,
+        CRITIC,
+        GOOD_ANSWERS,
+        TECH,
+        make_state,
+        run_council,
+    )
     from evals.uc06.fakes import ScriptedGrader
     from interview_core.contracts import Question
 
@@ -295,8 +301,6 @@ def test_feedback_coverage_rules():
 
 def test_report_carries_titles_rubric_level_and_signals():
     """The report shows readable titles, the rubric level matched and the signals behind a score."""
-    from interview_app.adapters.grading.council import RUBRIC_LEVELS
-
     from evals.uc06.cases import (
         BEHAV,
         CRITIC,
@@ -306,6 +310,7 @@ def test_report_carries_titles_rubric_level_and_signals():
         run_council,
     )
     from evals.uc06.fakes import ScriptedGrader
+    from interview_app.adapters.grading.council import RUBRIC_LEVELS
 
     state = make_state({"q-db-1": GOOD_ANSWERS["q-db-1"]})
     state.scenario_topics = {"DATABASE": "Cơ sở dữ liệu"}
@@ -409,7 +414,10 @@ def test_basic_grader_failure_after_correction_is_retryable():
 
 
 def test_pick_council_signals_falls_back_to_aligned_grader_and_key_points():
-    from interview_core.assessment import backfill_competency_signals, pick_council_signals
+    from interview_core.assessment import (
+        backfill_competency_signals,
+        pick_council_signals,
+    )
     from interview_core.contracts import (
         CouncilCompetency,
         CouncilGraderInfo,
@@ -485,7 +493,14 @@ def test_pick_council_signals_falls_back_to_aligned_grader_and_key_points():
 
 
 def test_report_records_and_backfills_spoken_turn_ids():
-    from evals.uc06.cases import BEHAV, CRITIC, GOOD_ANSWERS, TECH, make_state, run_council
+    from evals.uc06.cases import (
+        BEHAV,
+        CRITIC,
+        GOOD_ANSWERS,
+        TECH,
+        make_state,
+        run_council,
+    )
     from evals.uc06.fakes import ScriptedGrader
     from interview_core.contracts import Principal
     from interview_core.service import CoreService
@@ -526,7 +541,14 @@ def test_report_records_and_backfills_spoken_turn_ids():
 
 
 def test_public_score_preserves_and_backfills_confidence():
-    from evals.uc06.cases import BEHAV, CRITIC, GOOD_ANSWERS, TECH, make_state, run_council
+    from evals.uc06.cases import (
+        BEHAV,
+        CRITIC,
+        GOOD_ANSWERS,
+        TECH,
+        make_state,
+        run_council,
+    )
     from evals.uc06.fakes import ScriptedGrader
     from interview_core.assessment import backfill_competency_signals
 
@@ -594,7 +616,14 @@ def test_council_loads_skill_md_and_invents_no_reference_answer():
 
 
 def test_quote_from_another_answer_does_not_void_the_grading():
-    from evals.uc06.cases import BEHAV, CRITIC, GOOD_ANSWERS, TECH, make_state, run_council
+    from evals.uc06.cases import (
+        BEHAV,
+        CRITIC,
+        GOOD_ANSWERS,
+        TECH,
+        make_state,
+        run_council,
+    )
     from evals.uc06.fakes import ScriptedGrader
 
     class Misplacing(ScriptedGrader):

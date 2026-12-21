@@ -1,17 +1,21 @@
 import asyncio
 import sys
-from pathlib import Path
 import unittest
+from pathlib import Path
 
 BACKEND_SRC = Path(__file__).resolve().parent.parent / "src"
 if str(BACKEND_SRC) not in sys.path:
     sys.path.insert(0, str(BACKEND_SRC))
 
-from langchain_core.messages import AIMessage, HumanMessage, RemoveMessage, ToolMessage, SystemMessage
+from langchain_core.messages import (
+    AIMessage,
+    HumanMessage,
+    RemoveMessage,
+    SystemMessage,
+    ToolMessage,
+)
 
 from interview_core.compactor import (
-    count_tokens,
-    format_checkpoint_message,
     generate_compaction_checkpoint,
     rebuild_context_messages,
     should_compact,
@@ -25,7 +29,6 @@ from interview_core.contracts import (
     CompactionMeta,
     Constraints,
     CoveredCompetency,
-    EvidenceChunk,
     NextAction,
     OpenItem,
     OpenRisk,

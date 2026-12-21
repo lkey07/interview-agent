@@ -3,10 +3,11 @@ in its trace, and tells the graders the text was transcribed."""
 
 import asyncio
 
+from test_turn_trace import Harness, folded, run
+
 from interview_app.adapters.identity.local import LocalPrivacy, UserPrivacy
 from interview_app.features.auth.service import InMemoryAuthStore
 from interview_core.contracts import Principal
-from test_turn_trace import Harness, folded, run
 
 
 def _post(client, auth, sid, turn_id, *, mode=None):
@@ -117,7 +118,8 @@ def test_graders_are_told_which_answers_were_spoken():
 
 def test_basic_grader_is_told_which_answers_were_spoken():
     import json
-    from evals.uc05.suite import ITEMS, _RecordingModel, _finish, _state
+
+    from evals.uc05.suite import ITEMS, _finish, _RecordingModel, _state
 
     state = _state(ITEMS[0])
     for turn in state.transcript:

@@ -18,19 +18,22 @@ ROOT = Path(__file__).resolve().parents[2]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
+from evals.uc06.cases import BEHAV, CRITIC, TECH, make_state
+from evals.uc06.fakes import ScriptedGrader, ScriptedModerator
 from interview_app.adapters.grading import GradingCouncil
 from interview_app.adapters.grading.rubric import QuestionGuidance
 from interview_app.features.interview_kb.admin_api import register_kb_admin_routes
 from interview_app.features.interview_kb.catalog_search import CatalogKnowledgePort
-from interview_app.features.interview_kb.scopes import QUESTIONS_READ, RUBRIC_READ, TokenRegistry
+from interview_app.features.interview_kb.scopes import (
+    QUESTIONS_READ,
+    RUBRIC_READ,
+    TokenRegistry,
+)
 from interview_app.features.interview_kb.wiring import build_kb_runtime
 from interview_app.features.knowledge.catalog import load_catalog
 from interview_app.main import build_grader
 from interview_core.contracts import Principal
 from interview_core.errors import CoreError
-
-from evals.uc06.cases import BEHAV, CRITIC, TECH, make_state
-from evals.uc06.fakes import ScriptedGrader, ScriptedModerator
 
 FIXTURES = ROOT / "evals" / "uc11" / "fixtures"
 QUESTIONS = [
@@ -93,10 +96,10 @@ def test_council_reads_reference_answers_through_mcp(kb):
     async def go():
         from types import SimpleNamespace as NS
 
+        from evals.uc06.cases import _NoopPrivacy
         from interview_core.assessment import AssessmentService
         from interview_core.contracts import CallContext
         from interview_core.llm import Budget
-        from evals.uc06.cases import _NoopPrivacy
 
         deps = NS(grader=council, privacy=_NoopPrivacy())
         ctx = CallContext(owner_id=state.owner_id, session_id=state.session_id, run_id="run-uc11", operation_id="op")
@@ -128,10 +131,10 @@ def test_council_grades_without_references_when_kb_fails():
     async def go():
         from types import SimpleNamespace as NS
 
+        from evals.uc06.cases import _NoopPrivacy
         from interview_core.assessment import AssessmentService
         from interview_core.contracts import CallContext
         from interview_core.llm import Budget
-        from evals.uc06.cases import _NoopPrivacy
 
         ctx = CallContext(owner_id=state.owner_id, session_id=state.session_id, run_id="run", operation_id="op")
         return await AssessmentService(NS(), NS(grader=council, privacy=_NoopPrivacy())).finish(
