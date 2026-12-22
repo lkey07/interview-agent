@@ -37,13 +37,13 @@ from .telemetry import record_event
 MINUTES_PER_STORY = 6
 
 
-class _RequirementLine(BaseModel):
+class RequirementLine(BaseModel):
     quote: str = Field(min_length=1, description='The requirement, copied literally from a job description passage.')
-    topic_id: str | None = Field(description='The topic this soft-skill requirement belongs to; null for any other requirement.')
+    topic_id: str | None = Field(description='The topic this requirement belongs to; null for any other requirement.')
 
 
-class _RequirementLines(BaseModel):
-    lines: list[_RequirementLine]
+class RequirementLines(BaseModel):
+    lines: list[RequirementLine]
 
 
 class _CvQuestion(BaseModel):
@@ -64,9 +64,8 @@ def locate(quote: str, chunks) -> SourceRef | None:
     return None
 
 
-def story_profile(lines: list[_RequirementLine], jd_chunks, topics: list[StoryTopic], config) -> CompetencyProfile:
-    """The job description split into soft-skill topics and all its other requirements."""
-    known = {topic.topic_id for topic in topics}
+def requirement_profile(lines: list[RequirementLine], jd_chunks, known: set[str], config) -> CompetencyProfile:
+    """The job description split into the topics of the interview and all its other requirements."""
     required: dict[str, Requirement] = {}
     others = []
     for line in lines:
@@ -141,14 +140,15 @@ async def plan_stories(state, bundle, memory, ctx, budget, settings, dependencie
             return None
 
     requirements, written = await asyncio.gather(
-        ask('story_requirements', {'topics': about, 'job_description': passages['jd']}, _RequirementLines),
+        ask('story_requirements', {'topics': about, 'job_description': passages['jd']}, RequirementLines),
         ask('story_questions', {
             'language': language, 'role': config.role, 'level': config.level, 'cv': passages['cv'],
             'topics': [{**item, 'general_questions': TOPIC_BY_ID[item['topic_id']].questions[language]} for item in about],
             **({'candidate_note': note} if note else {}),
         }, _CvQuestions))
 
-    state.profile = story_profile(requirements.lines if requirements else [], chunks['jd'], topics, config)
+    state.profile = requirement_profile(requirements.lines if requirements else [], chunks['jd'],
+                                        {topic.topic_id for topic in topics}, config)
     personal: dict[str, tuple[str, SourceRef]] = {}
     for item in written.questions if written else []:
         ref = locate(item.cv_quote, chunks['cv'])

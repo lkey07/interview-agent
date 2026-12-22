@@ -24,6 +24,7 @@ from .contracts import (
 from .errors import CoreError
 from .investigation import MAX_STEPS, investigate
 from .language import MAX_QUESTION_WORDS, has_vietnamese_diacritics, too_long_to_hear
+from .live_planning import plan_live_code
 from .llm import Budget, external
 from .openers import (
     choose_openers,
@@ -378,8 +379,8 @@ class PreparationWorkflow:
             state.source_scope = validate_sources(bundle, state.config)
             state.chunks = [c for d in bundle.documents for c in d.chunks]
             holder['bundle'] = bundle
-            behavioral = state.config.kind == 'behavioral'
-            if not behavioral:
+            technical = state.config.kind == 'technical'
+            if technical:
                 framework = await invoke_tool(
                     'get_competencies', self.d.knowledge.get_competencies, ctx, state.config.role, state.config.level)
                 holder['framework'] = CompetencyFramework.model_validate(framework)
@@ -392,7 +393,7 @@ class PreparationWorkflow:
                         holder['memory'] = await external(memory_port.memory_read(ctx.owner_id), budget)
                 except Exception:
                     holder['memory_warnings'] = ['MEMORY_UNAVAILABLE']
-            if not behavioral and getattr(self.d, 'code', None) is not None and hasattr(self.d.model, 'invoke_tools'):
+            if technical and getattr(self.d, 'code', None) is not None and hasattr(self.d.model, 'invoke_tools'):
                 holder['investigation'] = asyncio.create_task(investigate(
                     state, holder['framework'], bundle.model_copy(deep=True), ctx,
                     Budget(max_requests=MAX_STEPS + 1, max_tools=40, timeout=INVESTIGATION_TIMEOUT_S),
@@ -402,9 +403,10 @@ class PreparationWorkflow:
         async def plan(payload):
             if payload['status'] == 'pending':
                 return payload
-            if state.config.kind == 'behavioral':
-                warnings = await plan_stories(state, holder['bundle'], holder['memory'], ctx, budget, self.settings,
-                                              self.d, redactor)
+            if state.config.kind != 'technical':
+                plan_other = plan_stories if state.config.kind == 'behavioral' else plan_live_code
+                warnings = await plan_other(state, holder['bundle'], holder['memory'], ctx, budget, self.settings,
+                                            self.d, redactor)
                 state.status, state.warnings = 'READY', [*holder['memory_warnings'], *warnings]
                 return {'status': 'ready'}
             data = {'config': state.config.model_dump(exclude={'consent_ref', 'question_count'}), 'sources': holder['bundle'].model_dump(),

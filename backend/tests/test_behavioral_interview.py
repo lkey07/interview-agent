@@ -127,7 +127,7 @@ def test_every_question_can_be_asked_aloud_in_its_language():
 # -- preparation -------------------------------------------------------------------------------
 
 def test_the_job_descriptions_soft_skills_come_first_and_its_other_lines_stay_open():
-    state = prepare(Model(_RequirementLines=[LINES], _CvQuestions=[{"questions": [
+    state = prepare(Model(RequirementLines=[LINES], _CvQuestions=[{"questions": [
         cv_question("BHV-OWNERSHIP", "Trong dự án đặt lịch khám, kể về một lần bạn làm việc không ai giao."),
         cv_question("BHV-CONFLICT", "Bạn xử lý xung đột ra sao?", quote="công ty ABC"),  # Not in the CV.
         cv_question("BHV-FAILURE", "Tell me about a mistake in that project."),  # Wrong language.
@@ -149,23 +149,23 @@ def test_the_job_descriptions_soft_skills_come_first_and_its_other_lines_stay_op
 def test_about_half_of_the_questions_come_from_the_cv_and_the_first_does_not():
     written = {"questions": [cv_question(topic.topic_id, f"Trong dự án đặt lịch khám, kể về lần thứ {n} bạn gặp khó.")
                              for n, topic in enumerate(STORY_TOPICS)]}
-    state = prepare(Model(_RequirementLines=[LINES], _CvQuestions=[written]), duration_min=45)
+    state = prepare(Model(RequirementLines=[LINES], _CvQuestions=[written]), duration_min=45)
     assert [bool(q.source_refs) for q in state.scenario.questions] == [False, True, False, True, False, True, False]
 
 
 @pytest.mark.parametrize("minutes, level, count", [(5, "junior", 1), (30, "senior", 5), (60, "intern", 8), (60, "senior", 9)])
 def test_a_job_without_soft_skills_or_a_model_that_fails_still_gives_an_interview(minutes, level, count):
     failed = CoreError("INVALID_MODEL_OUTPUT")
-    state = prepare(Model(_RequirementLines=[{"lines": []}], _CvQuestions=[failed]), duration_min=minutes, level=level,
+    state = prepare(Model(RequirementLines=[{"lines": []}], _CvQuestions=[failed]), duration_min=minutes, level=level,
                     language="en")
     assert len(state.scenario.questions) == count and state.profile.required_competencies == []
     assert all(q.text in TOPIC_BY_ID[q.competency_id].questions["en"] for q in state.scenario.questions)
-    assert prepare(Model(_RequirementLines=[failed], _CvQuestions=[failed])).warnings == ["JOB_REQUIREMENTS_UNREAD"]
+    assert prepare(Model(RequirementLines=[failed], _CvQuestions=[failed])).warnings == ["JOB_REQUIREMENTS_UNREAD"]
 
 
 def test_weak_topics_come_first_and_shown_ones_last():
     memory = merged(None, {"BHV-LEARNING": 2, "BHV-TEAMWORK": 5, "BHV-CONFLICT": 4})
-    state = prepare(Model(_RequirementLines=[LINES], _CvQuestions=[{"questions": []}]), memory=memory, duration_min=30)
+    state = prepare(Model(RequirementLines=[LINES], _CvQuestions=[{"questions": []}]), memory=memory, duration_min=30)
     assert [q.competency_id for q in state.scenario.questions] == [
         "BHV-LEARNING", "BHV-OWNERSHIP", "BHV-FAILURE", "BHV-PROBLEM", "BHV-PRESSURE"]
     assert state.memory_weak_competencies == ["BHV-LEARNING"]
@@ -179,7 +179,7 @@ def story(kind="story", say=None, asks_about=None, **parts):
 
 
 def started(**changes):
-    state = prepare(Model(_RequirementLines=[LINES], _CvQuestions=[{"questions": []}]), **changes)
+    state = prepare(Model(RequirementLines=[LINES], _CvQuestions=[{"questions": []}]), **changes)
     state.status, state.question_index, state.active_since = "ACTIVE", 0, 0
     state.transcript = [Turn(turn_id="a-0", role="assistant", question_id="STORY-1", text=state.current_question.text)]
     return state

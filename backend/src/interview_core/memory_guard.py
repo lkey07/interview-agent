@@ -15,8 +15,10 @@ from .contracts import (
     MemorySessionRecord,
     ProgressDashboard,
     ReadinessItem,
+    SessionKind,
 )
 from .errors import CoreError
+from .live_problems import is_live_side
 from .story_topics import is_story_topic
 
 DEFAULT_RETENTION_DAYS = 90
@@ -52,6 +54,7 @@ ALLOWED_SESSION_KEYS = frozenset({
     'mode',
     'kind',
     'jd_id',
+    'problems',
 })
 
 FORBIDDEN_PII_KEY_TOKENS = (
@@ -362,13 +365,20 @@ def audit_memory_pii(payload: CandidateMemory | dict[str, Any]) -> list[str]:
     return sorted(set(violations))
 
 
-def _with_other_kind(target: JobTarget, before: JobTarget, kind: str) -> JobTarget:
-    """A technical and a behavioural interview each cover their own lines of the same job description.
+def topic_kind(competency_id: str) -> SessionKind:
+    """The kind of interview that scores this."""
+    if is_story_topic(competency_id):
+        return 'behavioral'
+    return 'live_code' if is_live_side(competency_id) else 'technical'
 
-    The new interview replaces what an earlier one of its kind found; what the other kind covers stays,
-    and a line is open only while neither covers it.
+
+def _with_other_kinds(target: JobTarget, before: JobTarget, kind: SessionKind) -> JobTarget:
+    """Each kind of interview covers its own lines of the same job description.
+
+    The new interview replaces what an earlier one of its kind found; what the other kinds cover stays,
+    and a line is open only while none covers it.
     """
-    others = [item for item in before.requirements if is_story_topic(item.competency_id) == (kind == 'technical')]
+    others = [item for item in before.requirements if topic_kind(item.competency_id) != kind]
     if not others:
         return target
     requirements = [*target.requirements, *others]
@@ -412,9 +422,9 @@ def merge_session_into_memory(
         and existing.target_role.strip().casefold() != session.role.strip().casefold()
     )
 
-    # Soft skills are the same for every role.
+    # Soft skills and solving problems in code are the same for every role.
     weak_set: set[str] = {
-        cid for cid in (existing.weak_competencies if existing else []) if not role_changed or is_story_topic(cid)
+        cid for cid in (existing.weak_competencies if existing else []) if not role_changed or topic_kind(cid) != 'technical'
     }
     for competency_id, score in session.scores.items():
         if score <= weak_threshold:
@@ -435,7 +445,7 @@ def merge_session_into_memory(
     if job_target is not None:
         same = next((item for item in job_targets if item.jd_id == job_target.jd_id), None)
         if same is not None:
-            job_target = _with_other_kind(job_target, same, session.kind)
+            job_target = _with_other_kinds(job_target, same, session.kind)
             if job_target.interview_date is None:
                 job_target = job_target.model_copy(update={'interview_date': same.interview_date})
         job_targets = [job_target, *(item for item in job_targets if item.jd_id != job_target.jd_id)]

@@ -22,8 +22,11 @@ from .contracts import (
 )
 from .errors import CoreError
 from .fact_checking import TIMEOUT_S as FACT_CHECK_TIMEOUT_S
+from .live_code import live_view
 from .observability import RUN_ACTIONS, RunMeasurement
 from .ports import (
+    NOTHING_PRINTED,
+    SANDBOX_BUSY,
     Clock,
     CoachPort,
     CodePort,
@@ -229,7 +232,7 @@ class CoreService:
                            plan_change_count=len(state.plan_changes),
                            plan_changes=state.plan_changes if state.status == 'COMPLETED' else [],
                            blocked=blocked, block_reason=block_reason, block_message=block_message,
-                           kind=state.config.kind,
+                           kind=state.config.kind, live=live_view(state, now),
                            **self._practice_view(state, asking))
 
     @staticmethod
@@ -237,6 +240,9 @@ class CoreService:
         from .practice import MAX_HINTS, hints_for
         if state.config.mode != 'practice':
             return {}
+        if state.live:
+            # Hints come with the problem (LiveView), and what was said while coding cannot be taken back.
+            return {'mode': 'practice'}
         hints = hints_for(state, asking.question_id) if asking else []
         return {'mode': 'practice', 'hints': hints,
                 'hints_left': MAX_HINTS - len(hints) if asking and state.status == 'ACTIVE' else 0,
@@ -259,9 +265,9 @@ class CoreService:
                 await op.commit(state, result)
                 return result
 
-    async def _mutate(self, principal, sid, action, body, key, callback, *, revision=None, timeout=None,
-                      view_extra: dict | None = None):
-        expected = body.expected_revision if revision is None else revision
+    async def _mutate(self, principal, sid, action, body, key, callback, *, timeout=None,
+                      view_extra: dict | None = None, any_revision=False):
+        expected = None if any_revision else body.expected_revision
         save_run = getattr(self.d.store, 'save_observability_run', None)
         measurement = None
         collected = []
@@ -279,7 +285,7 @@ class CoreService:
                     or (action == 'prepare' and state.status != 'PREPARING')
                 ):
                     # Preparation and grading are logical runs that can span several requests.
-                    run_id = ctx.run_id if action == 'answer' else str(uuid5(NAMESPACE_URL, f'interview-agent/{action}/{sid}'))
+                    run_id = ctx.run_id if action in ('answer', 'live') else str(uuid5(NAMESPACE_URL, f'interview-agent/{action}/{sid}'))
                     measurement = RunMeasurement(
                         run_id, action, time.time(), token_budget=self.settings.token_budgets[action],
                     )
@@ -308,6 +314,8 @@ class CoreService:
                             stop_trace_scope(scope_token)
                             stop_event_collection(collector_token)
                         self._append_telemetry_logs(state, action, collected)
+                        if action == 'live' and not any(event.kind == 'model_call' for event in collected):
+                            measurement = None  # A thought that was only written down is no run of the agent.
                         if measurement:
                             measurement.error_code = None
                             if status == 202:
@@ -412,7 +420,7 @@ class CoreService:
         view_extra: dict = {}
 
         async def apply(state, ctx):
-            if state.status != 'ACTIVE' or not state.current_question:
+            if state.status != 'ACTIVE' or not state.current_question or state.live:
                 raise CoreError('INVALID_TRANSITION', status=409)
             if body.answer_to_question_id != state.current_question.question_id:
                 raise CoreError('QUESTION_CONFLICT', status=409)
@@ -445,6 +453,49 @@ class CoreService:
                 view_extra['block_message'] = block_result.message
         return await self._mutate(principal, sid, 'answer', body, key, apply, view_extra=view_extra)
 
+    async def live(self, principal, sid, body, key):
+        """Something happened in a live-coding interview: speech, finished code, or a silence."""
+        from .live_code import LiveCodeTurn
+        check = getattr(self.d.privacy, 'check_speech_consent', None)
+        if check is not None and not await check(principal):
+            raise CoreError('SPEECH_CONSENT_REQUIRED', status=403)
+        view_extra: dict = {}
+
+        async def apply(state, ctx):
+            if state.status != 'ACTIVE' or not state.live:
+                raise CoreError('INVALID_TRANSITION', status=409)
+            if any(t.turn_id == body.client_turn_id for t in state.transcript):
+                raise CoreError('TURN_ALREADY_RECORDED', status=409)
+            if not self.d.model:
+                raise CoreError('MODEL_UNAVAILABLE', status=503, retryable=True)
+            budget = self.budget()
+            budget.request_timeout = TURN_REQUEST_TIMEOUT_S
+            text = await self.d.privacy.redact_text(body.text)
+            blocked = await LiveCodeTurn(self.settings, self.d, state, body, text, ctx, budget).run()
+            if blocked is not None:
+                view_extra.update(blocked=True, block_reason=blocked.reason, block_message=blocked.message)
+        return await self._mutate(principal, sid, 'live', body, key, apply, any_revision=True, view_extra=view_extra)
+
+    async def live_run(self, principal, sid, body, key):
+        """Run the candidate's program. It takes seconds, so the interview goes on meanwhile."""
+        state = await self.d.store.get_owned(sid, principal.owner_id)
+        if state.status != 'ACTIVE' or not state.live:
+            raise CoreError('INVALID_TRANSITION', status=409)
+        if not self.d.coding_sandbox:
+            raise CoreError('ADAPTER_UNAVAILABLE', status=503, retryable=True)
+        ctx = CallContext(owner_id=principal.owner_id, session_id=sid, run_id=str(uuid4()), operation_id=str(uuid4()))
+        output = await self.d.coding_sandbox.run_script(ctx, body.code)
+        if output == SANDBOX_BUSY:
+            raise CoreError('SANDBOX_BUSY', status=503, retryable=True)
+
+        async def apply(state, ctx):
+            if state.status not in ('ACTIVE', 'PAUSED') or not state.live:
+                raise CoreError('INVALID_TRANSITION', status=409)
+            state.live.output = '' if output == NOTHING_PRINTED else output
+            state.live.task.code = body.code
+            state.live.task.runs += 1
+        return await self._mutate(principal, sid, 'live_run', body, key, apply, any_revision=True)
+
     async def hint(self, principal, sid, body, key):
         """Practice mode: a hint for the question being asked, at a small cost to its score."""
         from .contracts import Hint
@@ -452,7 +503,7 @@ class CoreService:
 
         async def apply(state, ctx):
             question = state.current_question
-            if state.config.mode != 'practice' or state.status != 'ACTIVE' or not question:
+            if state.config.mode != 'practice' or state.status != 'ACTIVE' or not question or state.live:
                 raise CoreError('INVALID_TRANSITION', status=409)
             if len(hints_for(state, question.question_id)) >= MAX_HINTS:
                 raise CoreError('HINT_LIMIT_REACHED', status=429)
@@ -485,7 +536,7 @@ class CoreService:
 
         async def apply(state, ctx):
             asked = {t.question_id for t in state.transcript if t.role == 'assistant'}
-            if state.status != 'COMPLETED' or not state.report:
+            if state.status != 'COMPLETED' or not state.report or state.live:
                 raise CoreError('INVALID_TRANSITION', status=409)
             if body.question_id not in asked or body.question_id not in {q.question_id for q in state.questions}:
                 raise CoreError('QUESTION_CONFLICT', status=409)
@@ -708,7 +759,8 @@ class CoreService:
             if t.text.strip() and not first and (t.role == 'assistant' or answers_question(t)):
                 body['answers'].append({'question_id': t.question_id, 'turn_id': t.turn_id, 'text': t.text,
                                         'input_mode': t.input_mode, 'role': t.role})
-        body['delivery'] = delivery(state)
+        # While coding, pauses and half sentences are part of the work.
+        body['delivery'] = [] if state.live else delivery(state)
         body['mode'] = state.config.mode
         body['kind'] = state.config.kind
         body['hints'] = [hint.model_dump(mode='json') for hint in state.hints]

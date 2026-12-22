@@ -88,7 +88,7 @@ except MemoryError:
     emit({
         "ok": False,
         "kind": "memory",
-        "error": "MemoryError: vượt quá giới hạn bộ nhớ cho phép.",
+        "error": "MemoryError: the program used too much memory.",
         "stdout": stdout_buf.getvalue()[:2048],
         "runtime_ms": round(elapsed_ms, 2),
     })
@@ -186,7 +186,7 @@ def run_case(engine, module, linker, function, source, arguments, expected):
                     "output": None,
                     "stdout": "",
                     "runtime_ms": guest_ms,
-                    "error": "Chương trình chạy vượt quá giới hạn thời gian cho testcase này.",
+                    "error": "TimeoutError: the program took too long.",
                 }
             return {
                 "verdict": "Memory Limit Exceeded"
@@ -205,7 +205,7 @@ def run_case(engine, module, linker, function, source, arguments, expected):
             "output": None,
             "stdout": "",
             "runtime_ms": 0.0,
-            "error": "Đầu ra vượt quá giới hạn dung lượng cho phép.",
+            "error": "The program printed too much.",
         }
 
     try:
@@ -217,7 +217,7 @@ def run_case(engine, module, linker, function, source, arguments, expected):
             "output": None,
             "stdout": "",
             "runtime_ms": 0.0,
-            "error": err_text or "Không thể đọc kết quả từ trình thực thi.",
+            "error": err_text or "The result could not be read.",
         }
 
     if (not isinstance(envelope, dict) or
@@ -227,7 +227,7 @@ def run_case(engine, module, linker, function, source, arguments, expected):
             "output": None,
             "stdout": "",
             "runtime_ms": 0.0,
-            "error": "Đầu ra không hợp lệ.",
+            "error": "The output is not valid.",
         }
     stdout_text = (envelope.get("stdout") or "")[:MAX_STDOUT_CHARS]
     raw_runtime = envelope.get("runtime_ms")
@@ -262,7 +262,7 @@ def run_case(engine, module, linker, function, source, arguments, expected):
             "stdout": stdout_text,
             "stdout_truncated": bool(envelope.get("stdout_truncated")),
             "runtime_ms": runtime_ms,
-            "error": "Giá trị trả về không phải kiểu JSON hợp lệ.",
+            "error": "The returned value is not plain data.",
         }
 
     if not function:

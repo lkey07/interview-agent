@@ -29,6 +29,7 @@ from .contracts import (
 )
 from .errors import CoreError
 from .fact_checking import check_facts
+from .live_grading import grade_live
 from .llm import external
 from .memory_guard import iso_from_timestamp, merge_session_into_memory
 from .practice import with_hint_penalty
@@ -293,6 +294,8 @@ class AssessmentService:
         self.settings, self.d = settings, dependencies
 
     async def finish(self, state, ctx, budget):
+        if state.live is not None:
+            return await self._finish_live(state, ctx, budget)
         redactor = Redactor(self.d.privacy)
         questions = grade_questions(state)
         behavioral = state.config.kind == 'behavioral'
@@ -439,56 +442,83 @@ class AssessmentService:
             state.report.conclusion = conclusion
             state.report.summary = final_conclusion(conclusion, state.config.language)
 
-        memory_port = getattr(self.d, 'memory', None)
-        if outcome.status == 'ready' and memory_port is not None:
-            scored_map = {
-                item.competency_id: item.score
-                for item in state.report.competencies
-                if item.status == 'scored' and item.score is not None
-            }
-            if scored_map:
-                now_ts = self.d.clock.now()
-                session_rec = MemorySessionRecord(
-                    session_id=state.session_id,
-                    date=iso_from_timestamp(now_ts),
-                    role=state.config.role,
-                    level=state.config.level,
-                    scores=scored_map,
-                    average_score=state.report.conclusion.average_score if state.report.conclusion else None,
-                    mode=state.config.mode,
-                    kind=state.config.kind,
-                    jd_id=state.config.jd_id,
-                )
-                plan_parts: list[str] = []
-                if state.report.practice_feedback is not None:
-                    ip = state.report.practice_feedback.improvement_plan
-                    if ip.summary:
-                        plan_parts.append(ip.summary)
-                    if ip.next_session_focus:
-                        plan_parts.append(f'Trọng tâm phiên sau: {ip.next_session_focus}')
-                    for act in ip.action_items:
-                        if act.concrete_actions:
-                            plan_parts.append(f"{act.competency_id}: {'; '.join(act.concrete_actions)}")
-                elif state.report.conclusion and state.report.conclusion.improvement:
-                    plan_parts.append(state.report.conclusion.improvement.text)
-                # The plan steers the next technical interview; an empty one leaves it as it is.
-                plan_text = '' if behavioral else '\n'.join(plan_parts)
-                try:
-                    async with trace_tool('memory_read', session_id=ctx.session_id, run_id=ctx.run_id, sink=self.d.trace):
-                        existing_mem = await external(memory_port.memory_read(state.owner_id), budget)
-                    updated_mem = merge_session_into_memory(
-                        existing_mem,
-                        candidate_id=state.owner_id,
-                        session=session_rec,
-                        improvement_plan_text=plan_text,
-                        now_ts=now_ts,
-                        job_target=_job_target(state, session_rec.date),
-                    )
-                    async with trace_tool('memory_write', session_id=ctx.session_id, run_id=ctx.run_id, sink=self.d.trace):
-                        await external(memory_port.memory_write(state.owner_id, updated_mem), budget)
-                except Exception:
-                    warnings.append('MEMORY_WRITE_FAILED')
-                    state.report = state.report.model_copy(update={'warnings': warnings})
-
+        if outcome.status == 'ready':
+            await self._remember(state, ctx, budget, warnings)
         state.status, state.warnings = 'COMPLETED', warnings
         return 200
+
+    async def _finish_live(self, state, ctx, budget):
+        try:
+            grading = await grade_live(state, ctx, self.settings, budget, self.d)
+        except CoreError as exc:
+            if not exc.retryable:
+                raise
+            state.warnings = ['GRADING_PENDING']
+            return 202
+        conclusion = build_final_conclusion(grading.competencies, grading.feedback)
+        state.report = FeedbackReport.model_validate(await Redactor(self.d.privacy).structure(FeedbackReport(
+            summary=final_conclusion(conclusion, state.config.language), conclusion=conclusion,
+            competencies=grading.competencies, feedback=grading.feedback, warnings=grading.warnings,
+            competency_titles=dict(state.scenario_topics), live_code=grading.report,
+            spoken_turn_ids=[turn.turn_id for turn in state.transcript if turn.role == 'user'],
+        ).model_dump()))
+        warnings = list(grading.warnings)
+        if grading.status == 'scored':
+            await self._remember(state, ctx, budget, warnings)
+        state.status, state.warnings = 'COMPLETED', warnings
+        return 200
+
+    async def _remember(self, state, ctx, budget, warnings: list[str]) -> None:
+        """Add the graded interview to the candidate's long-term memory."""
+        memory_port = getattr(self.d, 'memory', None)
+        if memory_port is None:
+            return
+        scored_map = {
+            item.competency_id: item.score
+            for item in state.report.competencies
+            if item.status == 'scored' and item.score is not None
+        }
+        if scored_map:
+            now_ts = self.d.clock.now()
+            session_rec = MemorySessionRecord(
+                session_id=state.session_id,
+                date=iso_from_timestamp(now_ts),
+                role=state.config.role,
+                level=state.config.level,
+                scores=scored_map,
+                average_score=state.report.conclusion.average_score if state.report.conclusion else None,
+                mode=state.config.mode,
+                kind=state.config.kind,
+                jd_id=state.config.jd_id,
+                problems=[task.problem_id for task in state.live.tasks] if state.live else [],
+            )
+            plan_parts: list[str] = []
+            if state.report.practice_feedback is not None:
+                ip = state.report.practice_feedback.improvement_plan
+                if ip.summary:
+                    plan_parts.append(ip.summary)
+                if ip.next_session_focus:
+                    plan_parts.append(f'Trọng tâm phiên sau: {ip.next_session_focus}')
+                for act in ip.action_items:
+                    if act.concrete_actions:
+                        plan_parts.append(f"{act.competency_id}: {'; '.join(act.concrete_actions)}")
+            elif state.report.conclusion and state.report.conclusion.improvement:
+                plan_parts.append(state.report.conclusion.improvement.text)
+            # The plan steers the next technical interview; an empty one leaves it as it is.
+            plan_text = '' if state.config.kind != 'technical' else '\n'.join(plan_parts)
+            try:
+                async with trace_tool('memory_read', session_id=ctx.session_id, run_id=ctx.run_id, sink=self.d.trace):
+                    existing_mem = await external(memory_port.memory_read(state.owner_id), budget)
+                updated_mem = merge_session_into_memory(
+                    existing_mem,
+                    candidate_id=state.owner_id,
+                    session=session_rec,
+                    improvement_plan_text=plan_text,
+                    now_ts=now_ts,
+                    job_target=_job_target(state, session_rec.date),
+                )
+                async with trace_tool('memory_write', session_id=ctx.session_id, run_id=ctx.run_id, sink=self.d.trace):
+                    await external(memory_port.memory_write(state.owner_id, updated_mem), budget)
+            except Exception:
+                warnings.append('MEMORY_WRITE_FAILED')
+                state.report = state.report.model_copy(update={'warnings': warnings})

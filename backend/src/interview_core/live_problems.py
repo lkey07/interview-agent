@@ -674,3 +674,22 @@ PROBLEM_BY_ID = {problem.problem_id: problem for problem in LIVE_PROBLEMS}
 # The hardest problems need a senior; an easy one says little about somebody experienced.
 DIFFICULTIES: dict[str, tuple[Difficulty, ...]] = {
     'intern': ('easy',), 'junior': ('easy', 'medium'), 'middle': ('medium',), 'senior': ('medium', 'hard')}
+
+
+@dataclass(frozen=True)
+class LiveSide:
+    side_id: str
+    titles: dict[str, str]
+
+
+# What a live-coding interview is graded on; the same for every role, like the topics of stories.
+LIVE_SIDES = (
+    LiveSide('LIVE-APPROACH', _t('Hiểu đề và cách giải', 'Understanding and approach')),
+    LiveSide('LIVE-CODING', _t('Viết code', 'Writing code')),
+    LiveSide('LIVE-TESTING', _t('Kiểm thử', 'Testing')),
+    LiveSide('LIVE-COMMUNICATION', _t('Giao tiếp', 'Communication')),
+)
+
+
+def is_live_side(competency_id: str | None) -> bool:
+    return bool(competency_id) and competency_id.startswith('LIVE-')
