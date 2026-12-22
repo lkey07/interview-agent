@@ -16,7 +16,7 @@ _KEPT = frozenset({
     'session_id', 'owner_id', 'config', 'revision', 'status', 'source_scope', 'chunks', 'profile',
     'scenario', 'scenario_topics', 'approved_scenario_digest', 'memory_weak_competencies',
     'active_since', 'elapsed_seconds', 'api_call_count', 'total_input_tokens', 'total_output_tokens',
-    'api_logs', 'coding_paused', 'coding_deadline', 'coding_paused_at', 'grading_job_id',
+    'api_logs', 'grading_job_id',
     'grading_operation_id', 'report', 'fact_checks', 'part_coverage', 'retries', 'speech_timings',
     'hints', 'redo_point',
 })

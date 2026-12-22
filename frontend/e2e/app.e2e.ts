@@ -33,7 +33,6 @@ test('an interview goes from the documents to the result', async ({ page }) => {
   // Feedback speaks to the candidate, without internal codes.
   await expect(page.getByText('Bạn chưa nói về tính idempotent.')).toBeVisible();
   await expect(page.getByText('1 chủ đề chưa chấm được')).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Mở bài lập trình' })).toBeVisible();
   await expectUsable(page);
 
   // Each question can be read again and answered once more, beside its first grade.
@@ -93,7 +92,7 @@ test('the readiness map counts down to the interview and leads back to that job'
   await expect(page.getByText('Dùng lại CV và mô tả công việc lần trước')).toBeVisible();
 });
 
-test('a behavioural interview asks for stories and has no coding part', async ({ page }) => {
+test('a behavioural interview asks for stories', async ({ page }) => {
   await signIn(page);
   await page.goto('/');
   await page.getByRole('button', { name: 'Hành vi', exact: true }).click();
@@ -112,7 +111,6 @@ test('a behavioural interview asks for stories and has no coding part', async ({
 
   await page.getByRole('tab', { name: 'Kết quả' }).click();
   await expect(page.getByRole('heading', { name: /Kết quả phỏng vấn\s*Hành vi/ })).toBeVisible();
-  await expect(page.getByRole('tab', { name: 'Bài lập trình' })).toHaveCount(0);
   await expect(page.getByRole('button', { name: 'Mở bài lập trình' })).toHaveCount(0);
   await expect(page.getByRole('link', { name: 'Luyện điểm yếu' })).toHaveCount(0);
   const question = page.locator('details', {

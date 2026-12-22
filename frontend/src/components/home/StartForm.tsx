@@ -241,7 +241,7 @@ export function StartForm({ initial }: { initial: StartChoice }) {
           <p className="mt-2 text-xs leading-relaxed text-ink-muted">
             {kind === 'behavioral'
               ? t('Kể chuyện thật của bạn: làm việc nhóm, mâu thuẫn, thất bại, tự học…')
-              : t('Kiến thức và cách làm mà công việc cần, kèm bài lập trình không bắt buộc.')}
+              : t('Kiến thức và cách làm mà công việc cần.')}
           </p>
         </div>
         <div>

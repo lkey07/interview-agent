@@ -481,17 +481,11 @@ function CompetencyCard({
 export function InterviewReport({
   report,
   sessionId,
-  codingPassed,
-  codingTotal,
-  onOpenCoding,
   onRegrade,
   answerAgain,
 }: {
   report: CoreReport;
   sessionId: string;
-  codingPassed: number;
-  codingTotal: number;
-  onOpenCoding: () => void;
   onRegrade: () => void;
   /** Lets each question be answered again; left out where that is not possible. */
   answerAgain?: Omit<
@@ -510,7 +504,6 @@ export function InterviewReport({
   const warnings = [...new Set(report.warnings)]
     .filter((code) => code !== 'GRADING_UNAVAILABLE')
     .map((code) => (WARNING_TEXT[code] ? t(WARNING_TEXT[code]) : code));
-  const coding = report.coding ?? [];
   const spokenTurnIds = new Set(report.spoken_turn_ids ?? []);
 
   return (
@@ -565,11 +558,6 @@ export function InterviewReport({
                     ),
                   ).length,
                 )}
-              </p>
-            )}
-            {report.coding && codingTotal > 0 && (
-              <p className="mt-1 text-sm text-muted">
-                {t('Bài lập trình: đạt {0}/{1} test', codingPassed, codingTotal)}
               </p>
             )}
           </div>
@@ -760,78 +748,52 @@ export function InterviewReport({
         </section>
       )}
 
-      {/* Coding */}
-      {report.coding_pending && (
-        <section className="ui-card rise-in flex flex-wrap items-center justify-between gap-3 p-4 sm:p-5">
-          <div className="min-w-0 flex-1 basis-64">
-            <h3 className="text-base font-semibold">{t('Bài lập trình')}</h3>
-            <p className="mt-0.5 text-sm text-muted">
-              {t('Chưa có kết quả. Phần này không bắt buộc và không ảnh hưởng điểm phỏng vấn.')}
-            </p>
-          </div>
-          <button type="button" onClick={onOpenCoding} className="ui-btn ui-btn-secondary">
-            {t('Mở bài lập trình')}
-          </button>
-        </section>
-      )}
+      {/* Coding exercises of interviews from before they were removed */}
       {report.coding && (
         <section className="ui-card rise-in p-4 sm:p-5" aria-labelledby="report-coding">
           <h3 id="report-coding" className="text-base font-semibold">
             {t('Phần lập trình')}
           </h3>
-          {coding.length === 0 ? (
-            <p className="mt-2 text-sm text-muted">
-              {t('Không có bài lập trình trong phiên này.')}
-            </p>
-          ) : (
-            <ul className="mt-2 divide-y divide-border-strong text-sm">
-              {coding.map((item) => (
-                <li key={item.problem_id ?? item.title} className="min-w-0 py-3">
-                  <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-                    <h4 className="min-w-0 font-semibold [overflow-wrap:anywhere]">{item.title}</h4>
-                    <span className="text-[13px] text-muted">
-                      {item.system_error
-                        ? t('Lỗi hệ thống · Miễn tính điểm')
-                        : (item.submitted === false ? t('Chưa nộp · ') : '') +
-                          t(
-                            '{0}/{1} testcase đạt',
-                            item.tests_passed,
-                            item.tests_total ?? item.tests_passed,
-                          )}
-                      {item.runtime_ms != null && ` · ${Math.round(item.runtime_ms)} ms`}
-                    </span>
-                  </div>
-                  {item.review?.answer ? (
-                    <details className="group/review mt-1">
-                      <summary className="inline-flex min-h-9 cursor-pointer list-none items-center gap-1.5 rounded text-[13px] text-primary underline underline-offset-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary [&::-webkit-details-marker]:hidden">
-                        {t('Xem giải thích và nhận xét')}
-                        <ChevronDown
-                          className="h-4 w-4 shrink-0 transition-transform group-open/review:rotate-180"
-                          aria-hidden="true"
-                        />
-                      </summary>
-                      <div className="mt-2 space-y-2 break-words rounded-xl bg-secondary p-3 text-[13px] leading-relaxed">
-                        <pre className="overflow-x-auto whitespace-pre-wrap font-mono text-[13px] leading-6 text-muted [overflow-wrap:anywhere]">
-                          {t('Dòng {0} · {1}', item.review.line, item.review.quote)}
-                        </pre>
-                        <p>{item.review.quality}</p>
-                        <p className="font-semibold">{item.review.question}</p>
-                        <p className="whitespace-pre-wrap">{item.review.answer}</p>
-                        {item.review.feedback && (
-                          <div className="border-t border-border-strong pt-2">
-                            <p className="font-semibold">{t('Nhận xét phần giải thích')}</p>
-                            <p className="mt-1 whitespace-pre-line">{item.review.feedback}</p>
-                          </div>
-                        )}
-                      </div>
-                    </details>
-                  ) : item.review ? (
-                    <p className="mt-1 text-[13px] text-muted">{t('Chưa gửi phần giải thích.')}</p>
-                  ) : null}
-                </li>
-              ))}
-            </ul>
-          )}
+          <ul className="mt-2 divide-y divide-border-strong text-sm">
+            {report.coding.map((item) => (
+              <li key={item.problem_id ?? item.title} className="min-w-0 py-3">
+                <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+                  <h4 className="min-w-0 font-semibold [overflow-wrap:anywhere]">{item.title}</h4>
+                  <span className="text-[13px] text-muted">
+                    {t('{0}/{1} testcase đạt', item.tests_passed, item.tests_total)}
+                    {item.runtime_ms != null && ` · ${Math.round(item.runtime_ms)} ms`}
+                  </span>
+                </div>
+                {item.review?.answer ? (
+                  <details className="group/review mt-1">
+                    <summary className="inline-flex min-h-9 cursor-pointer list-none items-center gap-1.5 rounded text-[13px] text-primary underline underline-offset-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary [&::-webkit-details-marker]:hidden">
+                      {t('Xem giải thích và nhận xét')}
+                      <ChevronDown
+                        className="h-4 w-4 shrink-0 transition-transform group-open/review:rotate-180"
+                        aria-hidden="true"
+                      />
+                    </summary>
+                    <div className="mt-2 space-y-2 break-words rounded-xl bg-secondary p-3 text-[13px] leading-relaxed">
+                      <pre className="overflow-x-auto whitespace-pre-wrap font-mono text-[13px] leading-6 text-muted [overflow-wrap:anywhere]">
+                        {t('Dòng {0} · {1}', item.review.line, item.review.quote)}
+                      </pre>
+                      <p>{item.review.quality}</p>
+                      <p className="font-semibold">{item.review.question}</p>
+                      <p className="whitespace-pre-wrap">{item.review.answer}</p>
+                      {item.review.feedback && (
+                        <div className="border-t border-border-strong pt-2">
+                          <p className="font-semibold">{t('Nhận xét phần giải thích')}</p>
+                          <p className="mt-1 whitespace-pre-line">{item.review.feedback}</p>
+                        </div>
+                      )}
+                    </div>
+                  </details>
+                ) : item.review ? (
+                  <p className="mt-1 text-[13px] text-muted">{t('Chưa gửi phần giải thích.')}</p>
+                ) : null}
+              </li>
+            ))}
+          </ul>
         </section>
       )}
 

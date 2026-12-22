@@ -94,10 +94,6 @@ export interface PlanChange {
 }
 
 export interface CoreSessionView {
-  coding_paused?: boolean;
-  coding_remaining_seconds: number | null;
-  /** Length of the coding part, known before its clock starts. */
-  coding_minutes?: number | null;
   session_id: string;
   revision: number;
   status: 'PREPARING' | 'READY' | 'ACTIVE' | 'PAUSED' | 'FINISHING' | 'COMPLETED';
@@ -108,7 +104,7 @@ export interface CoreSessionView {
   bank_question_id?: string | null;
   /** 'practice' offers hints and taking back the last answer. */
   mode?: InterviewMode;
-  /** 'behavioral' asks for stories of the candidate's own past and has no coding part. */
+  /** 'behavioral' asks for stories of the candidate's own past. */
   kind?: InterviewKind;
   /** Practice: hints for the question being asked, how many more it may have, whether the last answer can be taken back. */
   hints?: string[];
@@ -158,19 +154,12 @@ export interface CoreConclusion {
 }
 
 export interface CodingReview {
-  help?: string;
   line: number;
   quote: string;
   question: string;
   quality: string;
-  category?: string;
-  focus_label?: string;
-  source_type?: 'llm' | 'ast' | 'ast_pending';
   answer?: string;
   feedback?: string;
-  blocked?: boolean;
-  block_reason?: string | null;
-  block_message?: string | null;
 }
 
 export interface CouncilGraderScore {
@@ -330,18 +319,13 @@ export interface SpokenDelivery {
 export interface CoreReport {
   fact_checks?: FactCheck[];
   coding?: {
-    problem_id?: string;
-    attempt_id?: string;
+    problem_id: string;
     title: string;
     review?: CodingReview | null;
-    system_error?: boolean;
-    runtime_ms?: number;
+    runtime_ms?: number | null;
     tests_passed: number;
-    tests_total?: number;
-    submitted?: boolean;
+    tests_total: number;
   }[];
-  /** True while the optional coding part has no result yet. */
-  coding_pending?: boolean;
   summary: string;
   conclusion?: CoreConclusion | null;
   competencies: {

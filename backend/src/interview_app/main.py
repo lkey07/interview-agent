@@ -339,16 +339,11 @@ def create_application(
                                privacy=privacy, trace=trace, usage=usage, live=live)
 
     if isinstance(store, PostgresSessionStore):
-        from .features.coding.agent import PostgresCodingSandboxAdapter
-        from .features.coding.api import (
-            coding_duration_seconds,
-            coding_report,
-            coding_router,
-        )
-        coding_sandbox = PostgresCodingSandboxAdapter(store.engine, clock)
-        dependencies.coding_duration_seconds = coding_duration_seconds
-        dependencies.coding_report = partial(coding_report, store.engine, clock)
-        dependencies.coding_sandbox = coding_sandbox
+        from .features.coding.past import past_coding
+        from .features.coding.sandbox import PostgresCodingSandboxAdapter
+
+        dependencies.past_coding = partial(past_coding, store.engine)
+        dependencies.coding_sandbox = PostgresCodingSandboxAdapter(store.engine)
         if model is not None and hasattr(model, "invoke_tools"):
             from dataclasses import replace
 
@@ -363,17 +358,6 @@ def create_application(
             coach = CoachService(dependencies.coach, store, memory, settings, replace(dependencies, model=thinking))
             dependencies.on_graded = coach.start
             register_coach_routes(app, coach=coach, identity=identity)
-        app.include_router(
-            coding_router(
-                store,
-                identity,
-                clock,
-                model,
-                privacy,
-                prompt_guard=prompt_guard,
-                coding_sandbox=coding_sandbox,
-            )
-        )
 
     @app.exception_handler(CoreError)
     async def core_error(_request: Request, exc: CoreError):
