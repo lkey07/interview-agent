@@ -7,10 +7,12 @@ import { ArrowRight, Check, ChevronDown, Search, Timer } from 'lucide-react';
 import { SegmentedControl } from '@/components/ui/SegmentedControl';
 import {
   durations,
+  interviewKinds,
   interviewLanguages,
   interviewLevels,
   interviewModes,
   interviewRoles,
+  type InterviewKind,
   type InterviewLanguage,
   type InterviewLevel,
   type InterviewModeChoice,
@@ -195,6 +197,7 @@ function RolePicker({ value, onChange }: RolePickerProps) {
 }
 
 export type StartChoice = {
+  kind: InterviewKind;
   role: InterviewRole;
   level: InterviewLevel;
   duration: number;
@@ -205,6 +208,7 @@ export type StartChoice = {
 /** Chọn vai trò, cấp độ, thời lượng và ngôn ngữ rồi sang bước tải tài liệu. */
 export function StartForm({ initial }: { initial: StartChoice }) {
   const t = useT();
+  const [kind, setKind] = useState(initial.kind);
   const [role, setRole] = useState(initial.role);
   const [level, setLevel] = useState(initial.level);
   const [duration, setDuration] = useState(initial.duration);
@@ -224,6 +228,21 @@ export function StartForm({ initial }: { initial: StartChoice }) {
           <span className="float-soft flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-primary-light text-primary">
             <Timer className="h-7 w-7" aria-hidden="true" />
           </span>
+        </div>
+        <div className="mb-5">
+          <span className="mb-2 block text-sm font-semibold">{t('Loại phỏng vấn')}</span>
+          <SegmentedControl
+            label={t('Loại phỏng vấn')}
+            tone="ink"
+            options={interviewKinds.map((item) => ({ value: item.value, label: t(item.label) }))}
+            value={kind}
+            onChange={setKind}
+          />
+          <p className="mt-2 text-xs leading-relaxed text-ink-muted">
+            {kind === 'behavioral'
+              ? t('Kể chuyện thật của bạn: làm việc nhóm, mâu thuẫn, thất bại, tự học…')
+              : t('Kiến thức và cách làm mà công việc cần, kèm bài lập trình không bắt buộc.')}
+          </p>
         </div>
         <div>
           <span id="role-label" className="block text-sm font-semibold">
@@ -279,7 +298,7 @@ export function StartForm({ initial }: { initial: StartChoice }) {
           </p>
         </div>
         <Link
-          href={startHref({ role, level, duration, language, mode })}
+          href={startHref({ role, level, duration, language, mode, kind })}
           className="ui-btn ui-btn-primary group mt-8 flex min-h-14 w-full text-base"
         >
           {t('Tiếp tục')}

@@ -5,10 +5,13 @@ import { Loader2 } from 'lucide-react';
 /** The result tab until the graders are done. */
 export function GradingPanel({
   stalled,
+  stories,
   onOpenCoding,
 }: {
   /** Shown instead of the progress when every automatic retry was used. */
   stalled: ReactNode;
+  /** A behavioural interview: there are no facts to check. */
+  stories: boolean;
   /** Absent once the coding part is open. */
   onOpenCoding?: () => void;
 }) {
@@ -27,9 +30,13 @@ export function GradingPanel({
       <div role="status" className="text-sm leading-relaxed text-muted">
         {stalled || (
           <p>
-            {t(
-              'Thường mất dưới một phút: AI kiểm chứng các ý kỹ thuật, nhiều giám khảo chấm độc lập rồi viết nhận xét. Kết quả sẽ tự hiện ở đây.',
-            )}
+            {stories
+              ? t(
+                  'Thường mất dưới một phút: nhiều giám khảo AI chấm từng câu chuyện rồi viết nhận xét. Kết quả sẽ tự hiện ở đây.',
+                )
+              : t(
+                  'Thường mất dưới một phút: AI kiểm chứng các ý kỹ thuật, nhiều giám khảo chấm độc lập rồi viết nhận xét. Kết quả sẽ tự hiện ở đây.',
+                )}
           </p>
         )}
       </div>

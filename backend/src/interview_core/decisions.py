@@ -263,6 +263,7 @@ def apply_decision(state, decision, now):
         if state.current_question.competency_id != old:
             state.section_started_seconds = elapsed(state, now)
         state.followup_count = state.clarifications = state.extra_prompts = 0
+        state.asked_story_parts = []
     elif decision.action == 'follow_up':
         state.followup_count += 1
         state.extra_prompts += 1

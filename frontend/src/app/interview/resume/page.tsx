@@ -125,6 +125,11 @@ export default async function ResumeInterviewPage() {
                               : item.status}
                           </span>
                         )}
+                        {item.kind === 'behavioral' && (
+                          <span className="rounded-md bg-secondary px-2 py-0.5 text-xs font-medium text-muted">
+                            {t('Hành vi')}
+                          </span>
+                        )}
                         {item.mode === 'practice' && (
                           <span className="rounded-md bg-secondary px-2 py-0.5 text-xs font-medium text-muted">
                             {t('Luyện tập')}

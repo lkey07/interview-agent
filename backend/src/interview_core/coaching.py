@@ -266,7 +266,7 @@ class Coach:
     def earlier(self) -> list[str]:
         return [item.session_id for item in self.memory.sessions
                 if (item.role, item.level) == (self.plan.role, self.plan.level)
-                and item.session_id != self.state.session_id][-PAST_SESSIONS:]
+                and item.kind == 'technical' and item.session_id != self.state.session_id][-PAST_SESSIONS:]
 
     @property
     def tools(self) -> list:

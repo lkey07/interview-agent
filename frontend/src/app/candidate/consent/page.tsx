@@ -20,6 +20,7 @@ import {
   interviewLevels,
   interviewRoles,
   languageLabel,
+  type InterviewKind,
   type InterviewLanguage,
 } from '@/lib/interview-options';
 import { shortDate, startHref, type SessionSummary } from '@/lib/sessions';
@@ -56,12 +57,14 @@ export default function CandidateConsentPage() {
     duration: number;
     language: InterviewLanguage;
     mode: 'exam' | 'practice';
+    kind: InterviewKind;
   }>({
     role: defaultInterviewRole,
     level: 'junior',
     duration: 45,
     language: defaultInterviewLanguage,
     mode: 'exam',
+    kind: 'technical',
   });
   const [stage, setStage] = useState<'consent' | 'upload' | 'session' | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -124,6 +127,7 @@ export default function CandidateConsentPage() {
       duration: [30, 45, 60].includes(duration) ? duration : 45,
       language: selectedLanguage?.value || defaultInterviewLanguage,
       mode: query.get('mode') === 'practice' ? 'practice' : 'exam',
+      kind: query.get('kind') === 'behavioral' ? 'behavioral' : 'technical',
     });
   }, []);
 
@@ -219,6 +223,7 @@ export default function CandidateConsentPage() {
 
   const sessionLabel = [
     config.role,
+    ...(config.kind === 'behavioral' ? [t('Hành vi')] : []),
     interviewLevels.find((level) => level.value === config.level)?.label,
     t('{0} phút', config.duration),
     t(languageLabel(config.language)),
@@ -309,6 +314,7 @@ export default function CandidateConsentPage() {
           duration_minutes: config.duration,
           language: config.language,
           mode: config.mode,
+          kind: config.kind,
           cv_id: documents.cv_id,
           jd_id: documents.jd_id,
         }),

@@ -14,6 +14,7 @@ const LABELS: Record<string, { running: Message; done: Message }> = {
     running: 'Đang nhận bản chép giọng nói…',
     done: 'Chép giọng nói thành chữ',
   },
+  read_story: { running: 'Đang nghe câu chuyện của bạn…', done: 'Đọc câu chuyện' },
   compact_context: {
     running: 'Đang chuẩn bị ngữ cảnh hội thoại…',
     done: 'Chuẩn bị ngữ cảnh hội thoại',

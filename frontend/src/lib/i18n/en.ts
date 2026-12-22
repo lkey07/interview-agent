@@ -886,7 +886,6 @@ export const en = {
   'Ngày phỏng vấn thật': 'Date of the real interview',
   'Lưu ngày': 'Save date',
   'Không lưu được ngày phỏng vấn.': 'Could not save the interview date.',
-  'Luyện tiếp với JD này': 'Practise this job description again',
   'Còn {0} ngày tới buổi phỏng vấn': '{0} {0|day|days} until the interview',
   'Phỏng vấn hôm nay': 'The interview is today',
   'Ngày phỏng vấn đã qua': 'The interview date has passed',
@@ -1273,4 +1272,37 @@ export const en = {
   'Đã dùng {0} gợi ý': '{0} {0|hint|hints} used',
   'Đã trừ {0} điểm vì dùng {1} gợi ý.': '{0} taken off the average for {1} {1|hint|hints}.',
   'Luyện tập {0}': 'Practice {0}',
+  // Behavioural interviews
+  'Loại phỏng vấn': 'Kind of interview',
+  'Kể chuyện thật của bạn: làm việc nhóm, mâu thuẫn, thất bại, tự học…':
+    'Tell real stories of your own: teamwork, conflict, failure, learning…',
+  'Kiến thức và cách làm mà công việc cần, kèm bài lập trình không bắt buộc.':
+    'The knowledge and skills the job needs, with an optional coding exercise.',
+  'Đang nghe câu chuyện của bạn…': 'Following your story…',
+  'Đọc câu chuyện': 'Read the story',
+  'AI đọc CV và các kỹ năng mềm trong mô tả công việc, rồi chọn chủ đề cần hỏi. Bạn được xem các chủ đề trước khi bắt đầu.':
+    'The AI reads your CV and the soft skills in the job description, then picks the topics to ask about. You see the topics before you start.',
+  'Đồng hồ chạy khi bạn bấm bắt đầu. Mỗi câu hỏi về một chuyện có thật: bối cảnh, chính bạn đã làm gì và vì sao, kết quả và bài học. Thiếu bối cảnh, hành động hay kết quả thì AI sẽ hỏi thêm.':
+    'The clock starts when you press start. Each question asks for something that really happened: the situation, what you did yourself and why, how it ended and what you learned. The AI asks when the situation, your action or the result is missing.',
+  'Thường mất dưới một phút: nhiều giám khảo AI chấm từng câu chuyện rồi viết nhận xét. Kết quả sẽ tự hiện ở đây.':
+    'This usually takes under a minute: several AI graders score each story and write feedback. The result appears here by itself.',
+  'Chuyện cụ thể': 'Specific story',
+  'Đủ các phần': 'All parts told',
+  'Lý do, bài học': 'Reasons and lesson',
+  'Chưa kể được chuyện nào có thật': 'No real story told',
+  'Còn chung chung, thiếu nhiều phần': 'General, with several parts missing',
+  'Có chuyện để kể nhưng còn thiếu một phần': 'A story, but one part is missing',
+  'Chuyện cụ thể, gần đủ các phần': 'A specific story with nearly every part',
+  'Chuyện cụ thể, đủ các phần, rõ lý do và bài học':
+    'A specific, complete story with clear reasons and a lesson',
+  'Luyện kỹ thuật với JD này': 'Practise technical questions for this job',
+  'Luyện hành vi với JD này': 'Practise behavioural questions for this job',
+  'Buổi hành vi không hỏi về yêu cầu này. Buổi kỹ thuật với JD này có thể hỏi.':
+    'Behavioural interviews do not ask about this. A technical interview for this job may.',
+  'Buổi kỹ thuật không hỏi về yêu cầu này. Nếu đây là kỹ năng mềm, buổi hành vi với JD này có thể hỏi.':
+    'Technical interviews do not ask about this. If it is a soft skill, a behavioural interview for this job may.',
+  'Sau buổi {0} thứ hai, bạn sẽ thấy mình tiến bộ bao nhiêu.':
+    'After the second {0} interview you will see how much you improved.',
+  'so với buổi {0} đầu tiên': 'compared with your first {0} interview',
+  'Trong buổi hành vi': 'In behavioural interviews',
 } as const;

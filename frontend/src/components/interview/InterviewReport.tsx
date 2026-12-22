@@ -11,7 +11,8 @@ import {
   StarParts,
 } from '@/components/interview/SpeechDelivery';
 import { PracticeSchedulerCard } from '@/components/memory/PracticeSchedulerCard';
-import { isVietnamese, scoreWords } from '@/lib/wording';
+import { isStoryTopic } from '@/lib/interview-options';
+import { dimensionsOf, isVietnamese, scoreWords } from '@/lib/wording';
 import type { CoreReport, FactCheck, QuestionFeedback } from '@/types/interview';
 
 type Competency = CoreReport['competencies'][number];
@@ -25,6 +26,14 @@ const RUBRIC_LEVELS: Record<number, Message> = {
   3: 'Cơ bản đúng nhưng chưa đủ ý hoặc giải thích còn ít',
   4: 'Đúng, gần đủ ý, lập luận rõ',
   5: 'Chính xác, đủ ý cho cấp mục tiêu và giải thích tốt',
+};
+
+const STORY_LEVELS: Record<number, Message> = {
+  1: 'Chưa kể được chuyện nào có thật',
+  2: 'Còn chung chung, thiếu nhiều phần',
+  3: 'Có chuyện để kể nhưng còn thiếu một phần',
+  4: 'Chuyện cụ thể, gần đủ các phần',
+  5: 'Chuyện cụ thể, đủ các phần, rõ lý do và bài học',
 };
 
 const WARNING_TEXT: Record<string, Message | undefined> = {
@@ -115,15 +124,12 @@ function QuestionBlock({
       {scored ? (
         <>
           <p className="flex flex-wrap gap-x-3 gap-y-1 text-[13px] text-muted">
-            {(
-              [
-                [t('Chính xác'), evaluation.accuracy],
-                [t('Đủ ý'), evaluation.completeness],
-                [t('Giải thích'), evaluation.explanation],
-              ] as const
-            ).map(([label, value]) => (
-              <span key={label}>
-                {label} <span className={`font-semibold ${scoreTone(value)}`}>{value}/5</span>
+            {dimensionsOf(evaluation.competency_id).map(([key, label]) => (
+              <span key={key}>
+                {t(label)}{' '}
+                <span className={`font-semibold ${scoreTone(evaluation[key])}`}>
+                  {evaluation[key]}/5
+                </span>
               </span>
             ))}
           </p>
@@ -373,7 +379,7 @@ function CompetencyCard({
   // this candidate did not make.
   const level =
     competency.score !== null
-      ? t(RUBRIC_LEVELS[competency.score])
+      ? t((isStoryTopic(cid) ? STORY_LEVELS : RUBRIC_LEVELS)[competency.score])
       : competency.status === 'unavailable'
         ? t('Chưa thể chấm')
         : t('Chưa đủ dữ liệu để chấm');
@@ -494,6 +500,8 @@ export function InterviewReport({
   >;
 }) {
   const t = useT();
+  // The practice page has exercises for technical topics only; a story is practised by telling it again.
+  const stories = report.kind === 'behavioral';
   const titles = report.competency_titles ?? {};
   const titleOf = (cid: string) => titles[cid] || cid;
   const conclusion = report.conclusion;
@@ -513,6 +521,11 @@ export function InterviewReport({
           <div className="min-w-0">
             <h2 id="report-overview" className="flex items-center gap-2 text-sm text-muted">
               {t('Kết quả phỏng vấn')}
+              {stories && (
+                <span className="rounded-md bg-secondary px-1.5 py-0.5 text-[11px] font-medium">
+                  {t('Hành vi')}
+                </span>
+              )}
               {report.mode === 'practice' && (
                 <span className="rounded-md bg-secondary px-1.5 py-0.5 text-[11px] font-medium">
                   {t('Luyện tập')}
@@ -569,9 +582,11 @@ export function InterviewReport({
                 {t('Chấm lại')}
               </button>
             ) : (
-              <Link href="/coach" className="ui-btn ui-btn-primary">
-                {t('Luyện điểm yếu')}
-              </Link>
+              !stories && (
+                <Link href="/coach" className="ui-btn ui-btn-primary">
+                  {t('Luyện điểm yếu')}
+                </Link>
+              )
             )}
           </div>
         </div>
@@ -688,9 +703,11 @@ export function InterviewReport({
                 )}
               </p>
             </div>
-            <Link href="/coach" className="ui-btn ui-btn-secondary w-full sm:w-auto">
-              {t('Mở bài luyện tập')}
-            </Link>
+            {!stories && (
+              <Link href="/coach" className="ui-btn ui-btn-secondary w-full sm:w-auto">
+                {t('Mở bài luyện tập')}
+              </Link>
+            )}
           </div>
           {plan.action_items.length > 0 && (
             <details className="group/actions border-t border-border-strong pt-2 text-sm">

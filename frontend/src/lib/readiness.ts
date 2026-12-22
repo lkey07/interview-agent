@@ -1,4 +1,5 @@
-import type { Translate } from '@/lib/i18n';
+import type { Message, Translate } from '@/lib/i18n';
+import { interviewKinds, isStoryTopic, type InterviewKind } from '@/lib/interview-options';
 import { startHref, type SessionSummary } from '@/lib/sessions';
 import type { JobReadiness } from '@/types/interview';
 
@@ -25,8 +26,34 @@ export function nextInterview(readiness: JobReadiness[], now = new Date()) {
     .sort((a, b) => (a.interview_date as string).localeCompare(b.interview_date as string))[0];
 }
 
+/** The kinds of interview already done for a job description. */
+export function kindsDone(job: JobReadiness): InterviewKind[] {
+  return job.kinds?.length ? job.kinds : ['technical'];
+}
+
+/** The kinds of interview that can still settle an open requirement of a job description. */
+export function kindsToPractise(job: JobReadiness): InterviewKind[] {
+  const open = job.items.filter((item) => item.status !== 'proven');
+  return interviewKinds
+    .map((item) => item.value)
+    .filter((kind) =>
+      open.some((item) =>
+        item.competency_id
+          ? isStoryTopic(item.competency_id) === (kind === 'behavioral')
+          : !kindsDone(job).includes(kind),
+      ),
+    );
+}
+
+export const practiceLabel = (kind: InterviewKind): Message =>
+  kind === 'behavioral' ? 'Luyện hành vi với JD này' : 'Luyện kỹ thuật với JD này';
+
 /** A new interview with the documents of the last one for this job description, while they are kept. */
-export function practiceHref(jdId: string, sessions: SessionSummary[]): string | null {
+export function practiceHref(
+  jdId: string,
+  sessions: SessionSummary[],
+  kind: InterviewKind,
+): string | null {
   const last = sessions.find((item) => item.jd_id === jdId && item.cv_id);
   if (!last) return null;
   return startHref({
@@ -35,6 +62,7 @@ export function practiceHref(jdId: string, sessions: SessionSummary[]): string |
     duration: last.duration_min,
     language: last.language ?? 'vi',
     mode: last.mode,
+    kind,
     jd: jdId,
   });
 }

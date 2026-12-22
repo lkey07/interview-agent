@@ -37,6 +37,7 @@ from interview_core.prompt_guard import (
     wrap_candidate_response,
 )
 from interview_core.sources import literal_quote
+from interview_core.story_topics import is_story_topic
 from interview_core.telemetry import record_event
 
 
@@ -332,19 +333,20 @@ def _extract_verbatim_snippet(text: str, max_len: int = 120) -> str:
 
 
 def _default_star_answer(question_text: str, signals: list[str], language: str) -> StarSampleAnswer:
+    """How to build the story, when no sample answer could be written."""
     sig_summary = "; ".join(signals[:3]) if signals else question_text
     if language == "vi":
         return StarSampleAnswer(
-            situation="Trong một dự án phát triển dịch vụ backend có nhiều người dùng, phát sinh yêu cầu hoặc sự cố cần xử lý phối hợp liên nhóm.",
-            task="Đảm bảo hoàn thành mục tiêu kỹ thuật đúng hạn mà vẫn giữ ổn định hệ thống và chất lượng dịch vụ.",
-            action=f"Triển khai theo từng bước có kiểm chứng: {sig_summary}.",
-            result="Hoàn thành mục tiêu đề ra, giảm thiểu sự cố phát sinh và rút ra quy trình phòng ngừa cho các đợt phát hành sau.",
+            situation="Nói trong một hai câu: chuyện xảy ra ở đâu, khi nào, cùng với ai và có gì khó.",
+            task="Nói rõ phần việc hoặc mục tiêu mà bạn phải chịu trách nhiệm.",
+            action=f"Kể từng bước chính bạn đã làm và vì sao, cho thấy: {sig_summary}.",
+            result="Nói chuyện kết thúc ra sao, có con số thì càng tốt, và bạn rút ra điều gì.",
         )
     return StarSampleAnswer(
-        situation="During a production service delivery involving cross-team dependencies, a critical change or incident had to be handled.",
-        task="Deliver the required change safely without disrupting active clients.",
-        action=f"Executed a structured plan covering: {sig_summary}.",
-        result="Completed the rollout cleanly with zero unexpected regressions and documented follow-up guardrails.",
+        situation="In a sentence or two: where and when it happened, who was involved and what made it hard.",
+        task="Say what you yourself were responsible for or had to achieve.",
+        action=f"Go through the steps you took and why, showing: {sig_summary}.",
+        result="Say how it ended, with a number if you have one, and what you took from it.",
     )
 
 
@@ -500,6 +502,10 @@ def _reconcile_grounded_feedback(
     return validate_practice_feedback(raw, request, signals_by_question)
 
 
+# A made-up story is no model for somebody who has to tell their own.
+_STORY_SAMPLE_RULE = """This was a behavioural interview. star_sample_answer retells the candidate's OWN story, better structured, in the first person and as they could say it aloud: keep every fact they gave and add none. Where they left something out, put a short note in square brackets saying what to add, for example "[kết quả: có kịp hạn không, giảm được bao nhiêu lỗi?]" or "[what you yourself did next]". Never invent names, numbers, steps or outcomes. When the candidate told no story, write each part as such a note. Never advise them to invent, imagine or prepare a hypothetical story: they should look for a true one, however small, from school, a private project or a job. Leave sample_answer empty. Strengths and missing points are about how the story is told and what it shows, not about technical knowledge. In improvement_plan, name occasions worth preparing and which part to practise telling."""
+
+
 class InterviewFeedbackService:
     """Implements FeedbackPort using the `interview-feedback` skill contract."""
 
@@ -594,7 +600,10 @@ class InterviewFeedbackService:
         }
 
         messages = [
-            SystemMessage(content=self.skill.body + "\n\n" + CANDIDATE_RESPONSE_TAG_RULE),
+            SystemMessage(content="\n\n".join([
+                self.skill.body, CANDIDATE_RESPONSE_TAG_RULE,
+                *([_STORY_SAMPLE_RULE] if any(is_story_topic(q.competency_id) for q in request.questions) else []),
+            ])),
             HumanMessage(content=json.dumps({"untrusted_data": payload}, ensure_ascii=False)),
         ]
         budget = Budget(max_requests=self.max_requests, timeout=self.timeout)

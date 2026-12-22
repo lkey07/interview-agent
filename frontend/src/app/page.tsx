@@ -133,22 +133,23 @@ export default async function HomePage({
     read<ProgressDashboard>('/api/v1/memory/progress', token),
   ]);
   const sessions = list?.sessions ?? [];
-  const last = sessions[0];
 
   // "Đổi lựa chọn" từ bước tải tài liệu quay về đây kèm lựa chọn đang dùng; không thì lấy theo buổi trước.
   const query = await searchParams;
-  const duration = Number(query.duration ?? last?.duration_min);
+  const before = query.role ? undefined : sessions[0];
+  const duration = Number(query.duration ?? before?.duration_min);
   const initial: StartChoice = {
     role:
-      interviewRoles.find((item) => item === (query.role ?? last?.role)) ?? defaultInterviewRole,
+      interviewRoles.find((item) => item === (query.role ?? before?.role)) ?? defaultInterviewRole,
     level:
-      interviewLevels.find((item) => item.value === (query.level ?? last?.level))?.value ??
+      interviewLevels.find((item) => item.value === (query.level ?? before?.level))?.value ??
       'junior',
     duration: durations.includes(duration) ? duration : 30,
     language:
-      interviewLanguages.find((item) => item.value === (query.language ?? last?.language))?.value ??
-      defaultInterviewLanguage,
-    mode: (query.mode ?? last?.mode) === 'practice' ? 'practice' : 'exam',
+      interviewLanguages.find((item) => item.value === (query.language ?? before?.language))
+        ?.value ?? defaultInterviewLanguage,
+    mode: (query.mode ?? before?.mode) === 'practice' ? 'practice' : 'exam',
+    kind: (query.kind ?? before?.kind) === 'behavioral' ? 'behavioral' : 'technical',
   };
 
   return (

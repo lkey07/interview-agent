@@ -13,15 +13,10 @@ import {
   type Listener,
 } from '@/lib/voice/listeners';
 import { SpeechDetector } from '@/lib/voice/turn-taking';
+import { dimensionsOf } from '@/lib/wording';
 import type { AnswerRetry, CoreReport } from '@/types/interview';
 
 type Evaluation = CoreReport['question_evaluations'][number];
-
-const DIMENSIONS = [
-  ['accuracy', 'Chính xác'],
-  ['completeness', 'Đủ ý'],
-  ['explanation', 'Giải thích'],
-] as const;
 
 /** The way of turning speech into text that the interview itself would use, if any. */
 function listenerFor(
@@ -95,7 +90,7 @@ function Scores({ evaluation, before }: { evaluation: Evaluation; before?: Evalu
   const t = useT();
   return (
     <p className="flex flex-wrap gap-x-3 gap-y-1 text-[13px] text-muted">
-      {DIMENSIONS.map(([key, label]) => {
+      {dimensionsOf(evaluation.competency_id).map(([key, label]) => {
         const value = evaluation[key];
         const old = before?.[key];
         const change = value !== null && old != null ? value - old : 0;

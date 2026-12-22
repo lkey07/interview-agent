@@ -4,11 +4,13 @@ import { ArrowRight, CalendarDays, CheckCircle2, Circle } from 'lucide-react';
 import {
   countdownWords,
   daysUntil,
+  kindsToPractise,
   nextInterview,
   practiceHref,
+  practiceLabel,
   readinessCounts,
 } from '@/lib/readiness';
-import { shortDate, UNFINISHED, type SessionSummary } from '@/lib/sessions';
+import { interviewName, shortDate, UNFINISHED, type SessionSummary } from '@/lib/sessions';
 import { scoreWords } from '@/lib/wording';
 import type { CoachResponse } from '@/types/coach';
 import type { JobReadiness } from '@/types/interview';
@@ -52,7 +54,8 @@ async function Step({
 async function Countdown({ job, sessions }: { job: JobReadiness; sessions: SessionSummary[] }) {
   const t = await getT();
   const counts = readinessCounts(job);
-  const practice = practiceHref(job.jd_id, sessions);
+  const [kind] = kindsToPractise(job);
+  const practice = kind && practiceHref(job.jd_id, sessions, kind);
   return (
     <section className="rise-in mt-4 flex flex-wrap items-center gap-x-4 gap-y-3 rounded-[1.75rem] border border-border-strong bg-surface px-5 py-4 sm:px-6">
       <CalendarDays className="h-5 w-5 shrink-0 text-primary" aria-hidden="true" />
@@ -73,12 +76,12 @@ async function Countdown({ job, sessions }: { job: JobReadiness; sessions: Sessi
         >
           {t('Xem bản đồ')}
         </Link>
-        {practice && counts.weak + counts.notAsked > 0 && (
+        {practice && (
           <Link
             href={practice}
             className="inline-flex min-h-9 items-center font-medium text-primary underline-offset-4 hover:underline"
           >
-            {t('Luyện tiếp với JD này')}
+            {t(practiceLabel(kind))}
           </Link>
         )}
       </span>
@@ -112,7 +115,7 @@ export async function NextStep({
 
       {open ? (
         <Step
-          title={t('Buổi phỏng vấn {0} đang dở', open.role)}
+          title={t('Buổi phỏng vấn {0} đang dở', interviewName(open, t))}
           text={t(
             'Bắt đầu ngày {0} · {1} phút. Câu trả lời của bạn đã được lưu.',
             shortDate(open.created_at, t.locale),
@@ -173,7 +176,7 @@ export async function NextStep({
             <span className="block text-xs text-muted">
               {t('Buổi gần nhất · {0}', shortDate(last.created_at, t.locale))}
             </span>
-            <span className="mt-0.5 block font-semibold">{last.role}</span>
+            <span className="mt-0.5 block font-semibold">{interviewName(last, t)}</span>
             {last.average_score != null && (
               <span className="block text-sm text-muted">{t(scoreWords(last.average_score))}</span>
             )}

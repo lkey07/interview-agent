@@ -1,3 +1,5 @@
+import type { InterviewKind } from '@/lib/interview-options';
+
 export type TurnAction = 'follow_up' | 'next_question' | 'next_section' | 'clarify' | 'end';
 
 export interface TranscriptTurn {
@@ -106,6 +108,8 @@ export interface CoreSessionView {
   bank_question_id?: string | null;
   /** 'practice' offers hints and taking back the last answer. */
   mode?: InterviewMode;
+  /** 'behavioral' asks for stories of the candidate's own past and has no coding part. */
+  kind?: InterviewKind;
   /** Practice: hints for the question being asked, how many more it may have, whether the last answer can be taken back. */
   hints?: string[];
   hints_left?: number;
@@ -369,6 +373,7 @@ export interface CoreReport {
   /** How each question with a spoken answer was spoken. */
   delivery?: SpokenDelivery[];
   mode?: InterviewMode;
+  kind?: InterviewKind;
   /** Practice: the hints given, and what they took from the average (already taken). */
   hints?: { question_id: string; text: string; created_at: number }[];
   hint_penalty?: number;
@@ -401,6 +406,7 @@ export interface MemorySessionRecord {
   scores: Record<string, number>;
   average_score: number | null;
   mode?: InterviewMode;
+  kind?: InterviewKind;
 }
 
 export interface CandidateMemory {
@@ -467,6 +473,8 @@ export interface JobReadiness {
   last_practiced: string;
   /** 'YYYY-MM-DD', set by the candidate. */
   interview_date: string | null;
+  /** The kinds of interview done for this job description. */
+  kinds?: InterviewKind[];
   items: ReadinessItem[];
 }
 
@@ -497,6 +505,12 @@ export interface MemoryResponse {
   usage?: TokenUsageSummary | null;
   sanitized_pii_types?: string[];
   available_competencies?: AvailableCompetency[];
+  /** Topics of behavioural interviews. */
+  story_topics?: {
+    competency_id: string;
+    titles: { vi: string; en: string };
+    levels: AvailableCompetency['level'][];
+  }[];
 }
 
 export type PracticeRecurrence = 'none' | 'daily' | 'weekly';

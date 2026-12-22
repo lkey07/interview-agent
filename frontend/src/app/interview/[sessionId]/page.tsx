@@ -117,6 +117,7 @@ export default function InterviewSessionPage({
     interviewActive ? view.remaining_seconds : null,
     view?.status === 'ACTIVE',
   );
+  const stories = view?.kind === 'behavioral';
   const codingPhase = ending || view?.status === 'FINISHING' || view?.status === 'COMPLETED';
   const codingRemainingSeconds = useCountdown(
     view?.coding_remaining_seconds ?? null,
@@ -253,13 +254,13 @@ export default function InterviewSessionPage({
         ...(codingPhase
           ? [
               { key: 'report' as const, label: t('Kết quả') },
-              { key: 'sandbox' as const, label: t('Bài lập trình') },
+              ...(stories ? [] : [{ key: 'sandbox' as const, label: t('Bài lập trình') }]),
             ]
           : []),
       ];
     }
     return [];
-  }, [view, codingPhase, t]);
+  }, [view, codingPhase, stories, t]);
 
   useEffect(() => {
     if (visibleTabs.length > 0 && !visibleTabs.some((t) => t.key === activeTab)) {
@@ -1018,6 +1019,7 @@ export default function InterviewSessionPage({
           {view?.status === 'PREPARING' && (
             <PreparingPanel
               failed={prepareNeedsRetry}
+              stories={stories}
               busy={busy}
               onRetry={() => {
                 autoPrepareAttempts.current = 1;
@@ -1237,8 +1239,11 @@ export default function InterviewSessionPage({
                   ) : (
                     <GradingPanel
                       stalled={gradingStalled ? gradingStalledNotice : null}
+                      stories={stories}
                       onOpenCoding={
-                        codingStarted || ending ? undefined : () => setActiveTab('sandbox')
+                        stories || codingStarted || ending
+                          ? undefined
+                          : () => setActiveTab('sandbox')
                       }
                     />
                   )}

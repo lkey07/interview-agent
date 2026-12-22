@@ -39,7 +39,7 @@ async def make_hint(state, settings, budget, dependencies) -> str:
             if t.question_id == question.question_id and answers_question(t)]
     reply = await structured(dependencies.model, 'hint', {
         'language': state.config.language, 'level': state.config.level,
-        'question': question.text, 'asked_now': asked[-1] if asked else question.text,
+        'type': question.type, 'question': question.text, 'asked_now': asked[-1] if asked else question.text,
         'answers_so_far': said, 'earlier_hints': hints_for(state, question.question_id),
     }, _Hint, settings, budget, Redactor(dependencies.privacy))
     return reply.hint.strip()

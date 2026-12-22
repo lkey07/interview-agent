@@ -24,8 +24,12 @@ from interview_core.memory_guard import (
     sanitize_memory,
 )
 from interview_core.ports import Clock, MemoryPort
+from interview_core.story_topics import STORY_TOPICS
 
 _LEVEL_ORDER = {"intern": 0, "junior": 1, "middle": 2, "senior": 3}
+# Asked in a behavioural interview, whatever the role.
+_STORY_TOPICS = [{"competency_id": topic.topic_id, "titles": topic.titles, "levels": topic.levels}
+                 for topic in STORY_TOPICS]
 
 
 def _list_available_competencies(catalog=None) -> list[dict]:
@@ -84,6 +88,7 @@ def register_memory_routes(
             "dashboard": dashboard.model_dump(mode="json"),
             "usage": usage,
             "available_competencies": _list_available_competencies(catalog),
+            "story_topics": _STORY_TOPICS,
         }
 
     @app.put("/api/v1/memory")
@@ -171,6 +176,7 @@ def register_memory_routes(
             "dashboard": dashboard.model_dump(mode="json"),
             "sanitized_pii_types": sanitized_types,
             "available_competencies": _list_available_competencies(catalog),
+            "story_topics": _STORY_TOPICS,
         }
 
     @app.put("/api/v1/memory/job-targets/{jd_id}")

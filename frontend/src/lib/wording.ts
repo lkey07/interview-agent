@@ -1,4 +1,5 @@
 import type { Message } from '@/lib/i18n';
+import { isStoryTopic } from '@/lib/interview-options';
 import type { CoreReport } from '@/types/interview';
 
 /** Tên ngắn của một năng lực: phần trước dấu hai chấm của mô tả đầy đủ. */
@@ -83,6 +84,23 @@ export function scoreWords(score: number): Message {
   if (score >= 3) return 'Khá, còn vài chỗ cần bù';
   if (score >= 2) return 'Cần luyện thêm';
   return 'Cần ôn lại từ nền tảng';
+}
+
+type Dimension = readonly ['accuracy' | 'completeness' | 'explanation', Message];
+
+/** What the three scores of an answer mean. A story has no right or wrong: it is judged as a story. */
+export function dimensionsOf(competencyId: string): readonly Dimension[] {
+  return isStoryTopic(competencyId)
+    ? [
+        ['accuracy', 'Chuyện cụ thể'],
+        ['completeness', 'Đủ các phần'],
+        ['explanation', 'Lý do, bài học'],
+      ]
+    : [
+        ['accuracy', 'Chính xác'],
+        ['completeness', 'Đủ ý'],
+        ['explanation', 'Giải thích'],
+      ];
 }
 
 /** Vietnamese text of some length always has letters with marks. */

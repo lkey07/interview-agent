@@ -10,14 +10,22 @@ import { PageHeader } from '@/components/ui/PageHeader';
 import { PracticeSchedulerCard } from '@/components/memory/PracticeSchedulerCard';
 import { ProgressChart } from '@/components/memory/ProgressChart';
 import { ReadinessMap } from '@/components/memory/ReadinessMap';
-import { interviewLevels, interviewRoles, type InterviewLevel } from '@/lib/interview-options';
+import {
+  interviewKinds,
+  interviewLevels,
+  interviewRoles,
+  isStoryTopic,
+  kindLabel,
+  type InterviewLevel,
+} from '@/lib/interview-options';
 import { practiceHref } from '@/lib/readiness';
 import { shortDate, type SessionSummary } from '@/lib/sessions';
 import { scoreWords, shortName, toReader } from '@/lib/wording';
-import type { MemoryResponse } from '@/types/interview';
+import type { MemoryResponse, MemorySessionRecord } from '@/types/interview';
 
 const formatScore = (value: number, t: Translate) =>
   value.toLocaleString(t.locale, { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+const kindOf = (session: MemorySessionRecord) => session.kind ?? 'technical';
 const levelLabel = (level?: string) =>
   interviewLevels.find((item) => item.value === level)?.label ?? level;
 const deltaTone = (delta: number) =>
@@ -41,6 +49,9 @@ function competencyNames(data: MemoryResponse | null, t: Translate): Record<stri
         item.titles?.[t.language] ??
           shortName(item.title !== item.competency_id ? item.title : item.description),
       ]),
+    ),
+    ...Object.fromEntries(
+      (data?.story_topics ?? []).map((item) => [item.competency_id, item.titles[t.language]]),
     ),
   };
 }
@@ -218,6 +229,12 @@ export default function MemoryDashboardPage() {
   const nameOf = (id: string) => names[id] ?? id;
   const sessions = dashboard?.sessions ?? [];
   const trends = dashboard?.competency_trends ?? [];
+  // Scores of the two kinds of interview mean different things, so they are shown apart.
+  const kinds = interviewKinds
+    .map((item) => item.value)
+    .filter((kind) => sessions.some((item) => kindOf(item) === kind));
+  const latestKind = sessions.length > 0 ? kindOf(sessions[sessions.length - 1]) : 'technical';
+  const latestKindName = t(kindLabel(latestKind)).toLowerCase();
   // Topics of the chosen role and level, plus what is already selected.
   const topics = [
     ...new Set([
@@ -228,9 +245,42 @@ export default function MemoryDashboardPage() {
             item.level === targetLevel,
         )
         .map((item) => item.competency_id),
-      ...weakCompetencies,
+      ...weakCompetencies.filter((id) => !isStoryTopic(id)),
     ]),
   ];
+  const storyTopics = [
+    ...new Set([
+      ...(data?.story_topics ?? [])
+        .filter((item) => item.levels.includes(targetLevel))
+        .map((item) => item.competency_id),
+      ...weakCompetencies.filter(isStoryTopic),
+    ]),
+  ];
+  const topicChoices = (ids: string[]) => (
+    <div className="mt-2 flex flex-wrap gap-2">
+      {ids.map((id) => {
+        const selected = weakCompetencies.includes(id);
+        return (
+          <label
+            key={id}
+            className={`inline-flex min-h-10 cursor-pointer items-center gap-2 rounded-3xl border px-4 py-2 text-sm leading-snug transition-colors focus-within:ring-2 focus-within:ring-primary ${
+              selected
+                ? 'border-primary bg-primary-light font-semibold text-primary'
+                : 'border-border-strong text-muted hover:bg-item-hover hover:text-foreground'
+            }`}
+          >
+            <input
+              type="checkbox"
+              checked={selected}
+              onChange={() => toggleWeakCompetency(id)}
+              className="h-4 w-4 shrink-0 accent-primary"
+            />
+            {nameOf(id)}
+          </label>
+        );
+      })}
+    </div>
+  );
 
   return (
     <div className="app-backdrop min-h-screen text-foreground">
@@ -311,7 +361,7 @@ export default function MemoryDashboardPage() {
           <ReadinessMap
             readiness={dashboard?.readiness ?? []}
             nameOf={nameOf}
-            practiceLink={(jdId) => practiceHref(jdId, interviews)}
+            practiceLink={(jdId, kind) => practiceHref(jdId, interviews, kind)}
             onSaved={(saved) => setData({ ...data, dashboard: saved })}
           />
         )}
@@ -322,6 +372,7 @@ export default function MemoryDashboardPage() {
               <div>
                 <h2 id="scores" className="text-sm text-muted">
                   {t('Điểm trung bình buổi gần nhất')}
+                  {kinds.length > 1 && ` · ${t(kindLabel(latestKind))}`}
                 </h2>
                 {dashboard?.latest_average != null && (
                   <p className="mt-1 flex flex-wrap items-baseline gap-x-3">
@@ -334,13 +385,19 @@ export default function MemoryDashboardPage() {
                 )}
                 <p className="mt-1 text-sm text-muted">
                   {dashboard?.average_delta == null ? (
-                    t('Sau buổi thứ hai, bạn sẽ thấy mình tiến bộ bao nhiêu.')
+                    kinds.length > 1 ? (
+                      t('Sau buổi {0} thứ hai, bạn sẽ thấy mình tiến bộ bao nhiêu.', latestKindName)
+                    ) : (
+                      t('Sau buổi thứ hai, bạn sẽ thấy mình tiến bộ bao nhiêu.')
+                    )
                   ) : (
                     <>
                       <span className={`font-semibold ${deltaTone(dashboard.average_delta)}`}>
                         {deltaWords(dashboard.average_delta, t)}
                       </span>{' '}
-                      {t('so với buổi đầu')}
+                      {kinds.length > 1
+                        ? t('so với buổi {0} đầu tiên', latestKindName)
+                        : t('so với buổi đầu')}
                     </>
                   )}
                 </p>
@@ -357,44 +414,58 @@ export default function MemoryDashboardPage() {
               </p>
             </div>
 
-            {sessions.length > 1 && (
-              <ProgressChart sessions={sessions} trends={trends} nameOf={nameOf} />
-            )}
-
-            <ul className="divide-y divide-border-strong border-t border-border-strong">
-              {trends.map((trend) => (
-                <li
-                  key={trend.competency_id}
-                  className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-1.5 py-3 sm:grid-cols-[minmax(0,1fr)_10rem_7rem]"
-                >
-                  <span className="min-w-0 text-sm font-medium">
-                    {nameOf(trend.competency_id)}
-                    {trend.is_weak && (
-                      <span className="ml-2 whitespace-nowrap rounded bg-warning-bg px-1.5 py-0.5 text-xs font-medium text-warning">
-                        {t('Cần luyện')}
-                      </span>
-                    )}
-                  </span>
-                  <span
-                    aria-hidden="true"
-                    className="order-last col-span-2 h-1.5 overflow-hidden rounded-full bg-secondary sm:order-none sm:col-span-1"
-                  >
-                    <span
-                      className={`block h-full rounded-full ${trend.latest_score >= 4 ? 'bg-success' : trend.latest_score >= 3 ? 'bg-warning' : 'bg-danger'}`}
-                      style={{ width: `${trend.latest_score * 20}%` }}
-                    />
-                  </span>
-                  <span className="text-right text-sm tabular-nums">
-                    <span className="font-semibold">{trend.latest_score}/5</span>
-                    {trend.delta != null && trend.delta !== 0 && (
-                      <span className={`ml-2 font-semibold ${deltaTone(trend.delta)}`}>
-                        {trend.delta > 0 ? `+${trend.delta}` : trend.delta}
-                      </span>
-                    )}
-                  </span>
-                </li>
-              ))}
-            </ul>
+            {kinds.map((kind) => {
+              const own = {
+                sessions: sessions.filter((item) => kindOf(item) === kind),
+                trends: trends.filter(
+                  (trend) => isStoryTopic(trend.competency_id) === (kind === 'behavioral'),
+                ),
+              };
+              return (
+                <div key={kind} className="space-y-5">
+                  {kinds.length > 1 && (
+                    <h3 className="text-base font-semibold">{t(kindLabel(kind))}</h3>
+                  )}
+                  {own.sessions.length > 1 && (
+                    <ProgressChart sessions={own.sessions} trends={own.trends} nameOf={nameOf} />
+                  )}
+                  <ul className="divide-y divide-border-strong border-t border-border-strong">
+                    {own.trends.map((trend) => (
+                      <li
+                        key={trend.competency_id}
+                        className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-1.5 py-3 sm:grid-cols-[minmax(0,1fr)_10rem_7rem]"
+                      >
+                        <span className="min-w-0 text-sm font-medium">
+                          {nameOf(trend.competency_id)}
+                          {trend.is_weak && (
+                            <span className="ml-2 whitespace-nowrap rounded bg-warning-bg px-1.5 py-0.5 text-xs font-medium text-warning">
+                              {t('Cần luyện')}
+                            </span>
+                          )}
+                        </span>
+                        <span
+                          aria-hidden="true"
+                          className="order-last col-span-2 h-1.5 overflow-hidden rounded-full bg-secondary sm:order-none sm:col-span-1"
+                        >
+                          <span
+                            className={`block h-full rounded-full ${trend.latest_score >= 4 ? 'bg-success' : trend.latest_score >= 3 ? 'bg-warning' : 'bg-danger'}`}
+                            style={{ width: `${trend.latest_score * 20}%` }}
+                          />
+                        </span>
+                        <span className="text-right text-sm tabular-nums">
+                          <span className="font-semibold">{trend.latest_score}/5</span>
+                          {trend.delta != null && trend.delta !== 0 && (
+                            <span className={`ml-2 font-semibold ${deltaTone(trend.delta)}`}>
+                              {trend.delta > 0 ? `+${trend.delta}` : trend.delta}
+                            </span>
+                          )}
+                        </span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              );
+            })}
           </section>
         )}
 
@@ -415,7 +486,7 @@ export default function MemoryDashboardPage() {
                     value={targetRole}
                     onChange={(e) => {
                       setTargetRole(e.target.value);
-                      setWeakCompetencies([]);
+                      setWeakCompetencies((prev) => prev.filter(isStoryTopic));
                     }}
                     className="ui-field mt-1.5 cursor-pointer rounded-xl px-3 py-2.5 font-normal"
                   >
@@ -436,7 +507,7 @@ export default function MemoryDashboardPage() {
                     value={targetLevel}
                     onChange={(e) => {
                       setTargetLevel(e.target.value as InterviewLevel);
-                      setWeakCompetencies([]);
+                      setWeakCompetencies((prev) => prev.filter(isStoryTopic));
                     }}
                     className="ui-field mt-1.5 cursor-pointer rounded-xl px-3 py-2.5 font-normal"
                   >
@@ -456,29 +527,13 @@ export default function MemoryDashboardPage() {
                 {topics.length === 0 ? (
                   <p className="mt-1.5 text-sm text-muted">{t('Chọn vị trí để xem các chủ đề.')}</p>
                 ) : (
-                  <div className="mt-2 flex flex-wrap gap-2">
-                    {topics.map((id) => {
-                      const selected = weakCompetencies.includes(id);
-                      return (
-                        <label
-                          key={id}
-                          className={`inline-flex min-h-10 cursor-pointer items-center gap-2 rounded-3xl border px-4 py-2 text-sm leading-snug transition-colors focus-within:ring-2 focus-within:ring-primary ${
-                            selected
-                              ? 'border-primary bg-primary-light font-semibold text-primary'
-                              : 'border-border-strong text-muted hover:bg-item-hover hover:text-foreground'
-                          }`}
-                        >
-                          <input
-                            type="checkbox"
-                            checked={selected}
-                            onChange={() => toggleWeakCompetency(id)}
-                            className="h-4 w-4 shrink-0 accent-primary"
-                          />
-                          {nameOf(id)}
-                        </label>
-                      );
-                    })}
-                  </div>
+                  topicChoices(topics)
+                )}
+                {storyTopics.length > 0 && (
+                  <>
+                    <p className="mt-4 text-sm text-muted">{t('Trong buổi hành vi')}</p>
+                    {topicChoices(storyTopics)}
+                  </>
                 )}
               </fieldset>
 

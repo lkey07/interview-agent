@@ -38,6 +38,20 @@ export const interviewModes = [
 
 export type InterviewModeChoice = (typeof interviewModes)[number]['value'];
 
+/** What a whole interview asks about: the skills of the job, or the candidate's own past. */
+export const interviewKinds = [
+  { value: 'technical', label: 'Kỹ thuật' },
+  { value: 'behavioral', label: 'Hành vi' },
+] as const;
+
+export type InterviewKind = (typeof interviewKinds)[number]['value'];
+
+export const kindLabel = (kind: InterviewKind): Message =>
+  kind === 'behavioral' ? 'Hành vi' : 'Kỹ thuật';
+
+/** Topics of behavioural interviews (story_topics.py); they are the same for every role. */
+export const isStoryTopic = (competencyId: string): boolean => competencyId.startsWith('BHV-');
+
 export type InterviewLanguage = (typeof interviewLanguages)[number]['value'];
 export const defaultInterviewLanguage: InterviewLanguage = 'vi';
 

@@ -17,6 +17,7 @@ from .contracts import (
     ReadinessItem,
 )
 from .errors import CoreError
+from .story_topics import is_story_topic
 
 DEFAULT_RETENTION_DAYS = 90
 WEAK_SCORE_THRESHOLD = 3
@@ -49,6 +50,7 @@ ALLOWED_SESSION_KEYS = frozenset({
     'scores',
     'average_score',
     'mode',
+    'kind',
     'jd_id',
 })
 
@@ -116,7 +118,7 @@ _SELF_SURNAME = re.compile(
 _DOB_OR_AGE = re.compile(
     r'\b(?:ngày\s*sinh|sinh\s*ngày|sinh\s*năm|năm\s*sinh|date\s*of\s*birth|dob|birthday|born\s*(?:in|on))'
     r'\s*[:\-–]?\s*(?:\d{1,2}[/\-.]\d{1,2}[/\-.]\d{2,4}|\d{4})\b'
-    r'|\b(?:\d{1,2}\s*(?:tuổi|years?\s*old)|tuổi\s*[:\-–]\s*\d{1,2}|age\s*[:\-–]?\s*\d{1,2})\b',
+    r'|\b(?:\d{1,2}\s*(?:tuổi|years?\s*old)|tuổi\s*[:\-–]\s*\d{1,2}|(?<!-)age\s*[:\-–]?\s*\d{1,2})\b',
     re.IGNORECASE,
 )
 _GENDER = re.compile(
@@ -136,9 +138,12 @@ _ETHNIC_GROUPS = (
     r"Kinh|Tày|Thái|Mường|Khmer|Khơ\s?me|Hoa|Nùng|H['’]?\s?Mông|Mông|Dao|Gia\s?Rai|Ê\s?Đê|Ba\s?Na|"
     r'Chăm|Sán\s?Dìu|Sán\s?Chay|Xơ\s?Đăng|Cơ\s?Ho|Hrê|Raglai|Thổ|Giáy|Hmong'
 )
+# Not "to address the bottleneck", "IP address" or "địa chỉ IP": feedback about an interview is full of them.
 _ADDRESS_HOMETOWN = re.compile(
-    r'\b(?:địa\s*chỉ(?:\s*thường\s*trú|\s*liên\s*hệ)?|quê\s*quán|quê\s*(?:tôi|em|mình)?\s*ở|'
-    r'nơi\s*ở(?:\s*hiện\s*tại)?|sống\s*tại|address|hometown)\s*[:\-–]?\s*[^\n.;!?]{2,80}'
+    r'\b(?:địa\s*chỉ(?!\s*(?:IP|MAC|URL|web|API|máy|mạng|bộ\s*nhớ|ô\s*nhớ|ảo|vật\s*lý|đích|nguồn)\b)'
+    r'(?:\s*thường\s*trú|\s*liên\s*hệ)?|quê\s*quán|quê\s*(?:tôi|em|mình)?\s*ở|'
+    r'nơi\s*ở(?:\s*hiện\s*tại)?|sống\s*tại|(?<!ip\s)(?<!mac\s)address\s*[:\-–]|'
+    r'(?:my|home|current|permanent|residential|postal)\s+address(?:\s+is)?|hometown)\s*[:\-–]?\s*[^\n.;!?]{2,80}'
     r'|\b(?:em|tôi|mình)\s+là\s+người\s+[A-ZÀ-Ỹ][^\n,.;!?]{1,40}',
     re.IGNORECASE,
 )
@@ -357,6 +362,30 @@ def audit_memory_pii(payload: CandidateMemory | dict[str, Any]) -> list[str]:
     return sorted(set(violations))
 
 
+def _with_other_kind(target: JobTarget, before: JobTarget, kind: str) -> JobTarget:
+    """A technical and a behavioural interview each cover their own lines of the same job description.
+
+    The new interview replaces what an earlier one of its kind found; what the other kind covers stays,
+    and a line is open only while neither covers it.
+    """
+    others = [item for item in before.requirements if is_story_topic(item.competency_id) == (kind == 'technical')]
+    if not others:
+        return target
+    requirements = [*target.requirements, *others]
+    seen = [_comparable(quote) for item in requirements for quote in (item.quote, *item.more_quotes) if quote]
+    uncovered = []
+    for line in (*target.uncovered, *before.uncovered):
+        text = _comparable(line)
+        if not any(text in other or other in text for other in seen):
+            seen.append(text)
+            uncovered.append(line)
+    return target.model_copy(update={'requirements': requirements, 'uncovered': uncovered})
+
+
+def _comparable(line: str) -> str:
+    return ' '.join(line.casefold().split()).strip(' .,;:-•')
+
+
 def merge_session_into_memory(
     existing: CandidateMemory | None,
     *,
@@ -383,9 +412,10 @@ def merge_session_into_memory(
         and existing.target_role.strip().casefold() != session.role.strip().casefold()
     )
 
-    weak_set: set[str] = (
-        set() if (existing is None or role_changed) else set(existing.weak_competencies)
-    )
+    # Soft skills are the same for every role.
+    weak_set: set[str] = {
+        cid for cid in (existing.weak_competencies if existing else []) if not role_changed or is_story_topic(cid)
+    }
     for competency_id, score in session.scores.items():
         if score <= weak_threshold:
             weak_set.add(competency_id)
@@ -404,8 +434,10 @@ def merge_session_into_memory(
     job_targets = list(existing.job_targets) if existing else []
     if job_target is not None:
         same = next((item for item in job_targets if item.jd_id == job_target.jd_id), None)
-        if same is not None and job_target.interview_date is None:
-            job_target = job_target.model_copy(update={'interview_date': same.interview_date})
+        if same is not None:
+            job_target = _with_other_kind(job_target, same, session.kind)
+            if job_target.interview_date is None:
+                job_target = job_target.model_copy(update={'interview_date': same.interview_date})
         job_targets = [job_target, *(item for item in job_targets if item.jd_id != job_target.jd_id)]
     # Forget the oldest posting first, but one whose interview is still ahead only when all are.
     today = datetime.fromtimestamp(now_ts, tz=UTC).date()
@@ -442,7 +474,10 @@ def build_progress_dashboard(
         return ProgressDashboard(candidate_id=candidate_id)
 
     ordered_sessions = sorted(memory.sessions, key=lambda item: item.date)
-    averages = [item.average_score for item in ordered_sessions if item.average_score is not None]
+    # Only the same kind of interview compares: a story and a technical answer are scored differently.
+    kind = ordered_sessions[-1].kind if ordered_sessions else 'technical'
+    averages = [item.average_score for item in ordered_sessions
+                if item.average_score is not None and item.kind == kind]
     first_avg = round(averages[0], 2) if averages else None
     latest_avg = round(averages[-1], 2) if averages else None
     avg_delta = round(latest_avg - first_avg, 2) if (first_avg is not None and latest_avg is not None and len(averages) >= 2) else None
@@ -523,5 +558,6 @@ def _readiness(target: JobTarget, sessions: list[MemorySessionRecord]) -> JobRea
         level=target.level,
         last_practiced=target.last_practiced,
         interview_date=target.interview_date,
+        kinds=sorted({session.kind for session in sessions if session.jd_id == target.jd_id}, reverse=True),
         items=items,
     )

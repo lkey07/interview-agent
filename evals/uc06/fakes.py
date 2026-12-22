@@ -18,7 +18,7 @@ def _quote(text: str) -> str:
     return unwrap_candidate_response(text)[:40].strip()
 
 
-KEY_POINT_RUBRICS = {"council-rubric-v3", "council-rubric-v4", "council-rubric-v5"}
+KEY_POINT_RUBRICS = {"council-rubric-v3", "council-rubric-v4", "council-rubric-v5", "story-rubric-v1"}
 
 
 class ScriptedGrader:
