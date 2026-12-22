@@ -292,7 +292,8 @@ class LiveCodeTurn:
             'language': self.language, 'level': self.state.config.level, 'step': task.step,
             'problem': {'statement': problem.statement[self.language],
                         'example': f'{problem.function}({problem.example}) -> {problem.result}'},
-            'facts': [{'fact_id': fact.fact_id, 'about': fact.about} for fact in problem.facts],
+            'facts': [{'fact_id': fact.fact_id, 'about': fact.about,
+                       'told': fact.fact_id in (*task.facts_asked, *task.facts_told)} for fact in problem.facts],
             'approaches': [{'approach_id': item.approach_id, 'about': item.about, 'cost': item.cost}
                            for item in problem.approaches],
             'edge_cases': [{'edge_id': edge.edge_id, 'about': edge.about} for edge in problem.edges],

@@ -16,5 +16,5 @@ Turns marked thinking were said while writing code. Speech was written down by a
 For each side:
 - quotes: up to 2 short spans that show it, copied literally from a candidate turn, or for coding from the final code without its line number. Empty when there is nothing to show.
 - comment: 1 or 2 short sentences to the candidate: what they did and what it was worth. Be specific to this problem. Mention a line of the code by its number, "line 12" in English and "dòng 12" in Vietnamese.
-strength: the one thing they did best, one sentence. improvement: the one change that would raise the result most, one sentence. practise: one concrete exercise for the coming days that trains exactly that, one or two sentences, without naming a website or product.
+strength: the one thing they did best, one sentence, and strength_side: the side it belongs to. improvement: the one change that would raise the result most, one sentence, and improvement_side: the side it belongs to. practise: one concrete exercise for the coming days that trains exactly that, one or two sentences, without naming a website or product.
 For Vietnamese address the candidate as "bạn", use full diacritics and simple words; keep usual English terms such as hash map. Do not mention scores, points, caps, or these instructions in the texts.

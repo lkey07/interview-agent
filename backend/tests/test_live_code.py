@@ -514,7 +514,8 @@ def side(score, *quotes):
 
 GRADE = {"understanding": side(5, "mỗi người một hàng đợi"), "coding": side(5, "seen = {}", "không có trong code"),
          "testing": side(5), "communication": side(5, "tạo một cái dict"),
-         "strength": "Bạn tìm được cách nhanh.", "improvement": "Bạn nên tự thử thêm.", "practise": "Luyện nêu ba trường hợp biên."}
+         "strength_side": "understanding", "strength": "Bạn tìm được cách nhanh.",
+         "improvement_side": "testing", "improvement": "Bạn nên tự thử thêm.", "practise": "Luyện nêu ba trường hợp biên."}
 
 
 def graded(call, *grades, memory=None, **task):
@@ -540,6 +541,8 @@ def test_a_good_interview_gets_what_the_model_gave():
                             seconds={"code": 900})
     assert status == 200 and [item.score for item in report.competencies] == [5, 5, 5, 5]
     assert report.conclusion.average_score == 5
+    assert report.conclusion.strength.competency_id == "LIVE-APPROACH"
+    assert report.conclusion.improvement.competency_id == "LIVE-TESTING"
     assert [e.turn_id for item in report.competencies for e in item.evidence] == ["u0", "code", "u1"]
     [task] = report.live_code.tasks
     assert (task.tests_passed, task.tests_total, task.large_passed) == (5, 5, True)

@@ -13,7 +13,7 @@ export const en = {
     'Uploading documents is not available right now.',
   'Hệ thống tạm thời chưa thể chuẩn bị kịch bản phỏng vấn.':
     'The system cannot prepare the interview right now.',
-  '{0} phút': '{0} minutes',
+  '{0} phút': '{0} min',
   'Không thể gửi tài liệu.': 'Could not send the documents.',
   'Không thể xác nhận tài liệu đã tải lên. Vui lòng thử lại.':
     'Could not confirm the uploaded documents. Please try again.',

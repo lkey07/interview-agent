@@ -6,6 +6,7 @@ wording can talk its way past: hints, failed tests, untested code and silence.
 
 import asyncio
 from dataclasses import dataclass, field
+from typing import Literal, get_args
 
 from pydantic import BaseModel, Field
 
@@ -41,6 +42,9 @@ SILENT_AFTER_S = 180
 CODE_TURN = 'code'
 
 
+_SideName = Literal['understanding', 'coding', 'testing', 'communication']
+
+
 class _Side(BaseModel):
     score: int = Field(ge=1, le=5)
     quotes: list[str]
@@ -52,7 +56,9 @@ class _LiveGrade(BaseModel):
     coding: _Side
     testing: _Side
     communication: _Side
+    strength_side: _SideName
     strength: str = Field(min_length=1)
+    improvement_side: _SideName
     improvement: str = Field(min_length=1)
     practise: str = Field(min_length=1)
 
@@ -159,12 +165,13 @@ async def grade_live(state, ctx, settings, budget, dependencies) -> LiveGrading:
     # A second problem that was never reached says nothing.
     reached = live.tasks[:live.index + 1]
     data = {
-        'write_in': 'Vietnamese' if language == 'vi' else 'English', 'role': state.config.role, 'level': state.config.level,
+        'config': {'language': language}, 'role': state.config.role, 'level': state.config.level,
         'problems': [_task_data(state, task) for task in reached],
         'conversation': [{'problem_id': turn.question_id, 'who': 'interviewer' if turn.role == 'assistant' else 'candidate',
                           **({'thinking': True} if turn.kind == 'thinking' else {}),
                           'text': turn.text if turn.role == 'assistant' else wrap_candidate_response(turn.text)}
                          for turn in state.transcript],
+        'write_in': 'Vietnamese' if language == 'vi' else 'English',
     }
     try:
         for _ in range(2):
@@ -192,7 +199,7 @@ async def grade_live(state, ctx, settings, budget, dependencies) -> LiveGrading:
 
     highest = limits(state)
     sides, competencies = [], []
-    for side, name in zip(LIVE_SIDES, ('understanding', 'coding', 'testing', 'communication'), strict=True):
+    for side, name in zip(LIVE_SIDES, get_args(_SideName), strict=True):
         given = getattr(grade, name)
         limit, why = highest.get(name, (5, None))
         score = min(given.score, limit)
@@ -203,9 +210,11 @@ async def grade_live(state, ctx, settings, budget, dependencies) -> LiveGrading:
         competencies.append(PublicScore(competency_id=side.side_id, status='scored', score=score,
                                         evidence=evidence(given.quotes), rubric_version=RUBRIC_VERSION))
 
-    # The conclusion shows the strength of the best side and the improvement of the weakest.
-    by_id = sorted(competencies, key=lambda item: item.competency_id)
-    best, weakest = max(by_id, key=lambda item: item.score), min(by_id, key=lambda item: item.score)
+    # The conclusion shows the strength of the best side and the improvement of the weakest; among equals, the side
+    # that the sentence is about.
+    named = dict(zip(get_args(_SideName), competencies, strict=True))
+    best = max(competencies, key=lambda item: (item.score, item is named[grade.strength_side]))
+    weakest = min(competencies, key=lambda item: (item.score, item is not named[grade.improvement_side]))
     feedback = [PublicFeedbackItem(competency_id=item.competency_id, text=text.strip(), evidence=item.evidence,
                                    basis='answer_evidence', kind=kind)
                 for item, text, kind in ((best, grade.strength, 'strength'), (weakest, grade.improvement, 'improvement'))]

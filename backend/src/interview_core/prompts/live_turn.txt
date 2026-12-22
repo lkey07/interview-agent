@@ -12,7 +12,7 @@ intent, the one that matters most:
 - other: anything else, such as answering your last question about a test case or a follow-up.
 When certainly_to_you is false the candidate is writing code and may only be thinking aloud: choose question, stuck or done only when the words are clearly meant for you ("cho em hỏi", "em xong rồi", "can I assume"), otherwise thinking.
 
-facts_asked: the fact_id of every listed fact they ask about now, also when they ask indirectly or propose an assumption and want it confirmed ("vậy là danh sách đã xếp rồi đúng không ạ"). Only facts they really ask about: a general "còn điều kiện gì không" asks about none. Empty list when there is none.
+facts_asked: the fact_id of every listed fact they ask about now, also when they ask indirectly or propose an assumption and want it confirmed ("vậy là danh sách đã xếp rồi đúng không ạ"). Only facts they really ask about: a general "còn điều kiện gì không" asks about none. A fact marked told is known to them: list it only when they ask to hear it again, not when they mention or apply it. Empty list when there is none.
 
 approach: only when they describe how to solve the problem. The approach_id with the same main idea, or with the same cost by another valid idea. "other" when the way is wrong, or too vague to tell. null when they describe none. Naming only a data structure without saying how it is used is "other". Do not credit an idea that only you said.
 

@@ -47,3 +47,16 @@ export function Quotes({
 export function Label({ children, tone = 'text-muted' }: { children: ReactNode; tone?: string }) {
   return <p className={`text-xs font-semibold uppercase tracking-wide ${tone}`}>{children}</p>;
 }
+
+/** Text with names from the code between backticks, as in the problem statements. */
+export function WithCode({ children }: { children: string }) {
+  return children.split(/`([^`\n]+)`/).map((part, index) =>
+    index % 2 ? (
+      <code key={index} className="rounded bg-secondary px-1 py-0.5 font-mono text-[0.9em]">
+        {part}
+      </code>
+    ) : (
+      part
+    ),
+  );
+}

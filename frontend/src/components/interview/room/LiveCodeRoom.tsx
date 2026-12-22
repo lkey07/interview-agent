@@ -16,6 +16,7 @@ import { useT, type Message } from '@/lib/i18n';
 import type { CallPhase, VoiceCall } from '@/lib/voice/call';
 import { interjection, linesIn } from '@/lib/voice/interjections';
 import type { ChatMessage, CoreSessionView, LiveStep, LiveView } from '@/types/interview';
+import { WithCode } from '../ReportParts';
 import { Conversation } from './Conversation';
 import { InterviewerFace } from './InterviewerFace';
 import { useCallState } from './useCallState';
@@ -379,7 +380,9 @@ export function LiveCodeRoom({
             <h2 id="live-problem" className="text-lg font-semibold">
               {live.title}
             </h2>
-            <p className="mt-2 whitespace-pre-line">{live.statement}</p>
+            <p className="mt-2 whitespace-pre-line">
+              <WithCode>{live.statement}</WithCode>
+            </p>
           </div>
           <div>
             <h3 className="font-semibold">{t('Ví dụ')}</h3>

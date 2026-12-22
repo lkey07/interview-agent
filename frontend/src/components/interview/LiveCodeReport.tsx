@@ -1,6 +1,6 @@
 import { useT, type Message } from '@/lib/i18n';
 import type { CoreReport, LiveReport, LiveStep, LiveTaskReport } from '@/types/interview';
-import { badgeTone, Label, Quotes } from './ReportParts';
+import { badgeTone, Label, Quotes, WithCode } from './ReportParts';
 
 const LIMITS: Record<string, Message> = {
   hints: 'Điểm mục này bị giới hạn vì bạn đã dùng gợi ý về cách giải.',
@@ -38,7 +38,9 @@ function Task({ task }: { task: LiveTaskReport }) {
     <section className="ui-card rise-in space-y-4 p-4 text-sm sm:p-5">
       <div>
         <h3 className="text-base font-semibold">{task.title}</h3>
-        <p className="mt-1 whitespace-pre-line leading-relaxed text-muted">{task.statement}</p>
+        <p className="mt-1 whitespace-pre-line leading-relaxed text-muted">
+          <WithCode>{task.statement}</WithCode>
+        </p>
       </div>
       <p className="font-semibold">
         {!task.code
@@ -80,7 +82,9 @@ function Task({ task }: { task: LiveTaskReport }) {
       </div>
       <div>
         <Label>{t('Cách giải tốt')}</Label>
-        <p className="mt-1 leading-relaxed">{task.better}</p>
+        <p className="mt-1 leading-relaxed">
+          <WithCode>{task.better}</WithCode>
+        </p>
       </div>
       <p className="text-[13px] text-muted">
         {[...times, t('chạy thử {0} lần', task.runs), t('{0} gợi ý', task.hints)].join(' · ')}
@@ -123,7 +127,9 @@ export function LiveCodeReport({
                     <h4 className="font-semibold">
                       {report.competency_titles?.[side.competency_id] ?? side.competency_id}
                     </h4>
-                    <p className="mt-0.5 leading-relaxed">{side.comment}</p>
+                    <p className="mt-0.5 leading-relaxed">
+                      <WithCode>{side.comment}</WithCode>
+                    </p>
                     {side.limit && (
                       <p className="mt-1 text-[13px] text-warning">{t(LIMITS[side.limit])}</p>
                     )}
@@ -136,7 +142,9 @@ export function LiveCodeReport({
           {live.practise && (
             <div className="rounded-xl bg-primary-light px-3.5 py-3 text-sm">
               <p className="font-semibold">{t('Nên luyện tiếp')}</p>
-              <p className="mt-1 leading-relaxed">{live.practise}</p>
+              <p className="mt-1 leading-relaxed">
+                <WithCode>{live.practise}</WithCode>
+              </p>
             </div>
           )}
         </section>

@@ -455,7 +455,10 @@ class AssessmentService:
                 raise
             state.warnings = ['GRADING_PENDING']
             return 202
-        conclusion = build_final_conclusion(grading.competencies, grading.feedback)
+        # The grading already chose the one strength and the one improvement, also between equal sides.
+        chosen = {item.kind: item for item in grading.feedback}
+        conclusion = build_final_conclusion(grading.competencies, grading.feedback).model_copy(
+            update={kind: chosen.get(kind) for kind in ('strength', 'improvement')})
         state.report = FeedbackReport.model_validate(await Redactor(self.d.privacy).structure(FeedbackReport(
             summary=final_conclusion(conclusion, state.config.language), conclusion=conclusion,
             competencies=grading.competencies, feedback=grading.feedback, warnings=grading.warnings,

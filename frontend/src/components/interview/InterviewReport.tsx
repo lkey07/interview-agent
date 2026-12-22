@@ -12,7 +12,7 @@ import {
 } from '@/components/interview/SpeechDelivery';
 import { PracticeSchedulerCard } from '@/components/memory/PracticeSchedulerCard';
 import { LiveCodeReport } from '@/components/interview/LiveCodeReport';
-import { badgeTone, Label, Quotes } from '@/components/interview/ReportParts';
+import { badgeTone, Label, Quotes, WithCode } from '@/components/interview/ReportParts';
 import { kindLabel, kindOfTopic } from '@/lib/interview-options';
 import { dimensionsOf, isVietnamese, scoreWords } from '@/lib/wording';
 import type { CoreReport, FactCheck, QuestionFeedback } from '@/types/interview';
@@ -554,7 +554,9 @@ export function InterviewReport({
                   <p className="font-semibold text-success">
                     {t('Làm tốt nhất: {0}', titleOf(conclusion.strength.competency_id))}
                   </p>
-                  <p className="mt-1 leading-relaxed">{conclusion.strength.text}</p>
+                  <p className="mt-1 leading-relaxed">
+                    <WithCode>{conclusion.strength.text}</WithCode>
+                  </p>
                 </div>
               )}
               {conclusion.improvement && (
@@ -562,7 +564,9 @@ export function InterviewReport({
                   <p className="font-semibold text-warning">
                     {t('Nên sửa trước: {0}', titleOf(conclusion.improvement.competency_id))}
                   </p>
-                  <p className="mt-1 leading-relaxed">{conclusion.improvement.text}</p>
+                  <p className="mt-1 leading-relaxed">
+                    <WithCode>{conclusion.improvement.text}</WithCode>
+                  </p>
                 </div>
               )}
             </div>
