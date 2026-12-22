@@ -4,11 +4,10 @@ import { LanguageProvider, useRoomMessages, useTranslator, type Translate } from
 import { use, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ContextStatusBadge } from '@/components/interview/ContextStatusBadge';
 import Link from 'next/link';
-import { AlertCircle, Award, Code2, Cpu, MessageSquareText } from 'lucide-react';
-import { CodingPanel } from '@/components/interview/CodingPanel';
+import { AlertCircle, Award, Cpu, MessageSquareText } from 'lucide-react';
 import { InterviewReport } from '@/components/interview/InterviewReport';
 import { PlanChanges } from '@/components/interview/PlanChanges';
-import { CodingIntro, GradingPanel } from '@/components/interview/EndPanels';
+import { GradingPanel } from '@/components/interview/EndPanels';
 import { PreparingPanel } from '@/components/interview/PreparingPanel';
 import type { AnswerMode } from '@/components/interview/room/AnswerMode';
 import { Conversation } from '@/components/interview/room/Conversation';
@@ -35,7 +34,7 @@ import type {
   TraceEvent,
 } from '@/types/interview';
 
-type SessionTab = 'chat' | 'sandbox' | 'report';
+type SessionTab = 'chat' | 'report';
 
 function syncMessagesFromView(sessionView: CoreSessionView, t: Translate): ChatMessage[] {
   if (sessionView.transcript && sessionView.transcript.length > 0) {
@@ -118,13 +117,9 @@ export default function InterviewSessionPage({
     view?.status === 'ACTIVE',
   );
   const stories = view?.kind === 'behavioral';
-  const codingPhase = ending || view?.status === 'FINISHING' || view?.status === 'COMPLETED';
-  const codingRemainingSeconds = useCountdown(
-    view?.coding_remaining_seconds ?? null,
-    codingPhase && !view?.coding_paused,
-  );
+  const over = ending || view?.status === 'FINISHING' || view?.status === 'COMPLETED';
   const busy = operation !== null;
-  const paused = view?.status === 'PAUSED' || !!view?.coding_paused || operation === 'pause';
+  const paused = view?.status === 'PAUSED' || operation === 'pause';
   const pauseDialog = useRef<HTMLDialogElement>(null);
   const pauseChannel = useRef<BroadcastChannel | null>(null);
   useEffect(() => {
@@ -167,7 +162,6 @@ export default function InterviewSessionPage({
   const [backgroundGrading, setBackgroundGrading] = useState(false);
   // All automatic grading retries are used and the interview is still FINISHING.
   const [gradingStalled, setGradingStalled] = useState(false);
-  const [waitingForReport, setWaitingForReport] = useState(false);
   const [traceEvents, setTraceEvents] = useState<Record<string, TraceEvent[]>>({});
   const [liveTurnId, setLiveTurnId] = useState<string | null>(null);
   const [failedTurnId, setFailedTurnId] = useState<string | null>(null);
@@ -251,16 +245,11 @@ export default function InterviewSessionPage({
     if (['ACTIVE', 'PAUSED', 'FINISHING', 'COMPLETED'].includes(view.status)) {
       return [
         { key: 'chat', label: t('Phỏng vấn') },
-        ...(codingPhase
-          ? [
-              { key: 'report' as const, label: t('Kết quả') },
-              ...(stories ? [] : [{ key: 'sandbox' as const, label: t('Bài lập trình') }]),
-            ]
-          : []),
+        ...(over ? [{ key: 'report' as const, label: t('Kết quả') }] : []),
       ];
     }
     return [];
-  }, [view, codingPhase, stories, t]);
+  }, [view, over, t]);
 
   useEffect(() => {
     if (visibleTabs.length > 0 && !visibleTabs.some((t) => t.key === activeTab)) {
@@ -268,12 +257,7 @@ export default function InterviewSessionPage({
     }
   }, [visibleTabs, activeTab]);
 
-  const codingExpired = codingPhase && codingRemainingSeconds === 0;
-
   const completed = view?.status === 'COMPLETED';
-  const codingStarted = view?.coding_remaining_seconds != null;
-  // The coding part has its result too.
-  const codingDone = !!report && !report.coding_pending;
 
   const loadReport = useCallback(
     async (signal: AbortSignal): Promise<CoreReport | null> => {
@@ -294,50 +278,15 @@ export default function InterviewSessionPage({
     [base],
   );
 
-  // The interview result opens by itself, unless the candidate is busy with the coding part.
+  // The interview result opens by itself.
   useEffect(() => {
     if (!completed || report || ending) return;
     const controller = new AbortController();
     void loadReport(controller.signal).then((next) => {
-      if (next) setActiveTab((tab) => (tab === 'sandbox' ? tab : 'report'));
+      if (next) setActiveTab('report');
     });
     return () => controller.abort();
   }, [completed, report, ending, loadReport]);
-
-  // The coding result follows once the time is up or the candidate asks for it.
-  useEffect(() => {
-    if (!completed || !codingStarted || codingDone || paused) return;
-    if (!codingExpired && !waitingForReport) return;
-    const controller = new AbortController();
-    let timer: ReturnType<typeof setTimeout>;
-    const check = async () => {
-      const next = await loadReport(controller.signal);
-      if (controller.signal.aborted) return;
-      if (next && !next.coding_pending) {
-        if (waitingForReport) setActiveTab('report');
-        setWaitingForReport(false);
-        setNotice(null);
-      } else timer = setTimeout(check, 2000);
-    };
-    void check();
-    return () => {
-      controller.abort();
-      clearTimeout(timer);
-    };
-  }, [completed, codingStarted, codingDone, codingExpired, waitingForReport, paused, loadReport]);
-
-  const openResult = () => {
-    if (codingDone) {
-      setActiveTab('report');
-      return;
-    }
-    setWaitingForReport(true);
-    setNotice(
-      completed
-        ? t('Đang chấm bài lập trình. Kết quả sẽ tự mở khi xong.')
-        : t('AI đang chấm phần phỏng vấn. Kết quả sẽ tự mở khi xong.'),
-    );
-  };
 
   useEffect(() => {
     // The backend's record of the latest consent decides; it also refuses voice turns without it.
@@ -390,7 +339,7 @@ export default function InterviewSessionPage({
         setView(current);
         setMessages(syncMessagesFromView(current, t));
         if (current.status === 'FINISHING' || current.status === 'COMPLETED')
-          setActiveTab(current.coding_remaining_seconds ? 'sandbox' : 'report');
+          setActiveTab('report');
       } catch (error) {
         setNotice(error instanceof Error ? error.message : t('Không thể tải phiên.'));
       }
@@ -461,7 +410,7 @@ export default function InterviewSessionPage({
   };
 
   const control = async (
-    action: 'prepare' | 'start' | 'pause' | 'resume' | 'finish' | 'start_coding' | 'hint' | 'redo',
+    action: 'prepare' | 'start' | 'pause' | 'resume' | 'finish' | 'hint' | 'redo',
   ) => {
     if (!view || busy) return;
     setOperation(action);
@@ -476,8 +425,8 @@ export default function InterviewSessionPage({
             : {}),
         });
       } catch (firstError) {
-        // Background grading may bump revision right as the candidate clicks start_coding/pause/resume.
-        if (action === 'start_coding' || action === 'pause' || action === 'resume') {
+        // Background grading may bump revision right as the candidate clicks pause/resume.
+        if (action === 'pause' || action === 'resume') {
           const freshRes = await fetch(base, { cache: 'no-store' });
           if (freshRes.ok) {
             const fresh = (await freshRes.json()) as CoreSessionView;
@@ -513,7 +462,6 @@ export default function InterviewSessionPage({
       }
       if (action === 'pause' || action === 'resume') pauseChannel.current?.postMessage('refresh');
       if (action === 'resume') setResumeLink(null);
-      if (action === 'start_coding') setActiveTab('sandbox');
     } catch (error) {
       if (action === 'prepare') setPrepareNeedsRetry(true);
       setNotice(error instanceof Error ? error.message : t('Không thể xử lý phiên.'));
@@ -523,7 +471,7 @@ export default function InterviewSessionPage({
     }
   };
 
-  // Run interview grading in the background while the candidate codes in the sandbox.
+  // Grades the interview without holding up the page.
   const runBackgroundFinish = useCallback(
     async (expectedRevision: number) => {
       if (gradingInFlight.current) return;
@@ -541,12 +489,12 @@ export default function InterviewSessionPage({
           const next = (await response.json()) as CoreSessionView;
           setView((current) => (!current || next.revision >= current.revision ? next : current));
         } else if (response.status === 409) {
-          // Revision moved (e.g. start_coding/pause committed concurrently); retry promptly without penalty.
+          // Revision moved (another request was committed meanwhile); retry promptly without penalty.
           autoFinishAttempts.current = Math.max(0, autoFinishAttempts.current - 1);
           await refreshView().catch(() => {});
         }
       } catch {
-        // Silent in background; retry effect handles transient failures without interrupting coding.
+        // Silent in background; retry effect handles transient failures quietly.
       } finally {
         gradingInFlight.current = false;
         setBackgroundGrading(false);
@@ -764,39 +712,28 @@ export default function InterviewSessionPage({
     }
   };
 
-  const codingActive = codingPhase && codingStarted && activeTab === 'sandbox' && !codingDone;
-  const displayedSeconds = codingActive ? codingRemainingSeconds : remainingSeconds;
-  const codingPassed = report?.coding?.reduce((sum, item) => sum + item.tests_passed, 0) ?? 0;
-  const codingTotal =
-    report?.coding?.reduce((sum, item) => sum + (item.tests_total ?? item.tests_passed), 0) ?? 0;
-
-  const timeLow = displayedSeconds !== null && displayedSeconds <= 60;
+  const timeLow = remainingSeconds !== null && remainingSeconds <= 60;
 
   const timer = (
     <span
       role="timer"
-      aria-label={
-        codingActive ? t('Thời gian lập trình còn lại') : t('Thời gian phỏng vấn còn lại')
-      }
+      aria-label={t('Thời gian phỏng vấn còn lại')}
       className={`whitespace-nowrap ${timeLow ? 'font-semibold text-danger' : 'font-semibold text-foreground'}`}
     >
       {t('Còn')}{' '}
       <span className="text-base tabular-nums">
-        {displayedSeconds === null
+        {remainingSeconds === null
           ? '—:—'
-          : `${Math.floor(displayedSeconds / 60)}:${String(displayedSeconds % 60).padStart(2, '0')}`}
+          : `${Math.floor(remainingSeconds / 60)}:${String(remainingSeconds % 60).padStart(2, '0')}`}
       </span>
     </span>
   );
 
-  const pageWidth =
-    activeTab === 'sandbox'
-      ? 'max-w-[1440px]'
-      : interviewActive
-        ? 'max-w-6xl'
-        : view?.status === 'READY'
-          ? 'max-w-5xl'
-          : 'max-w-4xl';
+  const pageWidth = interviewActive
+    ? 'max-w-6xl'
+    : view?.status === 'READY'
+      ? 'max-w-5xl'
+      : 'max-w-4xl';
   const brandClass =
     'inline-flex min-h-10 items-center gap-2 rounded-full pr-2 text-sm font-semibold text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary';
   const brand = (
@@ -921,7 +858,7 @@ export default function InterviewSessionPage({
             )}
           </div>
         </dialog>
-        {completed && !codingActive ? (
+        {completed ? (
           // Over: the page is a result like any other, so the whole app is a click away.
           <SiteHeader active="resume" />
         ) : (
@@ -967,8 +904,7 @@ export default function InterviewSessionPage({
                   </span>
                 )}
                 {interviewActive && timer}
-                {((view?.status === 'ACTIVE' && !ending) ||
-                  (codingActive && (codingRemainingSeconds ?? 0) > 0)) && (
+                {view?.status === 'ACTIVE' && !ending && (
                   <button
                     type="button"
                     disabled={busy}
@@ -1063,8 +999,6 @@ export default function InterviewSessionPage({
                   const icon =
                     tab.key === 'chat' ? (
                       <MessageSquareText className="h-4 w-4" aria-hidden="true" />
-                    ) : tab.key === 'sandbox' ? (
-                      <Code2 className="h-4 w-4" aria-hidden="true" />
                     ) : (
                       <Award className="h-4 w-4" aria-hidden="true" />
                     );
@@ -1178,35 +1112,7 @@ export default function InterviewSessionPage({
                 </>
               )}
 
-              {codingPhase && activeTab === 'sandbox' && (
-                <div
-                  id="sandbox-panel"
-                  role="tabpanel"
-                  aria-labelledby="sandbox-tab"
-                  className="space-y-3"
-                >
-                  {!codingStarted ? (
-                    <CodingIntro
-                      minutes={view.coding_minutes}
-                      opening={operation === 'start_coding'}
-                      disabled={busy}
-                      onStart={() => void control('start_coding')}
-                      onSkip={() => setActiveTab('report')}
-                    />
-                  ) : (
-                    <CodingPanel
-                      key={sessionId}
-                      sessionId={sessionId}
-                      paused={paused}
-                      remainingSeconds={codingRemainingSeconds}
-                      timer={codingActive ? timer : null}
-                      onViewReport={openResult}
-                    />
-                  )}
-                </div>
-              )}
-
-              {codingPhase && (
+              {over && (
                 <div
                   id="report-panel"
                   role="tabpanel"
@@ -1219,9 +1125,6 @@ export default function InterviewSessionPage({
                       <InterviewReport
                         report={report}
                         sessionId={sessionId}
-                        codingPassed={codingPassed}
-                        codingTotal={codingTotal}
-                        onOpenCoding={() => setActiveTab('sandbox')}
                         onRegrade={() => {
                           setReport(null);
                           void control('finish');
@@ -1240,11 +1143,6 @@ export default function InterviewSessionPage({
                     <GradingPanel
                       stalled={gradingStalled ? gradingStalledNotice : null}
                       stories={stories}
-                      onOpenCoding={
-                        stories || codingStarted || ending
-                          ? undefined
-                          : () => setActiveTab('sandbox')
-                      }
                     />
                   )}
                 </div>

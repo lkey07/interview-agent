@@ -1,6 +1,6 @@
 # Interview Agent
 
-An AI platform for practising technical interviews. Upload a CV and a job description, go through a multi-turn interview in **English or Vietnamese**, solve coding problems in an isolated sandbox, and get a graded report in which every score is backed by quotes from your own answers.
+An AI platform for practising technical interviews. Upload a CV and a job description, go through a multi-turn interview in **English or Vietnamese**, and get a graded report in which every score is backed by quotes from your own answers.
 
 ![Python](https://img.shields.io/badge/Python-3.12%2B-3776AB?logo=python&logoColor=white)
 ![FastAPI](https://img.shields.io/badge/FastAPI-009688?logo=fastapi&logoColor=white)
@@ -16,7 +16,7 @@ An AI platform for practising technical interviews. Upload a CV and a job descri
 - **Adaptive interviewer agent:** keeps a working assessment of each skill and revises its own question plan after every answer, adding, dropping or reordering questions within limits enforced in code. It probes vague answers and checks claims against the CV. Supports pause and resume.
 - **Real-time voice:** the interview runs like a call. Questions are read aloud, words appear while the candidate speaks, and the answer is sent after a silence that gets longer when the sentence sounds unfinished. The candidate can interrupt the interviewer, and coughs or its own echo do not count. Audio goes straight from the browser to Gemini Live with one-use tokens; other speech services and typing are the fallback.
 - **Two languages:** the interface switches between Vietnamese and English, and an interview in English gets an English room. A missing translation fails the type check.
-- **Coding sandbox:** runs code in WASI Python inside a container with no internet access, scores it on public and hidden tests, then asks about specific lines of the solution.
+- **Code sandbox:** WASI Python inside a container with no internet access. The fact checker and the coach run code in it.
 - **Fact checker agent:** before grading, verifies technical statements with tools. It searches 50,000 passages of official documentation, runs Python in the sandbox and reads more of the candidate's code. Every conclusion needs a verbatim quote and links to its source.
 - **Grading council:** two graders score independently, and a third decides only where they differ, which gives the same median with fewer calls. A moderator writes the feedback and flags large disagreements for human review.
 - **Long-term coach agent:** after each interview it names the weak points behind the low scores, quotes the answers that show them, and writes exercises with links to official documentation. Code exercises are only given once their solution passes its tests in the sandbox. The next interview asks about every weak point again and the independent graders score it; when practice did not help, the coach has to switch to another way of working on it.

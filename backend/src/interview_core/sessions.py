@@ -14,9 +14,3 @@ def elapsed(state, now):
 def stop_clock(state, now):
     state.elapsed_seconds = elapsed(state, now)
     state.active_since = None
-
-def coding_remaining(state, now):
-    if state.coding_deadline is None:
-        return None
-    reference = state.coding_paused_at if state.coding_paused_at is not None else now
-    return max(0, state.coding_deadline - reference)

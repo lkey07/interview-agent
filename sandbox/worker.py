@@ -14,7 +14,6 @@ from psycopg.rows import dict_row
 from psycopg.types.json import Jsonb
 
 from interview_app.features.coding.bank import VERSION
-from interview_app.features.coding.review import make_review
 
 logging.basicConfig(level=logging.INFO)
 
@@ -65,13 +64,10 @@ def work(db, compiled):
         if row is None:
             return False
         result = grade(row, compiled)
-        review = None
-        if row["official"] and result["verdict"] != "Judge Error":
-            review = Jsonb(make_review(row["source"], result["verdict"]))
         db.execute(
-            """UPDATE coding_submissions SET result=%s, review=COALESCE(%s,review),
+            """UPDATE coding_submissions SET result=%s,
                source=CASE WHEN official THEN source END, custom_cases=NULL WHERE id=%s""",
-            (Jsonb(result), review, row["id"]),
+            (Jsonb(result), row["id"]),
         )
     return True
 

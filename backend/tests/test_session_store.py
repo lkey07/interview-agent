@@ -1,12 +1,16 @@
 """Session operations on PostgreSQL: users never wait for each other, and nothing is lost or doubled."""
 
 import asyncio
+import json
 import time
+from functools import partial
 from types import SimpleNamespace
 
 import pytest
+from sqlalchemy import text
 
 from interview_app.adapters.storage.postgres import PostgresSessionStore
+from interview_app.features.coding.past import past_coding
 from interview_core.assessment import AssessmentService
 from interview_core.config import CoreSettings
 from interview_core.contracts import (
@@ -124,10 +128,9 @@ def test_conflicts_are_reported(memory_store):
     asyncio.run(run())
 
 
-def test_interview_result_never_waits_for_coding_and_failed_grading_can_be_repeated(memory_store, monkeypatch):
+def test_failed_grading_can_be_repeated(memory_store, monkeypatch):
     service = CoreService(CoreSettings(mode="demo"), CoreDependencies(
-        store=memory_store, privacy=None, clock=SimpleNamespace(now=lambda: 1.0),
-        coding_duration_seconds=lambda _state: 600, coding_report=lambda _state: None))
+        store=memory_store, privacy=None, clock=SimpleNamespace(now=lambda: 1.0)))
     ana = Principal(owner_id="ana")
 
     async def grade(_service, state, ctx, budget):
@@ -146,9 +149,40 @@ def test_interview_result_never_waits_for_coding_and_failed_grading_can_be_repea
         failed = await service.report(ana, "s1")
         view = await service.get(ana, "s1")
         again = await service.finish(ana, "s1", ControlInput(expected_revision=view.revision), "again")
-        return failed, view, again, await service.report(ana, "s1"), await memory_store.list_owned("ana")
+        return failed, again, await service.report(ana, "s1"), await memory_store.list_owned("ana")
 
-    failed, view, again, report, [listed] = asyncio.run(run())
-    assert (failed.http_status, failed.body["coding_pending"], view.coding_minutes) == (200, True, 10)
+    failed, again, report, [listed] = asyncio.run(run())
+    assert (failed.http_status, failed.body["warnings"]) == (200, ["GRADING_UNAVAILABLE"])
     assert (again.body["status"], again.body["warnings"], report.body["warnings"]) == ("COMPLETED", [], [])
     assert (listed["cv_id"], listed["jd_id"]) == ("cv", "jd")  # A new interview can use the documents again.
+
+
+def test_interviews_with_a_coding_part_still_open_and_show_it(memory_store):
+    """The part is gone, but its results and its clock are still in the database."""
+    engine = memory_store.engine
+    service = CoreService(CoreSettings(mode="demo"), CoreDependencies(
+        store=memory_store, privacy=None, clock=SimpleNamespace(now=lambda: 1.0), past_coding=partial(past_coding, engine)))
+
+    async def run():
+        for sid in ("old", "new"):
+            await create(memory_store, sid)
+            async with memory_store.operation("ana", sid, "answer", "k", "fp", None) as op:
+                op.state.status, op.state.report = "COMPLETED", FeedbackReport(summary="", competencies=[])
+                op.state.revision = op.base_revision + 1
+                await op.commit(op.state, OK)
+        with engine.begin() as db:
+            db.execute(text("""UPDATE interview_sessions SET state = state ||
+                '{"coding_paused": true, "coding_deadline": 5.0, "coding_paused_at": 2.0}' WHERE id = 'old'"""))
+            for mode, passed, verdict in (("submit", 9, "Wrong Answer"), ("submit", 28, "Accepted"),
+                                          ("submit", 0, "Judge Error"), ("run", 3, "Accepted")):
+                db.execute(text("""
+                    INSERT INTO coding_submissions (id, session_id, problem_id, version, mode, source, result)
+                    VALUES (gen_random_uuid(), 'old', 'two-sum', 3, :mode, '', CAST(:result AS jsonb))
+                """), {"mode": mode, "result": json.dumps({"verdict": verdict, "passed": passed, "total": 28})})
+        ana = Principal(owner_id="ana")
+        return await service.report(ana, "old"), await service.report(ana, "new")
+
+    old, new = asyncio.run(run())
+    [exercise] = old.body["coding"]
+    assert (exercise["title"], exercise["tests_passed"], exercise["tests_total"]) == ("Two Sum", 28, 28)
+    assert "coding" not in new.body

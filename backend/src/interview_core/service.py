@@ -44,7 +44,7 @@ from .ports import (
     TraceSink,
     UsagePort,
 )
-from .sessions import coding_remaining, elapsed, fingerprint, stop_clock
+from .sessions import elapsed, fingerprint, stop_clock
 from .telemetry import (
     TraceView,
     span,
@@ -81,8 +81,8 @@ class CoreDependencies:
     readme: ReadmePort | None = None
     code: CodePort | None = None
     reference: ReferencePort | None = None
-    coding_duration_seconds: Callable[[SessionState], int] | None = None
-    coding_report: Callable[[SessionState], list[dict] | None] | None = None
+    # Results of the coding exercises older interviews had, by session.
+    past_coding: Callable[[str], list[dict]] | None = None
     coding_sandbox: CodingSandboxPort | None = None
     # Receives the live per-turn spans (and may offer ``read``, see ports.TraceReader). Separate
     # from ``trace``, which gets one event per operation for usage accounting.
@@ -122,15 +122,6 @@ class CoreService:
             ))
         if len(state.api_logs) > 100:
             state.api_logs = state.api_logs[-100:]
-
-    def _coding_clock_active(self, state: SessionState) -> bool:
-        return bool(
-            self.d.coding_report
-            and (
-                state.status == 'COMPLETED'
-                or (state.status == 'FINISHING' and state.coding_deadline is not None)
-            )
-        )
 
     @property
     def work_timeout(self):
@@ -224,12 +215,7 @@ class CoreService:
         as_written = asking and not asking.personalized and asking not in state.added_questions
         bank_question_id = asking.bank_question_id if as_written else None
         now = self.d.clock.now()
-        # A behavioural interview has no coding part.
-        coding_seconds = getattr(self.d, 'coding_duration_seconds', None) if state.config.kind == 'technical' else None
-        return SessionView(coding_remaining_seconds=coding_remaining(state, now),
-                           coding_minutes=coding_seconds(state) // 60 if coding_seconds and state.status in (
-                               'FINISHING', 'COMPLETED') else None,
-                           coding_paused=state.coding_paused, session_id=state.session_id, revision=state.revision, status=state.status,
+        return SessionView(session_id=state.session_id, revision=state.revision, status=state.status,
                            language=state.config.language,
                            remaining_seconds=max(0, state.config.duration_min * 60 - elapsed(state, now)),
                            question_id=state.current_question.question_id if state.current_question else None,
@@ -379,27 +365,8 @@ class CoreService:
         request = body if digest is not None else ControlInput(expected_revision=body.expected_revision)
         return await self._mutate(principal, sid, 'start', request, key, apply)
 
-    async def start_coding(self, principal, sid, body, key):
-        async def apply(state, ctx):
-            if (state.status not in ('FINISHING', 'COMPLETED') or self.d.coding_duration_seconds is None
-                    or state.config.kind == 'behavioral'):
-                raise CoreError('INVALID_TRANSITION', status=409)
-            if state.coding_paused:
-                raise CoreError('CODING_PAUSED', status=409)
-            if state.coding_deadline is None:
-                state.coding_deadline = self.d.clock.now() + self.d.coding_duration_seconds(state)
-        return await self._mutate(principal, sid, 'start_coding', body, key, apply)
-
     async def pause(self, principal, sid, body, key):
         async def apply(state, ctx):
-            if self._coding_clock_active(state):
-                now = self.d.clock.now()
-                if coding_remaining(state, now) == 0:
-                    raise CoreError('CODING_TIME_EXPIRED', status=409)
-                if not state.coding_paused and state.coding_deadline is not None:
-                    state.coding_paused_at = now
-                state.coding_paused = True
-                return
             if state.status != 'ACTIVE':
                 raise CoreError('INVALID_TRANSITION', status=409)
             stop_clock(state, self.d.clock.now())
@@ -408,12 +375,6 @@ class CoreService:
 
     async def resume(self, principal, sid, body, key):
         async def apply(state, ctx):
-            if self._coding_clock_active(state):
-                if state.coding_deadline is not None and state.coding_paused_at is not None:
-                    state.coding_deadline += max(0, self.d.clock.now() - state.coding_paused_at)
-                    state.coding_paused_at = None
-                state.coding_paused = False
-                return
             if state.status != 'PAUSED':
                 raise CoreError('INVALID_TRANSITION', status=409)
             state.status, state.active_since = 'ACTIVE', self.d.clock.now()
@@ -586,7 +547,7 @@ class CoreService:
                     snapshot = op.state.model_copy(deep=True)
                     operation_id = op.operation_id
 
-                # Run LLM grading outside the store/DB lock so coding sandbox actions run immediately.
+                # Run LLM grading outside the store/DB lock, so the session can be read meanwhile.
                 save_run = getattr(self.d.store, 'save_observability_run', None)
                 run_id = str(uuid5(NAMESPACE_URL, f'interview-agent/finish/{sid}'))
                 ctx = CallContext(
@@ -627,7 +588,7 @@ class CoreService:
                                 stop_trace_scope(scope_token)
                                 stop_event_collection(collector_token)
 
-                    # Merge only grading outputs onto the latest committed state so coding clock changes stay intact.
+                    # Merge only grading outputs onto the latest committed state so other changes stay intact.
                     async with self.d.store.operation(principal.owner_id, sid, 'finish', key, fp, None) as op:
                         if op.cached_result:
                             return op.cached_result
@@ -721,8 +682,6 @@ class CoreService:
         state = await self.d.store.get_owned(sid, principal.owner_id)
         if not state.report:
             return CommandResult(http_status=202, body={'status': state.status, 'report': None, 'revision': state.revision})
-        has_coding = self.d.coding_report is not None and state.config.kind == 'technical'
-        coding = self.d.coding_report(state) if has_coding else None
         competencies = backfill_competency_signals(state.report.competencies, state.report.council)
         graded = build_final_conclusion(competencies, state.report.feedback)
         conclusion = with_hint_penalty(graded, state)
@@ -758,8 +717,7 @@ class CoreService:
                                 if graded.average_score is not None else 0.0)
         body['retries'] = [item.model_dump(mode='json') for item in state.retries]
         body['max_retries'] = MAX_RETRIES
-        if coding is not None:
-            body['coding'] = coding
-        # The coding part is optional: the interview result never waits for it.
-        body['coding_pending'] = coding is None and has_coding
+        past_coding = self.d.past_coding(sid) if self.d.past_coding else []
+        if past_coding:
+            body['coding'] = past_coding
         return CommandResult(body=body)

@@ -532,7 +532,7 @@ def test_report_records_and_backfills_spoken_turn_ids():
             assert sid == state.session_id and owner_id == state.owner_id
             return state
 
-    service = CoreService(SimpleNamespace(), SimpleNamespace(store=_FakeStore(), coding_report=None))
+    service = CoreService(SimpleNamespace(), SimpleNamespace(store=_FakeStore(), past_coding=None))
     result = asyncio.run(service.report(Principal(owner_id=state.owner_id), state.session_id))
     assert result.body["spoken_turn_ids"] == ["u-q-db-1"]
     scored = [c for c in result.body["competencies"] if c["status"] == "scored"]

@@ -15,7 +15,7 @@ from sqlalchemy import text
 from evals.uc06.cases import make_state
 from evals.uc06.fakes import ScriptedGrader, ScriptedModerator
 from interview_app.adapters.grading.council import GradingCouncil
-from interview_app.features.coding.agent import PostgresCodingSandboxAdapter
+from interview_app.features.coding.sandbox import PostgresCodingSandboxAdapter
 from interview_app.features.reference_docs import ReferenceDocs
 from interview_app.features.reference_docs.load import load, page_passages, read_pages
 from interview_app.features.reference_docs.sources import SOURCES

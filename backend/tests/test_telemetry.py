@@ -815,8 +815,8 @@ def test_exact_token_accounting_excludes_estimates_and_captures_reasoning_and_la
     assert data['guard_breakdown']['flags'] == {'prompt_injection': 1}
 
 
-def test_coding_starts_and_pauses_while_finish_grading_runs_in_background(memory_store, monkeypatch):
-    """start_coding/pause/resume must not block on LLM grading and must not be overwritten by finish."""
+def test_session_can_be_read_while_finish_grading_runs(memory_store, monkeypatch):
+    """Grading holds no lock on the session."""
     local = LocalIdentity()
     accounts = InMemoryAuthStore()
     identity = UserIdentity(local, accounts)
@@ -824,8 +824,6 @@ def test_coding_starts_and_pauses_while_finish_grading_runs_in_background(memory
     service = CoreService(settings, CoreDependencies(
         store=memory_store, privacy=LocalPrivacy(identity), clock=LocalClock(),
         source=object(), knowledge=object(), model=object(),
-        coding_duration_seconds=lambda _state: 1800,
-        coding_report=lambda _state: [],
     ))
     app = create_app(settings, service, identity)
 
@@ -879,34 +877,16 @@ def test_coding_starts_and_pauses_while_finish_grading_runs_in_background(memory
             )
             await asyncio.wait_for(grading_started.wait(), timeout=3.0)
 
-            # While grading is still running, start_coding + pause + resume MUST complete immediately!
-            cur = (await client.get(f'/v1/sessions/{sid}', headers={'Authorization': f"Bearer {tok['token']}"})).json()
-            assert cur['status'] == 'FINISHING'
-
-            started = await asyncio.wait_for(
-                client.post(f'/v1/sessions/{sid}/start_coding', headers=headers('sc1'), json={'expected_revision': cur['revision']}),
-                timeout=2.0,
+            cur = await asyncio.wait_for(
+                client.get(f'/v1/sessions/{sid}', headers={'Authorization': f"Bearer {tok['token']}"}), timeout=2.0,
             )
-            assert started.status_code == 200
-            assert started.json()['coding_remaining_seconds'] is not None
-            assert started.json()['coding_remaining_seconds'] > 0
+            assert cur.json()['status'] == 'FINISHING'
 
-            paused = await asyncio.wait_for(
-                client.post(f'/v1/sessions/{sid}/pause', headers=headers('p1'), json={'expected_revision': started.json()['revision']}),
-                timeout=2.0,
-            )
-            assert paused.status_code == 200
-            assert paused.json()['coding_paused'] is True
-
-            # Now release grading and verify coding_deadline + coding_paused are preserved!
             release_grading.set()
             finish_res = await asyncio.wait_for(finish_task, timeout=3.0)
             assert finish_res.status_code == 200
             final_view = finish_res.json()
             assert final_view['status'] == 'COMPLETED'
-            assert final_view['coding_paused'] is True
-            assert final_view['coding_remaining_seconds'] is not None
-            assert final_view['coding_remaining_seconds'] > 0
 
     asyncio.run(exercise())
 

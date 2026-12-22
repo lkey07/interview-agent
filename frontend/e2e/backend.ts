@@ -113,8 +113,6 @@ function newSession(
     revision: 0,
     status: 'PREPARING',
     language,
-    coding_remaining_seconds: null,
-    coding_minutes: null,
     remaining_seconds: 1800,
     question_id: null,
     utterance: null,
@@ -152,7 +150,6 @@ function finish(session: CoreSessionView): number {
   session.status = started ? 'COMPLETED' : 'FINISHING';
   session.utterance = null;
   session.question_id = null;
-  session.coding_minutes = session.kind === 'behavioral' ? null : 20;
   return started ? 200 : 202;
 }
 
@@ -302,7 +299,6 @@ function report(session: CoreSessionView): CoreReport {
     ],
     feedback: [],
     warnings: [],
-    coding_pending: session.kind !== 'behavioral',
     answers: answer ? [{ ...answer, input_mode: 'text' }] : [],
     retries: retries.get(session.session_id) ?? [],
     max_retries: 3,

@@ -16,8 +16,6 @@ from .contracts import (
     BankQuestion,
     ClaimRequest,
     QuestionType,
-    SandboxRunRequest,
-    SandboxRunResult,
     TurnDecision,
 )
 from .decisions import allowed_actions
@@ -34,14 +32,12 @@ from .verification import retrieve_scoped_chunks, verify_claim
 
 SUBMIT_DECISION_TOOL = 'submit_decision'
 REVISE_PLAN_TOOL = 'revise_plan'
-RUN_CODE_IN_SANDBOX_TOOL = 'run_code_in_sandbox'
 _TRACED_TOOLS = frozenset({
     'verify_claim',
     'search_cv_jd',
     'search_question_bank',
     'read_candidate_memory',
     REVISE_PLAN_TOOL,
-    RUN_CODE_IN_SANDBOX_TOOL,
 })
 _FATAL_ERRORS = frozenset({
     'DEADLINE_EXCEEDED',
@@ -69,55 +65,6 @@ class _SearchQuestionBankArgs(BaseModel):
 
 class _ReadMemoryArgs(BaseModel):
     pass
-
-
-class _RunCodeInSandboxArgs(BaseModel):
-    problem_id: str = Field(
-        min_length=1,
-        max_length=80,
-        description='Slug of the assigned coding problem (e.g. "two-sum", "binary-search").',
-    )
-    source: str = Field(
-        min_length=1,
-        max_length=24000,
-        description='Candidate Python 3.12 solution containing `class Solution:`.',
-    )
-    mode: Literal['run', 'submit'] = Field(
-        default='submit',
-        description="'run' executes public/custom test cases; 'submit' grades all public + hidden tests.",
-    )
-    custom_cases: list[dict[str, Any]] | None = Field(
-        default=None,
-        max_length=8,
-        description='Optional custom test cases for mode="run" (max 8).',
-    )
-    attempt_id: str | None = Field(
-        default=None,
-        max_length=64,
-        description='Optional existing submission UUID to retrieve sanitized sandbox results idempotently.',
-    )
-
-
-def sanitize_sandbox_result(raw: SandboxRunResult | dict[str, Any]) -> SandboxRunResult:
-    """Strip all private/hidden test fields and enforce the UC-04 sandbox tool output schema."""
-    try:
-        return SandboxRunResult.from_raw(raw)
-    except ValueError as exc:
-        raise CoreError('INVALID_SANDBOX_RESULT') from exc
-
-
-def build_coding_sandbox_tool() -> StructuredTool:
-    """Build the registered LangChain StructuredTool for `run_code_in_sandbox` (UC-04)."""
-    return StructuredTool.from_function(
-        func=_noop,
-        name=RUN_CODE_IN_SANDBOX_TOOL,
-        description=(
-            'Execute candidate Python code in the isolated WASI/Docker sandbox against public and hidden tests. '
-            'Returns sanitized {verdict, passed, failed, errors, timeout, stdout_truncated, runtime_ms} '
-            'without exposing hidden test inputs or expected outputs.'
-        ),
-        args_schema=_RunCodeInSandboxArgs,
-    )
 
 
 def _noop(**_kwargs: Any) -> str:
@@ -159,11 +106,6 @@ def build_interview_tools(state, dependencies, latest_user_turn, answer: str) ->
             description='Read non-PII long-term practice summary (target role, weak competencies, plan).',
             args_schema=_ReadMemoryArgs,
         ))
-    if getattr(dependencies, 'coding_sandbox', None) is not None and (
-        (state.current_question is not None and state.current_question.type == 'code')
-        or getattr(state, 'coding_deadline', None) is not None
-    ):
-        tools.append(build_coding_sandbox_tool())
     if latest_user_turn is not None and not is_clarification_request(answer):
         tools.append(StructuredTool.from_function(
             func=_noop,
@@ -340,24 +282,6 @@ async def _run_action_tool(name, args, *, handle, state, ctx, budget, settings, 
                            'allowed_actions': sorted(allowed_actions(state, answer))}
             except PlanRejected as exc:
                 payload = {'error': 'PLAN_REJECTED', 'message': str(exc)}
-        elif name == RUN_CODE_IN_SANDBOX_TOOL:
-            if getattr(dependencies, 'coding_sandbox', None) is None:
-                payload = {'error': 'CODING_SANDBOX_UNAVAILABLE'}
-            else:
-                parsed = _RunCodeInSandboxArgs.model_validate(args)
-                req = SandboxRunRequest(
-                    problem_id=parsed.problem_id,
-                    source=parsed.source,
-                    mode=parsed.mode,
-                    custom_cases=parsed.custom_cases,
-                    attempt_id=parsed.attempt_id,
-                )
-                raw_result = await external(
-                    dependencies.coding_sandbox.run_code_in_sandbox(ctx, req),
-                    budget,
-                )
-                sanitized = sanitize_sandbox_result(raw_result)
-                payload = sanitized.model_dump(mode='json')
         else:
             status = 'error'
             error_text = 'UNKNOWN_TOOL'

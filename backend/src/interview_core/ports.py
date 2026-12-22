@@ -20,8 +20,6 @@ from .contracts import (
     QuestionType,
     ReadmeSelection,
     ReferencePassage,
-    SandboxRunRequest,
-    SandboxRunResult,
     SessionState,
     SourceBundle,
     SourceScope,
@@ -106,9 +104,6 @@ SANDBOX_BUSY = 'The sandbox is busy; the script did not run.'
 class CodingSandboxPort(Protocol):
     # Run a plain script and return what it printed, or its error.
     async def run_script(self, ctx: CallContext, source: str) -> str: ...
-    async def run_code_in_sandbox(
-        self, ctx: CallContext, request: SandboxRunRequest
-    ) -> SandboxRunResult: ...
 
 
 class PrivacyPort(Protocol):

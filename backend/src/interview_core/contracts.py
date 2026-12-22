@@ -1050,9 +1050,6 @@ class ApiLogEntry(Contract):
 
 
 class SessionState(Contract):
-    coding_paused: bool = False
-    coding_deadline: float | None = None
-    coding_paused_at: float | None = None
     session_id: str
     owner_id: str
     config: SessionConfig
@@ -1127,6 +1124,15 @@ class SessionState(Contract):
         questions = self.questions
         return questions[self.question_index] if 0 <= self.question_index < len(questions) else None
 
+    @model_validator(mode='before')
+    @classmethod
+    def _forget_removed_fields(cls, data):
+        """Sessions saved while a coding part followed the interview still carry its clock."""
+        if not isinstance(data, dict):
+            return data
+        return {key: value for key, value in data.items()
+                if key not in ('coding_paused', 'coding_deadline', 'coding_paused_at')}
+
 
 class ScenarioPreviewSection(Contract):
     competency_id: str | None = None
@@ -1175,10 +1181,6 @@ class Citation(Contract):
 
 
 class SessionView(Contract):
-    coding_paused: bool = False
-    coding_remaining_seconds: float | None = None
-    # Length of the coding part, so the candidate knows it before the clock starts.
-    coding_minutes: int | None = None
     session_id: str
     revision: int
     status: str
@@ -1210,88 +1212,6 @@ class SessionView(Contract):
     hints: list[str] = Field(default_factory=list)
     hints_left: int = 0
     can_redo: bool = False
-
-
-class SandboxRunRequest(Contract):
-    problem_id: str = Field(min_length=1, max_length=80)
-    source: str = Field(min_length=1, max_length=24000)
-    mode: Literal['run', 'submit'] = 'submit'
-    custom_cases: list[dict[str, Any]] | None = Field(default=None, max_length=8)
-    attempt_id: str | None = Field(default=None, max_length=64)
-
-
-class SandboxRunResult(Contract):
-    verdict: str = Field(min_length=1)
-    passed: int = Field(ge=0)
-    failed: int = Field(ge=0)
-    errors: int = Field(ge=0)
-    timeout: bool = False
-    stdout_truncated: bool = False
-    runtime_ms: float = Field(ge=0.0)
-    total: int | None = Field(default=None, ge=0)
-    error: str = ''
-
-    @classmethod
-    def from_raw(cls, raw: 'SandboxRunResult | dict[str, Any]') -> 'SandboxRunResult':
-        """Strip all hidden/private test fields and coerce to the UC-04 tool output contract."""
-        if isinstance(raw, cls):
-            return raw
-        if not isinstance(raw, dict):
-            raise ValueError('Sandbox result must be a dict or SandboxRunResult')
-        verdict = str(raw.get('verdict') or 'Judge Error').strip() or 'Judge Error'
-
-        def _non_neg_int(val: Any, default: int = 0) -> int:
-            if isinstance(val, int) and not isinstance(val, bool) and val >= 0:
-                return val
-            return default
-
-        passed = _non_neg_int(raw.get('passed'), 0)
-        total_raw = raw.get('total')
-        total = (
-            _non_neg_int(total_raw, 0)
-            if isinstance(total_raw, int) and not isinstance(total_raw, bool) and total_raw >= 0
-            else None
-        )
-        failed_raw = raw.get('failed')
-        if isinstance(failed_raw, int) and not isinstance(failed_raw, bool) and failed_raw >= 0:
-            failed = failed_raw
-        elif verdict == 'Judge Error':
-            failed = 0
-        elif total is not None:
-            failed = max(0, total - passed)
-        else:
-            failed = 0
-        errors_raw = raw.get('errors')
-        if isinstance(errors_raw, int) and not isinstance(errors_raw, bool) and errors_raw >= 0:
-            errors = errors_raw
-        else:
-            errors = 1 if verdict == 'Judge Error' else 0
-        runtime_raw = raw.get('runtime_ms', 0.0)
-        runtime_ms = (
-            round(float(runtime_raw), 2)
-            if isinstance(runtime_raw, (int, float))
-            and not isinstance(runtime_raw, bool)
-            and runtime_raw >= 0
-            else 0.0
-        )
-        # Only surface compile/system/public errors; never pass through raw hidden test details.
-        error_text = ''
-        if verdict in ('Compile Error', 'Judge Error', 'Invalid Testcase'):
-            error_text = str(raw.get('public_compile_error') or raw.get('error') or '')[:600]
-        elif isinstance(raw.get('failed_case'), dict) and raw['failed_case'].get('is_public') is True:
-            error_text = str(raw['failed_case'].get('error') or '')[:600]
-
-        return cls(
-            verdict=verdict,
-            passed=passed,
-            failed=failed,
-            errors=errors,
-            timeout=bool(raw.get('timeout') or verdict == 'Time Limit Exceeded'),
-            stdout_truncated=bool(raw.get('stdout_truncated') or verdict == 'Output Limit Exceeded'),
-            runtime_ms=runtime_ms,
-            total=total,
-            error=error_text,
-        )
 
 
 class CommandResult(Contract):
