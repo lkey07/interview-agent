@@ -1,8 +1,8 @@
 {
   "server": "interview-kb",
   "scopes": {
-    "questions:read": "question text and metadata, competency frameworks, roles, coding problem list",
-    "rubric:read": "rubric scale, expected_signals, follow_up_hints, hidden coding tests",
+    "questions:read": "question text and metadata, competency frameworks, roles",
+    "rubric:read": "rubric scale, expected_signals, follow_up_hints",
     "questions:write": "propose a question (review queue only)"
   },
   "tools": [
@@ -19,7 +19,6 @@
             "default": "",
             "description": "Free-text topic used for ranking",
             "maxLength": 500,
-            "title": "Query",
             "type": "string"
           },
           "role": {
@@ -32,8 +31,7 @@
                 "type": "null"
               }
             ],
-            "default": null,
-            "title": "Role"
+            "default": null
           },
           "level": {
             "anyOf": [
@@ -45,8 +43,7 @@
                 "type": "null"
               }
             ],
-            "default": null,
-            "title": "Level"
+            "default": null
           },
           "competency_ids": {
             "anyOf": [
@@ -62,13 +59,11 @@
                 "type": "null"
               }
             ],
-            "default": null,
-            "title": "Competency Ids"
+            "default": null
           },
           "language": {
             "default": "en",
             "pattern": "^(vi|en)$",
-            "title": "Language",
             "type": "string"
           },
           "question_type": {
@@ -81,8 +76,7 @@
                 "type": "null"
               }
             ],
-            "default": null,
-            "title": "Question Type"
+            "default": null
           },
           "difficulty": {
             "anyOf": [
@@ -94,14 +88,12 @@
                 "type": "null"
               }
             ],
-            "default": null,
-            "title": "Difficulty"
+            "default": null
           },
           "limit": {
             "default": 10,
             "maximum": 50,
             "minimum": 1,
-            "title": "Limit",
             "type": "integer"
           },
           "focus": {
@@ -119,8 +111,7 @@
               }
             ],
             "default": null,
-            "description": "competency_id -> ranking text (JD requirement, CV evidence)",
-            "title": "Focus"
+            "description": "competency_id -> ranking text (JD requirement, CV evidence)"
           },
           "fields": {
             "anyOf": [
@@ -137,18 +128,15 @@
               }
             ],
             "default": null,
-            "description": "Optional subset of question fields to return. Only public fields are ever returned; confidential ones (expected_signals, rubric, ...) are listed in withheld_fields.",
-            "title": "Fields"
+            "description": "Optional subset of question fields to return. Only public fields are ever returned; confidential ones (expected_signals, rubric, ...) are listed in withheld_fields."
           }
-        },
-        "title": "search_questionsArguments"
+        }
       },
       "output_schema": {
         "$defs": {
           "QuestionView": {
             "properties": {
               "question_id": {
-                "title": "Question Id",
                 "type": "string"
               },
               "competency_id": {
@@ -160,8 +148,7 @@
                     "type": "null"
                   }
                 ],
-                "default": null,
-                "title": "Competency Id"
+                "default": null
               },
               "role": {
                 "anyOf": [
@@ -172,8 +159,7 @@
                     "type": "null"
                   }
                 ],
-                "default": null,
-                "title": "Role"
+                "default": null
               },
               "level": {
                 "anyOf": [
@@ -190,8 +176,7 @@
                     "type": "null"
                   }
                 ],
-                "default": null,
-                "title": "Level"
+                "default": null
               },
               "type": {
                 "anyOf": [
@@ -207,8 +192,7 @@
                     "type": "null"
                   }
                 ],
-                "default": null,
-                "title": "Type"
+                "default": null
               },
               "language": {
                 "anyOf": [
@@ -223,8 +207,7 @@
                     "type": "null"
                   }
                 ],
-                "default": null,
-                "title": "Language"
+                "default": null
               },
               "difficulty": {
                 "anyOf": [
@@ -240,8 +223,7 @@
                     "type": "null"
                   }
                 ],
-                "default": null,
-                "title": "Difficulty"
+                "default": null
               },
               "text": {
                 "anyOf": [
@@ -252,8 +234,7 @@
                     "type": "null"
                   }
                 ],
-                "default": null,
-                "title": "Text"
+                "default": null
               },
               "bank_version": {
                 "anyOf": [
@@ -264,8 +245,7 @@
                     "type": "null"
                   }
                 ],
-                "default": null,
-                "title": "Bank Version"
+                "default": null
               },
               "source": {
                 "anyOf": [
@@ -280,8 +260,7 @@
                     "type": "null"
                   }
                 ],
-                "default": null,
-                "title": "Source"
+                "default": null
               }
             },
             "required": [
@@ -296,25 +275,21 @@
             "items": {
               "$ref": "#/$defs/QuestionView"
             },
-            "title": "Questions",
             "type": "array"
           },
           "bank_version": {
-            "title": "Bank Version",
             "type": "string"
           },
           "competency_ids": {
             "items": {
               "type": "string"
             },
-            "title": "Competency Ids",
             "type": "array"
           },
           "withheld_fields": {
             "items": {
               "type": "string"
             },
-            "title": "Withheld Fields",
             "type": "array"
           }
         },
@@ -339,7 +314,6 @@
           "question_id": {
             "maxLength": 100,
             "minLength": 1,
-            "title": "Question Id",
             "type": "string"
           },
           "fields": {
@@ -357,21 +331,18 @@
               }
             ],
             "default": null,
-            "description": "Optional subset of question fields to return. Only public fields are ever returned; confidential ones (expected_signals, rubric, ...) are listed in withheld_fields.",
-            "title": "Fields"
+            "description": "Optional subset of question fields to return. Only public fields are ever returned; confidential ones (expected_signals, rubric, ...) are listed in withheld_fields."
           }
         },
         "required": [
           "question_id"
-        ],
-        "title": "get_questionArguments"
+        ]
       },
       "output_schema": {
         "$defs": {
           "QuestionView": {
             "properties": {
               "question_id": {
-                "title": "Question Id",
                 "type": "string"
               },
               "competency_id": {
@@ -383,8 +354,7 @@
                     "type": "null"
                   }
                 ],
-                "default": null,
-                "title": "Competency Id"
+                "default": null
               },
               "role": {
                 "anyOf": [
@@ -395,8 +365,7 @@
                     "type": "null"
                   }
                 ],
-                "default": null,
-                "title": "Role"
+                "default": null
               },
               "level": {
                 "anyOf": [
@@ -413,8 +382,7 @@
                     "type": "null"
                   }
                 ],
-                "default": null,
-                "title": "Level"
+                "default": null
               },
               "type": {
                 "anyOf": [
@@ -430,8 +398,7 @@
                     "type": "null"
                   }
                 ],
-                "default": null,
-                "title": "Type"
+                "default": null
               },
               "language": {
                 "anyOf": [
@@ -446,8 +413,7 @@
                     "type": "null"
                   }
                 ],
-                "default": null,
-                "title": "Language"
+                "default": null
               },
               "difficulty": {
                 "anyOf": [
@@ -463,8 +429,7 @@
                     "type": "null"
                   }
                 ],
-                "default": null,
-                "title": "Difficulty"
+                "default": null
               },
               "text": {
                 "anyOf": [
@@ -475,8 +440,7 @@
                     "type": "null"
                   }
                 ],
-                "default": null,
-                "title": "Text"
+                "default": null
               },
               "bank_version": {
                 "anyOf": [
@@ -487,8 +451,7 @@
                     "type": "null"
                   }
                 ],
-                "default": null,
-                "title": "Bank Version"
+                "default": null
               },
               "source": {
                 "anyOf": [
@@ -503,8 +466,7 @@
                     "type": "null"
                   }
                 ],
-                "default": null,
-                "title": "Source"
+                "default": null
               }
             },
             "required": [
@@ -522,7 +484,6 @@
             "items": {
               "type": "string"
             },
-            "title": "Withheld Fields",
             "type": "array"
           }
         },
@@ -553,13 +514,11 @@
                 "type": "null"
               }
             ],
-            "default": null,
-            "title": "Question Id"
+            "default": null
           },
           "language": {
             "default": "vi",
             "pattern": "^(vi|en)$",
-            "title": "Language",
             "type": "string"
           },
           "competency_id": {
@@ -574,11 +533,9 @@
                 "type": "null"
               }
             ],
-            "default": null,
-            "title": "Competency Id"
+            "default": null
           }
-        },
-        "title": "get_rubricArguments"
+        }
       },
       "output_schema": {
         "$defs": {
@@ -586,7 +543,6 @@
             "description": "Rubric of one competency (data/knowledge/rubrics, spec 2.1): levels 1-5 and calibration answers.",
             "properties": {
               "competency_id": {
-                "title": "Competency Id",
                 "type": "string"
               },
               "rubric_version": {
@@ -598,19 +554,16 @@
                     "type": "null"
                   }
                 ],
-                "default": null,
-                "title": "Rubric Version"
+                "default": null
               },
               "levels": {
                 "additionalProperties": {
                   "type": "string"
                 },
-                "title": "Levels",
                 "type": "object"
               },
               "calibration_examples": {
                 "additionalProperties": true,
-                "title": "Calibration Examples",
                 "type": "object"
               }
             },
@@ -624,7 +577,6 @@
           "CompetencyView": {
             "properties": {
               "competency_id": {
-                "title": "Competency Id",
                 "type": "string"
               },
               "level": {
@@ -634,7 +586,6 @@
                   "middle",
                   "senior"
                 ],
-                "title": "Level",
                 "type": "string"
               },
               "title": {
@@ -646,11 +597,9 @@
                     "type": "null"
                   }
                 ],
-                "default": null,
-                "title": "Title"
+                "default": null
               },
               "description": {
-                "title": "Description",
                 "type": "string"
               }
             },
@@ -672,8 +621,7 @@
               {
                 "type": "null"
               }
-            ],
-            "title": "Question Id"
+            ]
           },
           "competency": {
             "anyOf": [
@@ -699,51 +647,43 @@
               {
                 "type": "null"
               }
-            ],
-            "title": "Level"
+            ]
           },
           "language": {
             "enum": [
               "vi",
               "en"
             ],
-            "title": "Language",
             "type": "string"
           },
           "rubric_version": {
-            "title": "Rubric Version",
             "type": "string"
           },
           "dimensions": {
             "items": {
               "type": "string"
             },
-            "title": "Dimensions",
             "type": "array"
           },
           "scale": {
             "additionalProperties": {
               "type": "string"
             },
-            "title": "Scale",
             "type": "object"
           },
           "expected_signals": {
             "items": {
               "type": "string"
             },
-            "title": "Expected Signals",
             "type": "array"
           },
           "follow_up_hints": {
             "items": {
               "type": "string"
             },
-            "title": "Follow Up Hints",
             "type": "array"
           },
           "has_reference": {
-            "title": "Has Reference",
             "type": "boolean"
           },
           "competency_rubric": {
@@ -775,158 +715,6 @@
       }
     },
     {
-      "name": "get_hidden_tests",
-      "required_scopes": [
-        "rubric:read"
-      ],
-      "description": "Get the hidden test cases of a coding problem. Needs rubric:read (grader and coding-assessment only).",
-      "input_schema": {
-        "type": "object",
-        "properties": {
-          "problem_id": {
-            "maxLength": 100,
-            "minLength": 1,
-            "title": "Problem Id",
-            "type": "string"
-          },
-          "offset": {
-            "default": 0,
-            "maximum": 1000,
-            "minimum": 0,
-            "title": "Offset",
-            "type": "integer"
-          },
-          "limit": {
-            "default": 25,
-            "maximum": 25,
-            "minimum": 1,
-            "title": "Limit",
-            "type": "integer"
-          }
-        },
-        "required": [
-          "problem_id"
-        ],
-        "title": "get_hidden_testsArguments"
-      },
-      "output_schema": {
-        "$defs": {
-          "HiddenCase": {
-            "properties": {
-              "index": {
-                "title": "Index",
-                "type": "integer"
-              },
-              "input": {
-                "additionalProperties": true,
-                "title": "Input",
-                "type": "object"
-              },
-              "expected": {
-                "anyOf": [
-                  {
-                    "type": "boolean"
-                  },
-                  {
-                    "type": "integer"
-                  },
-                  {
-                    "type": "number"
-                  },
-                  {
-                    "type": "string"
-                  },
-                  {
-                    "items": {
-                      "anyOf": [
-                        {
-                          "type": "integer"
-                        },
-                        {
-                          "type": "number"
-                        },
-                        {
-                          "type": "string"
-                        },
-                        {
-                          "items": {
-                            "anyOf": [
-                              {
-                                "type": "integer"
-                              },
-                              {
-                                "type": "number"
-                              },
-                              {
-                                "type": "string"
-                              }
-                            ]
-                          },
-                          "type": "array"
-                        }
-                      ]
-                    },
-                    "type": "array"
-                  },
-                  {
-                    "type": "null"
-                  }
-                ],
-                "description": "Expected return value of the solution for this input",
-                "title": "Expected"
-              }
-            },
-            "required": [
-              "index",
-              "input",
-              "expected"
-            ],
-            "title": "HiddenCase",
-            "type": "object"
-          }
-        },
-        "properties": {
-          "problem_id": {
-            "title": "Problem Id",
-            "type": "string"
-          },
-          "version": {
-            "title": "Version",
-            "type": "integer"
-          },
-          "total_hidden": {
-            "title": "Total Hidden",
-            "type": "integer"
-          },
-          "offset": {
-            "title": "Offset",
-            "type": "integer"
-          },
-          "cases": {
-            "items": {
-              "$ref": "#/$defs/HiddenCase"
-            },
-            "title": "Cases",
-            "type": "array"
-          },
-          "truncated": {
-            "title": "Truncated",
-            "type": "boolean"
-          }
-        },
-        "required": [
-          "problem_id",
-          "version",
-          "total_hidden",
-          "offset",
-          "cases",
-          "truncated"
-        ],
-        "title": "HiddenTestsView",
-        "type": "object"
-      }
-    },
-    {
       "name": "submit_question",
       "required_scopes": [
         "questions:write"
@@ -938,35 +726,29 @@
           "text": {
             "maxLength": 2000,
             "minLength": 10,
-            "title": "Text",
             "type": "string"
           },
           "competency_id": {
             "maxLength": 100,
             "minLength": 1,
-            "title": "Competency Id",
             "type": "string"
           },
           "level": {
             "pattern": "^(intern|junior|middle|senior)$",
-            "title": "Level",
             "type": "string"
           },
           "language": {
             "pattern": "^(vi|en)$",
-            "title": "Language",
             "type": "string"
           },
           "type": {
             "default": "technical",
             "pattern": "^(technical|behavioral|situational)$",
-            "title": "Type",
             "type": "string"
           },
           "difficulty": {
             "default": "medium",
             "pattern": "^(easy|medium|hard)$",
-            "title": "Difficulty",
             "type": "string"
           },
           "expected_signals": {
@@ -983,8 +765,7 @@
                 "type": "null"
               }
             ],
-            "default": null,
-            "title": "Expected Signals"
+            "default": null
           },
           "follow_up_hints": {
             "anyOf": [
@@ -1000,13 +781,11 @@
                 "type": "null"
               }
             ],
-            "default": null,
-            "title": "Follow Up Hints"
+            "default": null
           },
           "rationale": {
             "default": "",
             "maxLength": 1000,
-            "title": "Rationale",
             "type": "string"
           }
         },
@@ -1015,23 +794,19 @@
           "competency_id",
           "level",
           "language"
-        ],
-        "title": "submit_questionArguments"
+        ]
       },
       "output_schema": {
         "$defs": {
           "SimilarQuestion": {
             "properties": {
               "question_id": {
-                "title": "Question Id",
                 "type": "string"
               },
               "text": {
-                "title": "Text",
                 "type": "string"
               },
               "similarity": {
-                "title": "Similarity",
                 "type": "number"
               },
               "match": {
@@ -1040,7 +815,6 @@
                   "words",
                   "meaning"
                 ],
-                "title": "Match",
                 "type": "string"
               }
             },
@@ -1055,34 +829,28 @@
         },
         "properties": {
           "submission_id": {
-            "title": "Submission Id",
             "type": "string"
           },
           "status": {
             "const": "pending_review",
-            "title": "Status",
             "type": "string"
           },
           "submitted_at": {
-            "title": "Submitted At",
             "type": "number"
           },
           "flags": {
             "items": {
               "type": "string"
             },
-            "title": "Flags",
             "type": "array"
           },
           "similar_questions": {
             "items": {
               "$ref": "#/$defs/SimilarQuestion"
             },
-            "title": "Similar Questions",
             "type": "array"
           },
           "message": {
-            "title": "Message",
             "type": "string"
           }
         },
@@ -1105,15 +873,6 @@
         "questions:read"
       ],
       "description": "Roles (positions) in the bank with their levels and counts. Needs questions:read.",
-      "mime_type": "application/json"
-    },
-    {
-      "uri": "kb://coding-problems",
-      "name": "coding_problems",
-      "required_scopes": [
-        "questions:read"
-      ],
-      "description": "Coding problems (title, difficulty, test counts; no tests). Needs questions:read.",
       "mime_type": "application/json"
     },
     {

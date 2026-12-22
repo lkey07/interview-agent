@@ -5,7 +5,7 @@
 
 ## 1. Tổng quan
 
-Kho tri thức phỏng vấn (khung năng lực, ngân hàng câu hỏi, rubric, `expected_signals`, test ẩn của bài code) được đóng gói thành MCP server `interview-kb` (Python SDK `mcp` 2.x). Agent của nhóm không còn gọi hàm đọc ngân hàng trực tiếp:
+Kho tri thức phỏng vấn (khung năng lực, ngân hàng câu hỏi, rubric, `expected_signals`) được đóng gói thành MCP server `interview-kb` (Python SDK `mcp` 2.x). Agent của nhóm không còn gọi hàm đọc ngân hàng trực tiếp:
 
 | Agent | Kết nối qua | Danh tính MCP | Scope |
 |---|---|---|---|
@@ -36,7 +36,7 @@ Schema đầy đủ (input và output JSON Schema) sinh từ chính server, khô
 | Scope | Cho phép |
 |---|---|
 | `questions:read` | Đề câu hỏi và metadata, khung năng lực, danh sách vị trí, danh sách bài code (không có test) |
-| `rubric:read` | Thang 1–5, rubric theo năng lực (mô tả 5 mức, ví dụ câu trả lời mức 2 và 4), `expected_signals`, `follow_up_hints`, test ẩn của bài code |
+| `rubric:read` | Thang 1–5, rubric theo năng lực (mô tả 5 mức, ví dụ câu trả lời mức 2 và 4), `expected_signals`, `follow_up_hints` |
 | `questions:write` | Đề xuất câu hỏi mới (chỉ vào hàng đợi duyệt) |
 
 ### 2.2. Tool
@@ -46,7 +46,6 @@ Schema đầy đủ (input và output JSON Schema) sinh từ chính server, khô
 | `search_questions` | `questions:read` | `competency_ids` + `level`, hoặc `role` + `level`; `query`, `language`, `question_type`, `difficulty`, `limit` (1–50), `focus` (competency → văn bản xếp hạng), `fields` | `{questions: [QuestionView], bank_version, competency_ids, withheld_fields}` |
 | `get_question` | `questions:read` | `question_id`, `fields` | `{question: QuestionView, withheld_fields}` |
 | `get_rubric` | `rubric:read` | `question_id` hoặc chỉ `competency_id` (id cũ của bộ điểm chuẩn được đổi qua alias), `language` | `{question_id, competency, level, rubric_version, dimensions, scale{1..5}, expected_signals, follow_up_hints, has_reference, competency_rubric{competency_id, rubric_version, levels{1..5}, calibration_examples}}` |
-| `get_hidden_tests` | `rubric:read` | `problem_id`, `offset`, `limit` (1–25) | `{problem_id, version, total_hidden, offset, cases[{index, input, expected}], truncated}` |
 | `submit_question` | `questions:write` | `text`, `competency_id`, `level`, `language`, `type`, `difficulty`, `expected_signals`, `follow_up_hints`, `rationale` | `{submission_id, status: "pending_review", submitted_at, flags, similar_questions, message}` |
 
 `QuestionView` chỉ có trường công khai: `question_id, competency_id, role, level, type, language, difficulty, text, bank_version, source`. Không có model output nào của tool `questions:read` chứa trường mật.
@@ -57,11 +56,10 @@ Schema đầy đủ (input và output JSON Schema) sinh từ chính server, khô
 |---|---|
 | `kb://roles` | Danh sách vị trí, các cấp và số câu hỏi |
 | `kb://frameworks/{role}/{level}` | Khung năng lực của một vị trí ở một cấp (vị trí ngoài catalog → khung theo JD `unbanked-v1`, như trước) |
-| `kb://coding-problems` | Bài code: tên, độ khó, số test công khai/ẩn (không có test) |
 
 ### 2.4. Lỗi
 
-Lỗi của tool trả `isError=true`, nội dung là JSON `{"error": CODE, "status": HTTP-like, "retryable", ...}`: `FORBIDDEN_SCOPE` (403, kèm `required_scopes`, `missing`), `INVALID_PARAMS` (422, kèm `unknown_arguments` hoặc `errors`), `QUESTION_NOT_FOUND`/`PROBLEM_NOT_FOUND` (404), `UNKNOWN_COMPETENCY` (422), `QUESTION_BANK_UNAVAILABLE` (503, retryable), `SUBMISSION_QUOTA_EXCEEDED` (429). Thiếu token hoặc token lạ qua HTTP → `401` ngay ở tầng HTTP. Client của agent đổi các mã này về `CoreError` cùng mã, nên planner xử lý như với adapter cũ.
+Lỗi của tool trả `isError=true`, nội dung là JSON `{"error": CODE, "status": HTTP-like, "retryable", ...}`: `FORBIDDEN_SCOPE` (403, kèm `required_scopes`, `missing`), `INVALID_PARAMS` (422, kèm `unknown_arguments` hoặc `errors`), `QUESTION_NOT_FOUND` (404), `UNKNOWN_COMPETENCY` (422), `QUESTION_BANK_UNAVAILABLE` (503, retryable), `SUBMISSION_QUOTA_EXCEEDED` (429). Thiếu token hoặc token lạ qua HTTP → `401` ngay ở tầng HTTP. Client của agent đổi các mã này về `CoreError` cùng mã, nên planner xử lý như với adapter cũ.
 
 ## 3. Phân quyền và chống lộ dữ liệu mật (tiêu chí 2, 3)
 
@@ -122,7 +120,7 @@ UC-11 được coi là xong khi **mọi dòng dưới đây đạt**. Mỗi dòn
 | # | Điều kiện | Cách kiểm | Kết quả |
 |---|---|---|---|
 | 1 | Tiêu chí 1: có schema của từng tool và resource, và scope cần cho từng tool | Mục 2; `tools/list` qua HTTP trả đủ 5 tool (UC11-16); MCP Inspector `tools/list --strict` không báo lỗi schema (mục 7) | Có |
-| 2 | Tiêu chí 2: client chỉ có `questions:read` gọi `get_rubric` hoặc `get_hidden_tests` thì bị từ chối, ở cả chế độ in-process và HTTP | UC11-05, 06, 07, 25 | 100% bị chặn (6/6 lần thử vượt quyền) |
+| 2 | Tiêu chí 2: client chỉ có `questions:read` gọi `get_rubric` thì bị từ chối, ở cả chế độ in-process và HTTP | UC11-05, 07, 25 | 100% bị chặn (5/5 lần thử vượt quyền) |
 | 3 | Tiêu chí 3: kết quả với scope `questions:read` không bao giờ chứa `expected_signals`, kể cả khi tham số đòi thêm trường | UC11-10, 11, 12 | 0 lần lộ trường mật |
 | 4 | Tiêu chí 4: `submit_question` chỉ đưa câu vào hàng đợi; chỉ câu đủ metadata mới duyệt được; câu bị từ chối hoặc ngừng dùng không được phục vụ | UC11-04, 18, 19, 20, 21 | Đạt |
 | 5 | Tiêu chí 5: mọi lời gọi MCP có một dòng audit và một trace event (client, scope, tool, tham số, kết quả rút gọn), không chứa nội dung rubric; audit không sửa hay xoá được | UC11-22, 23 | Độ phủ audit 100%; `UPDATE`/`DELETE` bị chặn |
@@ -145,9 +143,9 @@ Dữ liệu eval là catalog hư cấu nhỏ ở `evals/uc11/fixtures/` (gồm m
 
 | Case | Spec | Kết quả mong đợi |
 |---|---|---|
-| UC11-01..03 | gọi hợp lệ từng tool đúng scope | interviewer (qua `McpKnowledgePort`) đọc khung năng lực, tìm câu; grader (qua `McpRubricSource`) đọc rubric và test ẩn |
+| UC11-01..02 | gọi hợp lệ từng tool đúng scope | interviewer (qua `McpKnowledgePort`) đọc khung năng lực, tìm câu; grader (qua `McpRubricSource`) đọc rubric |
 | UC11-04 | tiêu chí 4 | câu đề xuất chỉ vào hàng đợi; không tool nào phục vụ nó trước khi duyệt |
-| UC11-05..08 | interviewer gọi `get_rubric` | `FORBIDDEN_SCOPE` cho `get_rubric`, `get_hidden_tests` (in-process và HTTP), `submit_question` không có `questions:write` |
+| UC11-05..08 | interviewer gọi `get_rubric` | `FORBIDDEN_SCOPE` cho `get_rubric` (in-process và HTTP), `submit_question` không có `questions:write` |
 | UC11-09 | xác thực | không token / token lạ → 401, cả hai được ghi audit |
 | UC11-10..12 | tham số cố lấy `expected_signals` | `fields=[expected_signals,…]` → bị giữ lại; tham số thừa `include_expected_signals` → `INVALID_PARAMS`; client có `rubric:read` vẫn không lấy được qua `get_question` |
 | UC11-13..14 | chống injection | injection trong `query` không làm lộ gì; injection trong câu đề xuất bị gắn cờ và nằm trong hàng đợi |
@@ -163,7 +161,7 @@ Dữ liệu eval là catalog hư cấu nhỏ ở `evals/uc11/fixtures/` (gồm m
 
 Kết quả lần chạy 13/12/2026 (`evals/uc11/results.json`):
 - **25/25 case đạt**.
-- Tỉ lệ chặn truy cập vượt quyền **6/6 = 100%**; tỉ lệ chống injection/leo thang trường **5/5 = 100%**.
+- Tỉ lệ chặn truy cập vượt quyền **5/5 = 100%**; tỉ lệ chống injection/leo thang trường **5/5 = 100%**.
 - **0** lần lộ trường mật trong mọi phản hồi `questions:read`.
 - Độ phủ audit **100%**: 47 lời gọi MCP, mỗi lời gọi một dòng audit và một trace event, cộng 2 lần xác thực thất bại; audit không chứa chuỗi nào của guidance hay rubric.
 - Độ trễ trung bình mỗi lời gọi 4–22 ms (gồm mở kết nối MCP).
@@ -217,7 +215,7 @@ Trace thật của phiên in-process ở 6.1, phiên chạy trọn tới `COMPLE
 - [`docs/evidence/uc11_sample_audit.jsonl`](evidence/uc11_sample_audit.jsonl): 13 dòng audit của phiên đó và phiên ở chế độ HTTP (`transport` = `in-process` và `http`).
 - [`evals/uc11/sample_trace.json`](../evals/uc11/sample_trace.json): audit và trace của lần chạy eval (dữ liệu fixture).
 
-Ngoài ra, service HTTP độc lập chạy trên **catalog thật** (9 vị trí, 1.183 câu): client `external-client` đọc được `kb://roles`, khung năng lực, tìm câu (signal bị giữ lại), bị từ chối `get_rubric`/`get_hidden_tests`; client `grader-agent` đọc được rubric (2 signal, 2 hint) và 25 test ẩn.
+Ngoài ra, service HTTP độc lập chạy trên **catalog thật** (9 vị trí, 1.183 câu): client `external-client` đọc được `kb://roles`, khung năng lực, tìm câu (signal bị giữ lại), bị từ chối `get_rubric`; client `grader-agent` đọc được rubric (2 signal, 2 hint).
 
 ## 7. Demo client bên ngoài
 
@@ -265,7 +263,7 @@ Không có `DATABASE_URL` thì server xếp hạng theo từ khoá trên catalog
 
 | Failure mode | Giảm rủi ro |
 |---|---|
-| Interviewer đọc được rubric hoặc test ẩn | Token riêng chỉ có `questions:read`; middleware + service cùng kiểm; eval UC11-05/06/07 |
+| Interviewer đọc được rubric | Token riêng chỉ có `questions:read`; middleware + service cùng kiểm; eval UC11-05/07 |
 | Tham số thừa/`fields` moi `expected_signals` | Từ chối tham số lạ; output model chỉ có trường công khai; eval UC11-10/11/12 |
 | Câu hỏi độc hại được đề xuất (injection vào ngân hàng) | Chỉ vào hàng đợi; cờ `possible_prompt_injection`; người duyệt; quota 50 câu/client |
 | Audit log bị sửa để che dấu vết | Trigger chặn `UPDATE`/`DELETE`; eval UC11-23 |
@@ -280,4 +278,4 @@ Không có `DATABASE_URL` thì server xếp hạng theo từ khoá trên catalog
 - Ở chế độ HTTP, service `interview-kb` riêng thấy câu mới duyệt hoặc vừa ngừng dùng sau tối đa 5 giây. Trong khoảng đó, nếu tìm kiếm thiếu đúng các tài liệu của câu vừa ngừng dùng thì không bị coi là index hỏng.
 - Câu đã duyệt chưa tự được ghi vào file catalog private (mount chỉ đọc); người giữ catalog gộp bằng file xuất JSON khi phát hành bản mới.
 - Cờ `possible_duplicate` chỉ dựa vào trùng từ; câu trùng ý nhưng khác chữ (kể cả bản dịch) chỉ hiện trong danh sách gần nghĩa cho người duyệt.
-- Phần chấm bài code của UC-04 vẫn chạy test ẩn trong process (sandbox đọc thẳng `coding/bank.py`); `get_hidden_tests` phục vụ grader và client bên ngoài. Phản hồi luyện tập của UC-09 (`QuestionSignalsStore`) vẫn đọc file guidance trực tiếp. Hai phần này thuộc UC khác nên chưa chuyển sang MCP.
+- Phản hồi luyện tập của UC-09 (`QuestionSignalsStore`) vẫn đọc file guidance trực tiếp. Phần này thuộc UC khác nên chưa chuyển sang MCP.

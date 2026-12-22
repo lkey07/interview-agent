@@ -25,7 +25,6 @@ TOOL_SCOPES: dict[str, tuple[str, ...]] = {
     "search_questions": (QUESTIONS_READ,),
     "get_question": (QUESTIONS_READ,),
     "get_rubric": (RUBRIC_READ,),
-    "get_hidden_tests": (RUBRIC_READ,),
     "submit_question": (QUESTIONS_WRITE,),
 }
 # Resources (competency frameworks, list of roles) are question-side material.

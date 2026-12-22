@@ -38,7 +38,6 @@ from .scopes import (
 )
 from .service import (
     CONFIDENTIAL_FIELDS,
-    HiddenTestsView,
     KbError,
     KnowledgeBankService,
     QuestionResult,
@@ -55,9 +54,9 @@ UNAUTHENTICATED = -32001
 
 INSTRUCTIONS = """Interview knowledge base of the SE373 interview agent.
 Scopes: questions:read (question text and metadata, competency frameworks, roles),
-rubric:read (rubric, expected_signals, follow_up_hints, hidden coding tests),
+rubric:read (rubric, expected_signals, follow_up_hints),
 questions:write (propose a question; it waits for administrator review).
-Question tools never return expected_signals, rubric or hidden tests, whatever the arguments."""
+Question tools never return expected_signals or rubric, whatever the arguments."""
 
 _EMAIL = re.compile(r"[\w.+-]+@[\w-]+\.[\w.-]+")
 _PHONE = re.compile(r"(?<!\d)(?:\+?84|0)(?:[\s.-]?\d){8,10}(?!\d)")
@@ -108,9 +107,6 @@ def summarize_result(target: str, structured: dict[str, Any] | None) -> dict[str
                 "hint_count": len(s.get("follow_up_hints") or []),
                 "competency_rubric": rubric.get("competency_id"),
                 "competency_rubric_version": rubric.get("rubric_version")}
-    if target == "get_hidden_tests":
-        return {"problem_id": s.get("problem_id"), "case_count": len(s.get("cases") or []),
-                "offset": s.get("offset"), "truncated": s.get("truncated")}
     if target == "submit_question":
         return {"submission_id": s.get("submission_id"), "status": s.get("status"), "flags": s.get("flags", [])}
     return {}
@@ -377,16 +373,6 @@ def build_kb_server(service: KnowledgeBankService, audit, *, bound: ClientIdenti
         except KbError as exc:
             _raise(exc)
 
-    @server.tool(description="Get the hidden test cases of a coding problem. Needs rubric:read (grader and "
-                             "coding-assessment only).")
-    async def get_hidden_tests(problem_id: Annotated[str, Field(min_length=1, max_length=100)],
-                               offset: Annotated[int, Field(ge=0, le=1000)] = 0,
-                               limit: Annotated[int, Field(ge=1, le=25)] = 25) -> HiddenTestsView:
-        try:
-            return await service.get_hidden_tests(caller(), problem_id=problem_id, offset=offset, limit=limit)
-        except KbError as exc:
-            _raise(exc)
-
     @server.tool(description="Propose a new question. Needs questions:write. The question goes to a review "
                              "queue; it is not added to the bank until an administrator approves it.")
     async def submit_question(
@@ -423,11 +409,6 @@ def build_kb_server(service: KnowledgeBankService, audit, *, bound: ClientIdenti
             return _json(await service.framework(caller(), role, level))
         except KbError as exc:
             raise MCPError(code=-32602, message=exc.code, data=exc.payload()) from exc
-
-    @server.resource("kb://coding-problems", name="coding_problems", mime_type="application/json",
-                     description="Coding problems (title, difficulty, test counts; no tests). Needs questions:read.")
-    async def coding_problems() -> str:
-        return _json({"problems": await service.coding_problems(caller())})
 
     return server
 
@@ -484,8 +465,8 @@ async def describe() -> dict[str, Any]:
         templates = (await client.list_resource_templates()).resource_templates
     return {
         "server": SERVER_NAME,
-        "scopes": {"questions:read": "question text and metadata, competency frameworks, roles, coding problem list",
-                   "rubric:read": "rubric scale, expected_signals, follow_up_hints, hidden coding tests",
+        "scopes": {"questions:read": "question text and metadata, competency frameworks, roles",
+                   "rubric:read": "rubric scale, expected_signals, follow_up_hints",
                    "questions:write": "propose a question (review queue only)"},
         "tools": [{"name": t.name, "required_scopes": list(TOOL_SCOPES[t.name]), "description": t.description,
                    "input_schema": t.input_schema, "output_schema": t.output_schema} for t in tools],

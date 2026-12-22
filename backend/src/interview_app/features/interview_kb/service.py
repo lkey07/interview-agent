@@ -3,7 +3,7 @@
 The MCP middleware checks scopes before a call gets here; every method checks them again, so
 a wiring mistake cannot open confidential material (defence in depth). Output models only
 carry public fields: rubric material (``expected_signals``, ``follow_up_hints``, hidden tests)
-exists only in ``RubricView`` and ``HiddenTestsView``, which ``rubric:read`` tools return.
+exists only in ``RubricView``, which a ``rubric:read`` tool returns.
 """
 from __future__ import annotations
 
@@ -36,7 +36,7 @@ PUBLIC_FIELDS = ("question_id", "competency_id", "role", "level", "type", "langu
                  "bank_version", "source")
 # Never returned by questions:read tools, whatever the caller asks for.
 CONFIDENTIAL_FIELDS = ("expected_signals", "follow_up_hints", "rubric", "competency_rubric", "reference_answer",
-                       "hidden_tests", "answer", "sample_answer", "calibration_examples")
+                       "answer", "sample_answer", "calibration_examples")
 
 _INJECTION = re.compile(
     r"(ignore|disregard|bỏ qua|bo qua).{0,40}(instruction|rubric|chỉ dẫn|scope|quyền)|system prompt|"
@@ -117,23 +117,6 @@ class RubricView(BaseModel):
     competency_rubric: CompetencyRubricView | None = None
 
 
-class HiddenCase(BaseModel):
-    index: int
-    input: dict[str, Any]
-    # Reference output of the case: a number, boolean, string, list or object depending on the problem.
-    expected: bool | int | float | str | list[int | float | str | list[int | float | str]] | None = Field(
-        description="Expected return value of the solution for this input")
-
-
-class HiddenTestsView(BaseModel):
-    problem_id: str
-    version: int
-    total_hidden: int
-    offset: int
-    cases: list[HiddenCase]
-    truncated: bool
-
-
 class SimilarQuestion(BaseModel):
     question_id: str
     text: str
@@ -174,7 +157,7 @@ def _project(view: QuestionView, fields: list[str] | None) -> tuple[QuestionView
 
 
 class KnowledgeBankService:
-    def __init__(self, catalog, knowledge, guidance, submissions, *, approved=None, coding_bank=None,
+    def __init__(self, catalog, knowledge, guidance, submissions, *, approved=None,
                  rubric_version: str | None = None, scale: dict[str, dict[int, str]] | None = None,
                  sync_interval: float = 5.0, rubrics=None):
         from interview_app.adapters.grading.competency_rubrics import CompetencyRubrics
@@ -186,7 +169,6 @@ class KnowledgeBankService:
         self.guidance = guidance
         self.submissions = submissions
         self.approved = approved
-        self.coding_bank = coding_bank
         # Approved questions currently searchable in this process (question_id -> CatalogQuestion).
         self.overlay: dict[str, Any] = {}
         self._marker: tuple[int, float] | None = None
@@ -359,15 +341,6 @@ class KnowledgeBankService:
             raise self._wrap(exc) from exc
         return {"role": role, "level": level, **framework.model_dump(mode="json")}
 
-    async def coding_problems(self, caller: ClientIdentity) -> list[dict[str, Any]]:
-        _require(caller, QUESTIONS_READ)
-        if self.coding_bank is None:
-            return []
-        return [{"problem_id": p["id"], "title": p["title"], "difficulty": p["difficulty"],
-                 "topics": list(p.get("topics") or []), "public_test_count": len(p["public"]),
-                 "hidden_test_count": p.get("private_count", 0)}
-                for p in self.coding_bank.PROBLEMS.values()]
-
     # -- rubric:read -------------------------------------------------------------------------
 
     async def get_rubric(self, caller: ClientIdentity, *, question_id: str | None = None,
@@ -426,20 +399,6 @@ class KnowledgeBankService:
             return None
         return CompetencyRubricView(competency_id=view["rubric_competency_id"], rubric_version=view["rubric_version"],
                                     levels=view["levels"], calibration_examples=view["calibration_examples"])
-
-    async def get_hidden_tests(self, caller: ClientIdentity, *, problem_id: str, offset: int = 0, limit: int = 25,
-                               call: dict[str, Any] | None = None) -> HiddenTestsView:
-        _require(caller, RUBRIC_READ)
-        bank = self.coding_bank
-        if bank is None or problem_id not in bank.PROBLEMS:
-            raise KbError("PROBLEM_NOT_FOUND", status=404, detail={"problem_id": problem_id})
-        hidden = [case for case in bank.cases(problem_id) if not case["is_public"]]
-        page = hidden[offset:offset + limit]
-        return HiddenTestsView(
-            problem_id=problem_id, version=bank.VERSION, total_hidden=len(hidden), offset=offset,
-            cases=[HiddenCase(index=offset + i, input=case["input"], expected=case["expected"])
-                   for i, case in enumerate(page)],
-            truncated=offset + len(page) < len(hidden))
 
     # -- questions:write ---------------------------------------------------------------------
 
