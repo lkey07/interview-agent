@@ -11,8 +11,15 @@ import {
   Circle,
   CircleAlert,
 } from 'lucide-react';
-import { interviewLevels } from '@/lib/interview-options';
-import { countdownWords, daysUntil, readinessCounts } from '@/lib/readiness';
+import { interviewLevels, type InterviewKind } from '@/lib/interview-options';
+import {
+  countdownWords,
+  daysUntil,
+  kindsDone,
+  kindsToPractise,
+  practiceLabel,
+  readinessCounts,
+} from '@/lib/readiness';
 import { shortDate } from '@/lib/sessions';
 import type { JobReadiness, ProgressDashboard, ReadinessStatus } from '@/types/interview';
 
@@ -97,13 +104,24 @@ function Job({
   job: JobReadiness;
   open: boolean;
   nameOf: (id: string) => string;
-  practiceLink: string | null;
+  practiceLink: (jdId: string, kind: InterviewKind) => string | null;
   onSaved: (dashboard: ProgressDashboard) => void;
 }) {
   const t = useT();
   const counts = readinessCounts(job);
   const total = job.items.length;
-  const canImprove = job.items.some((item) => item.competency_id && item.status !== 'proven');
+  const links = kindsToPractise(job).flatMap((kind) => {
+    const href = practiceLink(job.jd_id, kind);
+    return href ? [{ kind, href }] : [];
+  });
+  // A line no topic covers may belong to the kind of interview not done yet.
+  const done = kindsDone(job);
+  const uncovered: Message =
+    done.length > 1
+      ? 'Ứng dụng chưa có chủ đề cho yêu cầu này, bạn cần tự ôn.'
+      : done[0] === 'behavioral'
+        ? 'Buổi hành vi không hỏi về yêu cầu này. Buổi kỹ thuật với JD này có thể hỏi.'
+        : 'Buổi kỹ thuật không hỏi về yêu cầu này. Nếu đây là kỹ năng mềm, buổi hành vi với JD này có thể hỏi.';
   const days = job.interview_date ? daysUntil(job.interview_date) : null;
   const level = interviewLevels.find((item) => item.value === job.level)?.label ?? job.level;
 
@@ -184,9 +202,7 @@ function Job({
                       </p>
                     ))
                   ) : (
-                    <p className="mt-0.5 text-sm leading-relaxed text-muted">
-                      {t('Ứng dụng chưa có chủ đề cho yêu cầu này, bạn cần tự ôn.')}
-                    </p>
+                    <p className="mt-0.5 text-sm leading-relaxed text-muted">{t(uncovered)}</p>
                   )}
                 </div>
               </li>
@@ -196,12 +212,18 @@ function Job({
 
         <div className="flex flex-wrap items-end justify-between gap-3">
           <InterviewDate key={job.interview_date ?? ''} job={job} onSaved={onSaved} />
-          {practiceLink && canImprove && (
-            <Link href={practiceLink} className="ui-btn ui-btn-primary w-full sm:w-auto">
-              {t('Luyện tiếp với JD này')}
-              <ArrowRight className="h-4 w-4" aria-hidden="true" />
-            </Link>
-          )}
+          <div className="flex w-full flex-wrap gap-2 sm:w-auto">
+            {links.map(({ kind, href }, index) => (
+              <Link
+                key={kind}
+                href={href}
+                className={`ui-btn ${index === 0 ? 'ui-btn-primary' : 'ui-btn-secondary'} w-full sm:w-auto`}
+              >
+                {t(practiceLabel(kind))}
+                <ArrowRight className="h-4 w-4" aria-hidden="true" />
+              </Link>
+            ))}
+          </div>
         </div>
       </div>
     </details>
@@ -217,7 +239,7 @@ export function ReadinessMap({
 }: {
   readiness: JobReadiness[];
   nameOf: (id: string) => string;
-  practiceLink: (jdId: string) => string | null;
+  practiceLink: (jdId: string, kind: InterviewKind) => string | null;
   onSaved: (dashboard: ProgressDashboard) => void;
 }) {
   const t = useT();
@@ -239,7 +261,7 @@ export function ReadinessMap({
             job={job}
             open={index === 0}
             nameOf={nameOf}
-            practiceLink={practiceLink(job.jd_id)}
+            practiceLink={practiceLink}
             onSaved={onSaved}
           />
         ))}

@@ -46,7 +46,22 @@ const CONTENT = {
     requirements: ['Designs clear REST APIs', 'Tunes SQL queries'],
   },
 };
-const contentOf = (session: CoreSessionView) => CONTENT[session.language ?? 'vi'];
+/** A behavioural interview; the tests hold it in Vietnamese. */
+const STORIES = {
+  ...CONTENT.vi,
+  questions: [
+    'Kể về một lần bạn giúp một người trong nhóm đang bị chậm.',
+    'Kể về một lần bạn làm hỏng một việc quan trọng.',
+  ],
+  topics: ['Làm việc nhóm', 'Thất bại và sửa sai'],
+  summary: 'Chuyện có thật nhưng thiếu kết quả.',
+  improvement: 'Ứng viên chưa kể kết quả (BHV-TEAMWORK).',
+  comment: 'Ứng viên kể rõ việc mình làm.',
+};
+const contentOf = (session: CoreSessionView) =>
+  session.kind === 'behavioral' ? STORIES : CONTENT[session.language ?? 'vi'];
+const topicIds = (session: CoreSessionView) =>
+  session.kind === 'behavioral' ? ['BHV-TEAMWORK', 'BHV-FAILURE'] : ['BEJ-API', 'BEJ-DATA'];
 
 type Account = {
   session: (CoreSessionView & { created_at: string }) | null;
@@ -82,9 +97,14 @@ function account(token: string): Account {
   return created;
 }
 
-function newSession(language: 'vi' | 'en', mode: 'exam' | 'practice'): Account['session'] {
+function newSession(
+  language: 'vi' | 'en',
+  mode: 'exam' | 'practice',
+  kind: 'technical' | 'behavioral',
+): Account['session'] {
   return {
     mode,
+    kind,
     hints: [],
     hints_left: 0,
     can_redo: false,
@@ -132,7 +152,7 @@ function finish(session: CoreSessionView): number {
   session.status = started ? 'COMPLETED' : 'FINISHING';
   session.utterance = null;
   session.question_id = null;
-  session.coding_minutes = 20;
+  session.coding_minutes = session.kind === 'behavioral' ? null : 20;
   return started ? 200 : 202;
 }
 
@@ -185,8 +205,11 @@ function control(session: CoreSessionView, action: string, body: Record<string, 
       duration_min: 30,
       language: session.language,
       sections: [
-        { competency_id: 'BEJ-API', topic: contentOf(session).topics[0], question_count: 1 },
-        { competency_id: 'BEJ-DATA', topic: contentOf(session).topics[1], question_count: 1 },
+        ...topicIds(session).map((id, index) => ({
+          competency_id: id,
+          topic: contentOf(session).topics[index],
+          question_count: 1,
+        })),
       ],
     };
   } else if (action === 'start') {
@@ -221,6 +244,7 @@ function control(session: CoreSessionView, action: string, body: Record<string, 
 
 function report(session: CoreSessionView): CoreReport {
   const content = contentOf(session);
+  const [graded, unanswered] = topicIds(session);
   const hints = givenHints.get(session.session_id) ?? [];
   // Only the first question is graded here.
   const penalty = 0.5 * hints.filter((hint) => hint.question_id === 'question-1').length;
@@ -237,17 +261,17 @@ function report(session: CoreSessionView): CoreReport {
       average_score: 3 - penalty,
       strength: null,
       improvement: {
-        competency_id: 'BEJ-API',
+        competency_id: graded,
         text: content.improvement,
         evidence,
         basis: 'answer_evidence',
         kind: 'improvement',
       },
     },
-    competency_titles: { 'BEJ-API': content.topics[0], 'BEJ-DATA': content.topics[1] },
+    competency_titles: { [graded]: content.topics[0], [unanswered]: content.topics[1] },
     competencies: [
       {
-        competency_id: 'BEJ-API',
+        competency_id: graded,
         status: 'scored',
         score: 3,
         evidence,
@@ -255,7 +279,7 @@ function report(session: CoreSessionView): CoreReport {
         rubric_level_matched: 'Bạn giải thích được các phương thức HTTP cơ bản.',
       },
       {
-        competency_id: 'BEJ-DATA',
+        competency_id: unanswered,
         status: 'insufficient_evidence',
         score: null,
         evidence: [],
@@ -265,7 +289,7 @@ function report(session: CoreSessionView): CoreReport {
     question_evaluations: [
       {
         question_id: 'question-1',
-        competency_id: 'BEJ-API',
+        competency_id: graded,
         question_text: content.questions[0],
         status: 'scored',
         accuracy: 4,
@@ -278,11 +302,12 @@ function report(session: CoreSessionView): CoreReport {
     ],
     feedback: [],
     warnings: [],
-    coding_pending: true,
+    coding_pending: session.kind !== 'behavioral',
     answers: answer ? [{ ...answer, input_mode: 'text' }] : [],
     retries: retries.get(session.session_id) ?? [],
     max_retries: 3,
     mode: session.mode,
+    kind: session.kind,
     hints,
     hint_penalty: penalty,
     // The real backend judges the timing; here every spoken answer is short.
@@ -346,8 +371,9 @@ function memory({ session, interviewDate }: Account): MemoryResponse {
           date: session.created_at,
           role: 'Backend Engineer',
           level: 'junior' as const,
-          scores: { 'BEJ-API': 3 },
+          scores: { [topicIds(session)[0]]: 3 },
           average_score: 3,
+          kind: session.kind,
         },
       ]
     : [];
@@ -384,9 +410,10 @@ function memory({ session, interviewDate }: Account): MemoryResponse {
               level: 'junior',
               last_practiced: session.created_at,
               interview_date: interviewDate,
+              kinds: [session.kind ?? 'technical'],
               items: [
                 {
-                  competency_id: 'BEJ-API',
+                  competency_id: topicIds(session)[0],
                   quotes: [CONTENT[session.language ?? 'vi'].requirements[0]],
                   status: 'weak',
                   latest_score: 3,
@@ -403,6 +430,18 @@ function memory({ session, interviewDate }: Account): MemoryResponse {
         : [],
     },
     available_competencies: [],
+    story_topics: [
+      {
+        competency_id: 'BHV-TEAMWORK',
+        titles: { vi: 'Làm việc nhóm', en: 'Teamwork' },
+        levels: ['intern', 'junior', 'middle', 'senior'],
+      },
+      {
+        competency_id: 'BHV-LEADERSHIP',
+        titles: { vi: 'Dẫn dắt', en: 'Leadership' },
+        levels: ['middle', 'senior'],
+      },
+    ],
   };
 }
 
@@ -495,6 +534,7 @@ function route(method: string, path: string, token: string, body: Record<string,
     own.session = newSession(
       body.language === 'en' ? 'en' : 'vi',
       body.mode === 'practice' ? 'practice' : 'exam',
+      body.kind === 'behavioral' ? 'behavioral' : 'technical',
     );
     return [201, own.session];
   }

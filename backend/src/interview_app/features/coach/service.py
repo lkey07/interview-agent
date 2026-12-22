@@ -81,8 +81,10 @@ class CoachService:
 
     @staticmethod
     def _unseen(plan: CoachPlan, memory: CandidateMemory) -> list[str]:
+        # The coach teaches technical points; a story is practised by telling it again.
         return [item.session_id for item in memory.sessions
-                if (item.role, item.level) == (plan.role, plan.level) and item.session_id not in plan.reviewed]
+                if (item.role, item.level) == (plan.role, plan.level) and item.kind == 'technical'
+                and item.session_id not in plan.reviewed]
 
     async def _load(self, owner_id: str, session_id: str):
         try:

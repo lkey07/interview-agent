@@ -8,6 +8,13 @@ const GRADER_LABELS: Record<string, Message | undefined> = {
   grader_critic: 'Phản biện',
 };
 
+/** What the same graders look at in a behavioural interview. */
+const STORY_GRADER_LABELS: Record<string, Message | undefined> = {
+  grader_technical: 'Chuyện cụ thể',
+  grader_behavioral: 'Bố cục STAR',
+  grader_critic: 'Phản biện',
+};
+
 const STATUS_LABELS: Record<string, Message> = {
   ok: 'hợp lệ',
   invalid_output: 'output sai, đã loại',
@@ -46,7 +53,8 @@ export function GradingCouncilPanel({
   const graderIds = council.graders.map((grader) => grader.grader_id);
   const flagged = council.competencies.filter((item) => item.needs_human_review).length;
   const titleOf = (cid: string) => titles[cid] || cid;
-  const graderName = (id: string) => (GRADER_LABELS[id] ? t(GRADER_LABELS[id]) : id);
+  const labels = council.rubric_version.startsWith('story') ? STORY_GRADER_LABELS : GRADER_LABELS;
+  const graderName = (id: string) => (labels[id] ? t(labels[id]) : id);
   const models = [...new Set(council.graders.map((g) => g.model).filter(Boolean))];
 
   return (

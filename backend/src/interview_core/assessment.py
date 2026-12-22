@@ -33,6 +33,8 @@ from .llm import external
 from .memory_guard import iso_from_timestamp, merge_session_into_memory
 from .practice import with_hint_penalty
 from .privacy import Redactor
+from .stories import check_stories, own_story
+from .story_topics import is_story_topic, story_signals
 from .telemetry import trace_tool
 
 
@@ -219,7 +221,7 @@ def validate_grades(outcome, request, answered_ids, answered_question_ids, no_st
 
 def _job_target(state, when: str) -> JobTarget | None:
     """The job description of this session, as long-term memory keeps it for the readiness map."""
-    if state.profile is None:
+    if state.profile is None or not (state.profile.required_competencies or state.profile.other_requirements):
         return None
     return JobTarget(
         jd_id=state.config.jd_id,
@@ -247,7 +249,8 @@ def grade_questions(state) -> list[GradeQuestion]:
         bank_question_id=q.based_on if q.source == 'generated' else q.source, based_on=q.based_on,
         competency_id=q.competency_id, text=q.text, type=q.type,
         code=next((code[ref.chunk_id] for ref in q.source_refs if ref.chunk_id in code), None),
-        expected_signals=state.recheck_points.get(q.recheck, []))
+        expected_signals=(story_signals(q.competency_id, state.config.language) if is_story_topic(q.competency_id)
+                          else state.recheck_points.get(q.recheck, [])))
         for q in state.questions]
     for question in questions:
         if question.code or question.expected_signals:
@@ -267,10 +270,14 @@ async def grade_again(state, question_id: str, answer: Turn, ctx, budget, settin
     transcript = [asked or Turn(turn_id=f'{answer.turn_id}-q', role='assistant', question_id=question_id,
                                 text=question.text), answer]
     redactor = Redactor(dependencies.privacy)
-    coverage = await check_parts(SimpleNamespace(transcript=transcript), [question], ctx, settings, dependencies)
+    # Its own story_parts: what was told in the interview says nothing about this answer.
+    alone = SimpleNamespace(transcript=transcript, config=state.config, story_parts={})
+    check = check_stories if state.config.kind == 'behavioral' else check_parts
+    coverage = await check(alone, [question], ctx, settings, dependencies)
     request = GradeRequest(questions=[question], competency_ids=[question.competency_id], transcript=transcript,
-                           language=state.config.language, role=state.config.role, level=state.config.level,
-                           competency_descriptions=state.scenario_topics, part_coverage=coverage)
+                           language=state.config.language, kind=state.config.kind, role=state.config.role,
+                           level=state.config.level, competency_descriptions=state.scenario_topics,
+                           part_coverage=coverage)
     request = GradeRequest.model_validate(await redactor.structure(request.model_dump()))
     async with trace_tool('grade_answer_again', session_id=ctx.session_id, run_id=ctx.run_id,
                           sink=getattr(dependencies, 'trace', None)):
@@ -288,13 +295,17 @@ class AssessmentService:
     async def finish(self, state, ctx, budget):
         redactor = Redactor(self.d.privacy)
         questions = grade_questions(state)
-        if state.fact_checks is None:
+        behavioral = state.config.kind == 'behavioral'
+        if state.fact_checks is None and behavioral:
+            # Nobody can look up what happened to the candidate.
+            state.fact_checks, state.part_coverage = [], await check_stories(state, questions, ctx, self.settings, self.d)
+        elif state.fact_checks is None:
             state.fact_checks, state.part_coverage = await asyncio.gather(
                 check_facts(state, questions, ctx, self.settings, self.d),
                 check_parts(state, questions, ctx, self.settings, self.d))
         competencies = {q.competency_id for q in questions}
         request = GradeRequest(questions=questions, competency_ids=sorted(competencies),
-                               transcript=state.transcript, language=state.config.language,
+                               transcript=state.transcript, language=state.config.language, kind=state.config.kind,
                                role=state.config.role, level=state.config.level,
                                competency_descriptions=state.scenario_topics,
                                claim_checks=state.claim_checks, fact_checks=state.fact_checks,
@@ -402,6 +413,13 @@ class AssessmentService:
                 )
             except Exception:
                 warnings.append('PRACTICE_FEEDBACK_UNAVAILABLE')
+        for item in practice_feedback.question_feedbacks if practice_feedback else []:
+            if item.question_id in state.story_parts:  # What the interviewer and the graders went by.
+                told = item.star_parts = state.story_parts[item.question_id].told
+                if item.star_sample_answer:
+                    item.star_sample_answer = own_story(item.star_sample_answer, told, state.config.language)
+                    item.sample_answer = '\n'.join(
+                        text for _, text in item.star_sample_answer if text)
 
         conclusion = build_final_conclusion(public, feedback)
         spoken_turn_ids = [
@@ -438,6 +456,7 @@ class AssessmentService:
                     scores=scored_map,
                     average_score=state.report.conclusion.average_score if state.report.conclusion else None,
                     mode=state.config.mode,
+                    kind=state.config.kind,
                     jd_id=state.config.jd_id,
                 )
                 plan_parts: list[str] = []
@@ -452,7 +471,8 @@ class AssessmentService:
                             plan_parts.append(f"{act.competency_id}: {'; '.join(act.concrete_actions)}")
                 elif state.report.conclusion and state.report.conclusion.improvement:
                     plan_parts.append(state.report.conclusion.improvement.text)
-                plan_text = '\n'.join(plan_parts)
+                # The plan steers the next technical interview; an empty one leaves it as it is.
+                plan_text = '' if behavioral else '\n'.join(plan_parts)
                 try:
                     async with trace_tool('memory_read', session_id=ctx.session_id, run_id=ctx.run_id, sink=self.d.trace):
                         existing_mem = await external(memory_port.memory_read(state.owner_id), budget)

@@ -14,10 +14,13 @@ const USUAL_SECONDS = 60;
 /** Waiting for the questions: what happens, how long it usually takes, how long it has taken. */
 export function PreparingPanel({
   failed,
+  stories,
   busy,
   onRetry,
 }: {
   failed: boolean;
+  /** A behavioural interview. */
+  stories: boolean;
   busy: boolean;
   onRetry: () => void;
 }) {
@@ -55,9 +58,13 @@ export function PreparingPanel({
             <p className="mt-2 text-sm leading-relaxed text-muted">
               {failed
                 ? t('CV và mô tả công việc vẫn còn, bạn chỉ cần thử lại.')
-                : t(
-                    'AI đọc CV, mô tả công việc và mã nguồn GitHub (nếu CV có liên kết), rồi chọn chủ đề cần hỏi. Bạn được xem các chủ đề trước khi bắt đầu.',
-                  )}
+                : stories
+                  ? t(
+                      'AI đọc CV và các kỹ năng mềm trong mô tả công việc, rồi chọn chủ đề cần hỏi. Bạn được xem các chủ đề trước khi bắt đầu.',
+                    )
+                  : t(
+                      'AI đọc CV, mô tả công việc và mã nguồn GitHub (nếu CV có liên kết), rồi chọn chủ đề cần hỏi. Bạn được xem các chủ đề trước khi bắt đầu.',
+                    )}
             </p>
           </div>
           {failed ? (

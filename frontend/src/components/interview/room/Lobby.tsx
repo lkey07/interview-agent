@@ -49,6 +49,7 @@ export function Lobby({
   const { inCall, notice } = useCallState(call);
   const preview = view.scenario_preview;
   const sections = preview?.sections ?? [];
+  const stories = view.kind === 'behavioral';
   const needsMicrophone = mode === 'voice' && !inCall;
 
   return (
@@ -59,12 +60,14 @@ export function Lobby({
           <div>
             <h2 className="text-xl font-semibold">{t('Buổi phỏng vấn đã sẵn sàng')}</h2>
             <p className="mt-0.5 text-sm text-muted">
+              {stories && `${t('Hành vi')} · `}
               {t(
                 '{0} phút · {1} câu hỏi chính · {2}',
                 preview?.duration_min ?? 0,
                 sections.reduce((sum, item) => sum + item.question_count, 0),
                 t(languageLabel(view.language ?? preview?.language ?? 'vi')),
               )}
+              {view.mode === 'practice' && ` · ${t('Luyện tập')}`}
             </p>
           </div>
         </div>
@@ -179,9 +182,13 @@ export function Lobby({
           </p>
         )}
         <p className="text-[13px] leading-relaxed text-muted">
-          {t(
-            'Đồng hồ chạy khi bạn bấm bắt đầu. AI có thể thêm, bỏ hoặc đổi thứ tự câu hỏi tùy theo câu trả lời của bạn.',
-          )}
+          {stories
+            ? t(
+                'Đồng hồ chạy khi bạn bấm bắt đầu. Mỗi câu hỏi về một chuyện có thật: bối cảnh, chính bạn đã làm gì và vì sao, kết quả và bài học. Thiếu bối cảnh, hành động hay kết quả thì AI sẽ hỏi thêm.',
+              )
+            : t(
+                'Đồng hồ chạy khi bạn bấm bắt đầu. AI có thể thêm, bỏ hoặc đổi thứ tự câu hỏi tùy theo câu trả lời của bạn.',
+              )}
         </p>
       </div>
     </section>

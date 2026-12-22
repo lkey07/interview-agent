@@ -32,6 +32,7 @@ export async function POST(request: NextRequest) {
     language,
     duration_min: Number(body.duration_minutes),
     mode: body.mode === 'practice' ? 'practice' : 'exam',
+    kind: body.kind === 'behavioral' ? 'behavioral' : 'technical',
     consent_ref: 'user-db-consent',
   };
   try {

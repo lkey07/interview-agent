@@ -23,6 +23,7 @@ from .answers import (
     ends_question,
     find_self_claim,
     is_clarification_request,
+    is_skip_answer,
 )
 from .compactor import count_tokens, generate_compaction_checkpoint, should_compact
 from .config import CompactorSettings
@@ -51,6 +52,7 @@ from .privacy import Redactor
 from .prompt_guard import blocked_user_message
 from .prompting import ensure_budget
 from .sessions import elapsed
+from .stories import next_story_step
 from .telemetry import record_event, span
 from .verification import verify_claim
 
@@ -85,6 +87,7 @@ class TurnLoop:
     def __init__(self, settings, dependencies, state, answer, ctx, budget, *, user_turn: Turn | None = None):
         self.settings, self.d = settings, dependencies
         self.state, self.answer, self.ctx, self.budget = state, answer, ctx, budget
+        self.behavioral = state.config.kind == 'behavioral'
         self.user_turn = user_turn
         self.redactor = Redactor(self.d.privacy)
         self.holder: dict = {}
@@ -102,6 +105,7 @@ class TurnLoop:
     async def run(self) -> GuardBlockResult | None:
         graph = StateGraph(InterviewPayload)
         graph.add_node('guard', self.traced('guard', self.guard_node))
+        graph.add_node('read_story', self.traced('read_story', self.story_node))
         graph.add_node('compact_context', self.traced('compact_context', self.compact_node))
         graph.add_node('agent_reason', self.traced('agent_reason', self.agent_reason))
         graph.add_node('agent_tools', self.traced('agent_tools', self.agent_tools))
@@ -112,8 +116,9 @@ class TurnLoop:
         graph.add_conditional_edges(
             'guard',
             lambda p: p['next_route'],
-            {'blocked': END, 'finalize': 'finalize', 'compact_context': 'compact_context'},
+            {'blocked': END, 'finalize': 'finalize', 'compact_context': 'compact_context', 'read_story': 'read_story'},
         )
+        graph.add_edge('read_story', 'finalize')
         graph.add_edge('compact_context', 'agent_reason')
         graph.add_conditional_edges(
             'agent_reason',
@@ -141,7 +146,9 @@ class TurnLoop:
             return self.holder['blocked']
         decision = self.holder['decision']
         latest = self.state.transcript[-1] if self.state.transcript and self.state.transcript[-1].role == 'user' else None
-        if latest and is_clarification_request(self.answer):
+        if self.behavioral and latest:
+            latest.kind = self.holder.get('answer_kind', latest.kind)
+        elif latest and is_clarification_request(self.answer):
             # The candidate asked about the question; that message is not an answer to grade.
             latest.kind = 'clarification_request'
         elif latest and self.holder.get('answer_kind') in ('skip', 'dont_know'):
@@ -328,12 +335,20 @@ class TurnLoop:
             await emit_guard(None, blocked=False)
 
         self.append_user_turn()
-        if ends_question(self.answer):
+        # A candidate without a story for this question is asked for a similar one first.
+        if is_skip_answer(self.answer) if self.behavioral else ends_question(self.answer):
             kind = answer_kind(self.answer)
             self.holder['answer_kind'] = kind
             self.holder['decision'] = advance(self.state)
             return {'decision': self.holder['decision'], 'guard_route': kind, 'next_route': 'finalize'}
-        return {'decision': None, 'next_route': 'compact_context'}
+        return {'decision': None, 'next_route': 'read_story' if self.behavioral else 'compact_context'}
+
+    async def story_node(self, payload):
+        if not self.d.model:
+            raise CoreError('MODEL_UNAVAILABLE', status=503, retryable=True)
+        decision, kind = await next_story_step(self.state, self.answer, self.ctx, self.settings, self.budget, self.d)
+        self.holder['decision'], self.holder['answer_kind'] = decision, kind
+        return {'decision': decision}
 
     async def compact_node(self, payload):
         if not self.d.model:

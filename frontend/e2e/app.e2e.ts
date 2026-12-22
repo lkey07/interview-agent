@@ -69,6 +69,12 @@ test('the readiness map counts down to the interview and leads back to that job'
   await expect(map.getByText('0/2 yêu cầu đã chứng minh')).toBeVisible();
   await expect(map.getByText('“Biết tối ưu truy vấn SQL”')).toBeVisible();
   await expect(map.getByText('Còn yếu · 3/5')).toBeVisible();
+  // The line no technical topic covers may be a soft skill.
+  await expect(map.getByText('Nếu đây là kỹ năng mềm, buổi hành vi với JD này')).toBeVisible();
+  await expect(map.getByRole('link', { name: 'Luyện hành vi với JD này' })).toHaveAttribute(
+    'href',
+    /kind=behavioral/,
+  );
   await expectUsable(page);
 
   const inFiveDays = new Date(Date.now() + 5 * 86_400_000).toLocaleDateString('en-CA', {
@@ -81,10 +87,62 @@ test('the readiness map counts down to the interview and leads back to that job'
   await page.goto('/');
   await expect(page.getByText('Còn 5 ngày tới buổi phỏng vấn · Backend Engineer')).toBeVisible();
   await expect(page.getByText('1 yêu cầu còn yếu, 1 chưa hỏi.')).toBeVisible();
-  await page.getByRole('link', { name: 'Luyện tiếp với JD này' }).click();
+  await page.getByRole('link', { name: 'Luyện kỹ thuật với JD này' }).click();
   await expect(page).toHaveURL(/\/candidate\/consent\?.*jd=jd/);
   await page.getByRole('button', { name: 'Đồng ý và tiếp tục' }).click();
   await expect(page.getByText('Dùng lại CV và mô tả công việc lần trước')).toBeVisible();
+});
+
+test('a behavioural interview asks for stories and has no coding part', async ({ page }) => {
+  await signIn(page);
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Hành vi', exact: true }).click();
+  await expect(page.getByText('Kể chuyện thật của bạn')).toBeVisible();
+  await expectUsable(page);
+  await uploadDocuments(page, false);
+  await expect(page.getByText(/Hành vi · 30 phút/)).toBeVisible();
+  await expect(page.getByText('Mỗi câu hỏi về một chuyện có thật')).toBeVisible();
+  await expectUsable(page);
+  await page.getByText('Gõ chữ', { exact: true }).click();
+  await page.getByRole('button', { name: 'Bắt đầu phỏng vấn' }).click();
+  await expect(page.getByText('Kể về một lần bạn giúp một người trong nhóm')).toBeVisible();
+  await answer(page, 'Bạn cùng nhóm chậm phần API, mình ngồi cùng bạn ấy hai buổi.');
+  await expect(page.getByText('Kể về một lần bạn làm hỏng')).toBeVisible();
+  await answer(page, 'Mình xoá nhầm dữ liệu rồi khôi phục từ bản sao lưu.');
+
+  await page.getByRole('tab', { name: 'Kết quả' }).click();
+  await expect(page.getByRole('heading', { name: /Kết quả phỏng vấn\s*Hành vi/ })).toBeVisible();
+  await expect(page.getByRole('tab', { name: 'Bài lập trình' })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Mở bài lập trình' })).toHaveCount(0);
+  await expect(page.getByRole('link', { name: 'Luyện điểm yếu' })).toHaveCount(0);
+  const question = page.locator('details', {
+    has: page.locator('summary', { hasText: 'Kể về một lần bạn giúp' }),
+  });
+  await question.locator('summary').click();
+  await expect(question.getByText('Đủ các phần 2/5')).toBeVisible();
+  await expectUsable(page);
+
+  // The home page keeps the choice, and the progress page names the topics.
+  await page.goto('/');
+  await expect(page.getByText('Backend Engineer · Hành vi')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Hành vi', exact: true })).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  );
+  // Going back from the documents keeps what was chosen now, not what the last interview was.
+  await page.getByRole('button', { name: 'Kỹ thuật', exact: true }).click();
+  await page.getByRole('link', { name: 'Tiếp tục', exact: true }).click();
+  await page.getByRole('button', { name: 'Đồng ý và tiếp tục' }).click();
+  await page.getByRole('link', { name: 'Đổi lựa chọn' }).click();
+  await expect(page.getByRole('button', { name: 'Kỹ thuật', exact: true })).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  );
+  await page.goto('/memory');
+  await expect(page.getByText('Buổi hành vi không hỏi về yêu cầu này.')).toBeVisible();
+  await expect(page.getByRole('checkbox', { name: 'Làm việc nhóm' })).toBeVisible();
+  await expect(page.getByRole('checkbox', { name: 'Dẫn dắt' })).toHaveCount(0);
+  await expectUsable(page);
 });
 
 test('a practice interview gives hints and lets the last answer be redone', async ({ page }) => {

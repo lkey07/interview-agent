@@ -224,7 +224,8 @@ class CoreService:
         as_written = asking and not asking.personalized and asking not in state.added_questions
         bank_question_id = asking.bank_question_id if as_written else None
         now = self.d.clock.now()
-        coding_seconds = getattr(self.d, 'coding_duration_seconds', None)
+        # A behavioural interview has no coding part.
+        coding_seconds = getattr(self.d, 'coding_duration_seconds', None) if state.config.kind == 'technical' else None
         return SessionView(coding_remaining_seconds=coding_remaining(state, now),
                            coding_minutes=coding_seconds(state) // 60 if coding_seconds and state.status in (
                                'FINISHING', 'COMPLETED') else None,
@@ -242,6 +243,7 @@ class CoreService:
                            plan_change_count=len(state.plan_changes),
                            plan_changes=state.plan_changes if state.status == 'COMPLETED' else [],
                            blocked=blocked, block_reason=block_reason, block_message=block_message,
+                           kind=state.config.kind,
                            **self._practice_view(state, asking))
 
     @staticmethod
@@ -379,7 +381,8 @@ class CoreService:
 
     async def start_coding(self, principal, sid, body, key):
         async def apply(state, ctx):
-            if state.status not in ('FINISHING', 'COMPLETED') or self.d.coding_duration_seconds is None:
+            if (state.status not in ('FINISHING', 'COMPLETED') or self.d.coding_duration_seconds is None
+                    or state.config.kind == 'behavioral'):
                 raise CoreError('INVALID_TRANSITION', status=409)
             if state.coding_paused:
                 raise CoreError('CODING_PAUSED', status=409)
@@ -718,7 +721,8 @@ class CoreService:
         state = await self.d.store.get_owned(sid, principal.owner_id)
         if not state.report:
             return CommandResult(http_status=202, body={'status': state.status, 'report': None, 'revision': state.revision})
-        coding = self.d.coding_report(state) if self.d.coding_report else None
+        has_coding = self.d.coding_report is not None and state.config.kind == 'technical'
+        coding = self.d.coding_report(state) if has_coding else None
         competencies = backfill_competency_signals(state.report.competencies, state.report.council)
         graded = build_final_conclusion(competencies, state.report.feedback)
         conclusion = with_hint_penalty(graded, state)
@@ -747,6 +751,7 @@ class CoreService:
                                         'input_mode': t.input_mode, 'role': t.role})
         body['delivery'] = delivery(state)
         body['mode'] = state.config.mode
+        body['kind'] = state.config.kind
         body['hints'] = [hint.model_dump(mode='json') for hint in state.hints]
         # What the hints really took: an average cannot go below 1.
         body['hint_penalty'] = (round(graded.average_score - conclusion.average_score, 2)
@@ -756,5 +761,5 @@ class CoreService:
         if coding is not None:
             body['coding'] = coding
         # The coding part is optional: the interview result never waits for it.
-        body['coding_pending'] = coding is None and self.d.coding_report is not None
+        body['coding_pending'] = coding is None and has_coding
         return CommandResult(body=body)

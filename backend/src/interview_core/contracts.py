@@ -114,6 +114,9 @@ class ReadmeSelection(Contract):
 
 Level =Literal['intern', 'junior', 'middle', 'senior']
 QuestionType = Literal['technical', 'behavioral', 'situational']
+# What a whole session asks about: the skills of the job, or stories of the candidate's own past
+# (interview_core.story_topics). Their scores mean different things and are never averaged together.
+SessionKind = Literal['technical', 'behavioral']
 
 
 class CompetencyDefinition(Contract):
@@ -165,7 +168,8 @@ class OtherRequirement(Contract):
 class CompetencyProfile(Contract):
     role: str
     target_level: Level
-    required_competencies: list[Requirement] = Field(min_length=1)
+    # Empty only in a behavioural session whose job description names no soft skill.
+    required_competencies: list[Requirement]
     other_requirements: list[OtherRequirement] = Field(default_factory=list, description=(
         'Every skill or knowledge requirement of the JD that no source_ref of required_competencies quotes.'
     ))
@@ -186,6 +190,7 @@ class ProfileEvidenceDraft(ProfileEvidence):
 
 
 class CompetencyProfileDraft(CompetencyProfile):
+    required_competencies: list[Requirement] = Field(min_length=1)
     evidence_in_cv: list[ProfileEvidenceDraft] = Field(default_factory=list)
 
 
@@ -289,6 +294,7 @@ class SessionConfig(Contract):
     consent_ref: str = Field(min_length=1, max_length=200)
     # 'practice' offers hints (each costs a little of that question's score) and taking back the last answer.
     mode: Literal['exam', 'practice'] = 'exam'
+    kind: SessionKind = 'technical'
 
 
 class Turn(Contract):
@@ -429,6 +435,15 @@ class PartCoverage(Contract):
     unanswered: list[str]
 
 
+StarPart = Literal['situation', 'task', 'action', 'result']
+
+
+class StoryParts(Contract):
+    """The STAR parts told about a behavioural question, after this many answers to it."""
+    answers: int = Field(ge=1)
+    told: list[StarPart] = Field(default_factory=list)
+
+
 class GradeQuestion(Contract):
     question_id: str
     bank_question_id: str | None = Field(default=None, min_length=1)
@@ -446,6 +461,7 @@ class GradeRequest(Contract):
     competency_ids: list[str]
     transcript: list[Turn]
     language: Literal['vi', 'en']
+    kind: SessionKind = 'technical'
     role: str = 'Software role'
     level: Level = 'junior'
     competency_descriptions: dict[str, str] = Field(default_factory=dict)
@@ -666,9 +682,6 @@ class MissingSignalItem(Contract):
     explanation: str = Field(min_length=1, max_length=600)
 
 
-StarPart = Literal['situation', 'task', 'action', 'result']
-
-
 class StarSampleAnswer(Contract):
     situation: str = Field(min_length=1, max_length=600)
     task: str = Field(min_length=1, max_length=600)
@@ -745,6 +758,7 @@ class MemorySessionRecord(Contract):
     scores: dict[str, int] = Field(default_factory=dict)
     average_score: float | None = Field(default=None, ge=1, le=5)
     mode: Literal['exam', 'practice'] = 'exam'
+    kind: SessionKind = 'technical'
     # Empty in records from before the readiness map.
     jd_id: str = ''
 
@@ -926,6 +940,8 @@ class JobReadiness(Contract):
     level: Level = 'junior'
     last_practiced: str
     interview_date: date | None = None
+    # The kinds of interview done for this posting: the other kind may still ask about what is open.
+    kinds: list[SessionKind] = Field(default_factory=list)
     # What still needs work first, then by weight in the job description.
     items: list[ReadinessItem] = Field(default_factory=list)
 
@@ -1085,6 +1101,10 @@ class SessionState(Contract):
     # None until the finished interview was checked, so a retried grading does not check again.
     fact_checks: list[FactCheck] | None = None
     part_coverage: list[PartCoverage] | None = None
+    # Behavioural session: question_id -> the STAR parts told so far, and what the interviewer already
+    # asked for about the current story ('other': a similar story instead).
+    story_parts: dict[str, StoryParts] = Field(default_factory=dict)
+    asked_story_parts: list[Literal['situation', 'action', 'result', 'other']] = Field(default_factory=list)
     # Answers given again after the interview; they never change its report.
     retries: list[AnswerRetry] = Field(default_factory=list)
     # turn_id -> how a spoken answer went. Kept apart from the turns, which prompts carry.
@@ -1184,6 +1204,7 @@ class SessionView(Contract):
     block_reason: str | None = None
     block_message: str | None = None
     mode: Literal['exam', 'practice'] = 'exam'
+    kind: SessionKind = 'technical'
     # Practice mode: hints for the question being asked, how many more it may have, and whether
     # the last answer can be taken back.
     hints: list[str] = Field(default_factory=list)

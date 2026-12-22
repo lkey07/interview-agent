@@ -58,6 +58,7 @@ from .sources import (
     validate_scenario_review,
     validate_sources,
 )
+from .story_planning import plan_stories
 from .telemetry import record_event, trace_tool
 
 
@@ -377,9 +378,11 @@ class PreparationWorkflow:
             state.source_scope = validate_sources(bundle, state.config)
             state.chunks = [c for d in bundle.documents for c in d.chunks]
             holder['bundle'] = bundle
-            framework = await invoke_tool(
-                'get_competencies', self.d.knowledge.get_competencies, ctx, state.config.role, state.config.level)
-            holder['framework'] = CompetencyFramework.model_validate(framework)
+            behavioral = state.config.kind == 'behavioral'
+            if not behavioral:
+                framework = await invoke_tool(
+                    'get_competencies', self.d.knowledge.get_competencies, ctx, state.config.role, state.config.level)
+                holder['framework'] = CompetencyFramework.model_validate(framework)
             memory_port = getattr(self.d, 'memory', None)
             holder['memory'] = None
             holder['memory_warnings'] = []
@@ -389,7 +392,7 @@ class PreparationWorkflow:
                         holder['memory'] = await external(memory_port.memory_read(ctx.owner_id), budget)
                 except Exception:
                     holder['memory_warnings'] = ['MEMORY_UNAVAILABLE']
-            if getattr(self.d, 'code', None) is not None and hasattr(self.d.model, 'invoke_tools'):
+            if not behavioral and getattr(self.d, 'code', None) is not None and hasattr(self.d.model, 'invoke_tools'):
                 holder['investigation'] = asyncio.create_task(investigate(
                     state, holder['framework'], bundle.model_copy(deep=True), ctx,
                     Budget(max_requests=MAX_STEPS + 1, max_tools=40, timeout=INVESTIGATION_TIMEOUT_S),
@@ -399,6 +402,11 @@ class PreparationWorkflow:
         async def plan(payload):
             if payload['status'] == 'pending':
                 return payload
+            if state.config.kind == 'behavioral':
+                warnings = await plan_stories(state, holder['bundle'], holder['memory'], ctx, budget, self.settings,
+                                              self.d, redactor)
+                state.status, state.warnings = 'READY', [*holder['memory_warnings'], *warnings]
+                return {'status': 'ready'}
             data = {'config': state.config.model_dump(exclude={'consent_ref', 'question_count'}), 'sources': holder['bundle'].model_dump(),
                     'framework': holder['framework'].model_dump()}
             for attempt in range(3):
