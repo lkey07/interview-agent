@@ -387,13 +387,13 @@ function memory({ session, interviewDate }: Account): MemoryResponse {
               items: [
                 {
                   competency_id: 'BEJ-API',
-                  quote: CONTENT[session.language ?? 'vi'].requirements[0],
+                  quotes: [CONTENT[session.language ?? 'vi'].requirements[0]],
                   status: 'weak',
                   latest_score: 3,
                 },
                 {
-                  competency_id: 'BEJ-DB',
-                  quote: CONTENT[session.language ?? 'vi'].requirements[1],
+                  competency_id: null,
+                  quotes: [CONTENT[session.language ?? 'vi'].requirements[1]],
                   status: 'not_asked',
                   latest_score: null,
                 },

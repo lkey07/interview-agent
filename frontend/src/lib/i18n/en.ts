@@ -871,8 +871,12 @@ export const en = {
     'if you want to import all {0} sessions into Outlook.',
   // components/memory/ReadinessMap.tsx, lib/readiness.ts
   'Bạn đã sẵn sàng cho JD tới đâu': 'How ready you are for each job description',
-  'Mỗi yêu cầu trong mô tả công việc: đã chứng minh (từ 4 điểm), còn yếu, hay chưa được hỏi.':
-    'Each requirement of the job description: proven (4 points or more), still weak, or not asked yet.',
+  'Mỗi yêu cầu trong mô tả công việc: đã chứng minh (từ 4 điểm), còn yếu, hay chưa được hỏi. Các dòng cùng một chủ đề có chung một điểm.':
+    'Each requirement of the job description: proven (4 points or more), still weak, or not asked yet. Lines of the same topic share one score.',
+  'Ứng dụng chưa có chủ đề cho yêu cầu này, bạn cần tự ôn.':
+    'The app has no topic for this requirement yet; study it on your own.',
+  'Kiến thức theo mô tả công việc': 'Knowledge the job description asks for',
+  'Vận dụng và xử lý tình huống': 'Applying it to real situations',
   'Đã chứng minh': 'Proven',
   'Còn yếu': 'Still weak',
   'Chưa hỏi': 'Not asked yet',

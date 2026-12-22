@@ -155,10 +155,20 @@ class ProfileEvidence(Contract):
     strength: Literal['weak', 'strong'] = 'weak'
 
 
+class OtherRequirement(Contract):
+    quote: str = Field(description='The requirement, copied literally from the JD chunk text.')
+    competency_id: str | None = Field(default=None, description=(
+        'The required competency whose description clearly covers this requirement, otherwise null.'
+    ))
+
+
 class CompetencyProfile(Contract):
     role: str
     target_level: Level
     required_competencies: list[Requirement] = Field(min_length=1)
+    other_requirements: list[OtherRequirement] = Field(default_factory=list, description=(
+        'Every skill or knowledge requirement of the JD that no source_ref of required_competencies quotes.'
+    ))
     evidence_in_cv: list[ProfileEvidence] = Field(default_factory=list)
     gaps_to_probe: list[str] = Field(
         default_factory=list,
@@ -735,6 +745,8 @@ class MemorySessionRecord(Contract):
     scores: dict[str, int] = Field(default_factory=dict)
     average_score: float | None = Field(default=None, ge=1, le=5)
     mode: Literal['exam', 'practice'] = 'exam'
+    # Empty in records from before the readiness map.
+    jd_id: str = ''
 
 
 class JobRequirement(Contract):
@@ -742,6 +754,8 @@ class JobRequirement(Contract):
     weight: float = Field(gt=0)
     # The job description's own words for it, so the candidate sees which line this is.
     quote: str = Field(default='', max_length=300)
+    # Further lines of the job description that belong to the same competency.
+    more_quotes: list[str] = Field(default_factory=list)
 
 
 class JobTarget(Contract):
@@ -751,6 +765,8 @@ class JobTarget(Contract):
     role: str = Field(min_length=1, max_length=100)
     level: Level = 'junior'
     requirements: list[JobRequirement] = Field(default_factory=list)
+    # Lines of the job description that no competency of the interview covers.
+    uncovered: list[str] = Field(default_factory=list)
     last_practiced: str = Field(min_length=1)
     # The real interview, set by the candidate.
     interview_date: date | None = None
@@ -896,8 +912,9 @@ class CompetencyProgressTrend(Contract):
 
 
 class ReadinessItem(Contract):
-    competency_id: str
-    quote: str = ''
+    # None: a line of the job description that the app has no topic for.
+    competency_id: str | None
+    quotes: list[str] = Field(default_factory=list)
     # proven: latest score above the weak threshold; weak: at or below it; not_asked: never scored.
     status: Literal['proven', 'weak', 'not_asked']
     latest_score: int | None = None

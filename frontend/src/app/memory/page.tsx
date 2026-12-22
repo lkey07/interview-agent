@@ -1,6 +1,6 @@
 'use client';
 
-import { useT, type Language, type Translate } from '@/lib/i18n';
+import { useT, type Translate } from '@/lib/i18n';
 import { FormEvent, useCallback, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { ArrowRight, CheckCircle2, ChevronDown, ShieldCheck } from 'lucide-react';
@@ -30,14 +30,19 @@ const deltaWords = (delta: number, t: Translate) =>
       : t('Chưa đổi');
 
 /** competency_id -> short name, for everything the page shows. */
-function competencyNames(data: MemoryResponse | null, language: Language): Record<string, string> {
-  return Object.fromEntries(
-    (data?.available_competencies ?? []).map((item) => [
-      item.competency_id,
-      item.titles?.[language] ??
-        shortName(item.title !== item.competency_id ? item.title : item.description),
-    ]),
-  );
+function competencyNames(data: MemoryResponse | null, t: Translate): Record<string, string> {
+  return {
+    // Roles outside the catalog are asked about these two.
+    jd_knowledge: t('Kiến thức theo mô tả công việc'),
+    jd_application: t('Vận dụng và xử lý tình huống'),
+    ...Object.fromEntries(
+      (data?.available_competencies ?? []).map((item) => [
+        item.competency_id,
+        item.titles?.[t.language] ??
+          shortName(item.title !== item.competency_id ? item.title : item.description),
+      ]),
+    ),
+  };
 }
 
 export default function MemoryDashboardPage() {
@@ -77,7 +82,7 @@ export default function MemoryDashboardPage() {
     setTargetRole(mem.target_role || '');
     setTargetLevel(mem.target_level || 'junior');
     setWeakCompetencies(mem.weak_competencies || []);
-    setImprovementPlan(toReader(mem.improvement_plan || '', competencyNames(res, t.language)));
+    setImprovementPlan(toReader(mem.improvement_plan || '', competencyNames(res, t)));
     setNote(mem.candidate_note || '');
     setRetentionDays(mem.retention_days || 90);
   };
@@ -202,7 +207,7 @@ export default function MemoryDashboardPage() {
     }
   };
 
-  const names = useMemo(() => competencyNames(data, t.language), [data, t]);
+  const names = useMemo(() => competencyNames(data, t), [data, t]);
   const weakNames = useMemo(
     () => weakCompetencies.map((id) => names[id] ?? id),
     [weakCompetencies, names],

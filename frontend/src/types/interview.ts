@@ -451,9 +451,10 @@ export type ReadinessStatus = 'proven' | 'weak' | 'not_asked';
 
 /** One requirement of a job description and where the candidate stands on it. */
 export interface ReadinessItem {
-  competency_id: string;
+  /** null: a line of the job description the app has no topic for. */
+  competency_id: string | null;
   /** The job description's own words for it; may be empty. */
-  quote: string;
+  quotes: string[];
   status: ReadinessStatus;
   latest_score: number | null;
 }

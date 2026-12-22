@@ -12,15 +12,18 @@ from test_answer_again import graders
 
 from evals.uc06.cases import GOOD_ANSWERS, ScriptedModerator, _NoopPrivacy, make_state
 from interview_app.adapters.grading.council import GradingCouncil
+from interview_app.adapters.rag.redaction import redact_pii
 from interview_app.adapters.storage.memory_store import InMemoryCandidateMemoryStore
 from interview_app.api.memory import register_memory_routes
 from interview_core.assessment import AssessmentService
 from interview_core.contracts import (
     CallContext,
     CompetencyProfile,
+    EvidenceChunk,
     JobRequirement,
     JobTarget,
     MemorySessionRecord,
+    OtherRequirement,
     Requirement,
     SourceRef,
 )
@@ -32,6 +35,7 @@ from interview_core.memory_guard import (
     build_progress_dashboard,
     merge_session_into_memory,
 )
+from interview_core.sources import clean_other_requirements, whole_words
 
 
 def target(jd_id="jd-a", *requirements, role="Backend Developer"):
@@ -62,6 +66,47 @@ def test_each_requirement_is_proven_weak_or_not_asked_with_what_needs_work_first
     assert statuses(memory)[0] == ("CACHE", "not_asked", None)
 
 
+def test_lines_without_a_topic_are_shown_as_not_asked_and_more_lines_stay_with_their_topic():
+    jd = target("jd-a", ("DATABASE", 1, "SQL")).model_copy(update={"uncovered": ["Application security"]})
+    jd.requirements[0].more_quotes = ["Caching"]
+    [job] = build_progress_dashboard(merged(None, {"DATABASE": 5}, jd), "c").readiness
+    assert [(item.competency_id, item.quotes, item.status) for item in job.items] == [
+        (None, ["Application security"], "not_asked"), ("DATABASE", ["SQL", "Caching"], "proven")]
+
+
+def test_topics_that_only_mean_something_in_their_posting_do_not_count_for_another():
+    memory = None
+    for jd_id, score in (("jd-a", 5), ("jd-b", 2)):
+        session = MemorySessionRecord(session_id=jd_id, date=f"2026-12-2{score}T00:00:00Z", role="Data Analyst",
+                                      scores={"jd_knowledge": score}, jd_id=jd_id)
+        memory = merge_session_into_memory(memory, candidate_id="c", session=session, improvement_plan_text="",
+                                           now_ts=1_800_000_000, job_target=target(jd_id, ("jd_knowledge", 1, "SQL")))
+    assert statuses(memory, "jd-a") == [("jd_knowledge", "proven", 5)]
+    assert statuses(memory, "jd-b") == [("jd_knowledge", "weak", 2)]
+
+
+def test_only_real_and_new_lines_of_the_job_description_are_kept():
+    ref = SourceRef(source_id="jd", version="1", chunk_id="jd-1", quote="Solid experience in SQL.")
+    chunk = EvidenceChunk(ref=ref, text="Requirements:\n- Solid experience in SQL.\n- Caching with\n  Redis\n- Security")
+    profile = CompetencyProfile(
+        role="Backend", target_level="junior",
+        required_competencies=[Requirement(competency_id="DATABASE", weight=1, source_ref=ref)],
+        other_requirements=[OtherRequirement(quote=quote, competency_id=cid) for quote, cid in (
+            ("SQL", "DATABASE"), ("Caching with Redis", "DATABASE"), ("Security", "MADE_UP"),
+            ("Kubernetes", None), ("security", None), ("", None))])
+    kept = clean_other_requirements(profile, [chunk])
+    assert [(" ".join(item.quote.split()), item.competency_id) for item in kept] == [
+        ("Caching with Redis", "DATABASE"), ("Security", None)]
+
+
+def test_a_quote_cut_inside_a_word_is_completed():
+    text = "Own CI/CD pipelines (GitHub Actions). Tối ưu truy vấn"
+    assert whole_words("CI/CD pip", text) == "CI/CD pipelines"
+    assert whole_words("ưu truy v", text) == "ưu truy vấn"
+    assert whole_words("CI/CD pipelines", text) == "CI/CD pipelines"
+    assert whole_words("Kafka", text) == "Kafka"
+
+
 def test_postings_are_kept_newest_first_with_their_interview_date_and_survive_a_role_change():
     memory = merged(None, {"DATABASE": 3}, target("jd-a"))
     memory = memory.model_copy(update={"job_targets": [
@@ -82,6 +127,10 @@ def test_a_line_with_a_recruiters_contact_is_not_kept():
     memory = merged(None, {"DATABASE": 4}, jd)
     assert [item.quote for item in memory.job_targets[0].requirements] == ["", "Thiết kế REST API"]
     assert audit_memory_pii(memory) == []
+    # Uploaded documents reach the model with contacts already replaced.
+    redacted = redact_pii("Gửi CV tới hr@example.com hoặc 0912345678").text
+    jd = target("jd-b").model_copy(update={"uncovered": [redacted, "Email: [EMAIL]", "Docker"]})
+    assert merged(memory, {"DATABASE": 4}, jd).job_targets[0].uncovered == ["Docker"]
 
 
 def test_grading_saves_the_requirements_of_the_sessions_job_description():
@@ -91,7 +140,8 @@ def test_grading_saves_the_requirements_of_the_sessions_job_description():
         state.profile = CompetencyProfile(role="Backend Developer", target_level="junior", required_competencies=[
             Requirement(competency_id="DATABASE", weight=0.6, source_ref=ref),
             Requirement(competency_id="QUALITY", weight=0.4, source_ref=ref.model_copy(update={"quote": "Viết unit test"})),
-        ])
+        ], other_requirements=[OtherRequirement(quote="Tối ưu truy vấn", competency_id="DATABASE"),
+                               OtherRequirement(quote="Biết Docker")])
         memories = InMemoryCandidateMemoryStore()
         council = GradingCouncil(ScriptedModerator(), SimpleNamespace(timeout=30), models=graders(),
                                  rubric_version="council-rubric-v2")
@@ -105,7 +155,9 @@ def test_grading_saves_the_requirements_of_the_sessions_job_description():
     [saved] = memory.job_targets
     assert (saved.jd_id, [(item.competency_id, item.quote) for item in saved.requirements]) == (
         "jd", [("DATABASE", "Hiểu về chỉ mục và SQL"), ("QUALITY", "Viết unit test")])
-    assert statuses(memory, "jd") == [("QUALITY", "not_asked", None), ("DATABASE", "proven", 4)]
+    assert statuses(memory, "jd") == [("QUALITY", "not_asked", None), (None, "not_asked", None), ("DATABASE", "proven", 4)]
+    assert (saved.requirements[0].more_quotes, saved.uncovered) == (["Tối ưu truy vấn"], ["Biết Docker"])
+    assert memory.sessions[0].jd_id == "jd"
 
 
 def api(memories):

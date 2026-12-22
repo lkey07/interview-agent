@@ -230,9 +230,12 @@ def _job_target(state, when: str) -> JobTarget | None:
                 competency_id=item.competency_id,
                 weight=item.weight,
                 quote=item.source_ref.quote[:300],
+                more_quotes=[other.quote[:300] for other in state.profile.other_requirements
+                             if other.competency_id == item.competency_id],
             )
             for item in state.profile.required_competencies
         ],
+        uncovered=[other.quote[:300] for other in state.profile.other_requirements if other.competency_id is None],
         last_practiced=when,
     )
 
@@ -435,6 +438,7 @@ class AssessmentService:
                     scores=scored_map,
                     average_score=state.report.conclusion.average_score if state.report.conclusion else None,
                     mode=state.config.mode,
+                    jd_id=state.config.jd_id,
                 )
                 plan_parts: list[str] = []
                 if state.report.practice_feedback is not None:

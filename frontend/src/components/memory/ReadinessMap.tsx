@@ -103,6 +103,7 @@ function Job({
   const t = useT();
   const counts = readinessCounts(job);
   const total = job.items.length;
+  const canImprove = job.items.some((item) => item.competency_id && item.status !== 'proven');
   const days = job.interview_date ? daysUntil(job.interview_date) : null;
   const level = interviewLevels.find((item) => item.value === job.level)?.label ?? job.level;
 
@@ -157,23 +158,34 @@ function Job({
         </div>
 
         <ul className="divide-y divide-border-strong rounded-xl border border-border-strong">
-          {job.items.map((item) => {
+          {job.items.map((item, index) => {
             const status = STATUS[item.status];
             const Icon = status.icon;
             return (
-              <li key={item.competency_id} className="flex gap-3 px-3.5 py-3">
+              <li key={index} className="flex gap-3 px-3.5 py-3">
                 <Icon className={`mt-0.5 h-4 w-4 shrink-0 ${status.tone}`} aria-hidden="true" />
                 <div className="min-w-0 flex-1">
                   <p className="flex flex-wrap items-baseline justify-between gap-x-3 text-sm">
-                    <span className="font-medium">{nameOf(item.competency_id)}</span>
+                    <span className="min-w-0 font-medium [overflow-wrap:anywhere]">
+                      {item.competency_id ? nameOf(item.competency_id) : `“${item.quotes[0]}”`}
+                    </span>
                     <span className={`font-semibold ${status.tone}`}>
                       {t(status.label)}
                       {item.latest_score != null && ` · ${item.latest_score}/5`}
                     </span>
                   </p>
-                  {item.quote && (
-                    <p className="mt-0.5 text-sm italic leading-relaxed text-muted [overflow-wrap:anywhere]">
-                      “{item.quote}”
+                  {item.competency_id ? (
+                    item.quotes.map((quote) => (
+                      <p
+                        key={quote}
+                        className="mt-0.5 text-sm italic leading-relaxed text-muted [overflow-wrap:anywhere]"
+                      >
+                        “{quote}”
+                      </p>
+                    ))
+                  ) : (
+                    <p className="mt-0.5 text-sm leading-relaxed text-muted">
+                      {t('Ứng dụng chưa có chủ đề cho yêu cầu này, bạn cần tự ôn.')}
                     </p>
                   )}
                 </div>
@@ -184,7 +196,7 @@ function Job({
 
         <div className="flex flex-wrap items-end justify-between gap-3">
           <InterviewDate key={job.interview_date ?? ''} job={job} onSaved={onSaved} />
-          {practiceLink && counts.proven < total && (
+          {practiceLink && canImprove && (
             <Link href={practiceLink} className="ui-btn ui-btn-primary w-full sm:w-auto">
               {t('Luyện tiếp với JD này')}
               <ArrowRight className="h-4 w-4" aria-hidden="true" />
@@ -217,7 +229,7 @@ export function ReadinessMap({
       </h2>
       <p className="mt-0.5 text-sm text-muted">
         {t(
-          'Mỗi yêu cầu trong mô tả công việc: đã chứng minh (từ 4 điểm), còn yếu, hay chưa được hỏi.',
+          'Mỗi yêu cầu trong mô tả công việc: đã chứng minh (từ 4 điểm), còn yếu, hay chưa được hỏi. Các dòng cùng một chủ đề có chung một điểm.',
         )}
       </p>
       <div className="mt-3">

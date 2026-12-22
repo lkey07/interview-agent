@@ -21,6 +21,11 @@ from .errors import CoreError
 DEFAULT_RETENTION_DAYS = 90
 WEAK_SCORE_THRESHOLD = 3
 MAX_JOB_TARGETS = 5
+# Used for roles outside the catalog: what they mean depends on the job description, so a score
+# says nothing about another one.
+JD_ONLY_COMPETENCIES = frozenset({'jd_knowledge', 'jd_application'})
+# Left by this module or by the redaction of uploaded documents.
+_REMOVED = re.compile(r'\[(?:REDACTED|EMAIL|PHONE|NAME|PROFILE_URL|ID_NUMBER|DOB|ADDRESS|PERSONAL_INFO)\]')
 
 ALLOWED_MEMORY_TOP_KEYS = frozenset({
     'candidate_id',
@@ -44,6 +49,7 @@ ALLOWED_SESSION_KEYS = frozenset({
     'scores',
     'average_score',
     'mode',
+    'jd_id',
 })
 
 FORBIDDEN_PII_KEY_TOKENS = (
@@ -273,13 +279,25 @@ def sanitize_memory(memory: CandidateMemory) -> tuple[CandidateMemory, list[str]
         all_categories.update(t_cats)
         if '[REDACTED]' in target_role or not target_role:
             target_role = clean_role or 'Software role'
-        requirements = []
-        for requirement in target.requirements:
-            quote, q_cats = sanitize_memory_text(requirement.quote)
-            all_categories.update(q_cats)
-            # A job description can carry a recruiter's contact; such a line is not worth showing.
-            requirements.append(requirement.model_copy(update={'quote': '' if '[REDACTED]' in quote else quote}))
-        clean_targets.append(target.model_copy(update={'role': target_role, 'requirements': requirements}))
+
+        def clean_quotes(quotes: list[str]) -> list[str]:
+            kept = []
+            for quote in quotes:
+                cleaned_quote, q_cats = sanitize_memory_text(quote)
+                all_categories.update(q_cats)
+                # A job description can carry a recruiter's contact; such a line is not worth showing.
+                if cleaned_quote and not _REMOVED.search(cleaned_quote):
+                    kept.append(cleaned_quote)
+            return kept
+
+        clean_targets.append(target.model_copy(update={
+            'role': target_role,
+            'requirements': [item.model_copy(update={
+                'quote': next(iter(clean_quotes([item.quote])), ''),
+                'more_quotes': clean_quotes(item.more_quotes),
+            }) for item in target.requirements],
+            'uncovered': clean_quotes(target.uncovered),
+        }))
 
     cleaned = memory.model_copy(update={
         'target_role': clean_role,
@@ -455,10 +473,6 @@ def build_progress_dashboard(
             )
         )
 
-    latest_scores = {
-        competency_id: points[-1].score for competency_id, points in history_by_comp.items()
-    }
-
     return ProgressDashboard(
         candidate_id=candidate_id,
         target_role=memory.target_role,
@@ -470,29 +484,34 @@ def build_progress_dashboard(
         average_delta=avg_delta,
         sessions=ordered_sessions,
         competency_trends=trends,
-        readiness=[_readiness(target, latest_scores) for target in memory.job_targets],
+        readiness=[_readiness(target, ordered_sessions) for target in memory.job_targets],
     )
 
 
 _STATUS_ORDER = {'weak': 0, 'not_asked': 1, 'proven': 2}
 
 
-def _readiness(target: JobTarget, latest_scores: dict[str, int]) -> JobReadiness:
+def _readiness(target: JobTarget, sessions: list[MemorySessionRecord]) -> JobReadiness:
     """Where the candidate stands on each requirement of one job description.
 
-    A score from any interview counts: a competency shown for one posting is shown for all.
+    A score from any interview counts: a competency shown for one posting is shown for all,
+    except the ones that only have a meaning within their job description.
     """
-    items = []
+    latest_scores = {
+        competency_id: score for session in sessions for competency_id, score in session.scores.items()
+        if competency_id not in JD_ONLY_COMPETENCIES or session.jd_id == target.jd_id
+    }
+    items = [ReadinessItem(competency_id=None, quotes=[quote], status='not_asked') for quote in target.uncovered]
     for requirement in sorted(target.requirements, key=lambda item: -item.weight):
         score = latest_scores.get(requirement.competency_id)
         status = 'not_asked' if score is None else 'weak' if score <= WEAK_SCORE_THRESHOLD else 'proven'
         items.append(ReadinessItem(
             competency_id=requirement.competency_id,
-            quote=requirement.quote,
+            quotes=[quote for quote in (requirement.quote, *requirement.more_quotes) if quote],
             status=status,
             latest_score=score,
         ))
-    items.sort(key=lambda item: _STATUS_ORDER[item.status])
+    items.sort(key=lambda item: (_STATUS_ORDER[item.status], item.competency_id is None))
     return JobReadiness(
         jd_id=target.jd_id,
         role=target.role,
