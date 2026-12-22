@@ -234,6 +234,7 @@ export const en = {
   'Đăng nhập để xem điểm và lộ trình của bạn.': 'Sign in to see your scores and your plan.',
   'Hoàn thành buổi đầu tiên, điểm từng chủ đề sẽ hiện ở đây.':
     'Finish your first interview and the score per topic appears here.',
+  'Điểm qua các buổi': 'Your scores over time',
   'Điểm trung bình buổi gần nhất': 'Average score of the latest interview',
   'Sau buổi thứ hai, bạn sẽ thấy mình tiến bộ bao nhiêu.':
     'After the second interview you will see how much you improved.',
@@ -298,23 +299,18 @@ export const en = {
   'Luyện đúng điểm yếu': 'Practise your weak points',
   'Xem điểm, câu trả lời mẫu và bài luyện. Buổi sau AI hỏi lại để kiểm tra.':
     'Get scores, model answers and exercises. Next time the AI checks again.',
-  'Câu hỏi theo CV của bạn': 'Questions based on your CV',
-  'Nhận xét có trích dẫn câu trả lời': 'Feedback that quotes your answers',
-  'Bài luyện cho từng điểm yếu': 'Exercises for every weak point',
   'Ví dụ minh hoạ một lượt hỏi đáp': 'Example of a question and an answer',
-  'Phòng phỏng vấn': 'Interview room',
   'Ví dụ minh hoạ': 'Example',
-  'Một API đột nhiên chậm hẳn. Bạn kiểm tra gì đầu tiên?':
-    'An API suddenly gets much slower. What do you check first?',
-  'Em xem độ trễ theo từng chặng để biết nghẽn ở đâu.':
-    'I look at the latency of each hop to find where it is stuck.',
+  'Kể về một lần bạn và đồng đội không đồng ý với nhau.':
+    'Tell me about a time you and a teammate disagreed.',
+  'Em rủ bạn ấy thử cả hai cách rồi so kết quả.':
+    'I suggested we try both ways and compare the results.',
   'Bắt đầu luyện phỏng vấn': 'Start practising',
-  'Luyện tập cùng AI': 'Practise with AI',
-  'Tự tin': 'Ace your',
-  'phỏng vấn': 'technical',
-  'kỹ thuật': 'interview',
-  'Phỏng vấn thử với AI theo CV của bạn, biết mình sai ở đâu và luyện tới khi hết sai.':
-    "Rehearse with an AI that has read your CV, find out where you go wrong, and practise until you don't.",
+  'Hôm nay bạn muốn gặp ai?': 'Whom do you want to meet today?',
+  'Phỏng vấn thử trước ngày phỏng vấn thật': 'Rehearse before the real interview',
+  'Ba người phỏng vấn AI hỏi theo CV của bạn và chỉ ra chỗ sai. Bạn muốn gặp ai trước?':
+    'Three AI interviewers ask about your CV and show you what went wrong. Whom do you want to meet first?',
+  'người phỏng vấn AI': 'AI interviewer',
   'Cách hoạt động': 'How it works',
   'Cách luyện': 'How to practise',
   'Interview Agent · Luyện phỏng vấn kỹ thuật theo CV của bạn':
@@ -327,7 +323,6 @@ export const en = {
   'Đăng xuất': 'Sign out',
   // components/candidate/AiInterviewNotice.tsx
   'Bạn sẽ được phỏng vấn bởi AI': 'You will be interviewed by an AI',
-  'Đọc trước mỗi phiên · {0}': 'Read this before every session · {0}',
   'Không có người phỏng vấn thật. Mô hình AI đặt câu hỏi, hỏi tiếp theo câu trả lời của bạn và chấm điểm. Điểm số và nhận xét có thể sai, hãy xem đó là gợi ý để luyện tập.':
     'There is no human interviewer. An AI model asks questions, follows up on your answers and grades them. Scores and feedback can be wrong; treat them as hints for practice.',
   'Ghi lại': 'Recorded',
@@ -437,8 +432,8 @@ export const en = {
   'Luyện tiếp': 'Keep practising',
   'Phỏng vấn lại để xem điểm yếu đã hết chưa':
     'Interview again to see whether the weak points are gone',
-  'Bạn đã làm xong mọi bài luyện. Buổi mới sẽ mở đầu bằng câu hỏi về đúng những điểm đó. Chọn phiên luyện ở khung bên cạnh để bắt đầu.':
-    'You have finished every exercise. The new interview opens with questions on exactly those points. Choose a session next to this to start.',
+  'Bạn đã làm xong mọi bài luyện. Buổi mới sẽ mở đầu bằng câu hỏi về đúng những điểm đó. Chọn phiên luyện ở khung bên trên để bắt đầu.':
+    'You have finished every exercise. The new interview opens with questions on exactly those points. Choose a session above to start.',
   'Buổi gần nhất · {0}': 'Latest interview · {0}',
   'Mọi yêu cầu của JD đã được chứng minh.': 'Every requirement of the job description is proven.',
   '{0} yêu cầu còn yếu, {1} chưa hỏi.':
@@ -448,8 +443,6 @@ export const en = {
   // components/home/StartForm.tsx
   'Tìm vai trò': 'Search roles',
   'Không tìm thấy vai trò nào': 'No role found',
-  'Bắt đầu': 'Start',
-  'Chọn phiên luyện': 'Choose a session',
   'Vai trò': 'Role',
   'Thời lượng': 'Duration',
   'Ngôn ngữ phỏng vấn': 'Interview language',
@@ -585,6 +578,7 @@ export const en = {
   'Chấm lại': 'Grade again',
   'Làm tốt nhất: {0}': 'Best at: {0}',
   'Nên sửa trước: {0}': 'Fix first: {0}',
+  'Để tốt hơn nữa': 'To do even better',
   '{0} chủ đề chưa chấm được vì bạn chưa trả lời.':
     '{0} {0|topic was|topics were} not graded because you did not answer.',
   'Từng chủ đề': 'Topic by topic',
@@ -740,9 +734,6 @@ export const en = {
   'Phỏng vấn hôm nay': 'The interview is today',
   'Ngày phỏng vấn đã qua': 'The interview date has passed',
   // components/memory/ProgressChart.tsx
-  'Biểu đồ điểm, cuộn ngang được': 'Score chart, scrolls sideways',
-  'Điểm từng chủ đề qua các buổi phỏng vấn': 'Score per topic across interviews',
-  'Buổi {0}': 'Interview {0}',
   // components/SiteHeader.tsx
   'Trang chủ': 'Home',
   'Interview Agent, trang chủ': 'Interview Agent, home',
@@ -1121,7 +1112,6 @@ export const en = {
   'Đã dùng {0} gợi ý: trừ {1} điểm': '{0} {0|hint|hints} used: {1} {1|point|points} off',
   'Đã dùng {0} gợi ý': '{0} {0|hint|hints} used',
   'Đã trừ {0} điểm vì dùng {1} gợi ý.': '{0} taken off the average for {1} {1|hint|hints}.',
-  'Luyện tập {0}': 'Practice {0}',
   // Behavioural interviews
   'Loại phỏng vấn': 'Kind of interview',
   'Kể chuyện thật của bạn: làm việc nhóm, mâu thuẫn, thất bại, tự học…':
@@ -1146,9 +1136,6 @@ export const en = {
     'A specific, complete story with clear reasons and a lesson',
   'Luyện kỹ thuật với JD này': 'Practise technical questions for this job',
   'Luyện hành vi với JD này': 'Practise behavioural questions for this job',
-  'Sau buổi {0} thứ hai, bạn sẽ thấy mình tiến bộ bao nhiêu.':
-    'After the second {0} interview you will see how much you improved.',
-  'so với buổi {0} đầu tiên': 'compared with your first {0} interview',
   'Trong buổi hành vi': 'In behavioural interviews',
   // Live coding
   'Live code': 'Live coding',

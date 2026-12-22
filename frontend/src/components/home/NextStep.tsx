@@ -10,7 +10,9 @@ import {
   practiceLabel,
   readinessCounts,
 } from '@/lib/readiness';
+import type { InterviewKind } from '@/lib/interview-options';
 import { interviewName, shortDate, UNFINISHED, type SessionSummary } from '@/lib/sessions';
+import { Portrait, RoomPicture } from '@/components/ui/Room';
 import { scoreWords } from '@/lib/wording';
 import type { CoachResponse } from '@/types/coach';
 import type { JobReadiness } from '@/types/interview';
@@ -23,29 +25,42 @@ async function Step({
   text,
   href,
   action,
+  kind,
   children,
 }: {
   title: string;
   text: string;
   href: string;
   action: string;
+  /** The interview this is about; its room is then shown. */
+  kind?: InterviewKind;
   children?: React.ReactNode;
 }) {
   const t = await getT();
   return (
-    <section className="ui-card rise-in mt-6 space-y-4 p-5 sm:p-6" aria-labelledby="next-step">
-      <div>
-        <p className="ui-eyebrow">{t('Việc nên làm tiếp')}</p>
-        <h2 id="next-step" className="mt-2 text-xl font-bold leading-snug tracking-tight">
-          {title}
-        </h2>
-        <p className="mt-1.5 text-sm leading-relaxed text-muted">{text}</p>
+    <section
+      data-kind={kind}
+      className={`ui-card h-full overflow-hidden ${kind ? 'sm:grid sm:grid-cols-[minmax(0,1fr)_minmax(0,14rem)]' : ''}`}
+      aria-labelledby="next-step"
+    >
+      <div className="space-y-5 p-6 sm:p-8">
+        <div>
+          <p className="text-sm font-semibold text-primary">{t('Việc nên làm tiếp')}</p>
+          <h2
+            id="next-step"
+            className="mt-1 text-balance text-2xl font-bold leading-snug sm:text-3xl"
+          >
+            {title}
+          </h2>
+          <p className="mt-2 max-w-xl leading-relaxed text-muted">{text}</p>
+        </div>
+        {children}
+        <Link href={href} className="ui-btn ui-btn-primary w-full sm:w-auto">
+          {action}
+          <ArrowRight className="h-4 w-4" aria-hidden="true" />
+        </Link>
       </div>
-      {children}
-      <Link href={href} className="ui-btn ui-btn-primary w-full sm:w-auto">
-        {action}
-        <ArrowRight className="h-4 w-4" aria-hidden="true" />
-      </Link>
+      {kind && <RoomPicture kind={kind} className="relative h-40 sm:h-auto" />}
     </section>
   );
 }
@@ -57,13 +72,13 @@ async function Countdown({ job, sessions }: { job: JobReadiness; sessions: Sessi
   const [kind] = kindsToPractise(job);
   const practice = kind && practiceHref(job.jd_id, sessions, kind);
   return (
-    <section className="rise-in mt-4 flex flex-wrap items-center gap-x-4 gap-y-3 rounded-[1.75rem] border border-border-strong bg-surface px-5 py-4 sm:px-6">
-      <CalendarDays className="h-5 w-5 shrink-0 text-primary" aria-hidden="true" />
+    <section className="flex flex-wrap items-center gap-x-4 gap-y-3 rounded-3xl bg-band px-5 py-5 text-band-foreground sm:px-6">
+      <CalendarDays className="h-6 w-6 shrink-0" aria-hidden="true" />
       <p className="min-w-0 flex-1 basis-52 text-sm">
         <span className="block font-semibold">
           {countdownWords(daysUntil(job.interview_date as string), t)} · {job.role}
         </span>
-        <span className="block text-muted">
+        <span className="block">
           {counts.weak + counts.notAsked === 0
             ? t('Mọi yêu cầu của JD đã được chứng minh.')
             : t('{0} yêu cầu còn yếu, {1} chưa hỏi.', counts.weak, counts.notAsked)}
@@ -72,14 +87,14 @@ async function Countdown({ job, sessions }: { job: JobReadiness; sessions: Sessi
       <span className="flex flex-wrap gap-x-4 text-sm">
         <Link
           href="/memory"
-          className="inline-flex min-h-9 items-center font-medium text-primary underline-offset-4 hover:underline"
+          className="inline-flex min-h-9 items-center font-semibold underline underline-offset-4"
         >
           {t('Xem bản đồ')}
         </Link>
         {practice && (
           <Link
             href={practice}
-            className="inline-flex min-h-9 items-center font-medium text-primary underline-offset-4 hover:underline"
+            className="inline-flex min-h-9 items-center font-semibold underline underline-offset-4"
           >
             {t(practiceLabel(kind))}
           </Link>
@@ -108,105 +123,112 @@ export async function NextStep({
   const upcoming = nextInterview(readiness);
 
   return (
-    <div className="min-w-0">
-      <h1 className="rise-in text-balance text-4xl font-extrabold leading-tight tracking-tight sm:text-5xl sm:leading-tight">
-        {t('Chào bạn trở lại')}
-      </h1>
-
-      {open ? (
-        <Step
-          title={t('Buổi phỏng vấn {0} đang dở', interviewName(open, t))}
-          text={t(
-            'Bắt đầu ngày {0} · {1} phút. Câu trả lời của bạn đã được lưu.',
-            shortDate(open.created_at, t.locale),
-            open.duration_min,
-          )}
-          href={`/interview/${open.session_id}`}
-          action={t('Làm tiếp')}
-        />
-      ) : weak.length > 0 && done < exercises.length ? (
-        <Step
-          title={t('Luyện {0} điểm yếu từ buổi trước', weak.length)}
-          text={t(
-            'Bạn đã xong {0}/{1} bài luyện. Buổi phỏng vấn sau sẽ hỏi lại đúng những điểm này.',
-            done,
-            exercises.length,
-          )}
-          href="/coach"
-          action={t('Luyện tiếp')}
-        >
-          <ul className="space-y-2 text-sm leading-relaxed">
-            {weak.map((focus) => {
-              const passed = focus.exercises.every((exercise) => exercise.passed);
-              const Icon = passed ? CheckCircle2 : Circle;
-              return (
-                <li key={focus.focus_id} className="flex gap-2.5">
-                  <Icon
-                    className={`mt-0.5 h-4 w-4 shrink-0 ${passed ? 'text-success' : 'text-muted'}`}
-                    aria-hidden="true"
-                  />
-                  <span className="min-w-0 [overflow-wrap:anywhere]">{focus.weak_point}</span>
-                </li>
-              );
-            })}
-          </ul>
-        </Step>
-      ) : weak.length > 0 ? (
-        <section className="ui-card rise-in mt-6 p-5 sm:p-6">
-          <p className="ui-eyebrow">{t('Việc nên làm tiếp')}</p>
-          <h2 className="mt-2 text-xl font-bold leading-snug tracking-tight">
-            {t('Phỏng vấn lại để xem điểm yếu đã hết chưa')}
-          </h2>
-          <p className="mt-1.5 text-sm leading-relaxed text-muted">
-            {t(
-              'Bạn đã làm xong mọi bài luyện. Buổi mới sẽ mở đầu bằng câu hỏi về đúng những điểm đó. Chọn phiên luyện ở khung bên cạnh để bắt đầu.',
+    <div className="grid gap-5 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
+      <div className="min-w-0">
+        {open ? (
+          <Step
+            title={t('Buổi phỏng vấn {0} đang dở', interviewName(open, t))}
+            text={t(
+              'Bắt đầu ngày {0} · {1} phút. Câu trả lời của bạn đã được lưu.',
+              shortDate(open.created_at, t.locale),
+              open.duration_min,
             )}
-          </p>
-        </section>
-      ) : null}
-
-      {upcoming && <Countdown job={upcoming} sessions={sessions} />}
-
-      {last && (
-        <Link
-          href={`/interview/${last.session_id}`}
-          className="rise-in mt-4 flex items-center justify-between gap-4 rounded-[1.75rem] border border-border-strong bg-surface px-5 py-4 transition-colors hover:bg-item-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary sm:px-6"
-        >
-          <span className="min-w-0">
-            <span className="block text-xs text-muted">
-              {t('Buổi gần nhất · {0}', shortDate(last.created_at, t.locale))}
-            </span>
-            <span className="mt-0.5 block font-semibold">{interviewName(last, t)}</span>
-            {last.average_score != null && (
-              <span className="block text-sm text-muted">{t(scoreWords(last.average_score))}</span>
+            href={`/interview/${open.session_id}`}
+            action={t('Làm tiếp')}
+            kind={open.kind ?? 'technical'}
+          />
+        ) : weak.length > 0 && done < exercises.length ? (
+          <Step
+            title={t('Luyện {0} điểm yếu từ buổi trước', weak.length)}
+            text={t(
+              'Bạn đã xong {0}/{1} bài luyện. Buổi phỏng vấn sau sẽ hỏi lại đúng những điểm này.',
+              done,
+              exercises.length,
             )}
-          </span>
-          <span className="shrink-0 text-right">
-            {last.average_score != null && (
-              <span className="block font-display text-2xl font-bold tabular-nums">
-                {formatScore(last.average_score, t.locale)}
-                <span className="text-sm text-muted">/5</span>
+            href="/coach"
+            action={t('Luyện tiếp')}
+          >
+            <ul className="space-y-2 text-sm leading-relaxed">
+              {weak.map((focus) => {
+                const passed = focus.exercises.every((exercise) => exercise.passed);
+                const Icon = passed ? CheckCircle2 : Circle;
+                return (
+                  <li key={focus.focus_id} className="flex gap-2.5">
+                    <Icon
+                      className={`mt-0.5 h-4 w-4 shrink-0 ${passed ? 'text-success' : 'text-muted'}`}
+                      aria-hidden="true"
+                    />
+                    <span className="min-w-0 [overflow-wrap:anywhere]">{focus.weak_point}</span>
+                  </li>
+                );
+              })}
+            </ul>
+          </Step>
+        ) : weak.length > 0 ? (
+          <section className="ui-card h-full p-6 sm:p-8">
+            <p className="text-sm font-semibold text-primary">{t('Việc nên làm tiếp')}</p>
+            <h2 className="mt-1 text-balance text-2xl font-bold leading-snug sm:text-3xl">
+              {t('Phỏng vấn lại để xem điểm yếu đã hết chưa')}
+            </h2>
+            <p className="mt-2 max-w-xl leading-relaxed text-muted">
+              {t(
+                'Bạn đã làm xong mọi bài luyện. Buổi mới sẽ mở đầu bằng câu hỏi về đúng những điểm đó. Chọn phiên luyện ở khung bên trên để bắt đầu.',
+              )}
+            </p>
+          </section>
+        ) : null}
+      </div>
+      <div className="grid content-start gap-5">
+        {upcoming && <Countdown job={upcoming} sessions={sessions} />}
+
+        {last && (
+          <Link
+            href={`/interview/${last.session_id}`}
+            data-kind={last.kind ?? 'technical'}
+            className="group flex items-end justify-between gap-4 rounded-3xl bg-field p-5 text-white transition-colors hover:bg-field-deep focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-primary sm:p-6"
+          >
+            <span className="min-w-0">
+              <span className="block text-sm">
+                {t('Buổi gần nhất · {0}', shortDate(last.created_at, t.locale))}
               </span>
-            )}
-            <span className="text-sm font-medium text-primary">{t('Xem kết quả')}</span>
-          </span>
-        </Link>
-      )}
+              <span className="mt-1 block font-display text-lg font-bold leading-snug">
+                {interviewName(last, t)}
+              </span>
+              {last.average_score != null && (
+                <span className="mt-3 block font-display text-5xl font-bold tabular-nums">
+                  {formatScore(last.average_score, t.locale)}
+                  <span className="text-xl">/5</span>
+                </span>
+              )}
+              {last.average_score != null && (
+                <span className="block text-sm">{t(scoreWords(last.average_score))}</span>
+              )}
+              <span className="mt-3 inline-block font-semibold underline underline-offset-4">
+                {t('Xem kết quả')}
+              </span>
+            </span>
+            <Portrait
+              kind={last.kind ?? 'technical'}
+              className="h-24 w-24 rounded-full sm:h-28 sm:w-28"
+            />
+          </Link>
+        )}
 
-      <p className="mt-4 flex flex-wrap gap-x-5 gap-y-1 px-1 text-sm">
-        <Link
-          href="/interview/resume"
-          className="inline-flex min-h-9 items-center font-medium text-primary underline-offset-4 hover:underline"
-        >
-          {t('Mọi buổi phỏng vấn')}
-        </Link>
-        <Link
-          href="/memory"
-          className="inline-flex min-h-9 items-center font-medium text-primary underline-offset-4 hover:underline"
-        >
-          {t('Tiến bộ của bạn')}
-        </Link>
-      </p>
+        <p className="flex flex-wrap gap-x-5 gap-y-1 px-1 text-sm">
+          <Link
+            href="/interview/resume"
+            className="inline-flex min-h-9 items-center font-medium text-primary underline-offset-4 hover:underline"
+          >
+            {t('Mọi buổi phỏng vấn')}
+          </Link>
+          <Link
+            href="/memory"
+            className="inline-flex min-h-9 items-center font-medium text-primary underline-offset-4 hover:underline"
+          >
+            {t('Tiến bộ của bạn')}
+          </Link>
+        </p>
+      </div>
     </div>
   );
 }

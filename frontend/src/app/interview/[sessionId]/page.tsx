@@ -4,7 +4,7 @@ import { LanguageProvider, useRoomMessages, useTranslator, type Translate } from
 import { use, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ContextStatusBadge } from '@/components/interview/ContextStatusBadge';
 import Link from 'next/link';
-import { AlertCircle, Award, Cpu, Eye, EyeOff, MessageSquareText } from 'lucide-react';
+import { AlertCircle, Award, Eye, EyeOff, MessageSquareText } from 'lucide-react';
 import { InterviewReport } from '@/components/interview/InterviewReport';
 import { PlanChanges } from '@/components/interview/PlanChanges';
 import { GradingPanel } from '@/components/interview/EndPanels';
@@ -14,14 +14,15 @@ import { Conversation } from '@/components/interview/room/Conversation';
 import { InterviewRoom } from '@/components/interview/room/InterviewRoom';
 import { LiveCodeRoom } from '@/components/interview/room/LiveCodeRoom';
 import { Lobby } from '@/components/interview/room/Lobby';
-import { preloadRoom } from '@/components/interview/room/RoomView';
+import { RoomView } from '@/components/interview/room/RoomView';
 import { useCamera } from '@/components/interview/room/useCamera';
 import { VoiceConsent } from '@/components/interview/room/VoiceConsent';
 import { FlowSteps } from '@/components/candidate/FlowSteps';
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
 import { LanguageToggle } from '@/components/LanguageToggle';
 import { ThemeToggle } from '@/components/ThemeToggle';
-import { SiteHeader } from '@/components/SiteHeader';
+import { Logo, SiteHeader } from '@/components/SiteHeader';
+import { RoomPicture } from '@/components/ui/Room';
 import { readableReport, shortName } from '@/lib/wording';
 import { foldEvents, mergeEvents, watchTurnTrace } from '@/lib/trace';
 import { BROWSER_SPEECH, parseSpeechCapabilities, type SpeechCapabilities } from '@/lib/speech';
@@ -124,6 +125,11 @@ export default function InterviewSessionPage({
   const interviewer = interviewerOf(kind);
   /** Across the table from the interviewer, where the page is only what lies in front. */
   const atTable = interviewActive && !isLive;
+  const waiting = view?.status === 'PREPARING' || view?.status === 'READY';
+  /** The room is behind the page from the moment the kind of interview is known. */
+  const inRoom = atTable || waiting;
+  const coding = interviewActive && isLive;
+  const [freeArea, setFreeArea] = useState<HTMLElement | null>(null);
   const saveCode = useRef<(() => Promise<unknown>) | null>(null);
   const over = ending || view?.status === 'FINISHING' || view?.status === 'COMPLETED';
   const busy = operation !== null;
@@ -239,12 +245,12 @@ export default function InterviewSessionPage({
   };
 
   // The microphone and the camera are released when the interview is over or left.
-  const inRoom = interviewActive || view?.status === 'READY';
+  const mayTalk = interviewActive || view?.status === 'READY';
   useEffect(() => {
-    if (inRoom) return;
+    if (mayTalk) return;
     call.suspend();
     stopCamera();
-  }, [call, inRoom, stopCamera]);
+  }, [call, mayTalk, stopCamera]);
   useEffect(() => () => call.suspend(), [call]);
 
   const traces = useMemo(
@@ -742,10 +748,6 @@ export default function InterviewSessionPage({
   };
 
   const [clockHidden, setClockHidden] = useState(false);
-  const expectRoom = view?.status === 'READY' && !isLive;
-  useEffect(() => {
-    if (expectRoom) preloadRoom();
-  }, [expectRoom]);
 
   const timeLow = remainingSeconds !== null && remainingSeconds <= 60;
 
@@ -764,20 +766,12 @@ export default function InterviewSessionPage({
     </span>
   );
 
-  const pageWidth = interviewActive
-    ? isLive
-      ? 'max-w-[110rem]'
-      : 'max-w-none'
-    : view?.status === 'READY'
-      ? 'max-w-5xl'
-      : 'max-w-4xl';
+  const pageWidth = coding ? 'max-w-[110rem]' : inRoom ? 'max-w-none' : 'max-w-6xl';
   const brandClass =
-    'inline-flex min-h-10 items-center gap-2 rounded-full pr-2 text-sm font-semibold text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary';
+    'inline-flex min-h-10 items-center gap-2 rounded-2xl pr-2 font-display font-bold text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary';
   const brand = (
     <>
-      <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-primary-light text-primary">
-        <Cpu className="h-4 w-4" aria-hidden="true" />
-      </span>
+      <Logo />
       <span className="hidden sm:inline">Interview Agent</span>
     </>
   );
@@ -791,7 +785,20 @@ export default function InterviewSessionPage({
 
   return (
     <LanguageProvider messages={messagesOfRoom}>
-      <div lang={t.language} className="app-backdrop min-h-screen text-foreground">
+      <div
+        lang={t.language}
+        data-kind={kind}
+        className={`min-h-screen text-foreground ${coding ? 'dark bg-field-deep' : 'bg-background'}`}
+      >
+        {inRoom && (
+          <RoomView
+            call={call}
+            thinking={operation === 'answer' || (view.status === 'PREPARING' && !prepareNeedsRetry)}
+            paused={paused}
+            interviewer={interviewer}
+            area={freeArea}
+          />
+        )}
         <ConfirmDialog
           open={confirmingFinish}
           title={t('Kết thúc phỏng vấn sớm?')}
@@ -841,9 +848,10 @@ export default function InterviewSessionPage({
           aria-labelledby="pause-title"
           aria-describedby="pause-description"
           onCancel={(event) => event.preventDefault()}
-          className="m-auto w-[min(92vw,26rem)] rounded-2xl border border-border-strong bg-surface p-6 text-foreground shadow-lift backdrop:bg-background"
+          className="m-auto w-[min(92vw,30rem)] rounded-3xl bg-surface p-6 pt-0 text-foreground shadow-lift outline-none backdrop:bg-field-deep sm:p-7 sm:pt-0"
         >
-          <h2 id="pause-title" className="text-lg font-semibold">
+          <RoomPicture kind={kind} className="relative -mx-6 mb-5 h-44 sm:-mx-7 sm:h-52" />
+          <h2 id="pause-title" className="text-2xl font-bold">
             {t('Đang tạm dừng')}
           </h2>
           <p id="pause-description" className="mt-2 text-sm leading-relaxed text-muted">
@@ -911,14 +919,16 @@ export default function InterviewSessionPage({
             hidden={paused}
             inert={paused}
             className={`z-30 ${
-              atTable
+              inRoom
                 ? 'dark room fixed inset-x-0 top-0 text-foreground'
-                : 'relative border-b border-border-strong bg-surface sm:sticky sm:top-0'
+                : coding
+                  ? 'relative'
+                  : 'relative bg-surface sm:sticky sm:top-0'
             }`}
           >
             <div
               className={`mx-auto flex flex-wrap items-center justify-between gap-y-2 px-4 py-3 transition-[max-width] sm:px-6 ${
-                atTable ? 'gap-x-2' : 'gap-x-4'
+                inRoom ? 'gap-x-2' : 'gap-x-4'
               } ${pageWidth}`}
             >
               {view?.status === 'ACTIVE' ? (
@@ -935,7 +945,7 @@ export default function InterviewSessionPage({
               ) : (
                 <Link
                   href="/"
-                  className={brandClass}
+                  className={`${brandClass} ${inRoom ? 'room-glass px-1.5 sm:pr-4' : ''}`}
                   aria-label={t('Interview Agent, về trang chủ')}
                 >
                   {brand}
@@ -943,7 +953,11 @@ export default function InterviewSessionPage({
               )}
               <div
                 className={`ml-auto flex flex-wrap items-center justify-end text-sm text-muted ${
-                  atTable ? 'room-glass gap-2 rounded-3xl py-0.5 pl-4 pr-1 sm:gap-3' : 'gap-3'
+                  atTable
+                    ? 'room-glass gap-2 rounded-2xl py-0.5 pl-4 pr-1 sm:gap-3'
+                    : waiting && (sessionLanguage === 'vi' || isAdmin)
+                      ? 'room-glass gap-1 rounded-2xl p-1'
+                      : 'gap-3'
                 }`}
               >
                 {view && atTable && (
@@ -985,19 +999,15 @@ export default function InterviewSessionPage({
                   </button>
                 )}
                 {isAdmin && <ContextStatusBadge status={view?.context_status} />}
-                {/* At the table only what the interview needs; the room has its own light. */}
-                {!atTable && (
-                  <>
-                    {sessionLanguage === 'vi' && <LanguageToggle />}
-                    <ThemeToggle variant="inline" />
-                  </>
-                )}
+                {/* At the table only what the interview needs; the rooms have their own light. */}
+                {!atTable && sessionLanguage === 'vi' && <LanguageToggle />}
+                {!inRoom && !coding && <ThemeToggle variant="inline" />}
               </div>
             </div>
             {view && atTable && (
               <div aria-hidden="true" className="absolute inset-x-0 top-0 h-1 bg-black/30">
                 <div
-                  className="h-full bg-primary transition-[width] duration-500"
+                  className="h-full bg-sun transition-[width] duration-500"
                   style={{
                     width: `${(100 * (view.progress.asked - 1)) / Math.max(1, view.progress.total)}%`,
                   }}
@@ -1010,17 +1020,21 @@ export default function InterviewSessionPage({
         <main
           hidden={paused}
           inert={paused}
-          className={`mx-auto space-y-4 px-4 sm:px-6 ${pageWidth} ${
-            atTable
+          className={`mx-auto space-y-4 ${over ? '' : `px-4 sm:px-6 ${pageWidth}`} ${
+            inRoom
               ? 'dark room pb-3 pt-3 text-foreground'
-              : `pt-5 transition-[max-width] ${interviewActive ? 'pb-5' : 'pb-28'}`
+              : coding
+                ? 'pb-5 pt-2'
+                : over
+                  ? 'pb-20'
+                  : 'pb-28 pt-8'
           }`}
         >
           {notice && (
             <p
               role="status"
-              className={`relative z-10 flex items-start gap-2.5 rounded-xl border border-border-strong px-4 py-3 text-sm text-foreground [overflow-wrap:anywhere] ${
-                atTable ? 'room-glass mt-[3.75rem]' : ''
+              className={`relative z-10 flex items-start gap-2.5 rounded-2xl px-4 py-3 text-sm text-foreground [overflow-wrap:anywhere] ${
+                inRoom ? 'room-glass mt-[3.75rem]' : `bg-warning-bg ${over ? 'mx-4 sm:mx-6' : ''}`
               }`}
             >
               <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-primary" aria-hidden="true" />
@@ -1030,47 +1044,57 @@ export default function InterviewSessionPage({
           {!view && !notice && (
             <p className="text-sm text-muted">{t('Đang tải phiên phỏng vấn…')}</p>
           )}
-          {view && ['PREPARING', 'READY'].includes(view.status) && <FlowSteps current={2} />}
-          {view?.status === 'PREPARING' && (
-            <PreparingPanel
-              failed={prepareNeedsRetry}
-              kind={kind}
-              busy={busy}
-              onRetry={() => {
-                autoPrepareAttempts.current = 1;
-                setPrepareNeedsRetry(false);
-                void control('prepare');
-              }}
-            />
-          )}
-          {view?.status === 'READY' && (
-            <Lobby
-              view={view}
-              focusTopics={focusTopics}
-              mode={mode}
-              onModeChange={chooseMode}
-              voiceAvailable={voiceAvailable}
-              voiceAllowed={voiceAllowed}
-              speech={speech}
-              call={call}
-              camera={camera}
-              joining={joining}
-              onJoinCall={() => void joinCall()}
-              starting={operation === 'start'}
-              busy={busy}
-              onStart={() => {
-                sessionStorage.setItem(modeKey, mode);
-                if (mode === 'voice') call.prepare();
-                void control('start');
-              }}
-            />
+          {waiting && (
+            // The interviewer is already there, behind what has to be read first.
+            <div className="flex min-h-[calc(100dvh-1.5rem)] flex-col">
+              <div ref={setFreeArea} className="mt-[3.75rem] min-h-[30dvh] flex-1" />
+              <div className="room-glass relative mx-auto mt-3 w-full max-w-5xl rounded-3xl">
+                <div className="px-5 pt-5 sm:px-6">
+                  <FlowSteps current={2} />
+                </div>
+                {view?.status === 'PREPARING' && (
+                  <PreparingPanel
+                    failed={prepareNeedsRetry}
+                    kind={kind}
+                    busy={busy}
+                    onRetry={() => {
+                      autoPrepareAttempts.current = 1;
+                      setPrepareNeedsRetry(false);
+                      void control('prepare');
+                    }}
+                  />
+                )}
+                {view?.status === 'READY' && (
+                  <Lobby
+                    view={view}
+                    focusTopics={focusTopics}
+                    mode={mode}
+                    onModeChange={chooseMode}
+                    voiceAvailable={voiceAvailable}
+                    voiceAllowed={voiceAllowed}
+                    speech={speech}
+                    call={call}
+                    camera={camera}
+                    joining={joining}
+                    onJoinCall={() => void joinCall()}
+                    starting={operation === 'start'}
+                    busy={busy}
+                    onStart={() => {
+                      sessionStorage.setItem(modeKey, mode);
+                      if (mode === 'voice') call.prepare();
+                      void control('start');
+                    }}
+                  />
+                )}
+              </div>
+            </div>
           )}
           {view && visibleTabs.length > 0 && (
-            <section aria-label={t('Không gian phỏng vấn')} className="space-y-4">
+            <section aria-label={t('Không gian phỏng vấn')}>
               <div
                 role="tablist"
                 aria-label={t('Các phần của buổi phỏng vấn')}
-                className={`gap-1 rounded-xl border border-border-strong bg-surface p-1 ${
+                className={`mx-auto max-w-6xl gap-1 px-4 sm:px-6 ${
                   visibleTabs.length > 1 ? 'flex' : 'hidden'
                 }`}
               >
@@ -1108,10 +1132,10 @@ export default function InterviewSessionPage({
                           tabRefs.current[nextTab]?.focus();
                         }
                       }}
-                      className={`inline-flex min-h-11 flex-1 items-center justify-center gap-1.5 rounded-lg px-1.5 text-[13px] leading-tight transition-colors sm:gap-2 sm:px-3.5 sm:text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary sm:flex-auto ${
+                      className={`inline-flex min-h-12 flex-1 items-center justify-center gap-2 px-4 text-sm font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary sm:flex-none ${
                         activeTab === tab.key
-                          ? 'bg-primary-light font-semibold text-primary'
-                          : 'text-muted hover:bg-item-hover hover:text-foreground'
+                          ? 'text-foreground shadow-[inset_0_-3px_0_var(--sun)]'
+                          : 'rounded-lg text-muted hover:bg-item-hover hover:text-foreground'
                       }`}
                     >
                       {icon} {tab.label}
@@ -1132,6 +1156,7 @@ export default function InterviewSessionPage({
                       <LiveCodeRoom
                         view={view}
                         live={view.live}
+                        interviewer={interviewer}
                         messages={messages}
                         remainingSeconds={remainingSeconds}
                         paused={paused}
@@ -1162,6 +1187,7 @@ export default function InterviewSessionPage({
                         paused={paused}
                         sessionId={sessionId}
                         interviewer={interviewer}
+                        areaRef={setFreeArea}
                         language={sessionLanguage}
                         speech={speech}
                         voiceAvailable={voiceAvailable}
@@ -1195,9 +1221,9 @@ export default function InterviewSessionPage({
                         }
                       />
                     ) : (
-                      <div className="ui-card space-y-5 p-4 sm:p-6">
+                      <div className="mx-auto max-w-3xl space-y-6 px-4 pt-8 sm:px-6">
                         <div className="flex flex-wrap items-center justify-between gap-3">
-                          <p className="text-sm font-medium text-foreground">
+                          <p className="font-display text-2xl font-bold">
                             {t('Bạn đã xong phần phỏng vấn.')}
                           </p>
                           <button
@@ -1221,7 +1247,6 @@ export default function InterviewSessionPage({
                   role="tabpanel"
                   aria-labelledby="report-tab"
                   hidden={activeTab !== 'report'}
-                  className="space-y-4"
                 >
                   {report ? (
                     <>
@@ -1240,7 +1265,9 @@ export default function InterviewSessionPage({
                           onSubmit: answerAgain,
                         }}
                       />
-                      <PlanChanges changes={view?.plan_changes ?? []} />
+                      <div className="mx-auto mt-5 max-w-6xl px-4 sm:px-6">
+                        <PlanChanges changes={view?.plan_changes ?? []} />
+                      </div>
                     </>
                   ) : (
                     <GradingPanel

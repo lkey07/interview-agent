@@ -8,7 +8,7 @@ export function FlowSteps({ current }: { current: number }) {
   return (
     <ol
       aria-label={t('Các bước của phiên')}
-      className="grid grid-cols-4 gap-2 text-xs font-medium text-muted"
+      className="grid grid-cols-4 gap-2 text-xs sm:text-sm font-medium text-muted"
     >
       {steps.map((label, index) => {
         const done = index < current;
@@ -17,7 +17,7 @@ export function FlowSteps({ current }: { current: number }) {
           <li key={label} aria-current={active ? 'step' : undefined} className="min-w-0">
             <span
               aria-hidden="true"
-              className={`block h-1 rounded-full transition-colors duration-500 ${
+              className={`block h-1.5 rounded-full transition-colors duration-500 ${
                 done || active ? 'bg-primary' : 'bg-secondary'
               }`}
             />

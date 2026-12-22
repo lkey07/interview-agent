@@ -4,8 +4,15 @@ import { buildLounge } from './lounge';
 import { buildOffice } from './office';
 import { LOOKS, Person } from './person';
 import { LIGHT, type Place, type TimeOfDay } from './props';
+import { buildStudio } from './studio';
 
 export type InterviewerId = keyof typeof LOOKS;
+
+const ROOMS: Record<InterviewerId, (place: Place) => void> = {
+  minh: buildOffice,
+  linh: buildLounge,
+  an: buildStudio,
+};
 
 /** A calm picture does not need more, and the fan of a laptop stays quiet next to the microphone. */
 const FRAME_MS = 1000 / 30;
@@ -70,8 +77,7 @@ export class Stage {
         return mesh;
       },
     };
-    if (who === 'minh') buildOffice(place);
-    else buildLounge(place);
+    ROOMS[who](place);
     this.person = new Person(LOOKS[who]);
     this.person.root.position.set(0, -0.055, -0.7);
     scene.add(this.person.root);

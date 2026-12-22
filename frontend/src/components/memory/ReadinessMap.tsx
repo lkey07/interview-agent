@@ -161,7 +161,7 @@ function Job({
 
       <div className="space-y-4 pb-5">
         <div>
-          <div aria-hidden="true" className="flex h-2 gap-0.5 overflow-hidden rounded-full">
+          <div aria-hidden="true" className="flex h-3 gap-0.5 overflow-hidden rounded-full">
             {(['proven', 'weak', 'not_asked'] as const).map((status) => {
               const count = status === 'not_asked' ? counts.notAsked : counts[status];
               return count > 0 ? (
@@ -184,7 +184,7 @@ function Job({
           </p>
         </div>
 
-        <ul className="divide-y divide-border-strong rounded-xl border border-border-strong">
+        <ul className="divide-y divide-border rounded-2xl bg-surface">
           {job.items.map((item, index) => {
             const status = STATUS[item.status];
             const Icon = status.icon;
@@ -255,7 +255,7 @@ export function ReadinessMap({
   if (readiness.length === 0) return null;
   return (
     <section className="ui-card px-5 pt-5 sm:px-6 sm:pt-6" aria-labelledby="readiness">
-      <h2 id="readiness" className="text-base font-semibold">
+      <h2 id="readiness" className="text-xl font-bold">
         {t('Bạn đã sẵn sàng cho JD tới đâu')}
       </h2>
       <p className="mt-0.5 text-sm text-muted">

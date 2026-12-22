@@ -1,9 +1,10 @@
 'use client';
 
-import { useT } from '@/lib/i18n';
+import { useT, type Message } from '@/lib/i18n';
 import Link from 'next/link';
-import { useEffect, useRef, useState } from 'react';
-import { ArrowRight, Check, ChevronDown, Search, Timer } from 'lucide-react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { ArrowRight, Check, ChevronDown, Search } from 'lucide-react';
+import { Portrait, RoomPicture } from '@/components/ui/Room';
 import { SegmentedControl } from '@/components/ui/SegmentedControl';
 import {
   durations,
@@ -18,6 +19,7 @@ import {
   type InterviewModeChoice,
   type InterviewRole,
 } from '@/lib/interview-options';
+import { interviewerOf } from '@/lib/interviewers';
 import { startHref } from '@/lib/sessions';
 import { canUseMicrophone } from '@/lib/speech';
 
@@ -91,13 +93,13 @@ function RolePicker({ value, onChange }: RolePickerProps) {
         aria-controls="role-options"
         aria-labelledby="role-label role-value"
         onClick={() => setIsOpen((open) => !open)}
-        className={`group flex h-12 w-full cursor-pointer items-center justify-between gap-2 rounded-full border bg-ink-raised px-5 text-left text-sm font-semibold text-ink-foreground outline-none transition-colors ${isOpen ? 'border-accent ring-2 ring-accent' : 'border-ink-line hover:border-accent focus-visible:border-accent focus-visible:ring-2 focus-visible:ring-accent'}`}
+        className={`group flex h-12 w-full cursor-pointer items-center justify-between gap-2 rounded-2xl bg-secondary px-4 text-left text-sm font-semibold text-foreground outline-none transition-colors ${isOpen ? 'ring-2 ring-primary' : 'hover:bg-secondary-hover focus-visible:ring-2 focus-visible:ring-primary'}`}
       >
         <span id="role-value" className="truncate">
           {value}
         </span>
         <ChevronDown
-          className={`h-4 w-4 shrink-0 text-ink-muted transition-transform ${isOpen ? 'rotate-180' : ''}`}
+          className={`h-4 w-4 shrink-0 text-muted transition-transform ${isOpen ? 'rotate-180' : ''}`}
           aria-hidden="true"
         />
       </button>
@@ -206,8 +208,32 @@ export type StartChoice = {
   mode: InterviewModeChoice;
 };
 
-/** Chọn vai trò, cấp độ, thời lượng và ngôn ngữ rồi sang bước tải tài liệu. */
-export function StartForm({ initial }: { initial: StartChoice }) {
+const ABOUT: Record<InterviewKind, Message> = {
+  technical: 'Kiến thức và cách làm mà công việc cần.',
+  behavioral: 'Kể chuyện thật của bạn: làm việc nhóm, mâu thuẫn, thất bại, tự học…',
+  live_code:
+    'Giải một bài toán bằng Python, vừa viết code vừa nói với AI. Bạn cần micro và bàn phím.',
+};
+
+function Choice({ label, children }: { label: string; children: ReactNode }) {
+  return (
+    <div>
+      <span className="mb-2 block text-sm font-semibold">{label}</span>
+      {children}
+    </div>
+  );
+}
+
+/** The top of the home page: whom to meet, in which room, and what the interview will be like. */
+export function StartForm({
+  initial,
+  title,
+  text,
+}: {
+  initial: StartChoice;
+  title: string;
+  text: string;
+}) {
   const t = useT();
   const [kind, setKind] = useState(initial.kind);
   const [role, setRole] = useState(initial.role);
@@ -224,115 +250,151 @@ export function StartForm({ initial }: { initial: StartChoice }) {
   };
 
   return (
-    <section className="ui-ink relative p-6 shadow-lift sm:p-8" aria-labelledby="quick-start">
-      <div className="relative">
-        <div className="mb-7 flex items-center justify-between gap-3">
-          <div>
-            <p className="ui-eyebrow">{t('Bắt đầu')}</p>
-            <h2 id="quick-start" className="mt-2 text-3xl font-bold tracking-tight">
-              {t('Chọn phiên luyện')}
-            </h2>
-          </div>
-          <span className="float-soft flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-primary-light text-primary">
-            <Timer className="h-7 w-7" aria-hidden="true" />
-          </span>
-        </div>
-        <div className="mb-5">
-          <span className="mb-2 block text-sm font-semibold">{t('Loại phỏng vấn')}</span>
-          <SegmentedControl
-            label={t('Loại phỏng vấn')}
-            tone="ink"
-            options={interviewKinds.map((item) => ({ value: item.value, label: t(item.label) }))}
-            value={kind}
-            onChange={chooseKind}
-          />
-          <p className="mt-2 text-xs leading-relaxed text-ink-muted">
-            {kind === 'behavioral'
-              ? t('Kể chuyện thật của bạn: làm việc nhóm, mâu thuẫn, thất bại, tự học…')
-              : kind === 'live_code'
-                ? t(
-                    'Giải một bài toán bằng Python, vừa viết code vừa nói với AI. Bạn cần micro và bàn phím.',
-                  )
-                : t('Kiến thức và cách làm mà công việc cần.')}
+    <section data-kind={kind} aria-label={t('Bắt đầu luyện phỏng vấn')}>
+      <div className="bg-field text-white transition-colors duration-500 lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)]">
+        <div className="relative h-60 overflow-hidden sm:h-80 lg:order-last lg:h-auto">
+          {interviewKinds.map(({ value }) => (
+            <RoomPicture
+              key={value}
+              kind={value}
+              className={`absolute inset-0 transition-opacity duration-500 ${value === kind ? '' : 'opacity-0'}`}
+            />
+          ))}
+          <p className="absolute bottom-4 left-4 rounded-2xl bg-surface px-4 py-2.5 text-sm text-foreground sm:left-6 lg:bottom-20">
+            <span className="font-display text-base font-bold">{interviewerOf(kind).name}</span>
+            <span className="text-muted"> · {t('người phỏng vấn AI')}</span>
           </p>
+        </div>
+        <div className="px-4 pb-16 pt-7 sm:px-6 sm:pt-9 lg:pb-24 lg:pl-[max(1.5rem,calc((100vw-72rem)/2+1.5rem))] lg:pr-10 lg:pt-12">
+          <h1 className="text-balance text-4xl font-bold leading-[1.15] sm:text-5xl sm:leading-[1.12]">
+            {title}
+          </h1>
+          <p className="mt-3 max-w-lg text-pretty leading-relaxed sm:text-lg">{text}</p>
+          <div role="group" aria-label={t('Loại phỏng vấn')} className="mt-6 grid gap-2.5">
+            {interviewKinds.map(({ value, label }) => {
+              const chosen = value === kind;
+              return (
+                <button
+                  key={value}
+                  type="button"
+                  aria-pressed={chosen}
+                  aria-labelledby={`kind-${value}`}
+                  aria-describedby={`about-${value}`}
+                  onClick={() => chooseKind(value)}
+                  className={`flex cursor-pointer items-center gap-3.5 rounded-3xl p-2.5 pr-4 text-left transition-colors duration-300 focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-sun ${
+                    chosen ? 'bg-surface text-foreground' : 'bg-field-deep hover:bg-black/40'
+                  }`}
+                >
+                  <Portrait kind={value} className="h-16 w-16 rounded-2xl" />
+                  <span className="min-w-0 flex-1">
+                    <span id={`kind-${value}`} className="block font-display text-lg font-bold">
+                      {t(label)}
+                    </span>
+                    <span
+                      id={`about-${value}`}
+                      className={`block text-pretty text-sm leading-snug ${chosen ? 'text-muted' : ''}`}
+                    >
+                      {t(ABOUT[value])}
+                    </span>
+                  </span>
+                  <span
+                    aria-hidden="true"
+                    className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full ${chosen ? 'bg-sun text-sun-foreground' : 'border-2 border-white/50'}`}
+                  >
+                    {chosen && <Check className="h-4 w-4" strokeWidth={3} />}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
           {kind === 'live_code' && !canCall && (
-            <p role="alert" className="mt-2 text-xs font-semibold leading-relaxed text-danger">
+            <p role="alert" className="mt-3 rounded-2xl bg-danger-bg px-4 py-3 text-sm text-danger">
               {t(
                 'Trình duyệt này không dùng được micro cho cuộc gọi. Hãy mở bằng Chrome hoặc Edge bản mới.',
               )}
             </p>
           )}
         </div>
-        <div>
-          <span id="role-label" className="block text-sm font-semibold">
-            {t('Vai trò')}
-          </span>
-          <RolePicker value={role} onChange={setRole} />
+      </div>
+
+      <div className="relative z-10 mx-auto -mt-9 max-w-6xl px-3 sm:px-6 lg:-mt-14">
+        <div className="grid gap-x-6 gap-y-5 rounded-[1.75rem] bg-surface p-5 shadow-lift sm:grid-cols-2 sm:p-7 lg:grid-cols-12">
+          <div className="lg:col-span-4">
+            <span id="role-label" className="block text-sm font-semibold">
+              {t('Vai trò')}
+            </span>
+            <RolePicker value={role} onChange={setRole} />
+          </div>
+          <div className="lg:col-span-5">
+            <Choice label={t('Cấp độ')}>
+              <SegmentedControl
+                label={t('Cấp độ')}
+                options={interviewLevels}
+                value={level}
+                onChange={setLevel}
+              />
+            </Choice>
+          </div>
+          <div className="lg:col-span-3">
+            <Choice label={t('Thời lượng')}>
+              <SegmentedControl
+                label={t('Thời lượng')}
+                options={durations.map((item) => ({ value: item, label: t('{0} phút', item) }))}
+                value={duration}
+                onChange={setDuration}
+              />
+            </Choice>
+          </div>
+          <div className="lg:col-span-4">
+            <Choice label={t('Ngôn ngữ phỏng vấn')}>
+              <SegmentedControl
+                label={t('Ngôn ngữ phỏng vấn')}
+                options={interviewLanguages}
+                value={language}
+                onChange={setLanguage}
+              />
+            </Choice>
+          </div>
+          <div className="lg:col-span-4">
+            <Choice label={t('Chế độ')}>
+              <SegmentedControl
+                label={t('Chế độ')}
+                options={interviewModes.map((item) => ({
+                  value: item.value,
+                  label: t(item.label),
+                }))}
+                value={mode}
+                onChange={setMode}
+              />
+            </Choice>
+            <p className="mt-2 text-pretty text-[13px] leading-snug text-muted">
+              {kind === 'live_code'
+                ? mode === 'practice'
+                  ? t('Có nút xin gợi ý. Dùng càng nhiều gợi ý thì điểm cách giải càng thấp.')
+                  : t('Như phỏng vấn thật: AI chỉ gợi ý khi thấy bạn bí.')
+                : mode === 'practice'
+                  ? t(
+                      'Được xin gợi ý (mỗi gợi ý trừ 0,5 điểm của câu đó) và làm lại câu trả lời vừa gửi.',
+                    )
+                  : t('Như phỏng vấn thật: không gợi ý, không làm lại.')}
+            </p>
+          </div>
+          <div className="self-start sm:col-span-2 lg:col-span-4 lg:pt-7">
+            <Link
+              href={startHref({ role, level, duration, language, mode, kind })}
+              className="ui-btn ui-btn-primary group flex min-h-[3.25rem] w-full rounded-2xl text-base font-bold"
+            >
+              {t('Tiếp tục')}
+              <ArrowRight
+                className="h-5 w-5 transition-transform group-hover:translate-x-1"
+                aria-hidden="true"
+              />
+            </Link>
+            <p className="mt-2 text-pretty text-[13px] leading-snug text-muted">
+              {t('Tiếp theo: tải CV và mô tả công việc. Bạn xem trước chủ đề rồi mới bắt đầu.')}
+            </p>
+          </div>
         </div>
-        <div className="mt-5">
-          <span className="mb-2 block text-sm font-semibold">{t('Cấp độ')}</span>
-          <SegmentedControl
-            label={t('Cấp độ')}
-            tone="ink"
-            options={interviewLevels}
-            value={level}
-            onChange={setLevel}
-          />
-        </div>
-        <div className="mt-5">
-          <span className="mb-2 block text-sm font-semibold">{t('Thời lượng')}</span>
-          <SegmentedControl
-            label={t('Thời lượng')}
-            tone="ink"
-            options={durations.map((item) => ({ value: item, label: t('{0} phút', item) }))}
-            value={duration}
-            onChange={setDuration}
-          />
-        </div>
-        <div className="mt-5">
-          <span className="mb-2 block text-sm font-semibold">{t('Ngôn ngữ phỏng vấn')}</span>
-          <SegmentedControl
-            label={t('Ngôn ngữ phỏng vấn')}
-            tone="ink"
-            options={interviewLanguages}
-            value={language}
-            onChange={setLanguage}
-          />
-        </div>
-        <div className="mt-5">
-          <span className="mb-2 block text-sm font-semibold">{t('Chế độ')}</span>
-          <SegmentedControl
-            label={t('Chế độ')}
-            tone="ink"
-            options={interviewModes.map((item) => ({ value: item.value, label: t(item.label) }))}
-            value={mode}
-            onChange={setMode}
-          />
-          <p className="mt-2 text-xs leading-relaxed text-ink-muted">
-            {kind === 'live_code'
-              ? mode === 'practice'
-                ? t('Có nút xin gợi ý. Dùng càng nhiều gợi ý thì điểm cách giải càng thấp.')
-                : t('Như phỏng vấn thật: AI chỉ gợi ý khi thấy bạn bí.')
-              : mode === 'practice'
-                ? t(
-                    'Được xin gợi ý (mỗi gợi ý trừ 0,5 điểm của câu đó) và làm lại câu trả lời vừa gửi.',
-                  )
-                : t('Như phỏng vấn thật: không gợi ý, không làm lại.')}
-          </p>
-        </div>
-        <Link
-          href={startHref({ role, level, duration, language, mode, kind })}
-          className="ui-btn ui-btn-primary group mt-8 flex min-h-14 w-full text-base"
-        >
-          {t('Tiếp tục')}
-          <ArrowRight
-            className="h-5 w-5 transition-transform group-hover:translate-x-1"
-            aria-hidden="true"
-          />
-        </Link>
-        <p className="mt-3 text-center text-xs leading-relaxed text-ink-muted">
-          {t('Tiếp theo: tải CV và mô tả công việc. Bạn xem trước chủ đề rồi mới bắt đầu.')}
-        </p>
       </div>
     </section>
   );

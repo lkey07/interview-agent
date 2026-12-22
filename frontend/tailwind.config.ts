@@ -2,6 +2,7 @@
 import type { Config } from 'tailwindcss';
 
 const config: Config = {
+  darkMode: 'class',
   content: [
     './src/pages/**/*.{js,ts,jsx,tsx,mdx}',
     './src/components/**/*.{js,ts,jsx,tsx,mdx}',
@@ -14,14 +15,13 @@ const config: Config = {
         'primary-hover': 'var(--primary-hover)',
         'primary-foreground': 'var(--primary-foreground)',
         'primary-light': 'var(--primary-light)',
-        accent: 'var(--accent)',
-        'accent-foreground': 'var(--accent-foreground)',
-        pop: 'var(--pop)',
-        ink: 'var(--ink)',
-        'ink-raised': 'var(--ink-raised)',
-        'ink-line': 'var(--ink-line)',
-        'ink-foreground': 'var(--ink-foreground)',
-        'ink-muted': 'var(--ink-muted)',
+        field: 'var(--field)',
+        'field-deep': 'var(--field-deep)',
+        card: 'var(--card)',
+        band: 'var(--band)',
+        'band-foreground': 'var(--band-foreground)',
+        sun: 'var(--sun)',
+        'sun-foreground': 'var(--sun-foreground)',
         background: 'var(--background)',
         'background-hover': 'var(--background-hover)',
         'surface-hover': 'var(--surface-hover)',
@@ -47,8 +47,8 @@ const config: Config = {
         surface: 'var(--surface)',
       },
       boxShadow: {
-        soft: '0 1px 3px rgb(15 23 42 / 0.1), 0 14px 30px -18px rgb(15 23 42 / 0.32)',
-        lift: '0 2px 4px rgb(15 23 42 / 0.1), 0 26px 48px -26px rgb(15 23 42 / 0.45)',
+        soft: '0 1px 2px rgb(34 26 51 / 0.08), 0 10px 24px -16px rgb(34 26 51 / 0.3)',
+        lift: '0 2px 4px rgb(34 26 51 / 0.08), 0 28px 56px -24px rgb(34 26 51 / 0.4)',
       },
       fontFamily: {
         sans: ['var(--font-geist-sans)', 'system-ui', 'sans-serif'],

@@ -3,101 +3,126 @@
 @tailwind utilities;
 
 /*
- * Bản sáng: nền trắng, xanh navy (dùng để demo). Bản tối: than ngả navy.
- * Chỉ dùng màu đặc, không gradient, không màu neon.
- * Đổi màu cả ứng dụng chỉ cần sửa các biến ở đây.
+ * Each kind of interview has its own room, person and colour. `data-kind` on any part of a page
+ * brings the colour of that room to everything in it; without one it is the colour of the first.
+ * --k-main: large fields; --k-deep: on top of them; --k-soft: tints on white;
+ * --k-light and --k-night: the text and the tint of the dark theme.
  */
+:root,
+[data-kind='technical'] {
+  --k-main: #1d6660;
+  --k-deep: #124743;
+  --k-soft: #d9efea;
+  --k-light: #8ed6cb;
+  --k-night: #17393a;
+}
+[data-kind='behavioral'] {
+  --k-main: #ab4727;
+  --k-deep: #7c2f17;
+  --k-soft: #fde2d6;
+  --k-light: #f7ad8f;
+  --k-night: #47261b;
+}
+[data-kind='live_code'] {
+  --k-main: #5147a8;
+  --k-deep: #372f7d;
+  --k-soft: #e6e3fb;
+  --k-light: #bcb5f7;
+  --k-night: #2d2958;
+}
+
 :root {
-  color-scheme: light;
   --font-geist-sans:
     var(--font-be-vietnam), ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI',
     sans-serif;
-  --font-display:
-    var(--font-bricolage), var(--font-be-vietnam), ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-lexend), var(--font-be-vietnam), ui-sans-serif, system-ui, sans-serif;
   --font-geist-mono: 'Geist Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-  --primary: #1e3a6e;
-  --primary-hover: #162c55;
-  --primary-foreground: #ffffff;
-  --primary-light: #dfe7f7;
-  --accent: #1e3a6e;
-  --accent-foreground: #ffffff;
-  --pop: #c2410c;
-  /* "ink" là khối nhấn: ở bản sáng là nền xanh rất nhạt, ở bản tối là xám đậm. */
-  --ink: #ffffff;
-  --ink-raised: #eef2f9;
-  --ink-line: #c2cddf;
-  --ink-foreground: #0a1122;
-  --ink-muted: #3d485e;
-  --background: #eaeef6;
-  --background-hover: #dfe5f0;
-  --surface: #ffffff;
-  --surface-hover: #f5f7fb;
-  --foreground: #0a1122;
-  --muted: #3d485e;
-  --border: #dce3ee;
-  --border-strong: #c2cddf;
-  --item-hover: #e8edf7;
-  --secondary: #dce3f0;
-  --secondary-hover: #cdd7ea;
-  --button-hover-surface: #f3f6fa;
-  --button-hover-page: #eef1f6;
-  --button-hover: var(--button-hover-page);
-  --success: #067647;
-  --success-bg: #e9f7f0;
-  --warning: #93450b;
-  --warning-bg: #fdf3e3;
-  --danger: #b42318;
-  --danger-hover: #912018;
-  --danger-bg: #fdeceb;
-  --error-text: #b42318;
-  --error-bg: #fdeceb;
-  --focus-ring: rgb(30 58 110 / 0.18);
+  /* The one thing to press next, and the light in the doorway of the logo. */
+  --sun: #ffc83d;
+  --sun-hover: #ffb81c;
+  --sun-foreground: #221a33;
 }
 
-.dark {
+/* Again for every kind, because a variable made of others is worked out where it is declared. */
+:root,
+[data-kind] {
+  color-scheme: light;
+  --primary: var(--k-main);
+  --primary-hover: var(--k-deep);
+  --primary-foreground: #ffffff;
+  --primary-light: var(--k-soft);
+  --field: var(--k-main);
+  --field-deep: var(--k-deep);
+  --background: #ffffff;
+  --background-hover: color-mix(in srgb, var(--k-soft) 55%, #ffffff);
+  --surface: #ffffff;
+  --surface-hover: color-mix(in srgb, var(--k-soft) 28%, #ffffff);
+  --card: color-mix(in srgb, var(--k-soft) 62%, #ffffff);
+  --foreground: #221a33;
+  --muted: #544e63;
+  --border: color-mix(in srgb, var(--k-main) 14%, #ffffff);
+  --border-strong: color-mix(in srgb, var(--k-main) 30%, #ffffff);
+  --item-hover: color-mix(in srgb, var(--k-soft) 60%, #ffffff);
+  --secondary: var(--k-soft);
+  --secondary-hover: color-mix(in srgb, var(--k-main) 24%, #ffffff);
+  --button-hover: var(--item-hover);
+  --success: #0b6b45;
+  --success-bg: #dff5e8;
+  --warning: #87420a;
+  --warning-bg: #ffefcf;
+  --danger: #b3261e;
+  --danger-hover: #8c1d18;
+  --danger-bg: #fde7e4;
+  --error-text: #b3261e;
+  --error-bg: #fde7e4;
+  --focus-ring: color-mix(in srgb, var(--k-main) 22%, transparent);
+  /* The top of the pages that belong to no room. */
+  --band: #ffd45e;
+  --band-foreground: #221a33;
+}
+
+.dark,
+.dark [data-kind] {
   color-scheme: dark;
-  --primary: #9fb6e3;
-  --primary-hover: #bccdee;
-  --primary-foreground: #0b1428;
-  --primary-light: #1d2842;
-  --accent: #9fb6e3;
-  --accent-foreground: #0b1428;
-  --pop: #f08a63;
-  --ink: #19202f;
-  --ink-raised: #222a3c;
-  --ink-line: #313b52;
-  --ink-foreground: #e9edf5;
-  --ink-muted: #a5afc2;
-  --background: #0e1118;
-  --background-hover: #252b36;
-  --surface: #151a24;
-  --surface-hover: #1c212b;
-  --foreground: #e9edf5;
-  --muted: #9ca7ba;
-  --border: #20252f;
-  --border-strong: #2c333f;
-  --item-hover: #1f2531;
-  --secondary: #222834;
-  --secondary-hover: #2d3442;
-  --button-hover-surface: #1f2531;
-  --button-hover-page: #1f2531;
-  --button-hover: var(--button-hover-page);
-  --success: #6fd6a4;
-  --success-bg: #14291f;
-  --warning: #e9b266;
-  --warning-bg: #2f2414;
-  --danger: #f59a93;
-  --danger-hover: #f8b8b3;
-  --danger-bg: #331b1b;
-  --error-text: #f59a93;
-  --error-bg: #331b1b;
-  --focus-ring: rgb(159 182 227 / 0.25);
+  --primary: var(--k-light);
+  --primary-hover: color-mix(in srgb, var(--k-light) 75%, #ffffff);
+  --primary-foreground: #14121b;
+  --primary-light: var(--k-night);
+  --field: var(--k-deep);
+  --field-deep: color-mix(in srgb, var(--k-deep) 72%, #000000);
+  --background: #15131c;
+  --background-hover: #2a2735;
+  --surface: #211e2b;
+  --surface-hover: #282534;
+  --card: color-mix(in srgb, var(--k-night) 38%, #1b1924);
+  --foreground: #f1eef8;
+  --muted: #b1abc2;
+  --border: #322e40;
+  --border-strong: #453f57;
+  --item-hover: #2d2a3a;
+  --secondary: #322e41;
+  --secondary-hover: #3f3a52;
+  --button-hover: var(--item-hover);
+  --success: #74d9a8;
+  --success-bg: #15332a;
+  --warning: #f3c06b;
+  --warning-bg: #3a2c14;
+  --danger: #ffa198;
+  --danger-hover: #ffbdb6;
+  --danger-bg: #41201f;
+  --error-text: #ffa198;
+  --error-bg: #41201f;
+  --focus-ring: color-mix(in srgb, var(--k-light) 30%, transparent);
+  --band: #43350f;
+  --band-foreground: #ffe7a9;
 }
 
 @layer base {
   h1,
-  h2 {
+  h2,
+  h3 {
     font-family: var(--font-display);
+    letter-spacing: -0.02em;
   }
 }
 
@@ -113,13 +138,9 @@ body {
 
 /* ---------- Khối dùng chung cho mọi trang ---------- */
 @layer components {
+  /* A part of the page: a block in a tint of the room. What lies on it is white (bg-surface). */
   .ui-card {
-    @apply rounded-[1.75rem] border border-border-strong bg-surface shadow-soft;
-  }
-
-  /* Khối tối để tạo điểm nhấn; chữ phụ bên trong dùng text-ink-muted. */
-  .ui-ink {
-    @apply rounded-[2rem] border border-ink-line bg-ink text-ink-foreground;
+    @apply rounded-3xl bg-card;
   }
 
   .ui-btn {
@@ -144,21 +165,23 @@ body {
   }
 
   .ui-btn-primary {
-    @apply bg-primary text-primary-foreground;
+    background-color: var(--sun);
+    color: var(--sun-foreground);
   }
   .ui-btn-primary:hover:not(:disabled) {
-    @apply bg-primary-hover;
+    background-color: var(--sun-hover);
+  }
+  .ui-btn-primary:focus-visible {
+    outline-color: var(--foreground);
   }
   .ui-btn-primary:disabled {
     @apply bg-secondary text-muted;
     opacity: 1;
   }
 
-  .ui-btn-accent {
-    @apply bg-accent text-accent-foreground;
-  }
-  .ui-btn-accent:hover:not(:disabled) {
-    @apply bg-primary-hover;
+  /* On the coloured top of a page. */
+  .ui-btn-band {
+    @apply bg-band-foreground text-band hover:opacity-90;
   }
 
   .ui-btn-secondary {
@@ -166,13 +189,6 @@ body {
   }
   .ui-btn-secondary:hover:not(:disabled) {
     @apply bg-item-hover;
-  }
-
-  .ui-btn-ghost-ink {
-    @apply border border-ink-line text-ink-foreground;
-  }
-  .ui-btn-ghost-ink:hover:not(:disabled) {
-    @apply bg-ink-raised;
   }
 
   .ui-btn-danger {
@@ -190,33 +206,18 @@ body {
     box-shadow: 0 0 0 4px var(--focus-ring);
   }
 
-  .ui-eyebrow {
-    @apply text-xs font-semibold uppercase tracking-[0.18em] text-primary;
-  }
-
   .ui-chip {
-    @apply inline-flex items-center gap-1.5 rounded-full border border-border-strong bg-surface px-3 py-1.5 text-xs font-medium text-foreground;
+    @apply inline-flex items-center gap-1.5 rounded-full bg-primary-light px-3 py-1.5 text-xs font-medium text-foreground;
   }
 
   .ui-icon-tile {
-    @apply flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-primary-light text-primary;
+    @apply flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-field text-white;
   }
 }
 
 /* ---------- Nền và hiệu ứng ---------- */
 .app-backdrop {
   background-color: var(--background);
-}
-
-.glass {
-  background-color: color-mix(in srgb, var(--surface) 84%, transparent);
-  -webkit-backdrop-filter: saturate(160%) blur(14px);
-  backdrop-filter: saturate(160%) blur(14px);
-}
-
-/* Cụm từ cần nhấn: chỉ đổi sang màu chính. */
-.ui-mark {
-  color: var(--primary);
 }
 
 /* fill-mode backwards: hết hiệu ứng thì không còn transform, dropdown không bị che. */
@@ -226,23 +227,6 @@ body {
 
 .pop-in {
   animation: pop-in 0.45s cubic-bezier(0.2, 1.4, 0.4, 1) backwards;
-}
-
-.float-soft {
-  animation: float-soft 6s ease-in-out infinite;
-}
-
-/* Hiện dần khi cuộn tới. Trình duyệt chưa hỗ trợ thì nội dung hiện sẵn. */
-@supports (animation-timeline: view()) {
-  .reveal {
-    animation: rise-in linear both;
-    animation-timeline: view();
-    animation-range: entry 0% entry 55%;
-  }
-}
-
-.typing-dot {
-  animation: typing 1.2s ease-in-out infinite;
 }
 
 .progress-sweep {
@@ -259,23 +243,6 @@ body {
   from {
     opacity: 0;
     transform: scale(0.82);
-  }
-}
-@keyframes float-soft {
-  50% {
-    transform: translateY(-8px);
-  }
-}
-@keyframes typing {
-  0%,
-  60%,
-  100% {
-    opacity: 0.3;
-    transform: translateY(0);
-  }
-  30% {
-    opacity: 1;
-    transform: translateY(-4px);
   }
 }
 @keyframes progress-sweep {
@@ -326,37 +293,13 @@ body {
 }
 
 ::selection {
-  background-color: var(--accent);
-  color: var(--accent-foreground);
+  background-color: var(--primary);
+  color: var(--primary-foreground);
 }
 
 /* Trang có SiteHeader đã có nút đổi giao diện trong header. */
 body:has([data-site-header]) [data-theme-floating] {
   display: none;
-}
-
-/* ---------- Bản sáng: tách thẻ khỏi nền ---------- */
-html:not(.dark) .glass {
-  background-color: var(--surface);
-}
-
-/* Vạch màu chính đánh dấu khối cần chú ý: khung thông báo và bảng chọn phiên. */
-html:not(.dark) article.ui-card:has([data-notice-terms]),
-html:not(.dark) .ui-ink {
-  border-top: 4px solid var(--primary);
-}
-
-html:not(.dark) .ui-btn-secondary {
-  border-color: var(--border-strong);
-}
-
-html:not(.dark) [data-site-header] .bg-ink {
-  background-color: var(--primary);
-  color: var(--primary-foreground);
-}
-
-[data-notice-terms] {
-  background-color: var(--surface-hover);
 }
 
 @media (prefers-reduced-motion: no-preference) {
@@ -374,48 +317,14 @@ html:not(.dark) [data-site-header] .bg-ink {
     animation-iteration-count: 1 !important;
     transition: none !important;
   }
-  .reveal {
-    animation: none !important;
-  }
-}
-
-/* ---------- Gương mặt người phỏng vấn AI ---------- */
-.face-eyes {
-  transform-box: fill-box;
-  transform-origin: center;
-  animation: blink 5s infinite;
-}
-.face-think {
-  animation: think 3s ease-in-out infinite;
-}
-@keyframes blink {
-  0%,
-  95%,
-  100% {
-    transform: scaleY(1);
-  }
-  97.5% {
-    transform: scaleY(0.1);
-  }
-}
-@keyframes think {
-  0%,
-  100% {
-    transform: translate(-5px, -6px);
-  }
-  50% {
-    transform: translate(5px, -6px);
-  }
 }
 
 /* ---------- Phòng phỏng vấn: khung kính tối đặt trước căn phòng ---------- */
 .room {
-  --muted: #c3ccd9;
+  --muted: #cbc6d8;
 }
 .room-glass {
-  background-color: rgb(16 21 28 / 0.82);
-  -webkit-backdrop-filter: blur(18px);
-  backdrop-filter: blur(18px);
+  background-color: rgb(24 20 34 / 0.9);
   border: 1px solid rgb(255 255 255 / 0.1);
   box-shadow: 0 18px 40px -20px rgb(0 0 0 / 0.6);
 }

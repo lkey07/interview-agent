@@ -7,7 +7,6 @@ import type { VoiceCall } from '@/lib/voice/call';
 import type { CoreSessionView } from '@/types/interview';
 import { AnswerModeChoice, type AnswerMode } from './AnswerMode';
 import { CameraView } from './CameraView';
-import { InterviewerFace } from './InterviewerFace';
 import { MicMeter } from './MicMeter';
 import type { Camera } from './useCamera';
 import { useCallState } from './useCallState';
@@ -56,23 +55,22 @@ export function Lobby({
   const needsMicrophone = (live || mode === 'voice') && !inCall;
 
   return (
-    <section className="ui-card rise-in overflow-hidden lg:grid lg:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)]">
-      <div className="space-y-4 p-5 sm:p-6">
-        <div className="flex items-center gap-4">
-          <InterviewerFace call={call} phase="off" className="h-16 w-16 shrink-0 sm:h-20 sm:w-20" />
-          <div>
-            <h2 className="text-xl font-semibold">{t('Buổi phỏng vấn đã sẵn sàng')}</h2>
-            <p className="mt-0.5 text-sm text-muted">
-              {kind !== 'technical' && `${t(kindLabel(kind))} · `}
-              {t(
-                live ? '{0} phút · {1} bài · {2}' : '{0} phút · {1} câu hỏi chính · {2}',
-                preview?.duration_min ?? 0,
-                sections.reduce((sum, item) => sum + item.question_count, 0),
-                t(languageLabel(view.language ?? preview?.language ?? 'vi')),
-              )}
-              {view.mode === 'practice' && ` · ${t('Luyện tập')}`}
-            </p>
-          </div>
+    <section className="lg:grid lg:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)]">
+      <div className="space-y-5 p-5 sm:p-6">
+        <div>
+          <h2 className="text-balance text-2xl font-bold sm:text-3xl">
+            {t('Buổi phỏng vấn đã sẵn sàng')}
+          </h2>
+          <p className="mt-1 text-muted">
+            {kind !== 'technical' && `${t(kindLabel(kind))} · `}
+            {t(
+              live ? '{0} phút · {1} bài · {2}' : '{0} phút · {1} câu hỏi chính · {2}',
+              preview?.duration_min ?? 0,
+              sections.reduce((sum, item) => sum + item.question_count, 0),
+              t(languageLabel(view.language ?? preview?.language ?? 'vi')),
+            )}
+            {view.mode === 'practice' && ` · ${t('Luyện tập')}`}
+          </p>
         </div>
 
         {!live && (
@@ -87,7 +85,7 @@ export function Lobby({
         )}
 
         {(live ? voiceAvailable : mode === 'voice') && (
-          <div className="space-y-3 rounded-2xl border border-border-strong p-4">
+          <div className="space-y-3 rounded-2xl bg-white/[0.07] p-4">
             {inCall ? (
               <>
                 <MicMeter call={call} />
@@ -129,7 +127,7 @@ export function Lobby({
         )}
 
         <div className="flex flex-col-reverse gap-2 sm:flex-row sm:items-center">
-          <Link href="/interview/resume" className="ui-btn ui-btn-secondary">
+          <Link href="/interview/resume" className="ui-btn ui-btn-secondary min-h-12 px-6">
             {t('Để sau')}
           </Link>
           {needsMicrophone ? (
@@ -137,7 +135,7 @@ export function Lobby({
               type="button"
               disabled={joining || (live && !voiceAvailable)}
               onClick={onJoinCall}
-              className="ui-btn ui-btn-primary px-7"
+              className="ui-btn ui-btn-primary min-h-12 px-8 text-base font-bold"
             >
               {joining
                 ? t('Đang mở micro…')
@@ -150,7 +148,7 @@ export function Lobby({
               type="button"
               disabled={busy || !preview}
               onClick={onStart}
-              className="ui-btn ui-btn-primary px-7"
+              className="ui-btn ui-btn-primary min-h-12 px-8 text-base font-bold"
             >
               {starting ? t('Đang bắt đầu…') : t('Bắt đầu phỏng vấn')}
             </button>
@@ -158,8 +156,8 @@ export function Lobby({
         </div>
       </div>
 
-      <div className="space-y-3 border-t border-border-strong bg-surface-hover p-5 sm:p-6 lg:border-l lg:border-t-0">
-        <h3 className="text-sm font-semibold">{t('Nội dung buổi này')}</h3>
+      <div className="space-y-3 border-t border-white/10 p-5 sm:p-6 lg:border-l lg:border-t-0">
+        <h3 className="font-bold">{t('Nội dung buổi này')}</h3>
         {sections.length ? (
           <ol className="space-y-2.5">
             {sections.map((section, index) => (

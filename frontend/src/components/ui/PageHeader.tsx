@@ -1,28 +1,37 @@
 import type { ReactNode } from 'react';
+import { interviewKinds } from '@/lib/interview-options';
+import { Portrait } from './Room';
 
 type Props = {
-  eyebrow: string;
   title: ReactNode;
   description?: ReactNode;
   actions?: ReactNode;
 };
 
-/** Phần đầu trang dùng chung: nhãn nhỏ, tiêu đề lớn, mô tả và nút bên phải. */
-export function PageHeader({ eyebrow, title, description, actions }: Props) {
+/** The top of a page that belongs to no single room: across the window, with the three who wait. */
+export function PageHeader({ title, description, actions }: Props) {
   return (
-    <div className="rise-in flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-      <div className="min-w-0">
-        <p className="ui-eyebrow">{eyebrow}</p>
-        <h1 className="mt-2 text-balance text-3xl font-bold leading-tight tracking-tight text-foreground sm:text-4xl sm:leading-tight">
-          {title}
-        </h1>
-        {description && (
-          <p className="mt-2 max-w-2xl text-pretty text-sm leading-relaxed text-muted sm:text-base">
-            {description}
-          </p>
-        )}
+    <div className="overflow-hidden bg-band text-band-foreground">
+      <div className="mx-auto flex max-w-6xl items-end justify-between gap-8 px-4 sm:px-6">
+        <div className="min-w-0 py-9 sm:py-12">
+          <h1 className="text-balance text-4xl font-bold leading-tight sm:text-5xl sm:leading-tight">
+            {title}
+          </h1>
+          {description && (
+            <p className="mt-3 max-w-xl text-pretty leading-relaxed sm:text-lg">{description}</p>
+          )}
+          {actions && <div className="mt-5 flex flex-wrap items-center gap-2">{actions}</div>}
+        </div>
+        <div aria-hidden="true" className="hidden shrink-0 items-end gap-3 md:flex">
+          {interviewKinds.map(({ value }, index) => (
+            <Portrait
+              key={value}
+              kind={value}
+              className={`w-28 rounded-t-full object-top lg:w-36 ${['h-36 lg:h-44', 'h-44 lg:h-56', 'h-32 lg:h-40'][index]}`}
+            />
+          ))}
+        </div>
       </div>
-      {actions && <div className="flex shrink-0 flex-wrap items-center gap-2">{actions}</div>}
     </div>
   );
 }

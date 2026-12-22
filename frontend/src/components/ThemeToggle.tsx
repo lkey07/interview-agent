@@ -41,7 +41,7 @@ export function ThemeToggle({ variant = 'inline', className = '' }: Props) {
       aria-label={dark ? t('Chuyển sang giao diện sáng') : t('Chuyển sang giao diện tối')}
       title={dark ? t('Giao diện sáng') : t('Giao diện tối')}
       data-theme-floating={floating ? '' : undefined}
-      className={`inline-flex items-center justify-center gap-2 rounded-full border border-border-strong bg-surface text-sm font-medium text-foreground transition-colors hover:bg-item-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${
+      className={`inline-flex items-center justify-center gap-2 rounded-full bg-secondary text-sm font-medium text-foreground transition-colors hover:bg-secondary-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${
         floating
           ? 'fixed bottom-5 right-5 z-40 h-11 px-4 shadow-soft'
           : 'h-9 w-9 shrink-0 sm:h-10 sm:w-10'

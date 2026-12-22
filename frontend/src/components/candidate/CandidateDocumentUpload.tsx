@@ -107,10 +107,10 @@ function FileDrop({
           className={`group flex min-h-56 flex-1 cursor-pointer flex-col items-center justify-center gap-2 rounded-3xl border-2 border-dashed p-5 text-center transition-[transform,background-color,border-color] duration-200 focus-within:ring-2 focus-within:ring-primary ${
             dragging
               ? 'border-primary bg-primary-light motion-safe:scale-[1.02]'
-              : 'border-border-strong bg-background hover:border-primary hover:bg-primary-light'
+              : 'border-border-strong bg-surface hover:border-primary hover:bg-primary-light'
           } ${disabled ? 'pointer-events-none opacity-60' : ''}`}
         >
-          <span className="flex h-16 w-16 items-center justify-center rounded-full bg-ink text-accent transition-transform duration-300 motion-safe:group-hover:-translate-y-1.5 motion-safe:group-hover:rotate-6">
+          <span className="flex h-14 w-14 items-center justify-center rounded-full bg-field text-white transition-transform duration-300 motion-safe:group-hover:-translate-y-1.5 motion-safe:group-hover:rotate-6">
             <UploadCloud
               className={`h-7 w-7 ${dragging ? 'animate-bounce' : ''}`}
               aria-hidden="true"
@@ -188,7 +188,7 @@ export function CandidateDocumentUpload({ draft, onChange, sentFiles, disabled }
   }, []);
 
   return (
-    <div className="grid gap-5 md:grid-cols-2">
+    <div className="grid gap-5 md:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2">
       <section aria-labelledby="cv-title" className="ui-card rise-in flex flex-col p-5 sm:p-6">
         <div className="flex items-center gap-3">
           <span className="ui-icon-tile">
@@ -253,7 +253,7 @@ export function CandidateDocumentUpload({ draft, onChange, sentFiles, disabled }
             disabled={disabled}
             onChange={(event) => onChange({ jdText: event.target.value })}
             placeholder={t('Dán mô tả công việc tại đây…')}
-            className="ui-field min-h-56 flex-auto resize-y rounded-3xl bg-background disabled:opacity-60"
+            className="ui-field min-h-56 flex-auto resize-y rounded-3xl disabled:opacity-60"
           />
         )}
       </section>

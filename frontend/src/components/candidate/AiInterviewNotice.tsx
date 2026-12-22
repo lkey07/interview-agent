@@ -18,7 +18,7 @@ function useHeadingFocus() {
 function Term({ id, title, children }: { id: string; title: string; children: ReactNode }) {
   return (
     <section aria-labelledby={id}>
-      <h2 id={id} className="font-sans text-[13px] font-semibold text-foreground">
+      <h2 id={id} className="font-sans text-sm font-semibold text-foreground">
         {title}
       </h2>
       <div className="mt-1.5 space-y-1.5">{children}</div>
@@ -29,7 +29,6 @@ function Term({ id, title, children }: { id: string; title: string; children: Re
 const list = 'list-disc space-y-1 pl-5';
 
 type NoticeProps = {
-  sessionLabel: string;
   /** Where speech runs (backend capabilities): the audio terms depend on it. */
   speech?: SpeechCapabilities;
   /** Đã có tài liệu được gửi lên trong lần này, không được nói là "chưa lưu gì". */
@@ -40,7 +39,6 @@ type NoticeProps = {
 };
 
 export function AiInterviewNotice({
-  sessionLabel,
   speech = BROWSER_SPEECH,
   alreadySent,
   agreeDisabled = false,
@@ -52,22 +50,21 @@ export function AiInterviewNotice({
   const audio = audioNotice(speech, t);
 
   return (
-    <article className="ui-card rise-in mx-auto max-w-2xl p-5 sm:px-7 sm:py-6">
+    <article className="rise-in">
       <h1
         ref={heading}
         tabIndex={-1}
-        className="text-2xl font-bold tracking-tight text-foreground outline-none"
+        className="text-balance text-3xl font-bold leading-tight text-foreground outline-none sm:text-4xl sm:leading-tight"
       >
         {t('Bạn sẽ được phỏng vấn bởi AI')}
       </h1>
-      <p className="mt-1 text-xs text-muted">{t('Đọc trước mỗi phiên · {0}', sessionLabel)}</p>
-      <p className="mt-2 text-[13px] leading-relaxed text-muted sm:text-sm">
+      <p className="mt-3 leading-relaxed text-muted">
         {t(
           'Không có người phỏng vấn thật. Mô hình AI đặt câu hỏi, hỏi tiếp theo câu trả lời của bạn và chấm điểm. Điểm số và nhận xét có thể sai, hãy xem đó là gợi ý để luyện tập.',
         )}
       </p>
       {/* Bốn ý bắt buộc hiện ngay, không cần cuộn trong khung bên dưới. */}
-      <dl className="mt-3 space-y-1.5 text-[13px] leading-relaxed text-muted sm:text-sm">
+      <dl className="ui-card mt-5 grid gap-x-8 gap-y-3 p-5 text-sm leading-relaxed text-muted sm:grid-cols-2 sm:p-6">
         {[
           [
             t('Ghi lại'),
@@ -81,8 +78,8 @@ export function AiInterviewNotice({
           [t('Lưu bao lâu'), t('tuỳ loại dữ liệu, phần lớn 90 ngày; một số chưa tự xoá.')],
         ].map(([term, text]) => (
           <div key={term}>
-            <dt className="inline font-semibold text-foreground">{term}: </dt>
-            <dd className="inline">{text}</dd>
+            <dt className="font-semibold text-foreground">{term}</dt>
+            <dd>{text}</dd>
           </div>
         ))}
       </dl>
@@ -91,8 +88,7 @@ export function AiInterviewNotice({
         role="region"
         tabIndex={0}
         aria-label={t('Điều khoản dữ liệu')}
-        data-notice-terms=""
-        className="mt-3 h-[30vh] min-h-40 space-y-4 overflow-y-auto rounded-2xl border border-border-strong p-4 text-[13px] leading-relaxed text-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+        className="mt-4 h-[30vh] min-h-40 space-y-4 overflow-y-auto rounded-3xl border-2 border-border-strong p-5 text-sm leading-relaxed text-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
       >
         <Term id="notice-data" title={t('1. Dữ liệu được ghi lại')}>
           <p>{t('Văn bản và số liệu:')}</p>
@@ -139,11 +135,11 @@ export function AiInterviewNotice({
         </Term>
       </div>
 
-      <p className="mt-3 text-sm text-foreground">
+      <p className="mt-4 text-sm text-foreground">
         {t('Ở bước sau bạn chọn nói chuyện hoặc gõ chữ; micro chỉ bật khi bạn cho phép.')}
       </p>
 
-      <p className="mt-2 text-xs text-muted">
+      <p className="mt-2 text-sm text-muted">
         {alreadySent
           ? t(
               'Tài liệu đã gửi và đồng ý đã ghi ở lần này có thể vẫn được lưu, kể cả khi bạn từ chối.',
@@ -152,7 +148,7 @@ export function AiInterviewNotice({
               'Nếu từ chối, không có dữ liệu nào của lần này được lưu. Dữ liệu từ trước vẫn giữ nguyên.',
             )}
       </p>
-      <div className="mt-3 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+      <div className="mt-5 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
         <button type="button" onClick={onDecline} className="ui-btn ui-btn-secondary">
           {t('Từ chối')}
         </button>
@@ -160,7 +156,7 @@ export function AiInterviewNotice({
           type="button"
           onClick={onAgree}
           disabled={agreeDisabled}
-          className="ui-btn ui-btn-primary px-7"
+          className="ui-btn ui-btn-primary px-7 font-bold"
         >
           {t('Đồng ý và tiếp tục')}
         </button>
@@ -180,15 +176,15 @@ export function DeclinedNotice({
   const heading = useHeadingFocus();
 
   return (
-    <section className="ui-card rise-in mx-auto max-w-xl p-6 sm:p-8">
+    <section className="rise-in max-w-xl">
       <h1
         ref={heading}
         tabIndex={-1}
-        className="text-2xl font-bold tracking-tight text-foreground outline-none"
+        className="text-balance text-3xl font-bold leading-tight text-foreground outline-none sm:text-4xl sm:leading-tight"
       >
         {t('Bạn đã từ chối')}
       </h1>
-      <p className="mt-2 text-[13px] leading-relaxed text-muted sm:text-sm">
+      <p className="mt-3 leading-relaxed text-muted">
         {alreadySent
           ? t(
               'Phiên phỏng vấn không được tạo. Tài liệu bạn đã gửi và đồng ý đã ghi trong lần này có thể vẫn được lưu; hiện chỉ xoá được bằng cách xoá tài khoản tại trang Tiến bộ.',
