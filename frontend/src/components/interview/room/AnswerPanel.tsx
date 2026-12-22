@@ -46,6 +46,12 @@ export function AnswerPanel({
       answerBox.current?.focus({ preventScroll: true });
   }, [canType]);
 
+  // A long answer scrolls inside its own part, so that the buttons below stay in sight.
+  const caption = useRef<HTMLParagraphElement>(null);
+  useEffect(() => {
+    if (caption.current) caption.current.scrollTop = caption.current.scrollHeight;
+  }, [state.text]);
+
   if (phase === 'thinking') {
     const answer = sentAnswer ?? state.text;
     return (
@@ -77,11 +83,11 @@ export function AnswerPanel({
               onSend();
             }
           }}
-          rows={5}
+          rows={3}
           readOnly={disabled}
           aria-label={t('Câu trả lời')}
           placeholder={t('Nhập câu trả lời của bạn…')}
-          className="ui-field block resize-none bg-background text-base leading-relaxed focus:bg-surface"
+          className="ui-field block max-h-[40dvh] min-h-[5rem] resize-none bg-background [field-sizing:content] text-base leading-relaxed focus:bg-surface"
         />
         <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-end">
           <span className="text-xs text-muted sm:mr-auto">
@@ -143,8 +149,10 @@ export function AnswerPanel({
   return (
     <div className="space-y-3">
       <p
+        ref={caption}
         data-testid="caption"
-        className={`min-h-20 whitespace-pre-wrap text-lg leading-relaxed [overflow-wrap:anywhere] ${
+        tabIndex={0}
+        className={`max-h-[26dvh] min-h-20 overflow-y-auto whitespace-pre-wrap text-lg leading-relaxed [overflow-wrap:anywhere] ${
           state.text ? 'text-foreground' : 'text-muted'
         }`}
       >

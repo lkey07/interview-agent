@@ -1,4 +1,5 @@
 import type { Message } from '@/lib/i18n';
+import type { VoiceGender } from './gemini-live';
 import { canUseMicrophone, serverHandles, type SpeechCapabilities } from '@/lib/speech';
 import { CHUNK_MS, loudness, meter, openMicrophone, Player, type Microphone } from './audio';
 import {
@@ -57,6 +58,7 @@ export interface CallOptions {
   language: 'vi' | 'en';
   sessionId: string;
   speech: SpeechCapabilities;
+  voice: VoiceGender;
 }
 
 const INITIAL: CallState = {
@@ -145,6 +147,11 @@ export class VoiceCall {
 
   voiceLevel = () => (this.state.phase === 'speaking' ? meter(this.speaker?.level() ?? 0) : 0);
 
+  /** The sound of the interviewer, for lips that follow it; null before there is any. */
+  get voiceOutput(): AudioNode | null {
+    return this.player?.output ?? null;
+  }
+
   /** Opens the microphone and unlocks sound. Must be called from a click. */
   async enable(options: CallOptions): Promise<boolean> {
     const attempt = ++this.enabling;
@@ -176,7 +183,7 @@ export class VoiceCall {
 
   /** The ways to listen and to speak, best first. */
   private choose(options: CallOptions) {
-    const { language, sessionId, speech } = options;
+    const { language, sessionId, speech, voice } = options;
     const before = this.options;
     if (before?.speech === speech && before.language === language) return;
     this.closeConnections();
@@ -190,7 +197,7 @@ export class VoiceCall {
       ...(browserRecognition() ? [new BrowserListener(language)] : []),
     ];
     this.speakers = [
-      ...(speech.live ? [new LiveSpeaker(this.player!, session)] : []),
+      ...(speech.live ? [new LiveSpeaker(this.player!, { ...session, voice })] : []),
       ...(serverHandles(speech.tts, language) ? [new ServerSpeaker(this.player!, session)] : []),
       ...('speechSynthesis' in window ? [new BrowserSpeaker(language)] : []),
     ];

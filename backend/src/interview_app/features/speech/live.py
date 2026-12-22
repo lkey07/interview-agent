@@ -42,6 +42,7 @@ VOCABULARY = [
 ]
 
 Kind = Literal["listen", "speak"]
+Voice = Literal["female", "male"]
 
 
 class GeminiLive:
@@ -49,12 +50,14 @@ class GeminiLive:
     languages = ("en", "vi")
 
     def __init__(self, api_key: str, *, listen_model: str = DEFAULT_LISTEN_MODEL,
-                 speak_model: str = DEFAULT_SPEAK_MODEL, voice: str = "Kore", timeout: float = 15.0):
-        self.api_key, self.voice, self.timeout = api_key, voice, timeout
+                 speak_model: str = DEFAULT_SPEAK_MODEL, voice: str = "Kore", male_voice: str = "Charon",
+                 timeout: float = 15.0):
+        self.api_key, self.timeout = api_key, timeout
+        self.voices: dict[Voice, str] = {"female": voice, "male": male_voice}
         self.models: dict[Kind, str] = {"listen": listen_model, "speak": speak_model}
         self._gate = ProviderGate()
 
-    def _setup(self, kind: Kind, language: str) -> dict:
+    def _setup(self, kind: Kind, language: str, voice: Voice) -> dict:
         model = f"models/{self.models[kind]}"
         if kind == "listen":
             # The other language stays allowed: technical answers mix both.
@@ -63,11 +66,11 @@ class GeminiLive:
                     "inputAudioTranscription": {"languageCodes": codes, "customVocabulary": VOCABULARY}}
         return {"model": model, "systemInstruction": {"parts": [{"text": READER}]}, "generationConfig": {
             "responseModalities": ["AUDIO"],
-            "speechConfig": {"voiceConfig": {"prebuiltVoiceConfig": {"voiceName": self.voice}}}}}
+            "speechConfig": {"voiceConfig": {"prebuiltVoiceConfig": {"voiceName": self.voices[voice]}}}}}
 
-    async def connection(self, kind: Kind, language: str) -> dict:
+    async def connection(self, kind: Kind, language: str, voice: Voice = "female") -> dict:
         """What the browser needs to open one connection."""
-        setup = self._setup(kind, language)
+        setup = self._setup(kind, language, voice)
         expires = datetime.now(UTC) + timedelta(minutes=CONNECTION_MINUTES + 1)
         response = await call_provider(self._gate, self.timeout, lambda client: client.post(
             TOKEN_URL, headers={"x-goog-api-key": self.api_key},

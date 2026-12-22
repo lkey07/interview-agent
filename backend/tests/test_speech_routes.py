@@ -530,8 +530,9 @@ def test_live_connection_gives_the_browser_a_locked_token_but_never_the_key(tmp_
         async with h.client() as client:
             auth, _owner, _consent = await h.new_owner(client)
             speech = (await client.get("/api/v1/capabilities")).json()["speech"]
-            replies = [await client.post("/api/v1/speech/live", headers=auth, json={"kind": kind, "language": language})
-                       for kind, language in (("listen", "vi"), ("listen", "en"), ("speak", "vi"))]
+            replies = [await client.post("/api/v1/speech/live", headers=auth, json=body)
+                       for body in ({"kind": "listen", "language": "vi"}, {"kind": "listen", "language": "en"},
+                                    {"kind": "speak", "language": "vi"}, {"kind": "speak", "voice": "male"})]
             stranger = await client.post("/api/v1/speech/live", json={"kind": "speak"})
             return speech, replies, stranger
 
@@ -540,13 +541,15 @@ def test_live_connection_gives_the_browser_a_locked_token_but_never_the_key(tmp_
     assert all(reply.status_code == 200 and "test-key" not in reply.text for reply in replies)
     assert replies[0].json()["url"].endswith("?access_token=auth_tokens/one-use")
     assert {key for key, _ in fake.requests} == {"test-key"}
-    listen, english, speak = (body["bidiGenerateContentSetup"] for _, body in fake.requests)
+    listen, english, speak, male = (body["bidiGenerateContentSetup"] for _, body in fake.requests)
     assert all(body["uses"] == 1 for _, body in fake.requests)
     assert listen["inputAudioTranscription"]["languageCodes"] == ["vi-VN", "en-US"]
     assert "PostgreSQL" in listen["inputAudioTranscription"]["customVocabulary"]
     assert english["inputAudioTranscription"]["languageCodes"] == ["en-US"]
     # The voice is told to read, so the token is of little use for anything else.
     assert "Never answer" in speak["systemInstruction"]["parts"][0]["text"]
+    names = [setup["generationConfig"]["speechConfig"]["voiceConfig"]["prebuiltVoiceConfig"]["voiceName"] for setup in (speak, male)]
+    assert names == ["Kore", "Charon"]
 
 
 def test_live_connection_needs_the_speech_consent_and_reports_an_outage(tmp_path, monkeypatch):

@@ -1,9 +1,10 @@
 'use client';
 
 import { useEffect, useRef, useState, type ComponentProps } from 'react';
-import { AlertCircle, X } from 'lucide-react';
+import { AlertCircle, Captions, CaptionsOff, X } from 'lucide-react';
 import { TraceDisclosure } from '@/components/interview/TraceDisclosure';
 import { useT, type Message } from '@/lib/i18n';
+import type { Interviewer } from '@/lib/interviewers';
 import { BROWSER_SPEECH, type SpeechCapabilities } from '@/lib/speech';
 import type { CallPhase, VoiceCall } from '@/lib/voice/call';
 import type { SpeechTiming } from '@/lib/voice/timing';
@@ -13,9 +14,9 @@ import { AnswerPanel } from './AnswerPanel';
 import { CameraView } from './CameraView';
 import { ControlBar } from './ControlBar';
 import { Conversation } from './Conversation';
-import { InterviewerFace } from './InterviewerFace';
 import { PracticeHelp } from './PracticeHelp';
 import { Question } from './Question';
+import { RoomView } from './RoomView';
 import type { Camera } from './useCamera';
 import { useCallState } from './useCallState';
 
@@ -27,9 +28,39 @@ const PHASE_LABELS: Record<CallPhase, Message> = {
   thinking: 'Đang suy nghĩ',
 };
 
+/** A light that says whose turn it is, and shows the candidate that they are heard. */
+function PhaseDot({ call, phase }: { call: VoiceCall; phase: CallPhase }) {
+  const ring = useRef<HTMLSpanElement>(null);
+  useEffect(() => {
+    if (phase !== 'listening') return;
+    const element = ring.current;
+    let frame = 0;
+    let level = 0;
+    const draw = () => {
+      level += (call.micLevel - level) * 0.25;
+      if (element) element.style.transform = `scale(${(1 + level * 1.6).toFixed(2)})`;
+      frame = requestAnimationFrame(draw);
+    };
+    draw();
+    return () => {
+      cancelAnimationFrame(frame);
+      if (element) element.style.transform = '';
+    };
+  }, [call, phase]);
+  const color =
+    phase === 'listening' ? 'bg-success' : phase === 'speaking' ? 'bg-primary' : 'bg-muted';
+  return (
+    <span aria-hidden="true" className="relative h-2 w-2 shrink-0">
+      <span ref={ring} className={`absolute inset-0 rounded-full opacity-40 ${color}`} />
+      <span className={`absolute inset-0 rounded-full ${color}`} />
+    </span>
+  );
+}
+
 /**
- * The interview as a call: one question at a time, the interviewer and the candidate, and a bar of
- * controls. Candidates who type use the same room without the microphone.
+ * The interview in a room: the interviewer sits across the table, with one question at a time, the
+ * answer and a bar of controls in front. Candidates who type use the same room without the
+ * microphone.
  */
 export function InterviewRoom({
   messages,
@@ -40,6 +71,7 @@ export function InterviewRoom({
   disabled,
   paused,
   sessionId,
+  interviewer,
   language,
   speech,
   voiceAvailable,
@@ -69,6 +101,7 @@ export function InterviewRoom({
   disabled: boolean;
   paused: boolean;
   sessionId: string;
+  interviewer: Interviewer;
   language: 'vi' | 'en';
   /** Where speech runs (backend capabilities). */
   speech: SpeechCapabilities;
@@ -166,6 +199,8 @@ export function InterviewRoom({
     window.scrollTo({ top: 0, behavior: 'instant' });
   }, [questionId]);
 
+  const freeArea = useRef<HTMLDivElement>(null);
+  const [hideText, setHideText] = useState(false);
   const historyDialog = useRef<HTMLDialogElement>(null);
   const [historyOpen, setHistoryOpen] = useState(false);
   useEffect(() => {
@@ -174,14 +209,6 @@ export function InterviewRoom({
   }, [historyOpen]);
 
   const phase: CallPhase = isStreaming ? 'thinking' : state.phase;
-  const history = past.length ? (
-    <Conversation messages={past} traces={traces} />
-  ) : (
-    <p className="text-sm leading-relaxed text-muted">
-      {t('Các câu đã hỏi và câu trả lời của bạn sẽ nằm ở đây.')}
-    </p>
-  );
-
   const readQuestion = () => {
     if (!question) return;
     if (talking) {
@@ -194,43 +221,79 @@ export function InterviewRoom({
         sessionId,
         // Without the speech consent only the voices of the browser may read.
         speech: voiceAllowed ? speech : BROWSER_SPEECH,
+        voice: interviewer.voice,
       });
   };
 
+  // Listening without the text is closer to a real interview. Code and what was not read aloud stay.
+  const hidden =
+    hideText && talking && !state.notice && !question?.citations?.some((citation) => citation.code);
+
   return (
-    <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_20rem]">
-      <div className="ui-card rise-in flex flex-col lg:min-h-[calc(100dvh-8.5rem)]">
-        <div className="flex items-center gap-4 border-b border-border-strong px-4 py-4 sm:px-6">
-          <InterviewerFace
-            call={call}
-            phase={phase}
-            className={`shrink-0 ${talking ? 'h-20 w-20 sm:h-28 sm:w-28' : 'h-14 w-14'}`}
-          />
-          <div className="min-w-0 flex-1">
-            <p className="flex flex-wrap items-center gap-2 text-sm font-semibold">
-              {t('Người phỏng vấn AI')}
+    <div className="flex min-h-[calc(100dvh-2.5rem)] flex-col gap-3">
+      <RoomView
+        call={call}
+        phase={phase}
+        paused={paused}
+        interviewer={interviewer}
+        area={freeArea}
+      />
+      {/* The header of the page lies over the top of the room. */}
+      <div className="relative flex min-h-[36dvh] flex-1 sm:min-h-[31dvh] flex-col pt-[3.75rem]">
+        <div className="relative flex items-start justify-between gap-3 sm:absolute sm:inset-x-0">
+          <div className="room-glass rounded-2xl px-4 py-2.5">
+            <p className="flex flex-wrap items-center gap-x-2 text-sm font-semibold">
+              {t('{0}, người phỏng vấn AI', interviewer.name)}
               {practice && (
                 <span className="rounded-md bg-secondary px-1.5 py-0.5 text-[11px] font-medium text-muted">
                   {t('Luyện tập')}
                 </span>
               )}
             </p>
-            <p role="status" className="text-sm text-muted">
+            <p role="status" className="flex items-center gap-2 text-sm text-muted">
+              <PhaseDot call={call} phase={phase} />
               {phase === 'listening' && state.muted ? t('Micro đang tắt') : t(PHASE_LABELS[phase])}
             </p>
           </div>
           {talking && camera.stream && (
             <CameraView
               stream={camera.stream}
-              className="h-20 w-[6.5rem] shrink-0 rounded-xl sm:h-28 sm:w-36"
+              className="h-20 w-[6.5rem] shrink-0 rounded-2xl shadow-lift ring-1 ring-white/20 sm:h-36 sm:w-48"
             />
           )}
         </div>
+        <div ref={freeArea} className="flex-1" />
+      </div>
 
-        <div className="flex-1 space-y-3 px-4 py-5 sm:px-6 sm:py-6">
+      <div className="room-glass relative mx-auto w-full max-w-3xl rounded-3xl">
+        <div className="space-y-3 px-4 py-4 sm:px-6">
           {question && (
-            <div aria-live="polite" className="max-w-[62ch]">
-              <Question key={question.id} message={question} />
+            <div className="flex items-start justify-between gap-3">
+              {hidden ? (
+                <p className="py-1 text-base text-muted">
+                  {t('Bạn đang chỉ nghe, câu hỏi không hiện chữ.')}
+                </p>
+              ) : (
+                <div aria-live="polite" className="min-w-0">
+                  <Question key={question.id} message={question} />
+                </div>
+              )}
+              {talking && (
+                <button
+                  type="button"
+                  aria-pressed={hideText}
+                  aria-label={t('Chỉ nghe, ẩn chữ của câu hỏi')}
+                  title={t('Chỉ nghe, ẩn chữ của câu hỏi')}
+                  onClick={() => setHideText(!hideText)}
+                  className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-muted transition-colors hover:bg-item-hover hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+                >
+                  {hideText ? (
+                    <CaptionsOff className="h-5 w-5" aria-hidden="true" />
+                  ) : (
+                    <Captions className="h-5 w-5" aria-hidden="true" />
+                  )}
+                </button>
+              )}
             </div>
           )}
           {question?.traceTurnId && traces[question.traceTurnId] && (
@@ -251,7 +314,7 @@ export function InterviewRoom({
 
         <section
           aria-label={t('Phần trả lời của bạn')}
-          className="space-y-3 border-t border-border-strong px-4 py-4 sm:px-6"
+          className="space-y-3 border-t border-white/10 px-4 py-4 sm:px-6"
         >
           {!isStreaming && failedTurnId && traces[failedTurnId] && (
             <TraceDisclosure steps={traces[failedTurnId]} failed />
@@ -280,30 +343,22 @@ export function InterviewRoom({
             onJoinCall={onJoinCall}
           />
         </section>
-
-        <ControlBar
-          call={call}
-          state={state}
-          phase={phase}
-          talking={talking}
-          voiceAvailable={voiceAvailable}
-          camera={camera}
-          disabled={disabled || joining}
-          onModeChange={onModeChange}
-          onReadQuestion={readQuestion}
-          onShowHistory={() => setHistoryOpen(true)}
-          onEnd={onEnd}
-        />
       </div>
 
-      <aside
-        aria-label={t('Đã hỏi')}
-        tabIndex={0}
-        className="ui-card hidden max-h-[calc(100dvh-8.5rem)] overflow-y-auto p-5 lg:sticky lg:top-24 lg:block"
-      >
-        <h2 className="mb-3 text-sm font-semibold">{t('Đã hỏi')}</h2>
-        {history}
-      </aside>
+      <ControlBar
+        call={call}
+        state={state}
+        phase={phase}
+        talking={talking}
+        voiceAvailable={voiceAvailable}
+        camera={camera}
+        disabled={disabled || joining}
+        onModeChange={onModeChange}
+        onReadQuestion={readQuestion}
+        onShowHistory={() => setHistoryOpen(true)}
+        onEnd={onEnd}
+      />
+
       <dialog
         ref={historyDialog}
         aria-label={t('Đã hỏi')}
@@ -311,7 +366,7 @@ export function InterviewRoom({
         onClick={(event) => {
           if (event.target === event.currentTarget) setHistoryOpen(false);
         }}
-        className="mx-0 mb-0 mt-auto max-h-[85dvh] w-full max-w-none rounded-t-[1.75rem] border border-border-strong bg-surface p-0 text-foreground backdrop:bg-black/40"
+        className="mx-0 mb-0 mt-auto max-h-[85dvh] w-full max-w-none rounded-t-[1.75rem] border border-border-strong bg-surface p-0 text-foreground backdrop:bg-black/40 sm:my-0 sm:ml-auto sm:h-dvh sm:max-h-none sm:w-[26rem] sm:rounded-l-[1.75rem] sm:rounded-tr-none"
       >
         {historyOpen && (
           <div className="p-5">
@@ -326,7 +381,13 @@ export function InterviewRoom({
                 <X className="h-5 w-5" aria-hidden="true" />
               </button>
             </div>
-            {history}
+            {past.length ? (
+              <Conversation messages={past} traces={traces} />
+            ) : (
+              <p className="text-sm leading-relaxed text-muted">
+                {t('Các câu đã hỏi và câu trả lời của bạn sẽ nằm ở đây.')}
+              </p>
+            )}
           </div>
         )}
       </dialog>
