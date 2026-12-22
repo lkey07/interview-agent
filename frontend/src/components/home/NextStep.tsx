@@ -1,9 +1,17 @@
 import { getT } from '@/lib/i18n/server';
 import Link from 'next/link';
-import { ArrowRight, CheckCircle2, Circle } from 'lucide-react';
+import { ArrowRight, CalendarDays, CheckCircle2, Circle } from 'lucide-react';
+import {
+  countdownWords,
+  daysUntil,
+  nextInterview,
+  practiceHref,
+  readinessCounts,
+} from '@/lib/readiness';
 import { shortDate, UNFINISHED, type SessionSummary } from '@/lib/sessions';
 import { scoreWords } from '@/lib/wording';
 import type { CoachResponse } from '@/types/coach';
+import type { JobReadiness } from '@/types/interview';
 
 const formatScore = (value: number, locale: string) =>
   value.toLocaleString(locale, { minimumFractionDigits: 1, maximumFractionDigits: 1 });
@@ -40,13 +48,53 @@ async function Step({
   );
 }
 
+/** The nearest real interview the candidate set, and what of its job description is still open. */
+async function Countdown({ job, sessions }: { job: JobReadiness; sessions: SessionSummary[] }) {
+  const t = await getT();
+  const counts = readinessCounts(job);
+  const practice = practiceHref(job.jd_id, sessions);
+  return (
+    <section className="rise-in mt-4 flex flex-wrap items-center gap-x-4 gap-y-3 rounded-[1.75rem] border border-border-strong bg-surface px-5 py-4 sm:px-6">
+      <CalendarDays className="h-5 w-5 shrink-0 text-primary" aria-hidden="true" />
+      <p className="min-w-0 flex-1 basis-52 text-sm">
+        <span className="block font-semibold">
+          {countdownWords(daysUntil(job.interview_date as string), t)} · {job.role}
+        </span>
+        <span className="block text-muted">
+          {counts.weak + counts.notAsked === 0
+            ? t('Mọi yêu cầu của JD đã được chứng minh.')
+            : t('{0} yêu cầu còn yếu, {1} chưa hỏi.', counts.weak, counts.notAsked)}
+        </span>
+      </p>
+      <span className="flex flex-wrap gap-x-4 text-sm">
+        <Link
+          href="/memory"
+          className="inline-flex min-h-9 items-center font-medium text-primary underline-offset-4 hover:underline"
+        >
+          {t('Xem bản đồ')}
+        </Link>
+        {practice && counts.weak + counts.notAsked > 0 && (
+          <Link
+            href={practice}
+            className="inline-flex min-h-9 items-center font-medium text-primary underline-offset-4 hover:underline"
+          >
+            {t('Luyện tiếp với JD này')}
+          </Link>
+        )}
+      </span>
+    </section>
+  );
+}
+
 /** The home page of someone who has practised before: the one thing to do next, and the last result. */
 export async function NextStep({
   sessions,
   coach,
+  readiness,
 }: {
   sessions: SessionSummary[];
   coach: CoachResponse | null;
+  readiness: JobReadiness[];
 }) {
   const t = await getT();
   const open = sessions.find((item) => UNFINISHED.has(item.status));
@@ -54,6 +102,7 @@ export async function NextStep({
   const weak = coach?.plan?.focuses.filter((focus) => focus.status === 'active') ?? [];
   const exercises = weak.flatMap((focus) => focus.exercises);
   const done = exercises.filter((exercise) => exercise.passed).length;
+  const upcoming = nextInterview(readiness);
 
   return (
     <div className="min-w-0">
@@ -112,6 +161,8 @@ export async function NextStep({
           </p>
         </section>
       ) : null}
+
+      {upcoming && <Countdown job={upcoming} sessions={sessions} />}
 
       {last && (
         <Link

@@ -57,6 +57,36 @@ test('an interview goes from the documents to the result', async ({ page }) => {
   await expect(page.getByText('Buổi gần nhất')).toBeVisible();
 });
 
+test('the readiness map counts down to the interview and leads back to that job', async ({
+  page,
+}) => {
+  await signIn(page);
+  await startInterview(page);
+  await page.goto('/memory');
+  const map = page.locator('section', {
+    has: page.getByRole('heading', { name: 'Bạn đã sẵn sàng cho JD tới đâu' }),
+  });
+  await expect(map.getByText('0/2 yêu cầu đã chứng minh')).toBeVisible();
+  await expect(map.getByText('“Biết tối ưu truy vấn SQL”')).toBeVisible();
+  await expect(map.getByText('Còn yếu · 3/5')).toBeVisible();
+  await expectUsable(page);
+
+  const inFiveDays = new Date(Date.now() + 5 * 86_400_000).toLocaleDateString('en-CA', {
+    timeZone: 'Asia/Ho_Chi_Minh',
+  });
+  await map.getByLabel('Ngày phỏng vấn thật').fill(inFiveDays);
+  await map.getByRole('button', { name: 'Lưu ngày' }).click();
+  await expect(map.getByText('Còn 5 ngày tới buổi phỏng vấn')).toBeVisible();
+
+  await page.goto('/');
+  await expect(page.getByText('Còn 5 ngày tới buổi phỏng vấn · Backend Engineer')).toBeVisible();
+  await expect(page.getByText('1 yêu cầu còn yếu, 1 chưa hỏi.')).toBeVisible();
+  await page.getByRole('link', { name: 'Luyện tiếp với JD này' }).click();
+  await expect(page).toHaveURL(/\/candidate\/consent\?.*jd=jd/);
+  await page.getByRole('button', { name: 'Đồng ý và tiếp tục' }).click();
+  await expect(page.getByText('Dùng lại CV và mô tả công việc lần trước')).toBeVisible();
+});
+
 test('a practice interview gives hints and lets the last answer be redone', async ({ page }) => {
   await signIn(page);
   await page.goto('/');

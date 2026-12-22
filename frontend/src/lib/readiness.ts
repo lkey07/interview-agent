@@ -1,0 +1,40 @@
+import type { Translate } from '@/lib/i18n';
+import { startHref, type SessionSummary } from '@/lib/sessions';
+import type { JobReadiness } from '@/types/interview';
+
+/** Whole days from today in Vietnam to a 'YYYY-MM-DD' date; negative once it has passed. */
+export function daysUntil(day: string, now = new Date()): number {
+  const today = now.toLocaleDateString('en-CA', { timeZone: 'Asia/Ho_Chi_Minh' });
+  return Math.round((Date.parse(day) - Date.parse(today)) / 86_400_000);
+}
+
+export function countdownWords(days: number, t: Translate): string {
+  if (days > 0) return t('Còn {0} ngày tới buổi phỏng vấn', days);
+  return days === 0 ? t('Phỏng vấn hôm nay') : t('Ngày phỏng vấn đã qua');
+}
+
+export function readinessCounts(job: JobReadiness) {
+  const count = (status: string) => job.items.filter((item) => item.status === status).length;
+  return { proven: count('proven'), weak: count('weak'), notAsked: count('not_asked') };
+}
+
+/** The job description whose interview is the nearest one still ahead. */
+export function nextInterview(readiness: JobReadiness[], now = new Date()) {
+  return readiness
+    .filter((job) => job.interview_date && daysUntil(job.interview_date, now) >= 0)
+    .sort((a, b) => (a.interview_date as string).localeCompare(b.interview_date as string))[0];
+}
+
+/** A new interview with the documents of the last one for this job description, while they are kept. */
+export function practiceHref(jdId: string, sessions: SessionSummary[]): string | null {
+  const last = sessions.find((item) => item.jd_id === jdId && item.cv_id);
+  if (!last) return null;
+  return startHref({
+    role: last.role,
+    level: last.level,
+    duration: last.duration_min,
+    language: last.language ?? 'vi',
+    mode: last.mode,
+    jd: jdId,
+  });
+}

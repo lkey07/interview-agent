@@ -24,6 +24,7 @@ import {
 } from '@/lib/interview-options';
 import type { SessionSummary } from '@/lib/sessions';
 import type { CoachResponse } from '@/types/coach';
+import type { ProgressDashboard } from '@/types/interview';
 
 export const dynamic = 'force-dynamic';
 
@@ -126,9 +127,10 @@ export default async function HomePage({
 }) {
   const t = await getT();
   const token = (await cookies()).get('ia_access_token')?.value;
-  const [list, coach] = await Promise.all([
+  const [list, coach, progress] = await Promise.all([
     read<{ sessions: SessionSummary[] }>('/api/v1/sessions', token),
     read<CoachResponse>('/api/v1/coach', token),
+    read<ProgressDashboard>('/api/v1/memory/progress', token),
   ]);
   const sessions = list?.sessions ?? [];
   const last = sessions[0];
@@ -159,7 +161,7 @@ export default async function HomePage({
           aria-label={t('Bắt đầu luyện phỏng vấn')}
         >
           {sessions.length > 0 ? (
-            <NextStep sessions={sessions} coach={coach} />
+            <NextStep sessions={sessions} coach={coach} readiness={progress?.readiness ?? []} />
           ) : (
             <div className="min-w-0">
               <span className="rise-in ui-chip text-primary">

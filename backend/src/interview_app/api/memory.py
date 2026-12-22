@@ -9,7 +9,12 @@ from interview_app.features.feedback.schedule import (
     schedule_practice,
 )
 from interview_app.features.knowledge.catalog import load_catalog
-from interview_core.contracts import CandidateMemory, MemoryUpdateInput, Principal
+from interview_core.contracts import (
+    CandidateMemory,
+    InterviewDateInput,
+    MemoryUpdateInput,
+    Principal,
+)
 from interview_core.errors import CoreError
 from interview_core.memory_guard import (
     DEFAULT_RETENTION_DAYS,
@@ -148,6 +153,7 @@ def register_memory_routes(
                 sessions=list(existing.sessions),
                 improvement_plan=improvement_plan,
                 candidate_note=candidate_note,
+                job_targets=list(existing.job_targets),
                 retention_days=retention_days,
                 updated_at=iso_from_timestamp(now_ts),
                 expires_at=iso_from_timestamp(now_ts + retention_days * 86400),
@@ -166,6 +172,22 @@ def register_memory_routes(
             "sanitized_pii_types": sanitized_types,
             "available_competencies": _list_available_competencies(catalog),
         }
+
+    @app.put("/api/v1/memory/job-targets/{jd_id}")
+    async def set_interview_date(jd_id: str, body: InterviewDateInput, request: Request):
+        principal = await resolve_principal(request)
+        memory = await memory_store.memory_read(principal.owner_id)
+        targets = memory.job_targets if memory is not None else []
+        if not any(item.jd_id == jd_id for item in targets):
+            raise CoreError("JOB_TARGET_NOT_FOUND", status=404)
+        saved = await memory_store.memory_write(principal.owner_id, memory.model_copy(update={
+            "job_targets": [
+                item.model_copy(update={"interview_date": body.interview_date})
+                if item.jd_id == jd_id else item
+                for item in targets
+            ],
+        }))
+        return build_progress_dashboard(saved, principal.owner_id).model_dump(mode="json")
 
     @app.delete("/api/v1/memory")
     async def delete_memory(request: Request):

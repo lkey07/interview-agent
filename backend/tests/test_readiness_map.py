@@ -1,0 +1,141 @@
+"""Readiness map: every requirement of each job description practised for is shown as proven, weak or
+not asked yet, with the real interview date the candidate set for that posting."""
+
+import asyncio
+from datetime import date
+from types import SimpleNamespace
+
+import httpx
+from fastapi import FastAPI
+from fastapi.responses import JSONResponse
+from test_answer_again import graders
+
+from evals.uc06.cases import GOOD_ANSWERS, ScriptedModerator, _NoopPrivacy, make_state
+from interview_app.adapters.grading.council import GradingCouncil
+from interview_app.adapters.storage.memory_store import InMemoryCandidateMemoryStore
+from interview_app.api.memory import register_memory_routes
+from interview_core.assessment import AssessmentService
+from interview_core.contracts import (
+    CallContext,
+    CompetencyProfile,
+    JobRequirement,
+    JobTarget,
+    MemorySessionRecord,
+    Requirement,
+    SourceRef,
+)
+from interview_core.errors import CoreError
+from interview_core.llm import Budget
+from interview_core.memory_guard import (
+    MAX_JOB_TARGETS,
+    audit_memory_pii,
+    build_progress_dashboard,
+    merge_session_into_memory,
+)
+
+
+def target(jd_id="jd-a", *requirements, role="Backend Developer"):
+    return JobTarget(jd_id=jd_id, role=role, last_practiced="2026-12-20T00:00:00Z", requirements=[
+        JobRequirement(competency_id=cid, weight=weight, quote=quote) for cid, weight, quote in requirements
+    ] or [JobRequirement(competency_id="DATABASE", weight=1, quote="SQL")])
+
+
+def merged(existing, scores, job_target=None, sid="s", date="2026-12-21T00:00:00Z", role="Backend Developer"):
+    session = MemorySessionRecord(session_id=sid, date=date, role=role, scores=scores)
+    return merge_session_into_memory(existing, candidate_id="c", session=session, improvement_plan_text="",
+                                     now_ts=1_800_000_000, job_target=job_target)
+
+
+def statuses(memory, jd_id="jd-a"):
+    board = build_progress_dashboard(memory, "c")
+    readiness = next(item for item in board.readiness if item.jd_id == jd_id)
+    return [(item.competency_id, item.status, item.latest_score) for item in readiness.items]
+
+
+def test_each_requirement_is_proven_weak_or_not_asked_with_what_needs_work_first():
+    jd = target("jd-a", ("DATABASE", 0.5, "Tối ưu truy vấn PostgreSQL"), ("API", 0.3, "REST"), ("CACHE", 0.2, "Redis"))
+    memory = merged(None, {"DATABASE": 4, "API": 2}, jd)
+    assert statuses(memory) == [("API", "weak", 2), ("CACHE", "not_asked", None), ("DATABASE", "proven", 4)]
+    # The latest score decides, whichever posting it was practised for.
+    memory = merged(memory, {"API": 5}, target("jd-b", ("API", 1, "API")), sid="s2", date="2026-12-22T00:00:00Z")
+    assert statuses(memory)[-1] == ("API", "proven", 5)
+    assert statuses(memory)[0] == ("CACHE", "not_asked", None)
+
+
+def test_postings_are_kept_newest_first_with_their_interview_date_and_survive_a_role_change():
+    memory = merged(None, {"DATABASE": 3}, target("jd-a"))
+    memory = memory.model_copy(update={"job_targets": [
+        memory.job_targets[0].model_copy(update={"interview_date": date(2027, 1, 5)}),
+    ]})
+    memory = merged(memory, {"DATABASE": 4}, target("jd-b", role="Data Engineer"), sid="s2", role="Data Engineer")
+    memory = merged(memory, {"DATABASE": 4}, target("jd-a"), sid="s3")
+    assert [item.jd_id for item in memory.job_targets] == ["jd-a", "jd-b"]
+    assert str(memory.job_targets[0].interview_date) == "2027-01-05"
+    for index in range(MAX_JOB_TARGETS + 2):
+        memory = merged(memory, {"DATABASE": 4}, target(f"jd-{index}"), sid=f"x{index}")
+    assert len(memory.job_targets) == MAX_JOB_TARGETS
+    assert memory.job_targets[0].jd_id == f"jd-{MAX_JOB_TARGETS + 1}"
+
+
+def test_a_line_with_a_recruiters_contact_is_not_kept():
+    jd = target("jd-a", ("DATABASE", 1, "Gửi CV tới hr@example.com hoặc 0912345678"), ("API", 1, "Thiết kế REST API"))
+    memory = merged(None, {"DATABASE": 4}, jd)
+    assert [item.quote for item in memory.job_targets[0].requirements] == ["", "Thiết kế REST API"]
+    assert audit_memory_pii(memory) == []
+
+
+def test_grading_saves_the_requirements_of_the_sessions_job_description():
+    async def run():
+        state = make_state({"q-db-1": GOOD_ANSWERS["q-db-1"], "q-api-1": GOOD_ANSWERS["q-api-1"]})
+        ref = SourceRef(source_id="jd", version="1", chunk_id="jd-1", quote="Hiểu về chỉ mục và SQL")
+        state.profile = CompetencyProfile(role="Backend Developer", target_level="junior", required_competencies=[
+            Requirement(competency_id="DATABASE", weight=0.6, source_ref=ref),
+            Requirement(competency_id="QUALITY", weight=0.4, source_ref=ref.model_copy(update={"quote": "Viết unit test"})),
+        ])
+        memories = InMemoryCandidateMemoryStore()
+        council = GradingCouncil(ScriptedModerator(), SimpleNamespace(timeout=30), models=graders(),
+                                 rubric_version="council-rubric-v2")
+        deps = SimpleNamespace(grader=council, privacy=_NoopPrivacy(),
+                               memory=memories, clock=SimpleNamespace(now=lambda: 1_800_000_000), trace=None)
+        ctx = CallContext(owner_id=state.owner_id, session_id=state.session_id, run_id="run", operation_id="op")
+        await AssessmentService(SimpleNamespace(), deps).finish(state, ctx, Budget(max_tools=4, timeout=60))
+        return await memories.memory_read(state.owner_id)
+
+    memory = asyncio.run(run())
+    [saved] = memory.job_targets
+    assert (saved.jd_id, [(item.competency_id, item.quote) for item in saved.requirements]) == (
+        "jd", [("DATABASE", "Hiểu về chỉ mục và SQL"), ("QUALITY", "Viết unit test")])
+    assert statuses(memory, "jd") == [("QUALITY", "not_asked", None), ("DATABASE", "proven", 4)]
+
+
+def api(memories):
+    app = FastAPI()
+
+    async def resolve(token):
+        return SimpleNamespace(owner_id=token, role="candidate")
+
+    @app.exception_handler(CoreError)
+    async def core_error(_request, exc):
+        return JSONResponse(exc.public(), status_code=exc.status)
+
+    register_memory_routes(app, memory_store=memories, identity=SimpleNamespace(resolve=resolve),
+                           clock=SimpleNamespace(now=lambda: 1_800_000_000), catalog=SimpleNamespace(competencies={}))
+    return httpx.AsyncClient(transport=httpx.ASGITransport(app), base_url="http://test",
+                             headers={"Authorization": "Bearer c"})
+
+
+def test_the_interview_date_is_set_per_posting_and_kept_when_the_memory_is_edited():
+    async def run():
+        memories = InMemoryCandidateMemoryStore()
+        await memories.memory_write("c", merged(None, {"DATABASE": 4}, target("jd-a")))
+        async with api(memories) as client:
+            board = (await client.put("/api/v1/memory/job-targets/jd-a", json={"interview_date": "2027-01-05"})).json()
+            assert board["readiness"][0]["interview_date"] == "2027-01-05"
+            assert (await client.put("/api/v1/memory/job-targets/jd-x", json={"interview_date": None})).status_code == 404
+            assert (await client.put("/api/v1/memory/job-targets/jd-a", json={"interview_date": "soon"})).status_code == 422
+            edited = (await client.put("/api/v1/memory", json={"candidate_note": "Hỏi thêm về index"})).json()
+            assert edited["dashboard"]["readiness"][0]["interview_date"] == "2027-01-05"
+            cleared = (await client.put("/api/v1/memory/job-targets/jd-a", json={"interview_date": None})).json()
+            assert cleared["readiness"][0]["interview_date"] is None
+
+    asyncio.run(run())

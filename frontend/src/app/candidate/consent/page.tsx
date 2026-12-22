@@ -185,8 +185,11 @@ export default function CandidateConsentPage() {
     void fetch('/api/v1/interviews/sessions', { cache: 'no-store' })
       .then((response) => (response.ok ? response.json() : null))
       .then((data: { sessions?: SessionSummary[] } | null) => {
-        if (!disposed)
-          setPrevious(data?.sessions?.find((item) => item.cv_id && item.jd_id) ?? null);
+        if (disposed) return;
+        // Coming from the readiness map: the documents of that job description.
+        const jd = new URLSearchParams(window.location.search).get('jd');
+        const usable = (data?.sessions ?? []).filter((item) => item.cv_id && item.jd_id);
+        setPrevious(usable.find((item) => item.jd_id === jd) ?? usable[0] ?? null);
       })
       .catch(() => undefined);
     return () => {

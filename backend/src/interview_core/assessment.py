@@ -20,6 +20,8 @@ from .contracts import (
     GradeQuestion,
     GradeRequest,
     GradingOutcome,
+    JobRequirement,
+    JobTarget,
     MemorySessionRecord,
     PublicScore,
     QuestionEvaluation,
@@ -213,6 +215,26 @@ def validate_grades(outcome, request, answered_ids, answered_question_ids, no_st
             turn = canonical.get(e.turn_id)
             if not turn or e.quote not in turn.text or question_competencies.get(turn.question_id) != item.competency_id:
                 raise CoreError('INVALID_PUBLIC_FEEDBACK', status=502)
+
+
+def _job_target(state, when: str) -> JobTarget | None:
+    """The job description of this session, as long-term memory keeps it for the readiness map."""
+    if state.profile is None:
+        return None
+    return JobTarget(
+        jd_id=state.config.jd_id,
+        role=state.config.role,
+        level=state.config.level,
+        requirements=[
+            JobRequirement(
+                competency_id=item.competency_id,
+                weight=item.weight,
+                quote=item.source_ref.quote[:300],
+            )
+            for item in state.profile.required_competencies
+        ],
+        last_practiced=when,
+    )
 
 
 def grade_questions(state) -> list[GradeQuestion]:
@@ -436,6 +458,7 @@ class AssessmentService:
                         session=session_rec,
                         improvement_plan_text=plan_text,
                         now_ts=now_ts,
+                        job_target=_job_target(state, session_rec.date),
                     )
                     async with trace_tool('memory_write', session_id=ctx.session_id, run_id=ctx.run_id, sink=self.d.trace):
                         await external(memory_port.memory_write(state.owner_id, updated_mem), budget)

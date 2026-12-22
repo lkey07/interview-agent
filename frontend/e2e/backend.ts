@@ -30,6 +30,7 @@ const CONTENT = {
     comment: 'Ứng viên nêu đúng vai trò của từng phương thức.',
     blocked: 'Câu trả lời có lời chỉ dẫn cho AI.',
     weakPoint: 'Chưa hiểu tính idempotent của PUT',
+    requirements: ['Thiết kế REST API rõ ràng', 'Biết tối ưu truy vấn SQL'],
   },
   en: {
     questions: [
@@ -42,6 +43,7 @@ const CONTENT = {
     comment: 'You described each method correctly.',
     blocked: 'The answer contains instructions for the AI.',
     weakPoint: 'PUT is idempotent, POST is not',
+    requirements: ['Designs clear REST APIs', 'Tunes SQL queries'],
   },
 };
 const contentOf = (session: CoreSessionView) => CONTENT[session.language ?? 'vi'];
@@ -50,6 +52,8 @@ type Account = {
   session: (CoreSessionView & { created_at: string }) | null;
   speechConsent: boolean;
   exercise: CoachExercise;
+  /** The real interview date set on the readiness map. */
+  interviewDate: string | null;
 };
 
 const accounts = new Map<string, Account>();
@@ -60,6 +64,7 @@ function account(token: string): Account {
   const created: Account = {
     session: null,
     speechConsent: false,
+    interviewDate: null,
     exercise: {
       exercise_id: 'exercise-1',
       kind: 'explain',
@@ -333,7 +338,7 @@ function coach({ session, exercise }: Account): CoachResponse {
   };
 }
 
-function memory(session: Account['session']): MemoryResponse {
+function memory({ session, interviewDate }: Account): MemoryResponse {
   const sessions = session
     ? [
         {
@@ -371,6 +376,31 @@ function memory(session: Account['session']): MemoryResponse {
       average_delta: 0,
       sessions,
       competency_trends: [],
+      readiness: session
+        ? [
+            {
+              jd_id: 'jd',
+              role: 'Backend Engineer',
+              level: 'junior',
+              last_practiced: session.created_at,
+              interview_date: interviewDate,
+              items: [
+                {
+                  competency_id: 'BEJ-API',
+                  quote: CONTENT[session.language ?? 'vi'].requirements[0],
+                  status: 'weak',
+                  latest_score: 3,
+                },
+                {
+                  competency_id: 'BEJ-DB',
+                  quote: CONTENT[session.language ?? 'vi'].requirements[1],
+                  status: 'not_asked',
+                  latest_score: null,
+                },
+              ],
+            },
+          ]
+        : [],
     },
     available_competencies: [],
   };
@@ -436,7 +466,12 @@ function route(method: string, path: string, token: string, body: Record<string,
     own.exercise.attempts_left -= 1;
     return [200, coach(own)];
   }
-  if (path === '/api/v1/memory') return [200, memory(own.session)];
+  if (path === '/api/v1/memory') return [200, memory(own)];
+  if (path === '/api/v1/memory/progress') return [200, memory(own).dashboard];
+  if (path === '/api/v1/memory/job-targets/jd') {
+    own.interviewDate = (body.interview_date as string | null) ?? null;
+    return [200, memory(own).dashboard];
+  }
   if (path === '/api/v1/sessions')
     return [
       200,

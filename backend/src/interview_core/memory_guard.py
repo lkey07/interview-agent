@@ -10,13 +10,17 @@ from .contracts import (
     CandidateMemory,
     CompetencyProgressPoint,
     CompetencyProgressTrend,
+    JobReadiness,
+    JobTarget,
     MemorySessionRecord,
     ProgressDashboard,
+    ReadinessItem,
 )
 from .errors import CoreError
 
 DEFAULT_RETENTION_DAYS = 90
 WEAK_SCORE_THRESHOLD = 3
+MAX_JOB_TARGETS = 5
 
 ALLOWED_MEMORY_TOP_KEYS = frozenset({
     'candidate_id',
@@ -26,6 +30,7 @@ ALLOWED_MEMORY_TOP_KEYS = frozenset({
     'sessions',
     'improvement_plan',
     'candidate_note',
+    'job_targets',
     'retention_days',
     'updated_at',
     'expires_at',
@@ -163,7 +168,10 @@ _CV_SECTION_HEADERS = (
     re.compile(r'^(?:#{1,3}\s*)?(?:mục\s+tiêu\s+nghề\s+nghiệp|career\s+objective|summary)\b', re.IGNORECASE | re.MULTILINE),
 )
 
-_OPAQUE_OR_TIME_KEYS = frozenset({'candidate_id', 'session_id', 'date', 'updated_at', 'expires_at'})
+_OPAQUE_OR_TIME_KEYS = frozenset({
+    'candidate_id', 'session_id', 'date', 'updated_at', 'expires_at',
+    'jd_id', 'last_practiced', 'interview_date',
+})
 
 
 def iso_from_timestamp(ts: float) -> str:
@@ -259,12 +267,27 @@ def sanitize_memory(memory: CandidateMemory) -> tuple[CandidateMemory, list[str]
             session.model_copy(update={'role': session_role, 'scores': clean_scores})
         )
 
+    clean_targets: list[JobTarget] = []
+    for target in memory.job_targets:
+        target_role, t_cats = sanitize_memory_text(target.role)
+        all_categories.update(t_cats)
+        if '[REDACTED]' in target_role or not target_role:
+            target_role = clean_role or 'Software role'
+        requirements = []
+        for requirement in target.requirements:
+            quote, q_cats = sanitize_memory_text(requirement.quote)
+            all_categories.update(q_cats)
+            # A job description can carry a recruiter's contact; such a line is not worth showing.
+            requirements.append(requirement.model_copy(update={'quote': '' if '[REDACTED]' in quote else quote}))
+        clean_targets.append(target.model_copy(update={'role': target_role, 'requirements': requirements}))
+
     cleaned = memory.model_copy(update={
         'target_role': clean_role,
         'weak_competencies': clean_weak,
         'improvement_plan': clean_plan,
         'candidate_note': clean_note[:1000].rstrip(),
         'sessions': clean_sessions,
+        'job_targets': clean_targets,
     })
     return cleaned, sorted(all_categories)
 
@@ -323,6 +346,7 @@ def merge_session_into_memory(
     session: MemorySessionRecord,
     improvement_plan_text: str,
     now_ts: float,
+    job_target: JobTarget | None = None,
     weak_threshold: int = WEAK_SCORE_THRESHOLD,
     default_retention_days: int = DEFAULT_RETENTION_DAYS,
 ) -> CandidateMemory:
@@ -359,6 +383,13 @@ def merge_session_into_memory(
     if not clean_plan and existing and not role_changed:
         clean_plan = existing.improvement_plan
 
+    job_targets = list(existing.job_targets) if existing else []
+    if job_target is not None:
+        same = next((item for item in job_targets if item.jd_id == job_target.jd_id), None)
+        if same is not None and job_target.interview_date is None:
+            job_target = job_target.model_copy(update={'interview_date': same.interview_date})
+        job_targets = [job_target, *(item for item in job_targets if item.jd_id != job_target.jd_id)]
+
     draft = CandidateMemory(
         candidate_id=candidate_id,
         target_role=session.role,
@@ -367,6 +398,7 @@ def merge_session_into_memory(
         sessions=merged_sessions,
         improvement_plan=clean_plan,
         candidate_note=existing.candidate_note if existing and not role_changed else '',
+        job_targets=job_targets[:MAX_JOB_TARGETS],
         retention_days=retention_days,
         updated_at=iso_from_timestamp(now_ts),
         expires_at=iso_from_timestamp(now_ts + retention_days * 86400),
@@ -423,6 +455,10 @@ def build_progress_dashboard(
             )
         )
 
+    latest_scores = {
+        competency_id: points[-1].score for competency_id, points in history_by_comp.items()
+    }
+
     return ProgressDashboard(
         candidate_id=candidate_id,
         target_role=memory.target_role,
@@ -434,4 +470,34 @@ def build_progress_dashboard(
         average_delta=avg_delta,
         sessions=ordered_sessions,
         competency_trends=trends,
+        readiness=[_readiness(target, latest_scores) for target in memory.job_targets],
+    )
+
+
+_STATUS_ORDER = {'weak': 0, 'not_asked': 1, 'proven': 2}
+
+
+def _readiness(target: JobTarget, latest_scores: dict[str, int]) -> JobReadiness:
+    """Where the candidate stands on each requirement of one job description.
+
+    A score from any interview counts: a competency shown for one posting is shown for all.
+    """
+    items = []
+    for requirement in sorted(target.requirements, key=lambda item: -item.weight):
+        score = latest_scores.get(requirement.competency_id)
+        status = 'not_asked' if score is None else 'weak' if score <= WEAK_SCORE_THRESHOLD else 'proven'
+        items.append(ReadinessItem(
+            competency_id=requirement.competency_id,
+            quote=requirement.quote,
+            status=status,
+            latest_score=score,
+        ))
+    items.sort(key=lambda item: _STATUS_ORDER[item.status])
+    return JobReadiness(
+        jd_id=target.jd_id,
+        role=target.role,
+        level=target.level,
+        last_practiced=target.last_practiced,
+        interview_date=target.interview_date,
+        items=items,
     )
