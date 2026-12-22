@@ -19,11 +19,7 @@ logging.basicConfig(level=logging.INFO)
 
 
 def grade(row, compiled):
-    system_error = {
-        "verdict": "Judge Error", "error": "Bộ chấm tạm thời không khả dụng.",
-        "passed": 0, "failed": 0, "errors": 1, "timeout": False,
-        "stdout_truncated": False, "runtime_ms": 0,
-    }
+    system_error = {"verdict": "Judge Error", "error": "The sandbox is unavailable.", "tests": []}
     if row["version"] != VERSION:
         return system_error
     script = str(Path(__file__).with_name("judge.py"))

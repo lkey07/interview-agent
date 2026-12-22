@@ -13,7 +13,7 @@ from .config import DEFAULT_TOKEN_BUDGETS
 from .contracts import Contract
 from .telemetry import TraceEvent
 
-RunAction = Literal['prepare', 'answer', 'finish', 'coding_review']
+RunAction = Literal['prepare', 'answer', 'live', 'finish', 'coding_review']
 RunFocus = Literal[
     'all', 'error', 'pending', 'success_with_issues', 'model_errors', 'tokens',
     'over_budget', 'incomplete_tokens', 'no_model', 'latency', 'blocked', 'tool_errors',
@@ -934,7 +934,7 @@ def aggregate_sessions(
             'created_at': session['created_at'],
             'ready_at': session.get('ready_at'),
             'prepare_runs': action_counts['prepare'],
-            'answer_runs': action_counts['answer'],
+            'answer_runs': action_counts['answer'] + action_counts['live'],
             'finish_runs': action_counts['finish'],
             'coding_review_runs': action_counts['coding_review'],
             **metrics,

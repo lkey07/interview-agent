@@ -68,6 +68,7 @@ class PromptGuardSettings:
 DEFAULT_TOKEN_BUDGETS = {
     'prepare': 128_000,
     'answer': 128_000,
+    'live': 64_000,
     'finish': 256_000,
     'coding_review': 64_000,
 }

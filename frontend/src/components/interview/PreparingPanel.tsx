@@ -1,6 +1,7 @@
 'use client';
 
 import { useT, type Message } from '@/lib/i18n';
+import type { InterviewKind } from '@/lib/interview-options';
 import { useEffect, useState } from 'react';
 import { AlertCircle, Lightbulb, Loader2 } from 'lucide-react';
 
@@ -14,13 +15,12 @@ const USUAL_SECONDS = 60;
 /** Waiting for the questions: what happens, how long it usually takes, how long it has taken. */
 export function PreparingPanel({
   failed,
-  stories,
+  kind,
   busy,
   onRetry,
 }: {
   failed: boolean;
-  /** A behavioural interview. */
-  stories: boolean;
+  kind: InterviewKind;
   busy: boolean;
   onRetry: () => void;
 }) {
@@ -53,18 +53,26 @@ export function PreparingPanel({
                   aria-hidden="true"
                 />
               )}
-              {failed ? t('Chưa soạn được câu hỏi') : t('AI đang soạn câu hỏi cho riêng bạn')}
+              {failed
+                ? t('Chưa soạn được câu hỏi')
+                : kind === 'live_code'
+                  ? t('AI đang chọn bài cho bạn')
+                  : t('AI đang soạn câu hỏi cho riêng bạn')}
             </h2>
             <p className="mt-2 text-sm leading-relaxed text-muted">
               {failed
                 ? t('CV và mô tả công việc vẫn còn, bạn chỉ cần thử lại.')
-                : stories
+                : kind === 'behavioral'
                   ? t(
                       'AI đọc CV và các kỹ năng mềm trong mô tả công việc, rồi chọn chủ đề cần hỏi. Bạn được xem các chủ đề trước khi bắt đầu.',
                     )
-                  : t(
-                      'AI đọc CV, mô tả công việc và mã nguồn GitHub (nếu CV có liên kết), rồi chọn chủ đề cần hỏi. Bạn được xem các chủ đề trước khi bắt đầu.',
-                    )}
+                  : kind === 'live_code'
+                    ? t(
+                        'AI chọn bài toán hợp với cấp độ của bạn và chưa làm lần nào, rồi xem mô tả công việc cần gì về thuật toán.',
+                      )
+                    : t(
+                        'AI đọc CV, mô tả công việc và mã nguồn GitHub (nếu CV có liên kết), rồi chọn chủ đề cần hỏi. Bạn được xem các chủ đề trước khi bắt đầu.',
+                      )}
             </p>
           </div>
           {failed ? (

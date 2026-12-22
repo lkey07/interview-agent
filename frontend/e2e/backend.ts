@@ -1,11 +1,13 @@
 import { createServer } from 'node:http';
 import type { AddressInfo } from 'node:net';
+import { interviewKind, type InterviewKind } from '../src/lib/interview-options';
 import type { CoachExercise, CoachResponse } from '../src/types/coach';
 import type {
   AnswerRetry,
   CandidateMemory,
   CoreReport,
   CoreSessionView,
+  LiveView,
   MemoryResponse,
 } from '../src/types/interview';
 
@@ -58,10 +60,26 @@ const STORIES = {
   improvement: 'Ứng viên chưa kể kết quả (BHV-TEAMWORK).',
   comment: 'Ứng viên kể rõ việc mình làm.',
 };
+/** A live-coding interview, also in Vietnamese. */
+const LIVE = {
+  ...CONTENT.vi,
+  questions: ['Có một danh sách khách đã trả tiền. Bạn đọc đề rồi nói cho mình nghe nhé.'],
+  topics: ['Hiểu đề và cách giải', 'Viết code'],
+  summary: 'Chạy đúng, còn ít kiểm thử.',
+  improvement: 'Bạn chưa tự nêu trường hợp biên.',
+};
 const contentOf = (session: CoreSessionView) =>
-  session.kind === 'behavioral' ? STORIES : CONTENT[session.language ?? 'vi'];
+  session.kind === 'live_code'
+    ? LIVE
+    : session.kind === 'behavioral'
+      ? STORIES
+      : CONTENT[session.language ?? 'vi'];
 const topicIds = (session: CoreSessionView) =>
-  session.kind === 'behavioral' ? ['BHV-TEAMWORK', 'BHV-FAILURE'] : ['BEJ-API', 'BEJ-DATA'];
+  session.kind === 'live_code'
+    ? ['LIVE-APPROACH', 'LIVE-CODING']
+    : session.kind === 'behavioral'
+      ? ['BHV-TEAMWORK', 'BHV-FAILURE']
+      : ['BEJ-API', 'BEJ-DATA'];
 
 type Account = {
   session: (CoreSessionView & { created_at: string }) | null;
@@ -100,7 +118,7 @@ function account(token: string): Account {
 function newSession(
   language: 'vi' | 'en',
   mode: 'exam' | 'practice',
-  kind: 'technical' | 'behavioral',
+  kind: InterviewKind,
 ): Account['session'] {
   return {
     mode,
@@ -142,6 +160,68 @@ function ask(session: CoreSessionView, index: number) {
     question_id: session.question_id,
     text: contentOf(session).questions[index],
   });
+}
+
+const PROBLEM: LiveView = {
+  number: 1,
+  total: 1,
+  problem_id: 'repeat-payments',
+  title: 'Khách trả tiền nhiều lần',
+  statement: 'Cho danh sách mã khách theo từng lần trả tiền. Trả về các mã xuất hiện nhiều lần.',
+  example: 'repeated([4, 7, 4])',
+  result: '[4]',
+  starter: 'def repeated(ids):\n    pass\n',
+  code: 'def repeated(ids):\n    pass\n',
+  step: 'clarify',
+  facts: [],
+  hints: [],
+  code_seconds_left: null,
+  output: null,
+};
+
+/** One event of a live-coding interview; it has no revision, because talking and typing overlap. */
+function liveEvent(session: CoreSessionView, body: Record<string, unknown>) {
+  const live = session.live!;
+  const text = String(body.text);
+  const reply = (words: string) => {
+    session.utterance = words;
+    session.transcript!.push({
+      turn_id: crypto.randomUUID(),
+      role: 'assistant',
+      question_id: live.problem_id,
+      text: words,
+    });
+  };
+  live.code = String(body.code);
+  if (body.event === 'done') {
+    live.step = 'test';
+    live.code_seconds_left = null;
+    reply('Giờ mình kiểm tra lại. Bạn sẽ thử những đầu vào nào?');
+  } else if (body.event === 'say') {
+    const thinking = live.step === 'code' && !body.asked;
+    session.transcript!.push({
+      turn_id: String(body.client_turn_id),
+      role: 'user',
+      question_id: live.problem_id,
+      text,
+      kind: thinking ? 'thinking' : 'answer',
+      input_mode: 'voice',
+    });
+    if (live.step === 'clarify') {
+      live.facts = ['Danh sách có thể rỗng.'];
+      live.step = 'approach';
+      reply('Danh sách có thể rỗng. Bạn định giải thế nào?');
+    } else if (live.step === 'approach') {
+      live.step = 'code';
+      live.code_seconds_left = 1200;
+      reply('Bạn viết code đi nhé, vừa viết vừa nói.');
+    } else if (live.step === 'code' && !thinking) reply('Được. Bạn xem lại dòng 2 nhé.');
+    else if (live.step === 'test') {
+      finish(session);
+      session.live = null;
+    }
+  }
+  session.revision += 1;
 }
 
 /** Grading always answers "pending" once, as it does while the graders are still working. */
@@ -212,6 +292,7 @@ function control(session: CoreSessionView, action: string, body: Record<string, 
   } else if (action === 'start') {
     session.status = 'ACTIVE';
     ask(session, 0);
+    if (session.kind === 'live_code') session.live = structuredClone(PROBLEM);
   } else if (action === 'pause') session.status = 'PAUSED';
   else if (action === 'resume') session.status = 'ACTIVE';
   else if (action === 'finish') status = finish(session);
@@ -240,6 +321,7 @@ function control(session: CoreSessionView, action: string, body: Record<string, 
 }
 
 function report(session: CoreSessionView): CoreReport {
+  if (session.kind === 'live_code') return liveReport(session);
   const content = contentOf(session);
   const [graded, unanswered] = topicIds(session);
   const hints = givenHints.get(session.session_id) ?? [];
@@ -324,6 +406,74 @@ function report(session: CoreSessionView): CoreReport {
         },
       ];
     }),
+  };
+}
+
+function liveReport(session: CoreSessionView): CoreReport {
+  const titles = {
+    'LIVE-APPROACH': 'Hiểu đề và cách giải',
+    'LIVE-CODING': 'Viết code',
+    'LIVE-TESTING': 'Kiểm thử',
+    'LIVE-COMMUNICATION': 'Giao tiếp',
+  };
+  const said = session.transcript!.find((turn) => turn.role === 'user')!;
+  return {
+    summary: LIVE.summary,
+    conclusion: {
+      status: 'scored',
+      scored_count: 4,
+      total_count: 4,
+      insufficient_evidence_count: 0,
+      unavailable_count: 0,
+      average_score: 3.5,
+      strength: null,
+      improvement: {
+        competency_id: 'LIVE-TESTING',
+        text: LIVE.improvement,
+        evidence: [],
+        basis: 'answer_evidence',
+        kind: 'improvement',
+      },
+    },
+    competency_titles: titles,
+    competencies: Object.keys(titles).map((id, index) => ({
+      competency_id: id,
+      status: 'scored',
+      score: [4, 4, 2, 4][index],
+      evidence: index === 0 ? [{ turn_id: said.turn_id, quote: said.text }] : [],
+      rubric_version: 'live-code-rubric-v1',
+    })),
+    question_evaluations: [],
+    feedback: [],
+    warnings: [],
+    spoken_turn_ids: [said.turn_id],
+    mode: session.mode,
+    kind: 'live_code',
+    live_code: {
+      sides: Object.keys(titles).map((id) => ({
+        competency_id: id,
+        comment: `Nhận xét cho ${id}.`,
+        limit: id === 'LIVE-TESTING' ? 'not_tested' : null,
+      })),
+      practise: 'Tự nêu ba trường hợp biên trước khi chạy.',
+      tasks: [
+        {
+          problem_id: PROBLEM.problem_id,
+          title: PROBLEM.title,
+          statement: PROBLEM.statement,
+          code: 'def repeated(ids):\n    return [4]\n',
+          tests_passed: 9,
+          tests_total: 12,
+          large_passed: false,
+          seconds: { clarify: 120, code: 900 },
+          facts_asked: ['Danh sách có thể rỗng.'],
+          facts_missed: ['Mỗi mã chỉ trả về một lần.'],
+          hints: 1,
+          runs: 2,
+          better: 'Dùng một tập các mã đã gặp, đi một lượt.',
+        },
+      ],
+    },
   };
 }
 
@@ -426,6 +576,12 @@ function memory({ session, interviewDate }: Account): MemoryResponse {
         : [],
     },
     available_competencies: [],
+    live_topics: [
+      {
+        competency_id: 'LIVE-APPROACH',
+        titles: { vi: 'Hiểu đề và cách giải', en: 'Understanding and approach' },
+      },
+    ],
     story_topics: [
       {
         competency_id: 'BHV-TEAMWORK',
@@ -530,11 +686,11 @@ function route(method: string, path: string, token: string, body: Record<string,
     own.session = newSession(
       body.language === 'en' ? 'en' : 'vi',
       body.mode === 'practice' ? 'practice' : 'exam',
-      body.kind === 'behavioral' ? 'behavioral' : 'technical',
+      interviewKind(body.kind),
     );
     return [201, own.session];
   }
-  const [, id, action] = path.match(/^\/core\/v1\/sessions\/([\w-]+)(?:\/(\w+))?$/) ?? [];
+  const [, id, action] = path.match(/^\/core\/v1\/sessions\/([\w-]+)(?:\/([\w/]+))?$/) ?? [];
   const session = own.session;
   if (!id || session?.session_id !== id)
     return error(404, 'SESSION_NOT_FOUND', 'Không tìm thấy phiên.');
@@ -542,6 +698,16 @@ function route(method: string, path: string, token: string, body: Record<string,
   if (action === 'traces') return [200, { events: [], next_cursor: 0, has_more: false }];
   if (action === 'report')
     return session.status === 'COMPLETED' ? [200, report(session)] : [202, { report: null }];
+  if (action === 'live' || action === 'live/run') {
+    if (session.status !== 'ACTIVE')
+      return error(409, 'INVALID_TRANSITION', 'Không làm được lúc này.');
+    if (action === 'live') liveEvent(session, body);
+    else {
+      Object.assign(session.live!, { code: body.code, output: '[4]\n' });
+      session.revision += 1;
+    }
+    return [200, session];
+  }
   if (body.expected_revision !== session.revision)
     return error(409, 'REVISION_CONFLICT', 'Phiên đã thay đổi.');
   return [control(session, action, body), session];

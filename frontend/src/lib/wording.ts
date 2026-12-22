@@ -1,5 +1,5 @@
 import type { Message } from '@/lib/i18n';
-import { isStoryTopic } from '@/lib/interview-options';
+import { kindOfTopic } from '@/lib/interview-options';
 import type { CoreReport } from '@/types/interview';
 
 /** Tên ngắn của một năng lực: phần trước dấu hai chấm của mô tả đầy đủ. */
@@ -90,7 +90,7 @@ type Dimension = readonly ['accuracy' | 'completeness' | 'explanation', Message]
 
 /** What the three scores of an answer mean. A story has no right or wrong: it is judged as a story. */
 export function dimensionsOf(competencyId: string): readonly Dimension[] {
-  return isStoryTopic(competencyId)
+  return kindOfTopic(competencyId) === 'behavioral'
     ? [
         ['accuracy', 'Chuyện cụ thể'],
         ['completeness', 'Đủ các phần'],

@@ -40,6 +40,8 @@ const wait = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, 
 const DEAF_CHUNKS = 2500 / CHUNK_MS;
 /** While nobody speaks this much is kept, for words too quiet to be noticed. */
 const QUIET_CHUNKS = 5000 / CHUNK_MS;
+/** A final text comes long before this; without a limit, noise taken for speech would pile up. */
+const KEPT_CHUNKS = 60_000 / CHUNK_MS;
 /** A final text comes after a pause: what was said since then is at most this long. */
 const AFTER_FINAL_CHUNKS = 500 / CHUNK_MS;
 /** Text that was sent again comes in quick succession; after this long without any, it is all there. */
@@ -147,7 +149,8 @@ export class LiveListener implements Listener {
       this.loud = true;
       this.unanswered += 1;
     }
-    if (!this.hasWords() && this.unwritten.length > QUIET_CHUNKS) this.unwritten.shift();
+    if (this.unwritten.length > (this.hasWords() ? KEPT_CHUNKS : QUIET_CHUNKS))
+      this.unwritten.shift();
     const deaf = this.unanswered >= DEAF_CHUNKS && !this.retried;
     if (this.connection?.isOpen() && !deaf) return this.send(chunk);
     if (!this.opening) this.retried = deaf;

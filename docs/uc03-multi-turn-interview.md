@@ -44,7 +44,6 @@ Mảng K chính: **K1** (Model, structured output, agent loop, kiến trúc) và
 | `search_cv_jd` | Có `search` adapter và `source_scope` | Chỉ truy xuất CV/JD đã che PII của phiên |
 | `search_question_bank` | Có `knowledge` adapter (MCP scope `questions:read`) | Chỉ trả `question_id`, `competency_id`, `type`, `text`; không có `expected_signals` hay rubric |
 | `read_candidate_memory` | Có `memory` adapter | Chỉ trả `target_role`, `weak_competencies`, `improvement_plan`, `session_count` (không PII) |
-| `run_code_in_sandbox` | Câu hiện tại `type == "code"` hoặc đang trong phiên code | Chỉ trả kết quả public/sanitized (`verdict`, `passed`, `failed`, `timeout`, `runtime_ms`), ẩn test ẩn |
 | `submit_decision` | Luôn có | Nộp `TurnDecision` để `validate_decision` hậu kiểm trước `finalize` |
 
 ## Bảng Failure Mode và Cơ chế giảm rủi ro

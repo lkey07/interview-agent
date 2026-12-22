@@ -8,6 +8,8 @@ from fastapi.responses import JSONResponse
 
 from .contracts import (
     ControlInput,
+    LiveInput,
+    LiveRunInput,
     Principal,
     RetryInput,
     SessionConfig,
@@ -224,6 +226,14 @@ def create_app(settings, service, identity_provider):
 
     for action in ('prepare', 'pause', 'resume', 'finish', 'hint', 'redo'):
         register_control(action)
+
+    @app.post('/v1/sessions/{session_id}/live', response_model=SessionView)
+    async def live(session_id: str, body: LiveInput, user=Depends(principal), key=Depends(idempotency)):
+        return response(await service.live(user, session_id, body, key))
+
+    @app.post('/v1/sessions/{session_id}/live/run', response_model=SessionView)
+    async def live_run(session_id: str, body: LiveRunInput, user=Depends(principal), key=Depends(idempotency)):
+        return response(await service.live_run(user, session_id, body, key))
 
     @app.post('/v1/sessions/{session_id}/retry', response_model=SessionView)
     async def retry(session_id: str, body: RetryInput, user=Depends(principal), key=Depends(idempotency)):

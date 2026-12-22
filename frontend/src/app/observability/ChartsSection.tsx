@@ -24,6 +24,7 @@ import {
 } from './format';
 import {
   actionKeys,
+  shortActions,
   actions,
   codingReviewCategoryLabels,
   guardFlagLabels,
@@ -103,14 +104,7 @@ export function ChartsSection({
       if (selectedAction && selectedAction !== key) continue;
       const stat = snapshot.latency_breakdown.by_action[key];
       rows.push({
-        name:
-          key === 'prepare'
-            ? 'Chuẩn bị'
-            : key === 'answer'
-              ? 'Trả lời'
-              : key === 'finish'
-                ? 'Chấm điểm'
-                : 'Hỏi đáp code',
+        name: shortActions[key],
         key,
         p50_s: stat?.p50_ms ? Number((stat.p50_ms / 1000).toFixed(2)) : 0,
         p95_s: stat?.p95_ms ? Number((stat.p95_ms / 1000).toFixed(2)) : 0,
@@ -154,15 +148,7 @@ export function ChartsSection({
                         : 'text-muted hover:text-foreground'
                     }`}
                   >
-                    {opt === 'all'
-                      ? 'Tất cả'
-                      : opt === 'prepare'
-                        ? 'Chuẩn bị'
-                        : opt === 'answer'
-                          ? 'Trả lời'
-                          : opt === 'finish'
-                            ? 'Chấm điểm'
-                            : 'Hỏi đáp code'}
+                    {opt === 'all' ? 'Tất cả' : shortActions[opt]}
                   </button>
                 ))}
               </div>

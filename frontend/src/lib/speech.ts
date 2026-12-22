@@ -55,6 +55,12 @@ export function parseSpeechCapabilities(data: unknown): SpeechCapabilities {
   };
 }
 
+/** False in browsers that cannot hold a call at all, whatever the server offers. */
+export const canUseMicrophone = (): boolean =>
+  window.isSecureContext &&
+  Boolean(navigator.mediaDevices?.getUserMedia) &&
+  typeof AudioWorkletNode !== 'undefined';
+
 /** True when the server does this for the session language. */
 export function serverHandles(side: SpeechSide, language: 'vi' | 'en'): boolean {
   return side.mode === 'server' && side.languages.includes(language);

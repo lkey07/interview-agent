@@ -68,8 +68,8 @@ test('the readiness map counts down to the interview and leads back to that job'
   await expect(map.getByText('0/2 yêu cầu đã chứng minh')).toBeVisible();
   await expect(map.getByText('“Biết tối ưu truy vấn SQL”')).toBeVisible();
   await expect(map.getByText('Còn yếu · 3/5')).toBeVisible();
-  // The line no technical topic covers may be a soft skill.
-  await expect(map.getByText('Nếu đây là kỹ năng mềm, buổi hành vi với JD này')).toBeVisible();
+  // The line no technical topic covers may belong to another kind of interview.
+  await expect(map.getByText('Loại buổi khác có thể hỏi: hành vi, live code.')).toBeVisible();
   await expect(map.getByRole('link', { name: 'Luyện hành vi với JD này' })).toHaveAttribute(
     'href',
     /kind=behavioral/,
@@ -137,7 +137,7 @@ test('a behavioural interview asks for stories', async ({ page }) => {
     'true',
   );
   await page.goto('/memory');
-  await expect(page.getByText('Buổi hành vi không hỏi về yêu cầu này.')).toBeVisible();
+  await expect(page.getByText('Chưa được hỏi trong buổi: hành vi.')).toBeVisible();
   await expect(page.getByRole('checkbox', { name: 'Làm việc nhóm' })).toBeVisible();
   await expect(page.getByRole('checkbox', { name: 'Dẫn dắt' })).toHaveCount(0);
   await expectUsable(page);

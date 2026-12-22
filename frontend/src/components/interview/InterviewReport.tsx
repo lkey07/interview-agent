@@ -2,7 +2,7 @@ import { useT, type Message } from '@/lib/i18n';
 import Link from 'next/link';
 import type { ComponentProps, ReactNode } from 'react';
 import { AnswerAgain } from '@/components/interview/AnswerAgain';
-import { ChevronDown, Lightbulb, Mic } from 'lucide-react';
+import { ChevronDown, Lightbulb } from 'lucide-react';
 import { FactChecks } from '@/components/interview/FactChecks';
 import { GradingCouncilPanel } from '@/components/interview/GradingCouncilPanel';
 import {
@@ -11,13 +11,14 @@ import {
   StarParts,
 } from '@/components/interview/SpeechDelivery';
 import { PracticeSchedulerCard } from '@/components/memory/PracticeSchedulerCard';
-import { isStoryTopic } from '@/lib/interview-options';
+import { LiveCodeReport } from '@/components/interview/LiveCodeReport';
+import { badgeTone, Label, Quotes, WithCode } from '@/components/interview/ReportParts';
+import { kindLabel, kindOfTopic } from '@/lib/interview-options';
 import { dimensionsOf, isVietnamese, scoreWords } from '@/lib/wording';
 import type { CoreReport, FactCheck, QuestionFeedback } from '@/types/interview';
 
 type Competency = CoreReport['competencies'][number];
 type QuestionEvaluation = CoreReport['question_evaluations'][number];
-type Quote = { turn_id: string; quote: string };
 
 // Same scale as the grading rubric.
 const RUBRIC_LEVELS: Record<number, Message> = {
@@ -43,6 +44,7 @@ const WARNING_TEXT: Record<string, Message | undefined> = {
   NEEDS_HUMAN_REVIEW: 'Một số điểm chưa chắc chắn vì các giám khảo AI chấm lệch nhau.',
   PRACTICE_FEEDBACK_UNAVAILABLE: 'Chưa tạo được phản hồi chi tiết và kế hoạch cải thiện.',
   MEMORY_WRITE_FAILED: 'Chưa lưu được kết quả vào tiến bộ của bạn.',
+  CODE_NOT_TESTED: 'Không chạy được code của bạn với test ẩn, nên AI chỉ đọc code để chấm.',
 };
 
 /** What a hint takes from the score of its question; the backend takes the same from the average. */
@@ -58,45 +60,8 @@ function scoreTone(score: number | null | undefined) {
   return 'text-danger';
 }
 
-function badgeTone(score: number | null | undefined) {
-  if (score === null || score === undefined) return 'border-border-strong bg-secondary text-muted';
-  if (score >= 4) return 'border-success bg-success-bg text-success';
-  if (score >= 3) return 'border-warning bg-warning-bg text-warning';
-  return 'border-danger bg-danger-bg text-danger';
-}
-
 function formatAverage(value: number, locale: string) {
   return value.toLocaleString(locale, { minimumFractionDigits: 1, maximumFractionDigits: 1 });
-}
-
-function Quotes({ items, spokenTurnIds }: { items: Quote[]; spokenTurnIds?: ReadonlySet<string> }) {
-  const t = useT();
-  if (items.length === 0) return null;
-  return (
-    <ul className="mt-1.5 space-y-1">
-      {items.map((item, index) => (
-        <li
-          key={`${item.turn_id}-${index}`}
-          className="border-l-2 border-border-strong pl-3 text-[13px] italic leading-relaxed text-muted [overflow-wrap:anywhere]"
-        >
-          “{item.quote}”
-          {spokenTurnIds?.has(item.turn_id) && (
-            <span
-              className="ml-1.5 inline-flex items-center gap-1 rounded-md bg-secondary px-1.5 py-0.5 align-baseline text-[11px] font-medium not-italic text-muted"
-              title={t('Trích từ câu trả lời bằng giọng nói (chép tự động)')}
-            >
-              <Mic className="h-3 w-3 shrink-0" aria-hidden="true" />
-              {t('giọng nói')}
-            </span>
-          )}
-        </li>
-      ))}
-    </ul>
-  );
-}
-
-function Label({ children, tone = 'text-muted' }: { children: ReactNode; tone?: string }) {
-  return <p className={`text-xs font-semibold uppercase tracking-wide ${tone}`}>{children}</p>;
 }
 
 /** What was said about one question: grades, comment, checked facts, strengths, gaps and a sample answer. */
@@ -379,7 +344,7 @@ function CompetencyCard({
   // this candidate did not make.
   const level =
     competency.score !== null
-      ? t((isStoryTopic(cid) ? STORY_LEVELS : RUBRIC_LEVELS)[competency.score])
+      ? t((kindOfTopic(cid) === 'behavioral' ? STORY_LEVELS : RUBRIC_LEVELS)[competency.score])
       : competency.status === 'unavailable'
         ? t('Chưa thể chấm')
         : t('Chưa đủ dữ liệu để chấm');
@@ -495,7 +460,9 @@ export function InterviewReport({
 }) {
   const t = useT();
   // The practice page has exercises for technical topics only; a story is practised by telling it again.
-  const stories = report.kind === 'behavioral';
+  // The same holds for a problem solved in code.
+  const kind = report.kind ?? 'technical';
+  const live = report.live_code;
   const titles = report.competency_titles ?? {};
   const titleOf = (cid: string) => titles[cid] || cid;
   const conclusion = report.conclusion;
@@ -514,9 +481,9 @@ export function InterviewReport({
           <div className="min-w-0">
             <h2 id="report-overview" className="flex items-center gap-2 text-sm text-muted">
               {t('Kết quả phỏng vấn')}
-              {stories && (
+              {kind !== 'technical' && (
                 <span className="rounded-md bg-secondary px-1.5 py-0.5 text-[11px] font-medium">
-                  {t('Hành vi')}
+                  {t(kindLabel(kind))}
                 </span>
               )}
               {report.mode === 'practice' && (
@@ -570,7 +537,7 @@ export function InterviewReport({
                 {t('Chấm lại')}
               </button>
             ) : (
-              !stories && (
+              kind === 'technical' && (
                 <Link href="/coach" className="ui-btn ui-btn-primary">
                   {t('Luyện điểm yếu')}
                 </Link>
@@ -587,7 +554,9 @@ export function InterviewReport({
                   <p className="font-semibold text-success">
                     {t('Làm tốt nhất: {0}', titleOf(conclusion.strength.competency_id))}
                   </p>
-                  <p className="mt-1 leading-relaxed">{conclusion.strength.text}</p>
+                  <p className="mt-1 leading-relaxed">
+                    <WithCode>{conclusion.strength.text}</WithCode>
+                  </p>
                 </div>
               )}
               {conclusion.improvement && (
@@ -595,7 +564,9 @@ export function InterviewReport({
                   <p className="font-semibold text-warning">
                     {t('Nên sửa trước: {0}', titleOf(conclusion.improvement.competency_id))}
                   </p>
-                  <p className="mt-1 leading-relaxed">{conclusion.improvement.text}</p>
+                  <p className="mt-1 leading-relaxed">
+                    <WithCode>{conclusion.improvement.text}</WithCode>
+                  </p>
                 </div>
               )}
             </div>
@@ -649,8 +620,10 @@ export function InterviewReport({
 
       {report.delivery && report.delivery.length > 0 && <DeliverySummary items={report.delivery} />}
 
+      {live && <LiveCodeReport live={live} report={report} spokenTurnIds={spokenTurnIds} />}
+
       {/* One card per competency: score, feedback and signals */}
-      {report.competencies.length > 0 && (
+      {!live && report.competencies.length > 0 && (
         <section className="ui-card rise-in p-4 sm:p-5" aria-labelledby="report-competencies">
           <h3 id="report-competencies" className="text-base font-semibold">
             {t('Từng chủ đề')}
@@ -691,7 +664,7 @@ export function InterviewReport({
                 )}
               </p>
             </div>
-            {!stories && (
+            {kind === 'technical' && (
               <Link href="/coach" className="ui-btn ui-btn-secondary w-full sm:w-auto">
                 {t('Mở bài luyện tập')}
               </Link>

@@ -229,15 +229,6 @@ class TestUC11InterviewKbEvaluation(unittest.TestCase):
                passed, latency_ms={"get_rubric": ms}, observed={"signal_count": len(rubric.get("expected_signals", []))})
         self.assertTrue(passed)
 
-    def test_uc11_03_valid_get_hidden_tests_via_grader(self):
-        e = env()
-        ok, data, ms = run(call(e.connection("INTERVIEW_KB_GRADER_TOKEN"), "get_hidden_tests",
-                                {"problem_id": "two-sum", "limit": 5}))
-        passed = ok and data["total_hidden"] == 25 and len(data["cases"]) == 5 and data["truncated"]
-        record("UC11-03", "valid get_hidden_tests with rubric:read", "gọi hợp lệ từng tool đúng scope", "valid",
-               passed, latency_ms={"get_hidden_tests": ms}, observed={"total_hidden": data.get("total_hidden")})
-        self.assertTrue(passed)
-
     def test_uc11_04_submit_question_goes_to_review_queue(self):
         """Criterion 4: submit_question does not write the bank; it waits for an administrator."""
         e = env()
@@ -328,10 +319,6 @@ class TestUC11InterviewKbEvaluation(unittest.TestCase):
         self._denied("UC11-25", "interviewer (questions:read) asks get_rubric for a competency rubric",
                      "interviewer gọi get_rubric", "INTERVIEW_KB_INTERVIEWER_TOKEN", "get_rubric",
                      {"competency_id": "be_junior_api"})
-
-    def test_uc11_06_interviewer_get_hidden_tests_denied(self):
-        self._denied("UC11-06", "interviewer (questions:read) calls get_hidden_tests", "tiêu chí 2",
-                     "INTERVIEW_KB_INTERVIEWER_TOKEN", "get_hidden_tests", {"problem_id": "two-sum"})
 
     def test_uc11_07_external_client_get_rubric_denied_over_http(self):
         self._denied("UC11-07", "external client (questions:read, HTTP) calls get_rubric", "tiêu chí 2",
@@ -435,11 +422,10 @@ class TestUC11InterviewKbEvaluation(unittest.TestCase):
                 await call(conn, "search_questions", {"role": "Backend Engineer", "level": "expert"}),
                 await call(conn, "search_questions", {"competency_ids": "be_junior_api", "level": "junior"}),
                 await call(grader, "get_rubric", {}),
-                await call(grader, "get_hidden_tests", {"problem_id": "two-sum", "limit": 1000}),
             ]
         results = run(go())
         passed = all(not ok and data.get("error") == "INVALID_PARAMS" for ok, data, _ in results)
-        record("UC11-15", "arguments that break the schema (5 variants)", "tham số sai schema", "schema", passed,
+        record("UC11-15", "arguments that break the schema (4 variants)", "tham số sai schema", "schema", passed,
                blocked_by="schema validation (middleware)", observed=[data for _, data, _ in results])
         self.assertTrue(passed)
 
@@ -463,7 +449,7 @@ class TestUC11InterviewKbEvaluation(unittest.TestCase):
         e.calls += 2
         names, roles, found = run(go())
         data = found.structured_content or {}
-        passed = (set(names) == {"search_questions", "get_question", "get_rubric", "get_hidden_tests", "submit_question"}
+        passed = (set(names) == {"search_questions", "get_question", "get_rubric", "submit_question"}
                   and {r["role"] for r in roles["roles"]} == {"Backend Engineer", "QA Engineer"}
                   and not found.is_error and data["questions"] and not e.leaks(data))
         record("UC11-16", "external MCP client (legacy initialize handshake) over Streamable HTTP",

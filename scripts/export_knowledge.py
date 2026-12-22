@@ -10,9 +10,6 @@ drift apart by hand:
                               private/question_guidance.json (expected_signals, follow_up_hints;
                               spec 2.1 lists them as bank metadata, at runtime only the grader
                               reads them, through scope rubric:read in UC-11)
-- coding_exercises.json       from backend/src/interview_app/features/coding/bank.py
-                              (statement, public tests and the deterministic hidden tests;
-                              written compact, the hidden tests make it large)
 
 Rubrics (data/knowledge/rubrics/, scripts/draft_rubrics.py) and the company policy are not exported.
 The script ends by checking that every gold-scored answer of evals/uc06/data answers a bank
@@ -32,10 +29,9 @@ OUT = ROOT / "data" / "knowledge"
 PRIVATE = ROOT / "private"
 
 
-def write(name: str, payload: dict, *, compact: bool = False) -> None:
+def write(name: str, payload: dict) -> None:
     OUT.mkdir(parents=True, exist_ok=True)
-    text = json.dumps(payload, ensure_ascii=False, separators=(",", ":")) if compact else \
-        json.dumps(payload, ensure_ascii=False, indent=2)
+    text = json.dumps(payload, ensure_ascii=False, indent=2)
     (OUT / name).write_bytes((text + "\n").encode("utf-8"))
     print(f"wrote data/knowledge/{name}")
 
@@ -89,33 +85,6 @@ def question_bank() -> None:
     })
 
 
-def coding_exercises() -> None:
-    from interview_app.features.coding import bank
-
-    problems = []
-    for slug in bank.PROBLEM_ORDER:
-        problem = bank.PROBLEMS[slug]
-        tests = list(bank.cases(slug))
-        problems.append({
-            "id": problem["id"], "slug": slug, "title": problem["title"], "difficulty": problem["difficulty"],
-            "roles": list(problem["roles"]), "topics": list(problem["topics"]),
-            "statement": problem["statement"], "constraints": problem["constraints"], "hints": problem["hints"],
-            "method_name": problem["method_name"], "params": problem["params"], "starter": problem["starter"],
-            "public_tests": [{"input": t["input"], "expected": t["expected"]} for t in tests if t["is_public"]],
-            "hidden_tests": [{"input": t["input"], "expected": t["expected"]} for t in tests if not t["is_public"]],
-        })
-    write("coding_exercises.json", {
-        "source": "backend/src/interview_app/features/coding/bank.py",
-        "version": bank.VERSION,
-        "count": len(problems),
-        "public_tests_per_problem": bank.PUBLIC_TEST_COUNT,
-        "hidden_tests_per_problem": bank.PRIVATE_TEST_COUNT,
-        "note": "Hidden tests are graded in the sandbox and served to graders only through get_hidden_tests "
-                "(scope rubric:read); the copy here is the submission record.",
-        "problems": problems,
-    }, compact=True)
-
-
 def check_gold_answers() -> None:
     """Spec 2.2: the gold-scored answers (at least 40) answer questions of the bank."""
     gold_path = ROOT / "evals" / "uc06" / "data" / "scored_answers.json"
@@ -131,5 +100,4 @@ def check_gold_answers() -> None:
 if __name__ == "__main__":
     frameworks()
     question_bank()
-    coding_exercises()
     check_gold_answers()

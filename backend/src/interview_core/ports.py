@@ -99,11 +99,17 @@ class FeedbackPort(Protocol):
 
 # What run_script returns when no worker picked the script up in time.
 SANDBOX_BUSY = 'The sandbox is busy; the script did not run.'
+NOTHING_PRINTED = '(nothing was printed)'
 
 
 class CodingSandboxPort(Protocol):
     # Run a plain script and return what it printed, or its error.
     async def run_script(self, ctx: CallContext, source: str) -> str: ...
+
+    # Run a program on the hidden tests of a live-coding problem. The verdicts can be read once; None while
+    # it still runs.
+    async def start_judging(self, ctx: CallContext, problem_id: str, source: str) -> str: ...
+    async def judged(self, ctx: CallContext, job_id: str) -> dict | None: ...
 
 
 class PrivacyPort(Protocol):

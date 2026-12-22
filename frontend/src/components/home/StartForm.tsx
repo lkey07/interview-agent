@@ -19,6 +19,7 @@ import {
   type InterviewRole,
 } from '@/lib/interview-options';
 import { startHref } from '@/lib/sessions';
+import { canUseMicrophone } from '@/lib/speech';
 
 type RolePickerProps = {
   value: InterviewRole;
@@ -214,6 +215,13 @@ export function StartForm({ initial }: { initial: StartChoice }) {
   const [duration, setDuration] = useState(initial.duration);
   const [language, setLanguage] = useState(initial.language);
   const [mode, setMode] = useState(initial.mode);
+  const [canCall, setCanCall] = useState(true);
+  useEffect(() => setCanCall(canUseMicrophone()), []);
+  const chooseKind = (next: InterviewKind) => {
+    setKind(next);
+    // Half an hour is short for a problem that is also explained, tested and discussed.
+    if (next === 'live_code' && duration < 45) setDuration(45);
+  };
 
   return (
     <section className="ui-ink relative p-6 shadow-lift sm:p-8" aria-labelledby="quick-start">
@@ -236,13 +244,24 @@ export function StartForm({ initial }: { initial: StartChoice }) {
             tone="ink"
             options={interviewKinds.map((item) => ({ value: item.value, label: t(item.label) }))}
             value={kind}
-            onChange={setKind}
+            onChange={chooseKind}
           />
           <p className="mt-2 text-xs leading-relaxed text-ink-muted">
             {kind === 'behavioral'
               ? t('Kể chuyện thật của bạn: làm việc nhóm, mâu thuẫn, thất bại, tự học…')
-              : t('Kiến thức và cách làm mà công việc cần.')}
+              : kind === 'live_code'
+                ? t(
+                    'Giải một bài toán bằng Python, vừa viết code vừa nói với AI. Bạn cần micro và bàn phím.',
+                  )
+                : t('Kiến thức và cách làm mà công việc cần.')}
           </p>
+          {kind === 'live_code' && !canCall && (
+            <p role="alert" className="mt-2 text-xs font-semibold leading-relaxed text-danger">
+              {t(
+                'Trình duyệt này không dùng được micro cho cuộc gọi. Hãy mở bằng Chrome hoặc Edge bản mới.',
+              )}
+            </p>
+          )}
         </div>
         <div>
           <span id="role-label" className="block text-sm font-semibold">
@@ -290,11 +309,15 @@ export function StartForm({ initial }: { initial: StartChoice }) {
             onChange={setMode}
           />
           <p className="mt-2 text-xs leading-relaxed text-ink-muted">
-            {mode === 'practice'
-              ? t(
-                  'Được xin gợi ý (mỗi gợi ý trừ 0,5 điểm của câu đó) và làm lại câu trả lời vừa gửi.',
-                )
-              : t('Như phỏng vấn thật: không gợi ý, không làm lại.')}
+            {kind === 'live_code'
+              ? mode === 'practice'
+                ? t('Có nút xin gợi ý. Dùng càng nhiều gợi ý thì điểm cách giải càng thấp.')
+                : t('Như phỏng vấn thật: AI chỉ gợi ý khi thấy bạn bí.')
+              : mode === 'practice'
+                ? t(
+                    'Được xin gợi ý (mỗi gợi ý trừ 0,5 điểm của câu đó) và làm lại câu trả lời vừa gửi.',
+                  )
+                : t('Như phỏng vấn thật: không gợi ý, không làm lại.')}
           </p>
         </div>
         <Link

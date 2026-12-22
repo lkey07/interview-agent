@@ -9,7 +9,7 @@ export const recordedText: Message[] = [
   'README và các đoạn mã được chọn để hỏi, từ kho GitHub công khai có liên kết trong CV',
   'Phân tích CV theo JD (năng lực có dẫn chứng, điểm còn thiếu hoặc cần làm rõ) và kịch bản câu hỏi',
   'Câu hỏi, câu trả lời (kèm việc câu trả lời được gõ hay nói, không lưu âm thanh) và thiết lập phiên (vai trò, cấp độ, thời lượng)',
-  'Bài lập trình: mã bạn chạy thử hoặc nộp, phần giải thích và kết quả chạy, gồm đầu vào testcase (kể cả tự thêm) và đầu ra; mã chạy thử bị xoá sau khi chạy xong',
+  'Buổi live code: mọi điều bạn nói (kể cả khi nghĩ thành lời lúc viết code), code, kết quả chạy gần nhất, kết quả test ẩn, gợi ý đã dùng và thời gian từng bước',
   'Điểm, nhận xét và hồ sơ tiến bộ qua các phiên',
   'Lộ trình luyện tập: điểm yếu kèm trích đoạn câu trả lời của bạn, bài luyện, bài bạn làm và kết quả kiểm tra',
   'Kết quả đối chiếu điều bạn kể về kinh nghiệm với CV, JD (khớp, mâu thuẫn hoặc chưa đủ căn cứ), kèm đoạn trích',
@@ -80,7 +80,7 @@ export const retention: RetentionRow[] = [
       'xoá cùng buổi phỏng vấn dùng chúng, hoặc sớm hơn khi bạn xoá tài khoản; tải lên mà không phỏng vấn thì xoá sau 1–2 ngày',
   },
   {
-    data: 'Dữ liệu từng phiên (phân tích CV, hội thoại, điểm, báo cáo, mã đã nộp, kết quả chạy, lần bị chặn, số liệu)',
+    data: 'Dữ liệu từng phiên (phân tích CV, hội thoại, điểm, báo cáo, code, kết quả chạy, lần bị chặn, số liệu)',
     period: '90 ngày',
     detail: 'tự xoá mỗi ngày một lần, hoặc sớm hơn khi bạn xoá tài khoản',
   },

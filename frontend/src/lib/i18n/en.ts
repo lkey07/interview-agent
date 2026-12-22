@@ -13,7 +13,7 @@ export const en = {
     'Uploading documents is not available right now.',
   'Hệ thống tạm thời chưa thể chuẩn bị kịch bản phỏng vấn.':
     'The system cannot prepare the interview right now.',
-  '{0} phút': '{0} minutes',
+  '{0} phút': '{0} min',
   'Không thể gửi tài liệu.': 'Could not send the documents.',
   'Không thể xác nhận tài liệu đã tải lên. Vui lòng thử lại.':
     'Could not confirm the uploaded documents. Please try again.',
@@ -766,8 +766,8 @@ export const en = {
     'Analysis of your CV against the JD (competencies with evidence, gaps and points to clarify) and the question plan',
   'Câu hỏi, câu trả lời (kèm việc câu trả lời được gõ hay nói, không lưu âm thanh) và thiết lập phiên (vai trò, cấp độ, thời lượng)':
     'Questions, answers (and whether each was typed or spoken; no audio is stored) and session settings (role, level, duration)',
-  'Bài lập trình: mã bạn chạy thử hoặc nộp, phần giải thích và kết quả chạy, gồm đầu vào testcase (kể cả tự thêm) và đầu ra; mã chạy thử bị xoá sau khi chạy xong':
-    'Coding tasks: code you ran or submitted, your explanations and the results, including test inputs (also your own) and outputs; code you only ran is deleted afterwards',
+  'Buổi live code: mọi điều bạn nói (kể cả khi nghĩ thành lời lúc viết code), code, kết quả chạy gần nhất, kết quả test ẩn, gợi ý đã dùng và thời gian từng bước':
+    'Live-coding sessions: everything you say (including thinking aloud while you write code), your code, the latest output, the hidden test results, the hints you used and the time spent on each step',
   'Điểm, nhận xét và hồ sơ tiến bộ qua các phiên': 'Scores, feedback and progress across sessions',
   'Lộ trình luyện tập: điểm yếu kèm trích đoạn câu trả lời của bạn, bài luyện, bài bạn làm và kết quả kiểm tra':
     'Practice plan: weak points with quotes from your answers, exercises, your work and the results of the checks',
@@ -816,8 +816,8 @@ export const en = {
   '90 ngày': '90 days',
   'xoá cùng buổi phỏng vấn dùng chúng, hoặc sớm hơn khi bạn xoá tài khoản; tải lên mà không phỏng vấn thì xoá sau 1–2 ngày':
     'deleted with the interview that uses it, or earlier when you delete your account; without an interview it is deleted after 1–2 days',
-  'Dữ liệu từng phiên (phân tích CV, hội thoại, điểm, báo cáo, mã đã nộp, kết quả chạy, lần bị chặn, số liệu)':
-    'Data of each session (CV analysis, conversation, scores, report, submitted code, results, blocked answers, usage data)',
+  'Dữ liệu từng phiên (phân tích CV, hội thoại, điểm, báo cáo, code, kết quả chạy, lần bị chặn, số liệu)':
+    'Data of each session (CV analysis, conversation, scores, report, code, results, blocked answers, usage data)',
   'tự xoá mỗi ngày một lần, hoặc sớm hơn khi bạn xoá tài khoản':
     'deleted once a day, or earlier when you delete your account',
   'Tiến trình xử lý từng lượt trả lời (tên bước, trạng thái, thời gian, mã lỗi)':
@@ -1146,12 +1146,88 @@ export const en = {
     'A specific, complete story with clear reasons and a lesson',
   'Luyện kỹ thuật với JD này': 'Practise technical questions for this job',
   'Luyện hành vi với JD này': 'Practise behavioural questions for this job',
-  'Buổi hành vi không hỏi về yêu cầu này. Buổi kỹ thuật với JD này có thể hỏi.':
-    'Behavioural interviews do not ask about this. A technical interview for this job may.',
-  'Buổi kỹ thuật không hỏi về yêu cầu này. Nếu đây là kỹ năng mềm, buổi hành vi với JD này có thể hỏi.':
-    'Technical interviews do not ask about this. If it is a soft skill, a behavioural interview for this job may.',
   'Sau buổi {0} thứ hai, bạn sẽ thấy mình tiến bộ bao nhiêu.':
     'After the second {0} interview you will see how much you improved.',
   'so với buổi {0} đầu tiên': 'compared with your first {0} interview',
   'Trong buổi hành vi': 'In behavioural interviews',
+  // Live coding
+  'Live code': 'Live coding',
+  'Luyện live code với JD này': 'Practise live coding for this job',
+  'Chưa được hỏi trong buổi: {0}. Loại buổi khác có thể hỏi: {1}.':
+    'Not asked in: {0}. Another kind of interview may ask: {1}.',
+  'AI đang chọn bài cho bạn': 'The AI is choosing a problem for you',
+  'AI chọn bài toán hợp với cấp độ của bạn và chưa làm lần nào, rồi xem mô tả công việc cần gì về thuật toán.':
+    'The AI picks a problem for your level that you have not done before, and reads what the job description needs in algorithms.',
+  'Thường mất dưới một phút: code của bạn được chạy với các test ẩn, rồi AI đọc lại cả buổi và viết nhận xét. Kết quả sẽ tự hiện ở đây.':
+    'Usually less than a minute: your code runs against hidden tests, then the AI reads the whole interview and writes its feedback. The result appears here by itself.',
+  'Giải một bài toán bằng Python, vừa viết code vừa nói với AI. Bạn cần micro và bàn phím.':
+    'Solve a problem in Python, talking to the AI while you write the code. You need a microphone and a keyboard.',
+  'Trình duyệt này không dùng được micro cho cuộc gọi. Hãy mở bằng Chrome hoặc Edge bản mới.':
+    'This browser cannot use the microphone for a call. Please use a recent Chrome or Edge.',
+  'Có nút xin gợi ý. Dùng càng nhiều gợi ý thì điểm cách giải càng thấp.':
+    'You can ask for hints. The more you use, the lower the score for your approach.',
+  'Như phỏng vấn thật: AI chỉ gợi ý khi thấy bạn bí.':
+    'Like a real interview: the AI only gives a hint when you are stuck.',
+  '{0} phút · {1} bài · {2}': '{0} minutes · {1} {1|problem|problems} · {2}',
+  'Buổi live code chỉ làm được bằng giọng nói, mà trình duyệt này chưa dùng được micro. Hãy mở lại buổi này từ trang Lịch sử bằng Chrome hoặc Edge bản mới.':
+    'Live coding only works by voice, and this browser cannot use the microphone. Open this interview again from the History page in a recent Chrome or Edge.',
+  'Đồng hồ chạy khi bạn bấm bắt đầu. Đề cố ý thiếu vài thông tin, bạn hãy hỏi lại. Nói cách giải trước khi viết code, vừa viết vừa nói, rồi tự kiểm tra. Bàn phím chỉ để gõ code.':
+    'The clock starts when you press start. The problem leaves out some details on purpose, so ask. Explain your approach before you write code, talk while you write, then test it yourself. The keyboard is only for code.',
+  'Code và những gì bạn đã nói tới lúc này sẽ được chấm, và bạn không làm tiếp buổi này được nữa.':
+    'Your code and what you said so far will be graded, and you cannot continue this interview.',
+  'Cuộc gọi bị ngắt nên đồng hồ đã dừng. Code vẫn còn đủ.':
+    'The call broke off, so the clock has stopped. Your code is safe.',
+  'Hiểu đề': 'Understand',
+  'Cách giải': 'Approach',
+  'Viết code': 'Code',
+  'Kiểm thử': 'Test',
+  'Hỏi thêm': 'Discuss',
+  'Đang vào cuộc gọi…': 'Joining the call…',
+  'Đang nói': 'Speaking',
+  'Đang nghe, cứ nói khi viết': 'Listening, talk while you write',
+  'Cuộc gọi với AI': 'Call with the AI',
+  'AI đang nghĩ câu trả lời.': 'The AI is thinking about its reply.',
+  'Bạn vừa viết vừa nói mình đang nghĩ gì. AI chỉ đáp khi bạn hỏi.':
+    'Say what you are thinking while you write. The AI only replies when you ask.',
+  'Nói xong': 'Done talking',
+  'Nói xong (tự gửi sau {0} giây)': 'Done talking (sent in {0} s)',
+  'Bài {0}/{1}': 'Problem {0}/{1}',
+  'Ví dụ': 'Example',
+  'Đã rõ thêm': 'What you know now',
+  'Xem lại những gì đã nói': 'What was said so far',
+  'Khung viết code': 'Code editor',
+  'Kết quả chạy': 'Output',
+  'Đang chạy…': 'Running…',
+  'Chương trình không in ra gì. Thêm print(...) để xem kết quả.':
+    'The program printed nothing. Add print(...) to see a result.',
+  'Chạy thử': 'Run',
+  'Bạn nói câu hỏi đi': 'Go ahead, ask',
+  'Hỏi AI': 'Ask the AI',
+  'Viết xong': 'I am done',
+  'Xin gợi ý': 'Get a hint',
+  'Không chạy được code của bạn với test ẩn, nên AI chỉ đọc code để chấm.':
+    'Your code could not be run against the hidden tests, so the AI graded it by reading it.',
+  'Điểm mục này bị giới hạn vì bạn đã dùng gợi ý về cách giải.':
+    'This score is limited because you used hints about the approach.',
+  'Điểm mục này bị giới hạn vì code qua chưa tới một nửa số test ẩn.':
+    'This score is limited because the code passes less than half of the hidden tests.',
+  'Điểm mục này bị giới hạn vì bạn chưa hỏi gì về những điều đề bài bỏ ngỏ.':
+    'This score is limited because you never asked about what the problem leaves open.',
+  'Điểm mục này bị giới hạn vì bạn chưa chạy thử và chưa tự nêu trường hợp nào.':
+    'This score is limited because you neither ran the code nor named a case to test.',
+  'Điểm mục này bị giới hạn vì bạn viết code mà không nói mình đang nghĩ gì.':
+    'This score is limited because you wrote code without saying what you were thinking.',
+  'Bạn chưa viết code cho bài này.': 'You did not write code for this problem.',
+  'Không chạy được test ẩn.': 'The hidden tests could not be run.',
+  'Qua {0}/{1} test ẩn.': 'Passes {0} of {1} hidden tests.',
+  'Test với dữ liệu lớn chưa qua: cách làm còn chậm hoặc cho kết quả sai.':
+    'It does not pass the tests with large inputs: it is too slow or gives a wrong result.',
+  'Code của bạn': 'Your code',
+  'Thông tin bạn đã hỏi ra': 'What you found out by asking',
+  'Nên hỏi trước khi viết': 'Worth asking before you write',
+  'Cách giải tốt': 'A good approach',
+  'chạy thử {0} lần': '{0} {0|run|runs}',
+  '{0} gợi ý': '{0} {0|hint|hints}',
+  'Bốn mặt được chấm': 'The four things you are graded on',
+  'Nên luyện tiếp': 'What to practise next',
 } as const;

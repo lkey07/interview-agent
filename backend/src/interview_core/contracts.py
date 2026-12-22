@@ -114,9 +114,10 @@ class ReadmeSelection(Contract):
 
 Level =Literal['intern', 'junior', 'middle', 'senior']
 QuestionType = Literal['technical', 'behavioral', 'situational']
-# What a whole session asks about: the skills of the job, or stories of the candidate's own past
-# (interview_core.story_topics). Their scores mean different things and are never averaged together.
-SessionKind = Literal['technical', 'behavioral']
+# What a whole session is about: the skills of the job, stories of the candidate's own past
+# (interview_core.story_topics), or solving a problem in code while talking (interview_core.live_code).
+# Their scores mean different things and are never averaged together.
+SessionKind = Literal['technical', 'behavioral', 'live_code']
 
 
 class CompetencyDefinition(Contract):
@@ -306,7 +307,8 @@ class Turn(Contract):
     # means (not graded); skip asks to move on without answering (not graded); dont_know admits
     # the candidate cannot answer (graded as the lowest score). Older turns only carry 'answer',
     # so readers also apply the text detectors in interview_core.answers.
-    kind: Literal['answer', 'clarification_request', 'skip', 'dont_know'] = 'answer'
+    # 'thinking': said while writing code in a live-coding interview, not to the interviewer.
+    kind: Literal['answer', 'clarification_request', 'skip', 'dont_know', 'thinking'] = 'answer'
     # 'voice': the candidate spoke and the browser transcribed it (the text may carry
     # recognition errors). Assistant turns and older turns are 'text'.
     input_mode: Literal['text', 'voice'] = 'text'
@@ -340,6 +342,117 @@ class TurnInput(Contract):
 
 class ControlInput(Contract):
     expected_revision: int = Field(ge=0)
+
+
+LiveStep = Literal['clarify', 'approach', 'code', 'test', 'follow_up']
+MAX_CODE_CHARS = 20_000
+
+
+class LiveInput(Contract):
+    """What happens in a live-coding interview. Speech and typing go on at the same time, so there is no
+    expected revision: every event says something new and is handled in the order it arrives."""
+    model_config = ConfigDict(extra='forbid', str_strip_whitespace=False)
+
+    # say: the candidate spoke; done: finished the code; hint: asks for one (practice); idle: neither typed nor
+    # spoke for a while; silent: types without a word; time: the time for writing the code, or for the whole
+    # interview, is over; save: only keeps the code, before a break or an early end.
+    event: Literal['say', 'done', 'hint', 'idle', 'silent', 'time', 'save']
+    text: str = Field(default='', max_length=12000)
+    # The problem on the screen when it happened: its code must not end up in the next one.
+    problem_id: str = Field(min_length=1, max_length=200)
+    code: str = Field(max_length=MAX_CODE_CHARS)
+    client_turn_id: str = Field(min_length=1, max_length=128)
+    # Pressed "Ask" before speaking, or answers a question of the interviewer: always answered, also while
+    # writing code.
+    asked: bool = False
+
+
+class LiveRunInput(Contract):
+    model_config = ConfigDict(extra='forbid', str_strip_whitespace=False)
+
+    problem_id: str = Field(min_length=1, max_length=200)
+    code: str = Field(min_length=1, max_length=MAX_CODE_CHARS)
+
+
+class LiveTests(Contract):
+    """The hidden tests a program passed: [passed, all] for each group."""
+    model_config = ConfigDict(extra='forbid', str_strip_whitespace=False)
+
+    code: str
+    groups: dict[str, tuple[int, int]]
+
+    @property
+    def passed(self) -> int:
+        return sum(passed for passed, _ in self.groups.values())
+
+    @property
+    def total(self) -> int:
+        return sum(total for _, total in self.groups.values())
+
+
+class LiveTask(Contract):
+    """One problem of a live-coding interview and how far the candidate got."""
+    model_config = ConfigDict(extra='forbid', str_strip_whitespace=False)
+
+    problem_id: str
+    step: LiveStep = 'clarify'
+    seconds: dict[LiveStep, float] = Field(default_factory=dict)
+    code: str = ''
+    # Facts the statement leaves out: those the candidate asked for, and those told unasked before the coding.
+    facts_asked: list[str] = Field(default_factory=list)
+    facts_told: list[str] = Field(default_factory=list)
+    # The best way of solving it that the candidate described.
+    approach: Literal['none', 'other', 'simple', 'good'] = 'none'
+    cost: Literal['unknown', 'wrong', 'right'] = 'unknown'
+    # What the interviewer already asked for, so that it asks once: 'explain', 'faster', 'cost', 'cost_again',
+    # 'stuck', 'example', 'run'.
+    prompts: list[str] = Field(default_factory=list)
+    # Hints about the approach, each telling more than the last, and help with the code itself.
+    hint_level: int = Field(default=0, ge=0, le=3)
+    code_hints: int = 0
+    edges_named: list[str] = Field(default_factory=list)
+    edges_asked: list[str] = Field(default_factory=list)
+    follow_ups: list[str] = Field(default_factory=list)
+    runs: int = 0
+    judge_job: str | None = None
+    judge_code: str = ''
+    tests: LiveTests | None = None
+
+
+class LiveState(Contract):
+    tasks: list[LiveTask]
+    index: int = 0
+    # When the seconds of the steps were last added up, on the clock of the interview.
+    counted_seconds: float = 0
+    nudges: int = 0
+    # The last run of the candidate's own code.
+    output: str | None = None
+
+    @property
+    def task(self) -> LiveTask:
+        return self.tasks[self.index]
+
+
+class LiveView(Contract):
+    """What the candidate may see of the problem they work on."""
+    model_config = ConfigDict(extra='forbid', str_strip_whitespace=False)
+
+    number: int
+    total: int
+    problem_id: str
+    title: str
+    statement: str
+    example: str
+    result: str
+    starter: str
+    code: str
+    step: LiveStep
+    # Answers to what the statement leaves out, once the candidate heard them.
+    facts: list[str] = Field(default_factory=list)
+    hints: list[str] = Field(default_factory=list)
+    # Seconds until the interviewer wants the code to be finished; None when it is not being written.
+    code_seconds_left: float | None = None
+    output: str | None = None
 
 
 class RetryInput(Contract):
@@ -734,6 +847,39 @@ class FeedbackRequest(Contract):
     competency_descriptions: dict[str, str] = Field(default_factory=dict)
 
 
+class LiveSide(Contract):
+    """One of the four things a live-coding interview is graded on."""
+    competency_id: str
+    comment: str
+    # Why the application lowered the score, if it did: 'hints', 'not_asked', 'tests', 'not_tested', 'silent'.
+    limit: str | None = None
+
+
+class LiveTaskReport(Contract):
+    model_config = ConfigDict(extra='forbid', str_strip_whitespace=False)
+
+    problem_id: str
+    title: str
+    statement: str
+    code: str
+    tests_passed: int | None = None
+    tests_total: int | None = None
+    # Of the large inputs only: a correct but slow program fails these.
+    large_passed: bool | None = None
+    seconds: dict[LiveStep, float] = Field(default_factory=dict)
+    facts_asked: list[str] = Field(default_factory=list)
+    facts_missed: list[str] = Field(default_factory=list)
+    hints: int = 0
+    runs: int = 0
+    better: str
+
+
+class LiveReport(Contract):
+    sides: list[LiveSide]
+    tasks: list[LiveTaskReport]
+    practise: str = ''
+
+
 class FeedbackReport(Contract):
     summary: str
     competencies: list[PublicScore]
@@ -748,6 +894,7 @@ class FeedbackReport(Contract):
     # Candidate turn IDs answered via speech recognition, so report UIs can mark ASR quotes.
     spoken_turn_ids: list[str] = Field(default_factory=list)
     fact_checks: list[FactCheck] = Field(default_factory=list)
+    live_code: LiveReport | None = None
 
 
 class MemorySessionRecord(Contract):
@@ -761,6 +908,8 @@ class MemorySessionRecord(Contract):
     kind: SessionKind = 'technical'
     # Empty in records from before the readiness map.
     jd_id: str = ''
+    # Live coding: the problems of the interview, so that the next one brings others.
+    problems: list[str] = Field(default_factory=list)
 
 
 class JobRequirement(Contract):
@@ -1109,6 +1258,7 @@ class SessionState(Contract):
     # Practice mode: the hints given, and the state before the last answer so that it can be taken back.
     hints: list[Hint] = Field(default_factory=list)
     redo_point: dict[str, Any] | None = None
+    live: LiveState | None = None
 
     @property
     def questions(self) -> list[Question]:
@@ -1212,6 +1362,7 @@ class SessionView(Contract):
     hints: list[str] = Field(default_factory=list)
     hints_left: int = 0
     can_redo: bool = False
+    live: LiveView | None = None
 
 
 class CommandResult(Contract):

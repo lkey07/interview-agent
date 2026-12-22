@@ -14,7 +14,7 @@ import {
   interviewKinds,
   interviewLevels,
   interviewRoles,
-  isStoryTopic,
+  kindOfTopic,
   kindLabel,
   type InterviewLevel,
 } from '@/lib/interview-options';
@@ -51,7 +51,10 @@ function competencyNames(data: MemoryResponse | null, t: Translate): Record<stri
       ]),
     ),
     ...Object.fromEntries(
-      (data?.story_topics ?? []).map((item) => [item.competency_id, item.titles[t.language]]),
+      [...(data?.story_topics ?? []), ...(data?.live_topics ?? [])].map((item) => [
+        item.competency_id,
+        item.titles[t.language],
+      ]),
     ),
   };
 }
@@ -245,7 +248,7 @@ export default function MemoryDashboardPage() {
             item.level === targetLevel,
         )
         .map((item) => item.competency_id),
-      ...weakCompetencies.filter((id) => !isStoryTopic(id)),
+      ...weakCompetencies.filter((id) => kindOfTopic(id) === 'technical'),
     ]),
   ];
   const storyTopics = [
@@ -253,7 +256,7 @@ export default function MemoryDashboardPage() {
       ...(data?.story_topics ?? [])
         .filter((item) => item.levels.includes(targetLevel))
         .map((item) => item.competency_id),
-      ...weakCompetencies.filter(isStoryTopic),
+      ...weakCompetencies.filter((id) => kindOfTopic(id) === 'behavioral'),
     ]),
   ];
   const topicChoices = (ids: string[]) => (
@@ -417,9 +420,7 @@ export default function MemoryDashboardPage() {
             {kinds.map((kind) => {
               const own = {
                 sessions: sessions.filter((item) => kindOf(item) === kind),
-                trends: trends.filter(
-                  (trend) => isStoryTopic(trend.competency_id) === (kind === 'behavioral'),
-                ),
+                trends: trends.filter((trend) => kindOfTopic(trend.competency_id) === kind),
               };
               return (
                 <div key={kind} className="space-y-5">
@@ -486,7 +487,9 @@ export default function MemoryDashboardPage() {
                     value={targetRole}
                     onChange={(e) => {
                       setTargetRole(e.target.value);
-                      setWeakCompetencies((prev) => prev.filter(isStoryTopic));
+                      setWeakCompetencies((prev) =>
+                        prev.filter((id) => kindOfTopic(id) !== 'technical'),
+                      );
                     }}
                     className="ui-field mt-1.5 cursor-pointer rounded-xl px-3 py-2.5 font-normal"
                   >
@@ -507,7 +510,9 @@ export default function MemoryDashboardPage() {
                     value={targetLevel}
                     onChange={(e) => {
                       setTargetLevel(e.target.value as InterviewLevel);
-                      setWeakCompetencies((prev) => prev.filter(isStoryTopic));
+                      setWeakCompetencies((prev) =>
+                        prev.filter((id) => kindOfTopic(id) !== 'technical'),
+                      );
                     }}
                     className="ui-field mt-1.5 cursor-pointer rounded-xl px-3 py-2.5 font-normal"
                   >

@@ -5,7 +5,16 @@ export const actions = {
   answer: 'Xử lý câu trả lời',
   finish: 'Chấm cuối phiên',
   coding_review: 'Hỏi đáp sau code',
+  live: 'Đáp trong live code',
 } as const;
+
+export const shortActions: Record<keyof typeof actions, string> = {
+  prepare: 'Chuẩn bị',
+  answer: 'Trả lời',
+  finish: 'Chấm điểm',
+  coding_review: 'Hỏi đáp code',
+  live: 'Live code',
+};
 
 export const codingReviewCategoryLabels: Record<string, string> = {
   complexity: 'Độ phức tạp & Tối ưu',

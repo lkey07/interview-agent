@@ -54,13 +54,12 @@ def build_service(*, catalog, knowledge, engine: Engine, guidance=None, rubrics=
                   ) -> tuple[KnowledgeBankService, AuditLog, SubmissionQueue]:
     from interview_app.adapters.grading.competency_rubrics import CompetencyRubrics
     from interview_app.adapters.grading.rubric import QuestionGuidance
-    from interview_app.features.coding import bank as coding_bank
 
     ensure_schema(engine)
     audit = AuditLog(engine)
     submissions = SubmissionQueue(engine)
     service = KnowledgeBankService(catalog, knowledge, guidance if guidance is not None else QuestionGuidance.from_env(),
-                                   submissions, approved=ApprovedQuestions(engine), coding_bank=coding_bank,
+                                   submissions, approved=ApprovedQuestions(engine),
                                    rubrics=rubrics if rubrics is not None else CompetencyRubrics.from_env())
     return service, audit, submissions
 

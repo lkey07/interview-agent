@@ -12,6 +12,7 @@ import { PreparingPanel } from '@/components/interview/PreparingPanel';
 import type { AnswerMode } from '@/components/interview/room/AnswerMode';
 import { Conversation } from '@/components/interview/room/Conversation';
 import { InterviewRoom } from '@/components/interview/room/InterviewRoom';
+import { LiveCodeRoom } from '@/components/interview/room/LiveCodeRoom';
 import { Lobby } from '@/components/interview/room/Lobby';
 import { useCamera } from '@/components/interview/room/useCamera';
 import { VoiceConsent } from '@/components/interview/room/VoiceConsent';
@@ -116,7 +117,9 @@ export default function InterviewSessionPage({
     interviewActive ? view.remaining_seconds : null,
     view?.status === 'ACTIVE',
   );
-  const stories = view?.kind === 'behavioral';
+  const kind = view?.kind ?? 'technical';
+  const isLive = kind === 'live_code';
+  const saveCode = useRef<(() => Promise<unknown>) | null>(null);
   const over = ending || view?.status === 'FINISHING' || view?.status === 'COMPLETED';
   const busy = operation !== null;
   const paused = view?.status === 'PAUSED' || operation === 'pause';
@@ -186,8 +189,8 @@ export default function InterviewSessionPage({
     const before = ['PREPARING', 'READY'].includes(loadedStatus.current ?? '');
     const chosen = sessionStorage.getItem(modeKey) ?? (before ? 'voice' : 'text');
     setVoiceAvailable(available);
-    setMode(available && chosen === 'voice' ? 'voice' : 'text');
-  }, [speechKnown, loaded, speech, sessionLanguage, modeKey]);
+    setMode(isLive || (available && chosen === 'voice') ? 'voice' : 'text');
+  }, [speechKnown, loaded, speech, sessionLanguage, modeKey, isLive]);
 
   const joinCall = useCallback(async () => {
     setJoining(true);
@@ -391,6 +394,12 @@ export default function InterviewSessionPage({
     return data as CoreSessionView;
   };
 
+  /** Live coding: answers of the backend can overtake each other. */
+  const acceptView = (next: CoreSessionView) => {
+    setView((current) => (!current || next.revision >= current.revision ? next : current));
+    setMessages(syncMessagesFromView(next, t));
+  };
+
   /** A new answer to one question of the finished interview; resolves with an error message or null. */
   const answerAgain = async (questionId: string, answer: string, mode: 'text' | 'voice') => {
     if (!view) return t('Không thể xử lý phiên.');
@@ -417,6 +426,11 @@ export default function InterviewSessionPage({
     setNotice(null);
     try {
       let next: CoreSessionView;
+      if (saveCode.current && (action === 'pause' || action === 'finish'))
+        await Promise.race([
+          saveCode.current().catch(() => undefined),
+          new Promise((resolve) => setTimeout(resolve, 5000)),
+        ]);
       try {
         next = await post(action, {
           expected_revision: view.revision,
@@ -425,8 +439,8 @@ export default function InterviewSessionPage({
             : {}),
         });
       } catch (firstError) {
-        // Background grading may bump revision right as the candidate clicks pause/resume.
-        if (action === 'pause' || action === 'resume') {
+        // Background grading, or talking while coding, may bump the revision at the same moment.
+        if (action === 'pause' || action === 'resume' || view.live) {
           const freshRes = await fetch(base, { cache: 'no-store' });
           if (freshRes.ok) {
             const fresh = (await freshRes.json()) as CoreSessionView;
@@ -730,7 +744,9 @@ export default function InterviewSessionPage({
   );
 
   const pageWidth = interviewActive
-    ? 'max-w-6xl'
+    ? isLive
+      ? 'max-w-[110rem]'
+      : 'max-w-6xl'
     : view?.status === 'READY'
       ? 'max-w-5xl'
       : 'max-w-4xl';
@@ -767,7 +783,14 @@ export default function InterviewSessionPage({
             void control('finish');
           }}
         >
-          {view && (
+          {isLive && (
+            <p>
+              {t(
+                'Code và những gì bạn đã nói tới lúc này sẽ được chấm, và bạn không làm tiếp buổi này được nữa.',
+              )}
+            </p>
+          )}
+          {view && !isLive && (
             <p>
               {t(
                 'Bạn đang ở câu {0}/{1}. Các câu chưa trả lời sẽ không được chấm, và bạn không trả lời tiếp buổi này được nữa.',
@@ -892,7 +915,7 @@ export default function InterviewSessionPage({
                 </Link>
               )}
               <div className="ml-auto flex flex-wrap items-center justify-end gap-3 text-sm text-muted">
-                {view && interviewActive && (
+                {view && interviewActive && !isLive && (
                   <span className="tabular-nums">
                     {t('Câu {0}/{1}', view.progress.asked, view.progress.total)}
                     {(view.plan_change_count ?? 0) > 0 && (
@@ -919,7 +942,7 @@ export default function InterviewSessionPage({
                 <ThemeToggle variant="inline" />
               </div>
             </div>
-            {view && interviewActive && (
+            {view && interviewActive && !isLive && (
               <div aria-hidden="true" className="h-1 bg-secondary">
                 <div
                   className="h-full bg-primary transition-[width] duration-500"
@@ -955,7 +978,7 @@ export default function InterviewSessionPage({
           {view?.status === 'PREPARING' && (
             <PreparingPanel
               failed={prepareNeedsRetry}
-              stories={stories}
+              kind={kind}
               busy={busy}
               onRetry={() => {
                 autoPrepareAttempts.current = 1;
@@ -1049,7 +1072,30 @@ export default function InterviewSessionPage({
                     aria-labelledby="chat-tab"
                     hidden={activeTab !== 'chat'}
                   >
-                    {interviewActive ? (
+                    {interviewActive && view.live ? (
+                      <LiveCodeRoom
+                        view={view}
+                        live={view.live}
+                        messages={messages}
+                        remainingSeconds={remainingSeconds}
+                        paused={paused}
+                        call={call}
+                        joining={joining}
+                        onJoinCall={joinCall}
+                        post={post}
+                        onView={acceptView}
+                        saveCode={saveCode}
+                        onLost={() => {
+                          const reason = call.snapshot().notice;
+                          void control('pause').then(() =>
+                            setNotice(
+                              t(reason ?? 'Cuộc gọi bị ngắt nên đồng hồ đã dừng. Code vẫn còn đủ.'),
+                            ),
+                          );
+                        }}
+                        onEnd={() => setConfirmingFinish(true)}
+                      />
+                    ) : interviewActive ? (
                       <InterviewRoom
                         messages={messages}
                         onSendMessage={sendMessage}
@@ -1142,7 +1188,7 @@ export default function InterviewSessionPage({
                   ) : (
                     <GradingPanel
                       stalled={gradingStalled ? gradingStalledNotice : null}
-                      stories={stories}
+                      kind={kind}
                     />
                   )}
                 </div>

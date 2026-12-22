@@ -7,7 +7,7 @@ import { ArrowRight } from 'lucide-react';
 import { SiteHeader } from '@/components/SiteHeader';
 import { PageHeader } from '@/components/ui/PageHeader';
 import { backendUrl } from '@/lib/core-api';
-import { interviewLevels, languageLabel } from '@/lib/interview-options';
+import { interviewLevels, kindLabel, languageLabel } from '@/lib/interview-options';
 import { shortDate, UNFINISHED, type SessionSummary } from '@/lib/sessions';
 
 export const dynamic = 'force-dynamic';
@@ -125,9 +125,9 @@ export default async function ResumeInterviewPage() {
                               : item.status}
                           </span>
                         )}
-                        {item.kind === 'behavioral' && (
+                        {item.kind && item.kind !== 'technical' && (
                           <span className="rounded-md bg-secondary px-2 py-0.5 text-xs font-medium text-muted">
-                            {t('Hành vi')}
+                            {t(kindLabel(item.kind))}
                           </span>
                         )}
                         {item.mode === 'practice' && (

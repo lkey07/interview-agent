@@ -16,6 +16,7 @@ from interview_core.contracts import (
     Principal,
 )
 from interview_core.errors import CoreError
+from interview_core.live_problems import LIVE_SIDES
 from interview_core.memory_guard import (
     DEFAULT_RETENTION_DAYS,
     audit_memory_pii,
@@ -30,6 +31,8 @@ _LEVEL_ORDER = {"intern": 0, "junior": 1, "middle": 2, "senior": 3}
 # Asked in a behavioural interview, whatever the role.
 _STORY_TOPICS = [{"competency_id": topic.topic_id, "titles": topic.titles, "levels": topic.levels}
                  for topic in STORY_TOPICS]
+# What every live-coding interview is graded on.
+_LIVE_TOPICS = [{"competency_id": side.side_id, "titles": side.titles} for side in LIVE_SIDES]
 
 
 def _list_available_competencies(catalog=None) -> list[dict]:
@@ -89,6 +92,7 @@ def register_memory_routes(
             "usage": usage,
             "available_competencies": _list_available_competencies(catalog),
             "story_topics": _STORY_TOPICS,
+            "live_topics": _LIVE_TOPICS,
         }
 
     @app.put("/api/v1/memory")
@@ -177,6 +181,7 @@ def register_memory_routes(
             "sanitized_pii_types": sanitized_types,
             "available_competencies": _list_available_competencies(catalog),
             "story_topics": _STORY_TOPICS,
+            "live_topics": _LIVE_TOPICS,
         }
 
     @app.put("/api/v1/memory/job-targets/{jd_id}")

@@ -18,6 +18,7 @@ import {
   defaultInterviewLanguage,
   defaultInterviewRole,
   durations,
+  interviewKind,
   interviewLanguages,
   interviewLevels,
   interviewRoles,
@@ -149,7 +150,7 @@ export default async function HomePage({
       interviewLanguages.find((item) => item.value === (query.language ?? before?.language))
         ?.value ?? defaultInterviewLanguage,
     mode: (query.mode ?? before?.mode) === 'practice' ? 'practice' : 'exam',
-    kind: (query.kind ?? before?.kind) === 'behavioral' ? 'behavioral' : 'technical',
+    kind: interviewKind(query.kind ?? before?.kind),
   };
 
   return (

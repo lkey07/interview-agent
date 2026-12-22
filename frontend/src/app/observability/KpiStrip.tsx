@@ -12,6 +12,7 @@ import {
 import { calcCacheHitRate, formatDuration, formatInt, formatPercent } from './format';
 import {
   actionKeys,
+  shortActions,
   actions,
   type Focus,
   type LatencyDetail,
@@ -147,7 +148,8 @@ export function KpiStrip({
                 {' · '}n={formatInt(summary.token_samples)}
                 {summary.confirmed_cached_tokens > 0 && cacheHitRate !== null && (
                   <span className="block text-success">
-                    Cache hit {formatPercent(cacheHitRate)} ({formatInt(summary.confirmed_cached_tokens)} token)
+                    Cache hit {formatPercent(cacheHitRate)} (
+                    {formatInt(summary.confirmed_cached_tokens)} token)
                   </span>
                 )}
               </>
@@ -204,14 +206,7 @@ export function KpiStrip({
         <div className="mt-3 grid grid-cols-2 gap-x-2 gap-y-1 border-t border-border pt-2 text-[11px] tabular-nums">
           {actionKeys.map((key) => {
             const stat = latencyByAction[key];
-            const shortLabel =
-              key === 'prepare'
-                ? 'Chuẩn bị'
-                : key === 'answer'
-                  ? 'Trả lời'
-                  : key === 'finish'
-                    ? 'Chấm'
-                    : 'Hỏi code';
+            const shortLabel = shortActions[key];
             return (
               <div key={key} className="flex items-baseline justify-between gap-1 min-w-0">
                 <span className="truncate text-muted" title={actions[key]}>

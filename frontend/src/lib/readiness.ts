@@ -1,5 +1,5 @@
 import type { Message, Translate } from '@/lib/i18n';
-import { interviewKinds, isStoryTopic, type InterviewKind } from '@/lib/interview-options';
+import { interviewKinds, kindOfTopic, type InterviewKind } from '@/lib/interview-options';
 import { startHref, type SessionSummary } from '@/lib/sessions';
 import type { JobReadiness } from '@/types/interview';
 
@@ -39,14 +39,18 @@ export function kindsToPractise(job: JobReadiness): InterviewKind[] {
     .filter((kind) =>
       open.some((item) =>
         item.competency_id
-          ? isStoryTopic(item.competency_id) === (kind === 'behavioral')
+          ? kindOfTopic(item.competency_id) === kind
           : !kindsDone(job).includes(kind),
       ),
     );
 }
 
-export const practiceLabel = (kind: InterviewKind): Message =>
-  kind === 'behavioral' ? 'Luyện hành vi với JD này' : 'Luyện kỹ thuật với JD này';
+const PRACTICE_LABELS: Record<InterviewKind, Message> = {
+  technical: 'Luyện kỹ thuật với JD này',
+  behavioral: 'Luyện hành vi với JD này',
+  live_code: 'Luyện live code với JD này',
+};
+export const practiceLabel = (kind: InterviewKind): Message => PRACTICE_LABELS[kind];
 
 /** A new interview with the documents of the last one for this job description, while they are kept. */
 export function practiceHref(

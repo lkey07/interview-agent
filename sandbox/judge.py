@@ -1,47 +1,36 @@
-"""Run each test case in fresh WebAssembly memory with only the Python stdlib mounted.
+"""Run Python in fresh WebAssembly memory with only the Python stdlib mounted.
 
-Implements LeetCode-style judging:
-- Supports `class Solution:` with problem-specific method signatures and typed parameters.
-- Mode `run`: runs all 3 public cases (or validated custom cases) and returns per-case
-  input, expected, output, stdout, runtime_ms, and error details.
-- Mode `script`: runs a plain script and returns what it printed (used by the fact checker).
-- Mode `submit`: runs 3 public + 25 private cases (28 total) for partial credit.
-  Returns verdict, passed/total counts, runtime_ms, and the first failing public case details.
+- Mode `script`: runs a plain script and returns what it printed (fact checker, coach, and the "Run" button
+  of a live-coding interview).
+- Mode `submit`: calls the candidate's function on the hidden tests of a live-coding problem and returns the
+  verdict of each test with its group, never its input.
 """
 
 import json
 import os
 import subprocess
 import sys
-import tempfile
 import time
 from pathlib import Path
 
 import wasmtime as wasm
 
-from interview_app.features.coding.bank import (
-    PROBLEMS,
-    PUBLIC_TEST_COUNT,
-    TOTAL_TEST_COUNT,
-    cases,
-    check_answer,
-    evaluate_reference,
-    validate_custom_input,
-)
+from interview_app.features.coding.bank import PROBLEMS
 
 ROOT = Path(os.environ.get("PYTHON_WASI_ROOT", "/opt/wasi"))
 CASE_SECONDS = 10
 MAX_CAPTURE_BYTES = 256 * 1024
 MAX_STDOUT_CHARS = 2048
-MAX_PREVIEW_CHARS = 400
 MAX_ERROR_CHARS = 1200
+# A solution that is too slow is too slow on every large test: two of them settle it.
+MAX_TIMEOUTS = 2
 
 DRIVER = """
 import contextlib, io, json, sys, time, traceback
 from collections import Counter, defaultdict, deque
 from typing import Any, DefaultDict, Deque, Dict, List, Optional, Set, Tuple
 
-source, method_name, raw_input = sys.argv[1], sys.argv[2], sys.argv[3]
+source, function_name, raw_input = sys.argv[1], sys.argv[2], sys.argv[3]
 stdout_buf = io.StringIO()
 
 def emit(payload):
@@ -66,7 +55,7 @@ except SyntaxError as exc:
     sys.exit(0)
 
 scope = {
-    "__name__": "solution",
+    "__name__": "solution" if function_name else "__main__",
     "Any": Any,
     "Counter": Counter,
     "DefaultDict": DefaultDict,
@@ -85,25 +74,21 @@ try:
     args = json.loads(raw_input)
     with contextlib.redirect_stdout(stdout_buf):
         exec(code, scope)
-        if not method_name:  # Mode `script`: only what it printed matters.
+        if not function_name:  # Mode `script`: only what it printed matters.
             emit({"ok": True, "value": None, "stdout": stdout_buf.getvalue()[:2048], "runtime_ms": 0.0})
             sys.exit(0)
-        solution_cls = scope.get("Solution")
-        if solution_cls is None or not isinstance(solution_cls, type):
-            raise NameError("Không tìm thấy class `Solution`. Hãy viết lời giải bên trong `class Solution:`.")
-        instance = solution_cls()
-        fn = getattr(instance, method_name, None)
+        fn = scope.get(function_name)
         if not callable(fn):
-            raise AttributeError(f"Không tìm thấy phương thức `{method_name}` trong `class Solution`.")
+            raise NameError(f"name '{function_name}' is not defined")
         t0 = time.perf_counter()
-        answer = fn(**args)
+        answer = fn(*args)
         elapsed_ms = (time.perf_counter() - t0) * 1000.0
 except MemoryError:
     elapsed_ms = (time.perf_counter() - t0) * 1000.0 if t0 is not None else 0.0
     emit({
         "ok": False,
         "kind": "memory",
-        "error": "MemoryError: vượt quá giới hạn bộ nhớ cho phép.",
+        "error": "MemoryError: the program used too much memory.",
         "stdout": stdout_buf.getvalue()[:2048],
         "runtime_ms": round(elapsed_ms, 2),
     })
@@ -140,18 +125,7 @@ emit({
 """
 
 
-def _preview_json(value, max_chars=MAX_PREVIEW_CHARS):
-    text = json.dumps(value, ensure_ascii=False)
-    if len(text) <= max_chars:
-        return value
-    return text[: max_chars - 1] + "…"
-
-
-def _preview_input(case_input, max_chars=MAX_PREVIEW_CHARS):
-    return {key: _preview_json(val, max_chars=max_chars) for key, val in case_input.items()}
-
-
-def run_case(engine, module, linker, problem, source, case):
+def run_case(engine, module, linker, function, source, arguments, expected):
     output, errors = bytearray(), bytearray()
 
     def capture(buffer, chunk):
@@ -168,8 +142,8 @@ def run_case(engine, module, linker, problem, source, case):
         "-c",
         DRIVER,
         source,
-        problem["method_name"],
-        json.dumps(case["input"], separators=(",", ":")),
+        function,
+        json.dumps(arguments, separators=(",", ":")),
     ]
     wasi.env = [("PYTHONHOME", "/usr/local"), ("PYTHONHASHSEED", "0")]
     wasi.preopen_dir(str(ROOT / "usr/local/lib"), "/usr/local/lib", fs_mutable=False)
@@ -212,7 +186,7 @@ def run_case(engine, module, linker, problem, source, case):
                     "output": None,
                     "stdout": "",
                     "runtime_ms": guest_ms,
-                    "error": "Chương trình chạy vượt quá giới hạn thời gian cho testcase này.",
+                    "error": "TimeoutError: the program took too long.",
                 }
             return {
                 "verdict": "Memory Limit Exceeded"
@@ -231,7 +205,7 @@ def run_case(engine, module, linker, problem, source, case):
             "output": None,
             "stdout": "",
             "runtime_ms": 0.0,
-            "error": "Đầu ra vượt quá giới hạn dung lượng cho phép.",
+            "error": "The program printed too much.",
         }
 
     try:
@@ -243,7 +217,7 @@ def run_case(engine, module, linker, problem, source, case):
             "output": None,
             "stdout": "",
             "runtime_ms": 0.0,
-            "error": err_text or "Không thể đọc kết quả từ trình thực thi.",
+            "error": err_text or "The result could not be read.",
         }
 
     if (not isinstance(envelope, dict) or
@@ -253,7 +227,7 @@ def run_case(engine, module, linker, problem, source, case):
             "output": None,
             "stdout": "",
             "runtime_ms": 0.0,
-            "error": "Đầu ra không hợp lệ.",
+            "error": "The output is not valid.",
         }
     stdout_text = (envelope.get("stdout") or "")[:MAX_STDOUT_CHARS]
     raw_runtime = envelope.get("runtime_ms")
@@ -288,15 +262,15 @@ def run_case(engine, module, linker, problem, source, case):
             "stdout": stdout_text,
             "stdout_truncated": bool(envelope.get("stdout_truncated")),
             "runtime_ms": runtime_ms,
-            "error": "Giá trị trả về không phải kiểu JSON hợp lệ.",
+            "error": "The returned value is not plain data.",
         }
 
-    if not problem["method_name"]:
+    if not function:
         return {"verdict": "Finished", "output": None, "stdout": stdout_text,
                 "stdout_truncated": bool(envelope.get("stdout_truncated")), "runtime_ms": runtime_ms, "error": ""}
 
     value = envelope.get("value")
-    is_correct = check_answer(problem["id"], value, case["expected"], case["input"])
+    is_correct = value == expected
     return {
         "verdict": "Accepted" if is_correct else "Wrong Answer",
         "output": value,
@@ -313,170 +287,42 @@ def make_engine():
     return wasm.Engine(config)
 
 
-def _resolve_run_cases(problem_id, custom_cases):
-    if not custom_cases:
-        return [
-            {"input": sample["input"], "expected": sample["expected"], "is_public": True}
-            for sample in PROBLEMS[problem_id]["public"]
-        ], None
-
-    resolved = []
-    for idx, raw in enumerate(custom_cases[:8], start=1):
-        err = validate_custom_input(problem_id, raw)
-        if err:
-            return None, f"Testcase #{idx}: {err}"
-        resolved.append(
-            {
-                "input": raw,
-                "expected": evaluate_reference(problem_id, raw),
-                "is_public": True,
-            }
-        )
-    return resolved, None
-
-
-def run_script(source, compiled):
-    """Run a plain script under the same isolation and limits as one test case."""
+def run_isolated(function, source, arguments, expected, compiled):
     try:
         process = subprocess.run(
-            [sys.executable, __file__, "--case", compiled], input=json.dumps([None, source, {"input": {}}]),
+            [sys.executable, __file__, "--case", compiled],
+            input=json.dumps([function, source, arguments, expected]),
             text=True, capture_output=True, timeout=CASE_SECONDS, check=True)
         return json.loads(process.stdout)
     except subprocess.TimeoutExpired:
         return {"verdict": "Time Limit Exceeded", "stdout": "", "error": f"Stopped after {CASE_SECONDS} seconds."}
 
 
-def run_code_in_sandbox(job, compiled=None):
-    if job["mode"] == "script":
-        return run_script(job["source"], compiled)
-    problem_id = job["problem_id"]
-    if problem_id not in PROBLEMS:
-        return {"verdict": "Judge Error", "error": "Unknown problem", "passed": 0, "failed": 0,
-                "errors": 1, "timeout": False, "stdout_truncated": False, "runtime_ms": 0}
-    problem = PROBLEMS[problem_id]
-    mode = job["mode"]
-
-    if mode == "run":
-        run_list, validation_error = _resolve_run_cases(problem_id, job.get("custom_cases"))
-        if validation_error:
-            return {
-                "verdict": "Invalid Testcase",
-                "errors": 1, "failed": 0, "timeout": False, "stdout_truncated": False,
-                "passed": 0,
-                "total": 0,
-                "runtime_ms": 0.0,
-                "error": validation_error,
-                "cases": [],
-            }
-        case_iter = iter(run_list)
-        total = len(run_list)
-    else:
-        case_iter = cases(problem_id)
-        total = TOTAL_TEST_COUNT
-
-    if compiled is None:
-        with tempfile.TemporaryDirectory() as directory:
-            compiled = str(Path(directory) / "python.cwasm")
-            compile_runtime(compiled)
-            return run_code_in_sandbox(job, compiled)
-
-    result = {
-        "verdict": "Accepted",
-        "passed": 0,
-        "total": total,
-        "failed": total,
-        "timeout": False,
-        "stdout_truncated": False,
-        "errors": 0,
-        "public_total": PUBLIC_TEST_COUNT if mode == "submit" else total,
-        "private_total": TOTAL_TEST_COUNT - PUBLIC_TEST_COUNT if mode == "submit" else 0,
-        "runtime_ms": 0.0,
-        "wall_time_ms": 0.0,
-        "error": "",
-        "cases": [],
-        "failed_case": None,
-    }
-
-    for index, case in enumerate(case_iter, start=1):
-        started = time.monotonic()
-        try:
-            process = subprocess.run(
-                [sys.executable, __file__, "--case", compiled],
-                input=json.dumps([problem_id, job["source"], case]), text=True,
-                capture_output=True, timeout=CASE_SECONDS, check=True,
-            )
-            outcome = json.loads(process.stdout)
-        except subprocess.TimeoutExpired:
-            wall_ms = round((time.monotonic() - started) * 1000, 2)
-            outcome = {
-                "verdict": "Time Limit Exceeded",
-                "output": None,
-                "stdout": "",
-                "runtime_ms": wall_ms,
-                "error": "Đã hết thời gian cho testcase này.",
-            }
-        else:
-            wall_ms = round((time.monotonic() - started) * 1000, 2)
-        raw_case_runtime = outcome.get("runtime_ms")
-        if (
-            isinstance(raw_case_runtime, (int, float))
-            and not isinstance(raw_case_runtime, bool)
-            and raw_case_runtime >= 0
-        ):
-            outcome["runtime_ms"] = round(float(raw_case_runtime), 2)
-        else:
-            outcome["runtime_ms"] = wall_ms
-        result["stdout_truncated"] |= bool(outcome.get("stdout_truncated") or outcome["verdict"] == "Output Limit Exceeded")
-        result["timeout"] |= outcome["verdict"] == "Time Limit Exceeded"
-        result["errors"] += int(outcome["verdict"] not in ("Accepted", "Wrong Answer"))
-        result["runtime_ms"] = round(result["runtime_ms"] + outcome["runtime_ms"], 2)
-        result["wall_time_ms"] = round(result["wall_time_ms"] + wall_ms, 2)
-
+def judge(problem_id, source, compiled):
+    """The verdict of every hidden test, by group. Tests after MAX_TIMEOUTS slow ones count as timed out."""
+    problem = PROBLEMS.get(problem_id)
+    if problem is None:
+        return {"verdict": "Judge Error", "tests": []}
+    tests, timeouts = [], 0
+    for group, arguments in problem.tests():
+        if timeouts == MAX_TIMEOUTS:
+            tests.append({"group": group, "verdict": "Time Limit Exceeded", "error": ""})
+            continue
+        # The expected answer is worked out first: it stays out of reach of the candidate's code.
+        expected = json.loads(json.dumps(problem.solve(*arguments)))
+        outcome = run_isolated(problem.function, source, arguments, expected, compiled)
+        timeouts += outcome["verdict"] == "Time Limit Exceeded"
+        tests.append({"group": group, "verdict": outcome["verdict"], "error": outcome.get("error") or ""})
         if outcome["verdict"] == "Compile Error":
-            result["verdict"] = "Compile Error"
-            if case.get("is_public"):
-                result["public_compile_error"] = result["error"] = outcome["error"]
-            return result
+            break
+    failed = next((test["verdict"] for test in tests if test["verdict"] != "Accepted"), None)
+    return {"verdict": failed or "Accepted", "tests": tests}
 
-        if mode == "run":
-            result["cases"].append(
-                {
-                    "index": index,
-                    "verdict": outcome["verdict"],
-                    "input": _preview_input(case["input"]),
-                    "expected": _preview_json(case["expected"]),
-                    "output": _preview_json(outcome["output"])
-                    if outcome["output"] is not None
-                    else None,
-                    "stdout": outcome["stdout"],
-                    "runtime_ms": outcome["runtime_ms"],
-                    "error": outcome["error"],
-                }
-            )
 
-        if outcome["verdict"] == "Accepted":
-            result["passed"] += 1
-            result["failed"] -= 1
-        else:
-            if result["verdict"] == "Accepted":
-                result["verdict"] = outcome["verdict"]
-                result["error"] = outcome["error"] if case.get("is_public") else ""
-            if mode == "submit" and case.get("is_public") and result["failed_case"] is None:
-                result["failed_case"] = {
-                    "index": index,
-                    "is_public": bool(case.get("is_public")),
-                    "verdict": outcome["verdict"],
-                    "input": _preview_input(case["input"]),
-                    "expected": _preview_json(case["expected"]),
-                    "output": _preview_json(outcome["output"])
-                    if outcome["output"] is not None
-                    else None,
-                    "stdout": outcome["stdout"],
-                    "runtime_ms": outcome["runtime_ms"],
-                    "error": outcome["error"],
-                }
-
-    return result
+def run_job(job, compiled):
+    if job["mode"] == "script":
+        return run_isolated("", job["source"], [], None, compiled)
+    return judge(job["problem_id"], job["source"], compiled)
 
 
 def compile_runtime(path):
@@ -488,15 +334,15 @@ if __name__ == "__main__":
     if sys.argv[1:2] == ["--compile"]:
         compile_runtime(sys.argv[2])
     elif sys.argv[1:2] == ["--case"]:
-        problem_id, source, case = json.load(sys.stdin)
+        function, source, arguments, expected = json.load(sys.stdin)
         engine = make_engine()
         module = wasm.Module.deserialize(engine, Path(sys.argv[2]).read_bytes())
         linker = wasm.Linker(engine)
         linker.define_wasi()
-        result = run_case(engine, module, linker, PROBLEMS[problem_id] if problem_id else {"method_name": ""}, source, case)
+        result = run_case(engine, module, linker, function, source, arguments, expected)
         print(json.dumps(result), flush=True)
         # WASI stream callbacks use native threads. End this disposable process
         # before CPython finalizes the callback objects on those threads.
         os._exit(0)
     else:
-        print(json.dumps(run_code_in_sandbox(json.load(sys.stdin), sys.argv[1])))
+        print(json.dumps(run_job(json.load(sys.stdin), sys.argv[1])))

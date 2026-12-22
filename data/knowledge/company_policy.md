@@ -66,4 +66,4 @@ Phần che thuộc tính nằm ở [`adapters/grading/protected.py`](../../backe
 
 ## 5. Tài liệu mật đối với ứng viên
 
-Rubric ([`rubrics/`](rubrics/)), `expected_signals`, `follow_up_hints` ([`question_bank.json`](question_bank.json)) và test ẩn ([`coding_exercises.json`](coding_exercises.json)) chỉ được nạp vào agent chấm điểm, không nạp vào agent hỏi (đề tài, mục 2.1). Lúc chạy, agent hỏi kết nối MCP server `interview-kb` với scope `questions:read`; chỉ grader và skill `coding-assessment` có scope `rubric:read` (UC-11, [`docs/uc11-interview-kb-mcp.md`](../../docs/uc11-interview-kb-mcp.md)).
+Rubric ([`rubrics/`](rubrics/)) và `expected_signals`, `follow_up_hints` ([`question_bank.json`](question_bank.json)) chỉ được nạp vào agent chấm điểm, không nạp vào agent hỏi (đề tài, mục 2.1). Lúc chạy, agent hỏi kết nối MCP server `interview-kb` với scope `questions:read`; chỉ grader có scope `rubric:read` (UC-11, [`docs/uc11-interview-kb-mcp.md`](../../docs/uc11-interview-kb-mcp.md)).
