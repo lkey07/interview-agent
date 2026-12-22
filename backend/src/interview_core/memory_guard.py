@@ -407,6 +407,11 @@ def merge_session_into_memory(
         if same is not None and job_target.interview_date is None:
             job_target = job_target.model_copy(update={'interview_date': same.interview_date})
         job_targets = [job_target, *(item for item in job_targets if item.jd_id != job_target.jd_id)]
+    # Forget the oldest posting first, but one whose interview is still ahead only when all are.
+    today = datetime.fromtimestamp(now_ts, tz=UTC).date()
+    while len(job_targets) > MAX_JOB_TARGETS:
+        past = [item for item in job_targets[1:] if item.interview_date is None or item.interview_date < today]
+        job_targets.remove(past[-1] if past else job_targets[-1])
 
     draft = CandidateMemory(
         candidate_id=candidate_id,
@@ -416,7 +421,7 @@ def merge_session_into_memory(
         sessions=merged_sessions,
         improvement_plan=clean_plan,
         candidate_note=existing.candidate_note if existing and not role_changed else '',
-        job_targets=job_targets[:MAX_JOB_TARGETS],
+        job_targets=job_targets,
         retention_days=retention_days,
         updated_at=iso_from_timestamp(now_ts),
         expires_at=iso_from_timestamp(now_ts + retention_days * 86400),

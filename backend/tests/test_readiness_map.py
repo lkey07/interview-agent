@@ -99,6 +99,17 @@ def test_only_real_and_new_lines_of_the_job_description_are_kept():
         ("Caching with Redis", "DATABASE"), ("Security", None)]
 
 
+def test_a_posting_with_its_interview_ahead_is_not_the_one_forgotten():
+    memory = merged(None, {"DATABASE": 4}, target("soon"))
+    memory.job_targets[0].interview_date = date(2027, 1, 20)  # merged() runs on 2027-01-15
+    memory = merged(memory, {"DATABASE": 4}, target("over"))
+    memory.job_targets[0].interview_date = date(2027, 1, 10)
+    for index in range(MAX_JOB_TARGETS - 1):
+        memory = merged(memory, {"DATABASE": 4}, target(f"jd-{index}"))
+    kept = [item.jd_id for item in memory.job_targets]
+    assert len(kept) == MAX_JOB_TARGETS and kept[-1] == "soon" and "over" not in kept
+
+
 def test_a_quote_cut_inside_a_word_is_completed():
     text = "Own CI/CD pipelines (GitHub Actions). Tối ưu truy vấn"
     assert whole_words("CI/CD pip", text) == "CI/CD pipelines"
