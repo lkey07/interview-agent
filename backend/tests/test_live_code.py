@@ -36,6 +36,7 @@ from interview_core.language import (
 from interview_core.live_code import (
     _SAY,
     LiveCodeTurn,
+    LiveReading,
     code_seconds_left,
     judged_tests,
     live_view,
@@ -269,9 +270,8 @@ def test_somebody_who_wants_to_code_at_once_is_asked_for_a_way_once():
 
 
 def test_hints_tell_more_each_time_and_the_last_one_starts_the_coding():
-    call = Interview(*[reads(intent="stuck")] * 4)
+    call = Interview(*[reads(intent="stuck")] * 3)
     hints = [hint["vi"] for hint in PROBLEM_BY_ID["rate-limit"].hints]
-    assert call.say("em chưa hiểu gì") == VI["how"]
     assert call.say("em bí rồi") == hints[0]
     assert call.say("em chịu") == hints[1]
     last = call.say("em chịu")
@@ -296,6 +296,7 @@ def test_the_clock_moves_a_slow_start_on():
 @pytest.mark.parametrize(("said", "read"), [
     ("tạo cái hàng đợi rồi thêm vào", False), ("vòng lặp chạy từ không", False), ("now I loop over the calls", False),
     ("chỗ này dùng gì nhỉ?", True), ("cho em hỏi cái này", True), ("em xong rồi", True), ("I'm stuck here", True),
+    ("em chưa biết viết đoạn này", True), ("không nghĩ ra cách nào", True), ("I don't know how to do this", True),
 ])
 def test_only_words_that_may_be_meant_for_the_interviewer_cost_a_model_call(said, read):
     call = Interview(reads(intent="thinking")).at("code")
@@ -316,6 +317,21 @@ def test_a_failed_reading_keeps_thoughts_and_reports_questions():
     assert call.say("được không nhỉ") is None and call.state.transcript[-1].kind == "thinking"
     with pytest.raises(CoreError):
         call.say("được không ạ", asked=True)
+
+
+def test_a_model_that_hangs_does_not_keep_the_candidate_waiting(monkeypatch):
+    call = Interview().at("test", approach="good", code=CODE, edges_asked=["two-users", "same-second"])
+    monkeypatch.setattr("interview_core.live_code.QUESTION_S", 0.01)
+
+    async def structured(model, phase, data, schema, settings, budget, redactor):
+        if phase == "live_turn":
+            assert budget.timeout <= 15 and budget.request_timeout <= 6
+            return LiveReading(**READING)
+        await asyncio.sleep(0.02)
+        budget.model_request()
+
+    monkeypatch.setattr("interview_core.live_code.structured", structured)
+    assert call.say("em thử rồi") == PROBLEM_BY_ID["rate-limit"].follow_ups[0]["vi"]
 
 
 def test_silence_is_broken_gently_and_not_for_ever():
@@ -523,11 +539,31 @@ def test_the_application_limits_what_a_grade_can_be():
     _, report = graded(call, GRADE, code=CODE, hint_level=2, seconds={"code": 900})
     assert [item.score for item in report.competencies] == [3, 2, 2, 3]
     assert [item.limit for item in report.live_code.sides] == ["hints", "tests", "not_tested", "silent"]
+    call.task.hint_level, call.state.status = 0, "FINISHING"
+    _, report = graded(call, GRADE)
+    assert (report.competencies[0].score, report.live_code.sides[0].limit) == (4, "not_asked")
     lenient = {**GRADE, "understanding": side(2), "coding": side(1), "testing": side(1), "communication": side(2)}
     call.state.status = "FINISHING"
     call.sandbox.results = [verdicts(basic=(1, 4))]
     _, report = graded(call, lenient)
     assert [item.limit for item in report.live_code.sides] == [None] * 4
+
+
+def test_feedback_in_the_wrong_language_is_written_again_once():
+    english = {**GRADE, **{key: {**GRADE[key], "comment": "Clear and direct."} for key in
+                           ("understanding", "coding", "testing", "communication")},
+               "strength": "You found the fast way.", "improvement": "Test more on your own.", "practise": "Name three edge cases."}
+    call = spoken(Interview(language="en", sandbox=Sandbox(verdicts(basic=(3, 3)))), ("a queue for each user", "answer"))
+    _, report = graded(call, GRADE, english, code=CODE)
+    assert report.live_code.sides[0].comment == "Clear and direct."
+    call = spoken(Interview(language="en", sandbox=Sandbox(verdicts(basic=(3, 3)))), ("a queue for each user", "answer"))
+    _, report = graded(call, GRADE, GRADE, code=CODE)
+    assert report.live_code.sides[0].comment == "Bạn làm tốt."
+
+
+def test_not_knowing_a_follow_up_question_is_no_drama():
+    call = Interview(reads(intent="stuck")).at("follow_up", code=CODE, follow_ups=["Vì sao?"])
+    assert call.say("em không biết ạ").startswith(VI["never_mind"])
 
 
 def test_code_that_could_not_be_run_is_graded_by_reading_it():

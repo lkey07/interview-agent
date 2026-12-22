@@ -1211,6 +1211,8 @@ export const en = {
     'This score is limited because you used hints about the approach.',
   'Điểm mục này bị giới hạn vì code qua chưa tới một nửa số test ẩn.':
     'This score is limited because the code passes less than half of the hidden tests.',
+  'Điểm mục này bị giới hạn vì bạn chưa hỏi gì về những điều đề bài bỏ ngỏ.':
+    'This score is limited because you never asked about what the problem leaves open.',
   'Điểm mục này bị giới hạn vì bạn chưa chạy thử và chưa tự nêu trường hợp nào.':
     'This score is limited because you neither ran the code nor named a case to test.',
   'Điểm mục này bị giới hạn vì bạn viết code mà không nói mình đang nghĩ gì.':

@@ -469,7 +469,6 @@ class CoreService:
             if not self.d.model:
                 raise CoreError('MODEL_UNAVAILABLE', status=503, retryable=True)
             budget = self.budget()
-            budget.request_timeout = TURN_REQUEST_TIMEOUT_S
             text = await self.d.privacy.redact_text(body.text)
             blocked = await LiveCodeTurn(self.settings, self.d, state, body, text, ctx, budget).run()
             if blocked is not None:

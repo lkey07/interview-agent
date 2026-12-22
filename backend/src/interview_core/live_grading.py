@@ -18,6 +18,7 @@ from .contracts import (
     PublicScore,
 )
 from .errors import CoreError
+from .language import has_vietnamese_diacritics, has_vietnamese_prose
 from .live_code import has_code, judged_tests, numbered, problem_of
 from .live_problems import LIVE_SIDES
 from .privacy import Redactor
@@ -31,6 +32,7 @@ JUDGE_WAIT_S = 60
 POLL_S = 0.5
 # The best score for the approach after so many hints about it.
 APPROACH_LIMIT = {0: 5, 1: 4, 2: 3, 3: 2}
+NOTHING_ASKED_LIMIT = 4  # never asked about anything the statement leaves out
 CODING_LIMIT = 2  # under half of the hidden tests pass
 TESTING_LIMIT = 2  # neither ran the code nor named a case on their own
 SILENT_LIMIT = 3  # wrote code for minutes without a word
@@ -89,6 +91,8 @@ def limits(state) -> dict[str, tuple[int, str]]:
     approach = round(sum(APPROACH_LIMIT[task.hint_level] for task in tasks) / len(tasks))
     if approach < 5:
         found['understanding'] = approach, 'hints'
+    elif not any(task.facts_asked for task in tasks):
+        found['understanding'] = NOTHING_ASKED_LIMIT, 'not_asked'
     written = [task for task in tasks if has_code(task, state.config.language)]
     tests = [task.tests for task in written if task.tests]
     if len(tests) == len(written) and sum(item.passed for item in tests) * 2 < sum(item.total for item in tests):
@@ -132,6 +136,12 @@ def _task_report(state, task) -> LiveTaskReport:
         hints=task.hint_level + task.code_hints, runs=task.runs, better=problem.better[language])
 
 
+def _in_language(grade: _LiveGrade, language: str) -> bool:
+    written = ' '.join([*(side.comment for side in (grade.understanding, grade.coding, grade.testing, grade.communication)),
+                        grade.strength, grade.improvement, grade.practise])
+    return has_vietnamese_diacritics(written) if language == 'vi' else not has_vietnamese_prose(written)
+
+
 async def grade_live(state, ctx, settings, budget, dependencies) -> LiveGrading:
     language, live = state.config.language, state.live
     said = [turn for turn in state.transcript if turn.role == 'user' and turn.text.strip()]
@@ -149,7 +159,7 @@ async def grade_live(state, ctx, settings, budget, dependencies) -> LiveGrading:
     # A second problem that was never reached says nothing.
     reached = live.tasks[:live.index + 1]
     data = {
-        'language': language, 'role': state.config.role, 'level': state.config.level,
+        'write_in': 'Vietnamese' if language == 'vi' else 'English', 'role': state.config.role, 'level': state.config.level,
         'problems': [_task_data(state, task) for task in reached],
         'conversation': [{'problem_id': turn.question_id, 'who': 'interviewer' if turn.role == 'assistant' else 'candidate',
                           **({'thinking': True} if turn.kind == 'thinking' else {}),
@@ -157,8 +167,11 @@ async def grade_live(state, ctx, settings, budget, dependencies) -> LiveGrading:
                          for turn in state.transcript],
     }
     try:
-        grade = await structured(dependencies.model, 'live_grade', data, _LiveGrade, settings, budget,
-                                 Redactor(dependencies.privacy))
+        for _ in range(2):
+            grade = await structured(dependencies.model, 'live_grade', data, _LiveGrade, settings, budget,
+                                     Redactor(dependencies.privacy))
+            if _in_language(grade, language):
+                break
     except CoreError as exc:
         if exc.retryable or exc.code == 'DEADLINE_EXCEEDED':
             raise

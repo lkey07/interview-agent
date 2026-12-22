@@ -4,6 +4,7 @@ import { badgeTone, Label, Quotes } from './ReportParts';
 
 const LIMITS: Record<string, Message> = {
   hints: 'Điểm mục này bị giới hạn vì bạn đã dùng gợi ý về cách giải.',
+  not_asked: 'Điểm mục này bị giới hạn vì bạn chưa hỏi gì về những điều đề bài bỏ ngỏ.',
   tests: 'Điểm mục này bị giới hạn vì code qua chưa tới một nửa số test ẩn.',
   not_tested: 'Điểm mục này bị giới hạn vì bạn chưa chạy thử và chưa tự nêu trường hợp nào.',
   silent: 'Điểm mục này bị giới hạn vì bạn viết code mà không nói mình đang nghĩ gì.',

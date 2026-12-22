@@ -851,7 +851,7 @@ class LiveSide(Contract):
     """One of the four things a live-coding interview is graded on."""
     competency_id: str
     comment: str
-    # Why the application lowered the score, if it did: 'hints', 'tests', 'not_tested', 'silent'.
+    # Why the application lowered the score, if it did: 'hints', 'not_asked', 'tests', 'not_tested', 'silent'.
     limit: str | None = None
 
 

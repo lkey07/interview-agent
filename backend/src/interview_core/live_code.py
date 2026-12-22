@@ -8,6 +8,8 @@ for the interviewer.
 """
 
 import re
+import time
+from dataclasses import replace
 from typing import Literal
 from uuid import uuid4
 
@@ -43,6 +45,11 @@ MAX_EDGES_ASKED = 2
 MAX_FOLLOW_UPS = 2
 MAX_CODE_HINTS = 3
 RECENT_TURNS = 8
+# Somebody waits in a call for these answers, which normally take 1-3 s: a model that hangs is left for another
+# one soon, and after this long our own words are used, or the candidate is asked to say it again.
+REQUEST_S = 6
+READ_S = 15
+QUESTION_S = 8
 
 _SAY = {
     'vi': {
@@ -67,6 +74,7 @@ _SAY = {
         'example': 'Bạn chạy thử với ví dụ trong đề xem kết quả có đúng không?',
         'run': 'Bạn chạy thử đúng trường hợp đó xem kết quả thế nào nhé.',
         'code_help': 'Bạn thử lấy ví dụ trong đề, in giá trị sau từng bước ra xem nó bắt đầu sai ở đâu.',
+        'never_mind': 'Không sao, mình sang câu khác nhé.',
         'bye': 'Vậy là xong phần live code. Cảm ơn bạn, mình sẽ gửi nhận xét ngay sau đây.',
     },
     'en': {
@@ -91,6 +99,7 @@ _SAY = {
         'example': 'Can you run it with the example from the problem and see whether the result is right?',
         'run': 'Run exactly that case and see what comes out.',
         'code_help': 'Take the example, print the values after every step and see where it starts to go wrong.',
+        'never_mind': 'No problem, let us try another question.',
         'bye': 'That is the end of the live coding. Thank you, I will send you my feedback in a moment.',
     },
 }
@@ -99,8 +108,8 @@ _SAY = {
 # a real question from one they ask themselves; anything else is thinking aloud and costs no call.
 _ADDRESSED = re.compile(
     r"\?|\b(?:cho\s+(?:em|mình|tôi)\s+hỏi|(?:anh|chị|bạn|thầy|cô)\s+ơi|được\s+(?:không|chứ)|(?:đúng|phải)\s+không|"
-    r"gợi\s+ý|giúp|bí\s+(?:rồi|quá)|kẹt|vướng|không\s+biết\s+(?:làm|viết)|xong|hoàn\s+thành|kiểm\s+tra\s+giúp|"
-    r"hint|help|stuck|done|finished|i\s+have\s+a\s+question|can\s+(?:i|you)|could\s+(?:i|you)|may\s+i|should\s+i|"
+    r"gợi\s+ý|giúp|bí|kẹt|vướng|(?:không|chưa|chẳng|chả|ko)\s+(?:biết|hiểu|rõ|nghĩ\s+ra|nhớ)|chịu|xong|hoàn\s+thành|kiểm\s+tra\s+giúp|"
+    r"hint|help|stuck|lost|no\s+idea|(?:not|\w+n['’]t)\s+(?:know|sure|understand|remember|get\s+(?:it|this))|done|finished|i\s+have\s+a\s+question|can\s+(?:i|you)|could\s+(?:i|you)|may\s+i|should\s+i|"
     r"is\s+(?:it|that)\s+(?:ok|okay|fine|right))\b", re.IGNORECASE)
 _CODE_LIKE = re.compile(r'`|\w\(|==|!=|\+=|:=|\w\[|\bdef\s|\breturn\s+\w+\s*[+\-*/]')
 
@@ -226,9 +235,10 @@ class LiveCodeTurn:
                 self.hear('thinking')
                 return None
             try:
-                reading = await self.read(self.text)
-            except CoreError as exc:
-                if not writing or exc.code == 'DEADLINE_EXCEEDED':
+                # Thoughts wait in line behind each other, so an unanswered one is not worth a second model.
+                reading = await self.read(self.text, seconds=REQUEST_S if writing else READ_S)
+            except CoreError:
+                if not writing:
                     raise
                 reading = None  # Nobody asked for sure, so an unread sentence is no reason to stop them.
             if writing and (reading is None or reading.intent == 'thinking'):
@@ -266,7 +276,12 @@ class LiveCodeTurn:
         self.state.transcript.append(Turn(turn_id=str(uuid4()), role='assistant',
                                           question_id=self.live.task.problem_id, text=text))
 
-    async def read(self, text: str, *, wants_help: bool = False) -> LiveReading:
+    def within(self, seconds: float):
+        """A budget for one call that somebody is waiting for."""
+        return replace(self.budget, timeout=min(seconds, self.budget.remaining), started=time.monotonic(),
+                       request_timeout=REQUEST_S)
+
+    async def read(self, text: str, *, wants_help: bool = False, seconds: float = READ_S) -> LiveReading:
         problem, task = self.problem, self.task
         said = [t for t in self.state.transcript if t.question_id == task.problem_id][-RECENT_TURNS:]
         data = {
@@ -285,7 +300,7 @@ class LiveCodeTurn:
             'certainly_to_you': self.body.asked or task.step != 'code',
             'asks_for_help_with_the_code': wants_help,
         }
-        reading = await structured(self.d.model, 'live_turn', data, LiveReading, self.settings, self.budget,
+        reading = await structured(self.d.model, 'live_turn', data, LiveReading, self.settings, self.within(seconds),
                                    Redactor(self.d.privacy))
         await record_event('step', 'live_reading', session_id=self.ctx.session_id, run_id=self.ctx.run_id,
                            details={'step': task.step, **reading.model_dump()}, sink=self.d.trace)
@@ -340,7 +355,7 @@ class LiveCodeTurn:
 
     async def in_clarify(self, reading: LiveReading) -> str:
         answer, over = self.answer(reading), self.over('clarify')
-        if reading.approach or reading.intent in ('approach', 'start_coding'):
+        if reading.approach or reading.intent in ('approach', 'start_coding', 'stuck'):
             self.task.step = 'approach'
             return await self.in_approach(reading)
         if not over:
@@ -412,10 +427,9 @@ class LiveCodeTurn:
         task.code_hints += 1
         if reading is None and self.d.model:
             try:
-                reading = await self.read('', wants_help=True)
-            except CoreError as exc:
-                if exc.code == 'DEADLINE_EXCEEDED':
-                    raise
+                reading = await self.read('', wants_help=True, seconds=QUESTION_S)
+            except CoreError:
+                pass  # Our own advice is below.
         return self.usable(reading.say if reading else None) or self.say['code_help']
 
     async def to_test(self) -> str:
@@ -461,10 +475,8 @@ class LiveCodeTurn:
                 'problem': self.problem.statement[self.language], 'code': numbered(self.task.code),
                 'already_asked': [t.text for t in self.state.transcript
                                   if t.role == 'assistant' and t.question_id == self.task.problem_id],
-            }, _OwnQuestion, self.settings, self.budget, Redactor(self.d.privacy))
-        except CoreError as exc:
-            if exc.code == 'DEADLINE_EXCEEDED':
-                raise
+            }, _OwnQuestion, self.settings, self.within(QUESTION_S), Redactor(self.d.privacy))
+        except CoreError:
             return None
         return self.usable(written.question)
 
@@ -477,7 +489,7 @@ class LiveCodeTurn:
             left = [text[self.language] for text in self.problem.follow_ups if text[self.language] not in task.follow_ups]
             if len(task.follow_ups) < MAX_FOLLOW_UPS and left:
                 task.follow_ups.append(left[0])
-                return left[0]
+                return f"{self.say['never_mind']} {left[0]}" if reading.intent == 'stuck' else left[0]
         return self.next_task()
 
     def next_task(self) -> str | None:

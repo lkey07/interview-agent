@@ -140,7 +140,7 @@ export interface LiveReport {
     competency_id: string;
     comment: string;
     /** Why the application lowered the score. */
-    limit: 'hints' | 'tests' | 'not_tested' | 'silent' | null;
+    limit: 'hints' | 'not_asked' | 'tests' | 'not_tested' | 'silent' | null;
   }[];
   tasks: LiveTaskReport[];
   practise: string;
