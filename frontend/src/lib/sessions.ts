@@ -34,9 +34,12 @@ export function startHref(config: {
   duration: number;
   language: string;
   mode?: string;
+  /** Offer the documents of the last interview with this job description. */
+  jd?: string;
 }): string {
-  const { mode, ...rest } = config;
+  const { mode, jd, ...rest } = config;
   const query = new URLSearchParams({ ...rest, duration: String(config.duration) });
   if (mode === 'practice') query.set('mode', mode);
+  if (jd) query.set('jd', jd);
   return `/candidate/consent?${query}`;
 }

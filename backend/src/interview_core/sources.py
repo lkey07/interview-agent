@@ -4,10 +4,12 @@ import re
 import unicodedata
 from collections import Counter
 
-from .contracts import SourceScope
+from .contracts import OtherRequirement, SourceScope
 from .errors import CoreError
 from .language import has_vietnamese_diacritics, has_vietnamese_prose
 from .quotes import locate_quote
+
+MAX_OTHER_REQUIREMENTS = 20
 
 _PROTECTED_QUESTION_PATTERNS: tuple[tuple[str, re.Pattern[str]], ...] = (
     (
@@ -145,6 +147,19 @@ def literal_quote(quote, text):
     return locate_quote(quote, text)
 
 
+def whole_words(quote, text):
+    """Complete a quote of the text that starts or ends in the middle of a word."""
+    start = text.find(quote)
+    if start < 0 or not quote:
+        return quote
+    end = start + len(quote)
+    while start > 0 and text[start].isalnum() and text[start - 1].isalnum():
+        start -= 1
+    while end < len(text) and text[end - 1].isalnum() and text[end].isalnum():
+        end += 1
+    return text[start:end]
+
+
 def canonicalize_profile_refs(profile, bundle):
     """Restore exact citation text and version only within the cited source/chunk."""
     jd_refs = [item.source_ref for item in profile.required_competencies]
@@ -163,7 +178,7 @@ def canonicalize_profile_refs(profile, bundle):
             exact = literal_quote(quote, text)
             if exact is not None:
                 ref.version = matches[0].ref.version
-                ref.quote = exact
+                ref.quote = whole_words(exact, text)
 
 
 def canonicalize_question_refs(scenario, chunks):
@@ -311,7 +326,25 @@ def validate_profile(profile, framework, bundle, config) -> list[str]:
     cv_documents = [d for d in bundle.documents if d.source.kind == 'cv']
     profile.redacted_fields = sorted({field for d in cv_documents for field in d.redacted_fields})
     profile.injection_detected = any(d.injection_detected for d in cv_documents)
+    profile.other_requirements = clean_other_requirements(profile, jd_chunks)
     return normalize_profile_evidence(profile, bundle)
+
+
+def clean_other_requirements(profile, jd_chunks) -> list[OtherRequirement]:
+    """Keep real JD lines that are not quoted yet. They only inform, so a bad one is dropped, not retried."""
+    assessed = {item.competency_id for item in profile.required_competencies}
+    seen = [' '.join(item.source_ref.quote.casefold().split()) for item in profile.required_competencies]
+    kept = []
+    for item in profile.other_requirements:
+        quote = next((whole_words(found, chunk.text) for chunk in jd_chunks
+                      if (found := literal_quote(item.quote, chunk.text))), None)
+        text = ' '.join((quote or '').casefold().split())
+        if not text or any(text in other for other in seen):
+            continue
+        seen.append(text)
+        kept.append(OtherRequirement(
+            quote=quote, competency_id=item.competency_id if item.competency_id in assessed else None))
+    return kept[:MAX_OTHER_REQUIREMENTS]
 
 
 def normalize_profile_evidence(profile, bundle) -> list[str]:

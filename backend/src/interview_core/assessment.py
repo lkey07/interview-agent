@@ -20,6 +20,8 @@ from .contracts import (
     GradeQuestion,
     GradeRequest,
     GradingOutcome,
+    JobRequirement,
+    JobTarget,
     MemorySessionRecord,
     PublicScore,
     QuestionEvaluation,
@@ -213,6 +215,29 @@ def validate_grades(outcome, request, answered_ids, answered_question_ids, no_st
             turn = canonical.get(e.turn_id)
             if not turn or e.quote not in turn.text or question_competencies.get(turn.question_id) != item.competency_id:
                 raise CoreError('INVALID_PUBLIC_FEEDBACK', status=502)
+
+
+def _job_target(state, when: str) -> JobTarget | None:
+    """The job description of this session, as long-term memory keeps it for the readiness map."""
+    if state.profile is None:
+        return None
+    return JobTarget(
+        jd_id=state.config.jd_id,
+        role=state.config.role,
+        level=state.config.level,
+        requirements=[
+            JobRequirement(
+                competency_id=item.competency_id,
+                weight=item.weight,
+                quote=item.source_ref.quote[:300],
+                more_quotes=[other.quote[:300] for other in state.profile.other_requirements
+                             if other.competency_id == item.competency_id],
+            )
+            for item in state.profile.required_competencies
+        ],
+        uncovered=[other.quote[:300] for other in state.profile.other_requirements if other.competency_id is None],
+        last_practiced=when,
+    )
 
 
 def grade_questions(state) -> list[GradeQuestion]:
@@ -413,6 +438,7 @@ class AssessmentService:
                     scores=scored_map,
                     average_score=state.report.conclusion.average_score if state.report.conclusion else None,
                     mode=state.config.mode,
+                    jd_id=state.config.jd_id,
                 )
                 plan_parts: list[str] = []
                 if state.report.practice_feedback is not None:
@@ -436,6 +462,7 @@ class AssessmentService:
                         session=session_rec,
                         improvement_plan_text=plan_text,
                         now_ts=now_ts,
+                        job_target=_job_target(state, session_rec.date),
                     )
                     async with trace_tool('memory_write', session_id=ctx.session_id, run_id=ctx.run_id, sink=self.d.trace):
                         await external(memory_port.memory_write(state.owner_id, updated_mem), budget)

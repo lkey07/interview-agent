@@ -264,8 +264,8 @@ export const en = {
   'Dữ liệu của bạn': 'Your data',
   ' Dữ liệu tự xoá vào {0}, và được gia hạn sau mỗi buổi.':
     ' The data is deleted on {0}; every interview extends this.',
-  'Trang này lưu vị trí mục tiêu, điểm các buổi, chủ đề cần luyện và lộ trình luyện tập (có trích câu trả lời của bạn). Nó không lưu họ tên, số điện thoại hay nội dung CV.{0}':
-    'This page stores your target role, interview scores, topics to practise and practice plan (with quotes from your answers). It does not store your name, phone number or CV text.{0}',
+  'Trang này lưu vị trí mục tiêu, điểm các buổi, chủ đề cần luyện, lộ trình luyện tập (có trích câu trả lời của bạn), các yêu cầu trích từ mô tả công việc và ngày phỏng vấn bạn đặt. Nó không lưu họ tên, số điện thoại hay nội dung CV.{0}':
+    'This page stores your target role, interview scores, topics to practise, practice plan (with quotes from your answers), requirements quoted from job descriptions and the interview dates you set. It does not store your name, phone number or CV text.{0}',
   'Tự xoá nếu không luyện trong': 'Delete automatically after no practice for',
   '{0} ngày': '{0} days',
   Lưu: 'Save',
@@ -445,6 +445,10 @@ export const en = {
   'Bạn đã làm xong mọi bài luyện. Buổi mới sẽ mở đầu bằng câu hỏi về đúng những điểm đó. Chọn phiên luyện ở khung bên cạnh để bắt đầu.':
     'You have finished every exercise. The new interview opens with questions on exactly those points. Choose a session next to this to start.',
   'Buổi gần nhất · {0}': 'Latest interview · {0}',
+  'Mọi yêu cầu của JD đã được chứng minh.': 'Every requirement of the job description is proven.',
+  '{0} yêu cầu còn yếu, {1} chưa hỏi.':
+    '{0} {0|requirement|requirements} still weak, {1} not asked yet.',
+  'Xem bản đồ': 'See the map',
   'Mọi buổi phỏng vấn': 'All interviews',
   // components/home/StartForm.tsx
   'Tìm vai trò': 'Search roles',
@@ -865,6 +869,27 @@ export const en = {
     'Note: the Outlook link only creates the first session; download the file',
   'nếu muốn nhập trọn chuỗi {0} buổi lặp vào Outlook.':
     'if you want to import all {0} sessions into Outlook.',
+  // components/memory/ReadinessMap.tsx, lib/readiness.ts
+  'Bạn đã sẵn sàng cho JD tới đâu': 'How ready you are for each job description',
+  'Mỗi yêu cầu trong mô tả công việc: đã chứng minh (từ 4 điểm), còn yếu, hay chưa được hỏi. Các dòng cùng một chủ đề có chung một điểm.':
+    'Each requirement of the job description: proven (4 points or more), still weak, or not asked yet. Lines of the same topic share one score.',
+  'Ứng dụng chưa có chủ đề cho yêu cầu này, bạn cần tự ôn.':
+    'The app has no topic for this requirement yet; study it on your own.',
+  'Kiến thức theo mô tả công việc': 'Knowledge the job description asks for',
+  'Vận dụng và xử lý tình huống': 'Applying it to real situations',
+  'Đã chứng minh': 'Proven',
+  'Còn yếu': 'Still weak',
+  'Chưa hỏi': 'Not asked yet',
+  '{0}/{1} yêu cầu đã chứng minh': '{0} of {1} {1|requirement|requirements} proven',
+  '{0} đã chứng minh · {1} còn yếu · {2} chưa hỏi. Luyện lần cuối ngày {3}.':
+    '{0} proven · {1} still weak · {2} not asked yet. Last practised on {3}.',
+  'Ngày phỏng vấn thật': 'Date of the real interview',
+  'Lưu ngày': 'Save date',
+  'Không lưu được ngày phỏng vấn.': 'Could not save the interview date.',
+  'Luyện tiếp với JD này': 'Practise this job description again',
+  'Còn {0} ngày tới buổi phỏng vấn': '{0} {0|day|days} until the interview',
+  'Phỏng vấn hôm nay': 'The interview is today',
+  'Ngày phỏng vấn đã qua': 'The interview date has passed',
   // components/memory/ProgressChart.tsx
   'Biểu đồ điểm, cuộn ngang được': 'Score chart, scrolls sideways',
   'Điểm từng chủ đề qua các buổi phỏng vấn': 'Score per topic across interviews',

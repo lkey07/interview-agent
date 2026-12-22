@@ -1,6 +1,6 @@
 'use client';
 
-import { useT, type Language, type Translate } from '@/lib/i18n';
+import { useT, type Translate } from '@/lib/i18n';
 import { FormEvent, useCallback, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { ArrowRight, CheckCircle2, ChevronDown, ShieldCheck } from 'lucide-react';
@@ -9,8 +9,10 @@ import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
 import { PageHeader } from '@/components/ui/PageHeader';
 import { PracticeSchedulerCard } from '@/components/memory/PracticeSchedulerCard';
 import { ProgressChart } from '@/components/memory/ProgressChart';
+import { ReadinessMap } from '@/components/memory/ReadinessMap';
 import { interviewLevels, interviewRoles, type InterviewLevel } from '@/lib/interview-options';
-import { shortDate } from '@/lib/sessions';
+import { practiceHref } from '@/lib/readiness';
+import { shortDate, type SessionSummary } from '@/lib/sessions';
 import { scoreWords, shortName, toReader } from '@/lib/wording';
 import type { MemoryResponse } from '@/types/interview';
 
@@ -28,19 +30,25 @@ const deltaWords = (delta: number, t: Translate) =>
       : t('Chưa đổi');
 
 /** competency_id -> short name, for everything the page shows. */
-function competencyNames(data: MemoryResponse | null, language: Language): Record<string, string> {
-  return Object.fromEntries(
-    (data?.available_competencies ?? []).map((item) => [
-      item.competency_id,
-      item.titles?.[language] ??
-        shortName(item.title !== item.competency_id ? item.title : item.description),
-    ]),
-  );
+function competencyNames(data: MemoryResponse | null, t: Translate): Record<string, string> {
+  return {
+    // Roles outside the catalog are asked about these two.
+    jd_knowledge: t('Kiến thức theo mô tả công việc'),
+    jd_application: t('Vận dụng và xử lý tình huống'),
+    ...Object.fromEntries(
+      (data?.available_competencies ?? []).map((item) => [
+        item.competency_id,
+        item.titles?.[t.language] ??
+          shortName(item.title !== item.competency_id ? item.title : item.description),
+      ]),
+    ),
+  };
 }
 
 export default function MemoryDashboardPage() {
   const t = useT();
   const [data, setData] = useState<MemoryResponse | null>(null);
+  const [interviews, setInterviews] = useState<SessionSummary[]>([]);
   const [loading, setLoading] = useState(true);
   const [unauthorized, setUnauthorized] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
@@ -74,7 +82,7 @@ export default function MemoryDashboardPage() {
     setTargetRole(mem.target_role || '');
     setTargetLevel(mem.target_level || 'junior');
     setWeakCompetencies(mem.weak_competencies || []);
-    setImprovementPlan(toReader(mem.improvement_plan || '', competencyNames(res, t.language)));
+    setImprovementPlan(toReader(mem.improvement_plan || '', competencyNames(res, t)));
     setNote(mem.candidate_note || '');
     setRetentionDays(mem.retention_days || 90);
   };
@@ -107,6 +115,14 @@ export default function MemoryDashboardPage() {
   useEffect(() => {
     void loadMemory();
   }, [loadMemory]);
+
+  // Which job descriptions can be practised again without uploading them.
+  useEffect(() => {
+    void fetch('/api/v1/interviews/sessions', { cache: 'no-store' })
+      .then((response) => (response.ok ? response.json() : null))
+      .then((list: { sessions?: SessionSummary[] } | null) => setInterviews(list?.sessions ?? []))
+      .catch(() => undefined);
+  }, []);
 
   const toggleWeakCompetency = (cid: string) => {
     setWeakCompetencies((prev) =>
@@ -191,7 +207,7 @@ export default function MemoryDashboardPage() {
     }
   };
 
-  const names = useMemo(() => competencyNames(data, t.language), [data, t]);
+  const names = useMemo(() => competencyNames(data, t), [data, t]);
   const weakNames = useMemo(
     () => weakCompetencies.map((id) => names[id] ?? id),
     [weakCompetencies, names],
@@ -289,6 +305,15 @@ export default function MemoryDashboardPage() {
               {unauthorized ? t('Đăng nhập') : t('Bắt đầu phỏng vấn')}
             </Link>
           </section>
+        )}
+
+        {!loading && data && (
+          <ReadinessMap
+            readiness={dashboard?.readiness ?? []}
+            nameOf={nameOf}
+            practiceLink={(jdId) => practiceHref(jdId, interviews)}
+            onSaved={(saved) => setData({ ...data, dashboard: saved })}
+          />
         )}
 
         {!loading && sessions.length > 0 && (
@@ -519,7 +544,7 @@ export default function MemoryDashboardPage() {
               <div className="space-y-5 border-t border-border-strong px-5 py-5 text-sm leading-relaxed sm:px-6">
                 <p className="text-muted">
                   {t(
-                    'Trang này lưu vị trí mục tiêu, điểm các buổi, chủ đề cần luyện và lộ trình luyện tập (có trích câu trả lời của bạn). Nó không lưu họ tên, số điện thoại hay nội dung CV.{0}',
+                    'Trang này lưu vị trí mục tiêu, điểm các buổi, chủ đề cần luyện, lộ trình luyện tập (có trích câu trả lời của bạn), các yêu cầu trích từ mô tả công việc và ngày phỏng vấn bạn đặt. Nó không lưu họ tên, số điện thoại hay nội dung CV.{0}',
                     memory &&
                       t(
                         ' Dữ liệu tự xoá vào {0}, và được gia hạn sau mỗi buổi.',

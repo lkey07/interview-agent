@@ -444,6 +444,30 @@ export interface ProgressDashboard {
   average_delta: number | null;
   sessions: MemorySessionRecord[];
   competency_trends: CompetencyProgressTrend[];
+  readiness?: JobReadiness[];
+}
+
+export type ReadinessStatus = 'proven' | 'weak' | 'not_asked';
+
+/** One requirement of a job description and where the candidate stands on it. */
+export interface ReadinessItem {
+  /** null: a line of the job description the app has no topic for. */
+  competency_id: string | null;
+  /** The job description's own words for it; may be empty. */
+  quotes: string[];
+  status: ReadinessStatus;
+  latest_score: number | null;
+}
+
+/** A job description practised for, newest first; what still needs work comes first. */
+export interface JobReadiness {
+  jd_id: string;
+  role: string;
+  level: 'intern' | 'junior' | 'middle' | 'senior';
+  last_practiced: string;
+  /** 'YYYY-MM-DD', set by the candidate. */
+  interview_date: string | null;
+  items: ReadinessItem[];
 }
 
 export interface TokenUsageSummary {

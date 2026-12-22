@@ -1,3 +1,4 @@
+from datetime import date
 from typing import Annotated, Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
@@ -154,10 +155,20 @@ class ProfileEvidence(Contract):
     strength: Literal['weak', 'strong'] = 'weak'
 
 
+class OtherRequirement(Contract):
+    quote: str = Field(description='The requirement, copied literally from the JD chunk text.')
+    competency_id: str | None = Field(default=None, description=(
+        'The required competency whose description clearly covers this requirement, otherwise null.'
+    ))
+
+
 class CompetencyProfile(Contract):
     role: str
     target_level: Level
     required_competencies: list[Requirement] = Field(min_length=1)
+    other_requirements: list[OtherRequirement] = Field(default_factory=list, description=(
+        'Every skill or knowledge requirement of the JD that no source_ref of required_competencies quotes.'
+    ))
     evidence_in_cv: list[ProfileEvidence] = Field(default_factory=list)
     gaps_to_probe: list[str] = Field(
         default_factory=list,
@@ -734,6 +745,31 @@ class MemorySessionRecord(Contract):
     scores: dict[str, int] = Field(default_factory=dict)
     average_score: float | None = Field(default=None, ge=1, le=5)
     mode: Literal['exam', 'practice'] = 'exam'
+    # Empty in records from before the readiness map.
+    jd_id: str = ''
+
+
+class JobRequirement(Contract):
+    competency_id: str = Field(min_length=1)
+    weight: float = Field(gt=0)
+    # The job description's own words for it, so the candidate sees which line this is.
+    quote: str = Field(default='', max_length=300)
+    # Further lines of the job description that belong to the same competency.
+    more_quotes: list[str] = Field(default_factory=list)
+
+
+class JobTarget(Contract):
+    """A job description the candidate practised for; readiness is shown per posting."""
+
+    jd_id: str = Field(min_length=1, max_length=200)
+    role: str = Field(min_length=1, max_length=100)
+    level: Level = 'junior'
+    requirements: list[JobRequirement] = Field(default_factory=list)
+    # Lines of the job description that no competency of the interview covers.
+    uncovered: list[str] = Field(default_factory=list)
+    last_practiced: str = Field(min_length=1)
+    # The real interview, set by the candidate.
+    interview_date: date | None = None
 
 
 class CandidateMemory(Contract):
@@ -745,6 +781,8 @@ class CandidateMemory(Contract):
     improvement_plan: str = Field(default='', max_length=4000)
     # What the candidate asks for themselves; unlike improvement_plan no interview rewrites it.
     candidate_note: str = Field(default='', max_length=1000)
+    # Newest first, at most MAX_JOB_TARGETS (memory_guard).
+    job_targets: list[JobTarget] = Field(default_factory=list)
     retention_days: int = Field(default=90, ge=1, le=365)
     updated_at: str = Field(min_length=1)
     expires_at: str = Field(min_length=1)
@@ -757,6 +795,10 @@ class MemoryUpdateInput(Contract):
     improvement_plan: str | None = Field(default=None, max_length=4000)
     candidate_note: str | None = Field(default=None, max_length=1000)
     retention_days: int | None = Field(default=None, ge=1, le=365)
+
+
+class InterviewDateInput(Contract):
+    interview_date: date | None = None
 
 
 # How the coach can work on a weak point (interview_core.coaching.APPROACHES).
@@ -869,6 +911,25 @@ class CompetencyProgressTrend(Contract):
     history: list[CompetencyProgressPoint] = Field(default_factory=list)
 
 
+class ReadinessItem(Contract):
+    # None: a line of the job description that the app has no topic for.
+    competency_id: str | None
+    quotes: list[str] = Field(default_factory=list)
+    # proven: latest score above the weak threshold; weak: at or below it; not_asked: never scored.
+    status: Literal['proven', 'weak', 'not_asked']
+    latest_score: int | None = None
+
+
+class JobReadiness(Contract):
+    jd_id: str
+    role: str
+    level: Level = 'junior'
+    last_practiced: str
+    interview_date: date | None = None
+    # What still needs work first, then by weight in the job description.
+    items: list[ReadinessItem] = Field(default_factory=list)
+
+
 class ProgressDashboard(Contract):
     candidate_id: str
     target_role: str = ''
@@ -880,6 +941,7 @@ class ProgressDashboard(Contract):
     average_delta: float | None = None
     sessions: list[MemorySessionRecord] = Field(default_factory=list)
     competency_trends: list[CompetencyProgressTrend] = Field(default_factory=list)
+    readiness: list[JobReadiness] = Field(default_factory=list)
 
 
 class CoveredCompetency(Contract):

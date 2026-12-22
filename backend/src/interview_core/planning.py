@@ -566,7 +566,7 @@ class PreparationWorkflow:
                 return current_planned, current_bank
 
             planned_allocation, planner_bank = opener_inputs(allocation, openers)
-            data = {'config': state.config.model_dump(exclude={'consent_ref', 'question_count'}), 'profile': state.profile.model_dump(),
+            data = {'config': state.config.model_dump(exclude={'consent_ref', 'question_count'}), 'profile': state.profile.model_dump(exclude={'other_requirements'}),
                     'chunks': [c.prompt_dump() for c in state.chunks],
                     'questions': [q.model_dump() for q in planner_bank],
                     'allocation': [item.model_dump(exclude={'bank_question_count'}) for item in planned_allocation],
