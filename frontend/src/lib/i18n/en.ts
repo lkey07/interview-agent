@@ -1230,4 +1230,9 @@ export const en = {
   '{0} gợi ý': '{0} {0|hint|hints}',
   'Bốn mặt được chấm': 'The four things you are graded on',
   'Nên luyện tiếp': 'What to practise next',
+  '{0}, người phỏng vấn AI': '{0}, AI interviewer',
+  'Chỉ nghe, ẩn chữ của câu hỏi': 'Listen only, hide the text of the question',
+  'Bạn đang chỉ nghe, câu hỏi không hiện chữ.':
+    'You are only listening; the question is not shown.',
+  'Ẩn đồng hồ': 'Hide the clock',
 } as const;

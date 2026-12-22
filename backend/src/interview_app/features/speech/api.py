@@ -24,7 +24,7 @@ from .common import (
     Synthesizer,
     Transcriber,
 )
-from .live import GeminiLive
+from .live import GeminiLive, Voice
 
 
 class SynthesizeInput(BaseModel):
@@ -36,6 +36,7 @@ class SynthesizeInput(BaseModel):
 class LiveInput(BaseModel):
     kind: Literal["listen", "speak"]
     language: Literal["vi", "en"] = "vi"
+    voice: Voice = "female"
     session_id: str | None = Field(default=None, max_length=200)
 
 
@@ -93,7 +94,7 @@ def register_speech_routes(app: FastAPI, *, transcriber: Transcriber | None, syn
             details = {"provider": live.provider, "model": live.models[body.kind], "live": True}
             event = {"user_id": principal.owner_id, "session_id": body.session_id or "speech", "details": details, "sink": trace}
             try:
-                connection = await live.connection(body.kind, body.language)
+                connection = await live.connection(body.kind, body.language, body.voice)
             except CoreError as exc:
                 await record_event("tool_call", f"live_{body.kind}", status="error", error=exc.code, **event)
                 raise

@@ -18,6 +18,7 @@ export async function POST(request: NextRequest) {
       body: JSON.stringify({
         kind: body?.kind === 'speak' ? 'speak' : 'listen',
         language: body?.language === 'en' ? 'en' : 'vi',
+        voice: body?.voice === 'male' ? 'male' : 'female',
         session_id: typeof body?.session_id === 'string' ? body.session_id.slice(0, 200) : null,
       }),
       cache: 'no-store',

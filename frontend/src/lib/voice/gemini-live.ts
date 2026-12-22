@@ -10,8 +10,12 @@ export interface LiveContent {
   generationComplete?: boolean;
 }
 
+/** The interviewers sound like the person in the room. */
+export type VoiceGender = 'female' | 'male';
+
 export interface LiveOptions {
   kind: 'listen' | 'speak';
+  voice?: VoiceGender;
   language: 'vi' | 'en';
   sessionId?: string;
 }
@@ -25,14 +29,14 @@ export interface LiveConnection {
 }
 
 export async function openLive(
-  { kind, language, sessionId }: LiveOptions,
+  { kind, language, sessionId, voice }: LiveOptions,
   onContent: (content: LiveContent) => void,
   onClose: () => void,
 ): Promise<LiveConnection> {
   const response = await fetch('/api/v1/interviews/speech/live', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ kind, language, session_id: sessionId }),
+    body: JSON.stringify({ kind, language, session_id: sessionId, voice }),
     signal: AbortSignal.timeout(OPEN_TIMEOUT_MS),
   });
   if (!response.ok) throw new Error(`No live speech (${response.status})`);

@@ -372,7 +372,7 @@ html:not(.dark) [data-site-header] .bg-ink {
     animation-duration: 0.01ms !important;
     animation-delay: 0ms !important;
     animation-iteration-count: 1 !important;
-    transition-duration: 0.01ms !important;
+    transition: none !important;
   }
   .reveal {
     animation: none !important;
@@ -406,4 +406,16 @@ html:not(.dark) [data-site-header] .bg-ink {
   50% {
     transform: translate(5px, -6px);
   }
+}
+
+/* ---------- Phòng phỏng vấn: khung kính tối đặt trước căn phòng ---------- */
+.room {
+  --muted: #c3ccd9;
+}
+.room-glass {
+  background-color: rgb(16 21 28 / 0.82);
+  -webkit-backdrop-filter: blur(18px);
+  backdrop-filter: blur(18px);
+  border: 1px solid rgb(255 255 255 / 0.1);
+  box-shadow: 0 18px 40px -20px rgb(0 0 0 / 0.6);
 }

@@ -127,15 +127,16 @@ export async function openMicrophone(
 /** Plays pieces of audio one after the other without a gap. */
 export class Player {
   private context = new AudioContext();
-  private meterNode = this.context.createAnalyser();
+  /** All sound goes through here. */
+  readonly output = this.context.createAnalyser();
   private buffer = new Float32Array(512);
   private sources = new Set<AudioBufferSourceNode>();
   private endsAt = 0;
   private onEmpty: (() => void) | null = null;
 
   constructor() {
-    this.meterNode.fftSize = this.buffer.length;
-    this.meterNode.connect(this.context.destination);
+    this.output.fftSize = this.buffer.length;
+    this.output.connect(this.context.destination);
   }
 
   /** False when the browser still blocks sound because nothing was clicked yet. */
@@ -157,7 +158,7 @@ export class Player {
   private playBuffer(buffer: AudioBuffer) {
     const source = this.context.createBufferSource();
     source.buffer = buffer;
-    source.connect(this.meterNode);
+    source.connect(this.output);
     // A little late at the start, so that the next pieces arrive in time.
     const start = Math.max(this.endsAt, this.context.currentTime + 0.08);
     this.endsAt = start + buffer.duration;
@@ -193,7 +194,7 @@ export class Player {
   }
 
   level(): number {
-    this.meterNode.getFloatTimeDomainData(this.buffer);
+    this.output.getFloatTimeDomainData(this.buffer);
     return loudness(this.buffer);
   }
 }

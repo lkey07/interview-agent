@@ -2,7 +2,7 @@ import { expect, test, type Page } from '@playwright/test';
 import { interjection, linesIn } from '../src/lib/voice/interjections';
 import { TimingMeter } from '../src/lib/voice/timing';
 import { isEcho, patience, SpeechDetector } from '../src/lib/voice/turn-taking';
-import { expectUsable, signIn, uploadDocuments } from './steps';
+import { answer, expectUsable, signIn, startInterview, uploadDocuments } from './steps';
 import { fakeGoogle, fakeMicrophone, status, talk } from './voice';
 
 test.describe('turn taking', () => {
@@ -180,6 +180,68 @@ test('an interview can be spoken from the first question to the result', async (
     () => (window as unknown as { mic: MediaStream }).mic.getTracks()[0].readyState,
   );
   expect(live, 'the microphone is released').toBe('ended');
+});
+
+test.describe('the 3D room', () => {
+  test.use({ contextOptions: { reducedMotion: 'no-preference' } });
+
+  test('replaces its picture and follows the interview', async ({ page }) => {
+    test.setTimeout(90_000); // Drawn without a graphics card.
+    await fakeMicrophone(page);
+    const google = await fakeGoogle(page);
+    await join(page);
+    // Once loaded it is shown; a computer that turns out to be too slow goes back to the picture.
+    await page.waitForFunction(
+      () => document.querySelector('[data-room]')?.getAttribute('data-room') !== 'loading',
+      null,
+      { timeout: 45_000 },
+    );
+    await expect(status(page, 'Đang nghe bạn')).toBeVisible();
+    await expectUsable(page);
+
+    // Only listening: the text is gone until it is asked for.
+    const question = page.getByText('Bạn phân biệt GET, POST, PUT và PATCH');
+    const hide = page.getByRole('button', { name: 'Chỉ nghe, ẩn chữ của câu hỏi' });
+    await hide.click();
+    await expect(question).toHaveCount(0);
+    await hide.click();
+    await expect(question).toBeVisible();
+
+    google.hear('GET để đọc, POST để tạo tài nguyên.', true);
+    // It goes out by itself after the silence.
+    await expect(page.getByText('Vì sao cần chỉ mục')).toBeVisible({ timeout: 15_000 });
+  });
+
+  test('stays a picture when it cannot be fetched', async ({ page }) => {
+    // Every script that holds the 3D room fails, as on a broken connection.
+    await page.route('**/_next/static/chunks/*.js', async (route) => {
+      const response = await route.fetch();
+      const body = await response.text();
+      if (body.includes('WebGLRenderer')) await route.abort();
+      else await route.fulfill({ response, body });
+    });
+    await signIn(page);
+    await startInterview(page);
+    await expect(page.locator('[data-room] img')).toBeVisible();
+    await answer(page, 'GET để đọc, POST để tạo.');
+    await expect(page.getByText('Vì sao cần chỉ mục')).toBeVisible();
+    await expect(page.locator('[data-room] canvas')).toHaveCount(0);
+  });
+
+  test('stays a picture without WebGL', async ({ page }) => {
+    await page.addInitScript(() => {
+      const original = HTMLCanvasElement.prototype.getContext;
+      HTMLCanvasElement.prototype.getContext = function (this: HTMLCanvasElement, type: string) {
+        return type.startsWith('webgl') ? null : original.call(this, type as '2d');
+      } as typeof original;
+    });
+    await signIn(page);
+    await startInterview(page);
+    await expect(page.locator('[data-room="still"] img')).toBeVisible();
+    await expect(page.locator('[data-room] canvas')).toHaveCount(0);
+    await answer(page, 'GET để đọc, POST để tạo.');
+    await expect(page.getByText('Vì sao cần chỉ mục')).toBeVisible();
+  });
 });
 
 test('no word is lost when the connection goes deaf or breaks off', async ({ page }) => {

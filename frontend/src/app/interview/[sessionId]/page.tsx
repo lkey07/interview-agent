@@ -4,7 +4,7 @@ import { LanguageProvider, useRoomMessages, useTranslator, type Translate } from
 import { use, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ContextStatusBadge } from '@/components/interview/ContextStatusBadge';
 import Link from 'next/link';
-import { AlertCircle, Award, Cpu, MessageSquareText } from 'lucide-react';
+import { AlertCircle, Award, Cpu, Eye, EyeOff, MessageSquareText } from 'lucide-react';
 import { InterviewReport } from '@/components/interview/InterviewReport';
 import { PlanChanges } from '@/components/interview/PlanChanges';
 import { GradingPanel } from '@/components/interview/EndPanels';
@@ -14,6 +14,7 @@ import { Conversation } from '@/components/interview/room/Conversation';
 import { InterviewRoom } from '@/components/interview/room/InterviewRoom';
 import { LiveCodeRoom } from '@/components/interview/room/LiveCodeRoom';
 import { Lobby } from '@/components/interview/room/Lobby';
+import { preloadRoom } from '@/components/interview/room/RoomView';
 import { useCamera } from '@/components/interview/room/useCamera';
 import { VoiceConsent } from '@/components/interview/room/VoiceConsent';
 import { FlowSteps } from '@/components/candidate/FlowSteps';
@@ -25,6 +26,7 @@ import { readableReport, shortName } from '@/lib/wording';
 import { foldEvents, mergeEvents, watchTurnTrace } from '@/lib/trace';
 import { BROWSER_SPEECH, parseSpeechCapabilities, type SpeechCapabilities } from '@/lib/speech';
 import { canSpeak } from '@/components/interview/AnswerAgain';
+import { interviewerOf } from '@/lib/interviewers';
 import { canTalk, VoiceCall } from '@/lib/voice/call';
 import type { SpeechTiming } from '@/lib/voice/timing';
 import type {
@@ -119,6 +121,9 @@ export default function InterviewSessionPage({
   );
   const kind = view?.kind ?? 'technical';
   const isLive = kind === 'live_code';
+  const interviewer = interviewerOf(kind);
+  /** Across the table from the interviewer, where the page is only what lies in front. */
+  const atTable = interviewActive && !isLive;
   const saveCode = useRef<(() => Promise<unknown>) | null>(null);
   const over = ending || view?.status === 'FINISHING' || view?.status === 'COMPLETED';
   const busy = operation !== null;
@@ -150,6 +155,11 @@ export default function InterviewSessionPage({
   const [call] = useState(() => new VoiceCall());
   const camera = useCamera();
   const [activeTab, setActiveTab] = useState<SessionTab>('chat');
+  const tabChosen = useRef(false);
+  const chooseTab = (tab: SessionTab) => {
+    tabChosen.current = true;
+    setActiveTab(tab);
+  };
   const tabRefs = useRef<Partial<Record<SessionTab, HTMLButtonElement | null>>>({});
   const pendingRequests = useRef<Record<string, { body: string; key: string }>>({});
   const pendingTurn = useRef<{
@@ -196,7 +206,12 @@ export default function InterviewSessionPage({
     setJoining(true);
     setNotice(null);
     // The microphone opens inside the click; nothing is sent before the consent is recorded.
-    const opened = call.enable({ language: sessionLanguage, sessionId, speech });
+    const opened = call.enable({
+      language: sessionLanguage,
+      sessionId,
+      speech,
+      voice: interviewer.voice,
+    });
     let allowed = voiceAllowed;
     if (!allowed) {
       const response = await fetch('/api/v1/interviews/consent', {
@@ -211,7 +226,7 @@ export default function InterviewSessionPage({
     if ((await opened) && allowed) call.prepare();
     if (!allowed) call.suspend();
     setJoining(false);
-  }, [call, sessionId, sessionLanguage, speech, t, voiceAllowed]);
+  }, [call, interviewer, sessionId, sessionLanguage, speech, t, voiceAllowed]);
 
   const { stop: stopCamera } = camera;
   const chooseMode = (next: AnswerMode) => {
@@ -281,12 +296,12 @@ export default function InterviewSessionPage({
     [base],
   );
 
-  // The interview result opens by itself.
+  // The interview result opens by itself, unless the candidate is already reading something here.
   useEffect(() => {
     if (!completed || report || ending) return;
     const controller = new AbortController();
     void loadReport(controller.signal).then((next) => {
-      if (next) setActiveTab('report');
+      if (next && !tabChosen.current) setActiveTab('report');
     });
     return () => controller.abort();
   }, [completed, report, ending, loadReport]);
@@ -726,6 +741,12 @@ export default function InterviewSessionPage({
     }
   };
 
+  const [clockHidden, setClockHidden] = useState(false);
+  const expectRoom = view?.status === 'READY' && !isLive;
+  useEffect(() => {
+    if (expectRoom) preloadRoom();
+  }, [expectRoom]);
+
   const timeLow = remainingSeconds !== null && remainingSeconds <= 60;
 
   const timer = (
@@ -746,7 +767,7 @@ export default function InterviewSessionPage({
   const pageWidth = interviewActive
     ? isLive
       ? 'max-w-[110rem]'
-      : 'max-w-6xl'
+      : 'max-w-none'
     : view?.status === 'READY'
       ? 'max-w-5xl'
       : 'max-w-4xl';
@@ -889,10 +910,16 @@ export default function InterviewSessionPage({
             data-site-header=""
             hidden={paused}
             inert={paused}
-            className="relative z-30 border-b border-border-strong bg-surface sm:sticky sm:top-0"
+            className={`z-30 ${
+              atTable
+                ? 'dark room fixed inset-x-0 top-0 text-foreground'
+                : 'relative border-b border-border-strong bg-surface sm:sticky sm:top-0'
+            }`}
           >
             <div
-              className={`mx-auto flex flex-wrap items-center justify-between gap-x-4 gap-y-2 px-4 py-3 transition-[max-width] sm:px-6 ${pageWidth}`}
+              className={`mx-auto flex flex-wrap items-center justify-between gap-y-2 px-4 py-3 transition-[max-width] sm:px-6 ${
+                atTable ? 'gap-x-2' : 'gap-x-4'
+              } ${pageWidth}`}
             >
               {view?.status === 'ACTIVE' ? (
                 // Leaving while the clock runs would cost time, so this pauses and offers the way out.
@@ -900,7 +927,7 @@ export default function InterviewSessionPage({
                   type="button"
                   disabled={busy}
                   onClick={() => void control('pause')}
-                  className={brandClass}
+                  className={`${brandClass} ${atTable ? 'room-glass px-1.5 sm:pr-4' : ''}`}
                   aria-label={t('Tạm dừng và rời phòng phỏng vấn')}
                 >
                   {brand}
@@ -914,8 +941,12 @@ export default function InterviewSessionPage({
                   {brand}
                 </Link>
               )}
-              <div className="ml-auto flex flex-wrap items-center justify-end gap-3 text-sm text-muted">
-                {view && interviewActive && !isLive && (
+              <div
+                className={`ml-auto flex flex-wrap items-center justify-end text-sm text-muted ${
+                  atTable ? 'room-glass gap-2 rounded-3xl py-0.5 pl-4 pr-1 sm:gap-3' : 'gap-3'
+                }`}
+              >
+                {view && atTable && (
                   <span className="tabular-nums">
                     {t('Câu {0}/{1}', view.progress.asked, view.progress.total)}
                     {(view.plan_change_count ?? 0) > 0 && (
@@ -926,7 +957,23 @@ export default function InterviewSessionPage({
                     )}
                   </span>
                 )}
-                {interviewActive && timer}
+                {interviewActive && (!clockHidden || timeLow) && timer}
+                {atTable && !timeLow && (
+                  <button
+                    type="button"
+                    aria-pressed={clockHidden}
+                    aria-label={t('Ẩn đồng hồ')}
+                    title={t('Ẩn đồng hồ')}
+                    onClick={() => setClockHidden(!clockHidden)}
+                    className="-mx-2 flex h-9 w-9 items-center justify-center rounded-full hover:bg-item-hover hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+                  >
+                    {clockHidden ? (
+                      <EyeOff className="h-4 w-4" aria-hidden="true" />
+                    ) : (
+                      <Eye className="h-4 w-4" aria-hidden="true" />
+                    )}
+                  </button>
+                )}
                 {view?.status === 'ACTIVE' && !ending && (
                   <button
                     type="button"
@@ -938,12 +985,17 @@ export default function InterviewSessionPage({
                   </button>
                 )}
                 {isAdmin && <ContextStatusBadge status={view?.context_status} />}
-                {sessionLanguage === 'vi' && <LanguageToggle />}
-                <ThemeToggle variant="inline" />
+                {/* At the table only what the interview needs; the room has its own light. */}
+                {!atTable && (
+                  <>
+                    {sessionLanguage === 'vi' && <LanguageToggle />}
+                    <ThemeToggle variant="inline" />
+                  </>
+                )}
               </div>
             </div>
-            {view && interviewActive && !isLive && (
-              <div aria-hidden="true" className="h-1 bg-secondary">
+            {view && atTable && (
+              <div aria-hidden="true" className="absolute inset-x-0 top-0 h-1 bg-black/30">
                 <div
                   className="h-full bg-primary transition-[width] duration-500"
                   style={{
@@ -958,14 +1010,18 @@ export default function InterviewSessionPage({
         <main
           hidden={paused}
           inert={paused}
-          className={`mx-auto space-y-4 px-4 pt-5 transition-[max-width] sm:px-6 ${pageWidth} ${
-            interviewActive ? 'pb-5' : 'pb-28'
+          className={`mx-auto space-y-4 px-4 sm:px-6 ${pageWidth} ${
+            atTable
+              ? 'dark room pb-3 pt-3 text-foreground'
+              : `pt-5 transition-[max-width] ${interviewActive ? 'pb-5' : 'pb-28'}`
           }`}
         >
           {notice && (
             <p
               role="status"
-              className="flex items-start gap-2.5 rounded-xl border border-border-strong px-4 py-3 text-sm text-foreground [overflow-wrap:anywhere]"
+              className={`relative z-10 flex items-start gap-2.5 rounded-xl border border-border-strong px-4 py-3 text-sm text-foreground [overflow-wrap:anywhere] ${
+                atTable ? 'room-glass mt-[3.75rem]' : ''
+              }`}
             >
               <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-primary" aria-hidden="true" />
               {notice}
@@ -1037,7 +1093,7 @@ export default function InterviewSessionPage({
                       aria-controls={`${tab.key}-panel`}
                       aria-selected={activeTab === tab.key}
                       tabIndex={activeTab === tab.key ? 0 : -1}
-                      onClick={() => setActiveTab(tab.key)}
+                      onClick={() => chooseTab(tab.key)}
                       onKeyDown={(event) => {
                         let nextIdx = -1;
                         if (event.key === 'ArrowRight') nextIdx = (index + 1) % visibleTabs.length;
@@ -1048,7 +1104,7 @@ export default function InterviewSessionPage({
                         if (nextIdx >= 0) {
                           event.preventDefault();
                           const nextTab = visibleTabs[nextIdx].key;
-                          setActiveTab(nextTab);
+                          chooseTab(nextTab);
                           tabRefs.current[nextTab]?.focus();
                         }
                       }}
@@ -1105,6 +1161,7 @@ export default function InterviewSessionPage({
                         disabled={view.status !== 'ACTIVE' || busy}
                         paused={paused}
                         sessionId={sessionId}
+                        interviewer={interviewer}
                         language={sessionLanguage}
                         speech={speech}
                         voiceAvailable={voiceAvailable}

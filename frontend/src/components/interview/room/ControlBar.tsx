@@ -21,21 +21,19 @@ function Control({
   onClick,
   disabled = false,
   alert = false,
-  className = '',
 }: {
   icon: LucideIcon;
   label: string;
   onClick: () => void;
   disabled?: boolean;
   alert?: boolean;
-  className?: string;
 }) {
   return (
     <button
       type="button"
       onClick={onClick}
       disabled={disabled}
-      className={`group flex min-w-0 flex-1 flex-col items-center gap-1 text-center text-[11px] leading-tight text-muted focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-45 sm:w-20 sm:flex-none sm:text-xs ${className}`}
+      className="group flex min-w-0 flex-1 flex-col items-center gap-1 text-center text-[11px] leading-tight text-muted focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-45 sm:w-20 sm:flex-none sm:text-xs"
     >
       <span
         className={`flex h-12 w-12 items-center justify-center rounded-full transition-colors group-focus-visible:ring-2 group-focus-visible:ring-primary group-focus-visible:ring-offset-2 group-focus-visible:ring-offset-surface ${
@@ -82,7 +80,7 @@ export function ControlBar({
     <div
       role="group"
       aria-label={t('Điều khiển cuộc gọi')}
-      className="sticky bottom-0 z-10 flex items-start justify-center gap-1 rounded-b-[1.75rem] border-t border-border-strong bg-surface px-2 py-3 sm:gap-2"
+      className="room-glass sticky bottom-3 z-10 mx-auto flex w-full max-w-3xl items-start justify-center gap-1 rounded-3xl px-2 py-3 sm:gap-2"
     >
       {talking ? (
         <>
@@ -123,7 +121,7 @@ export function ControlBar({
           onClick={() => onModeChange('text')}
         />
       )}
-      <Control icon={History} label={t('Đã hỏi')} onClick={onShowHistory} className="lg:hidden" />
+      <Control icon={History} label={t('Đã hỏi')} onClick={onShowHistory} />
       <Control
         icon={PhoneOff}
         label={t('Kết thúc sớm')}
