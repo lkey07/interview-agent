@@ -319,6 +319,18 @@ def test_a_failed_reading_keeps_thoughts_and_reports_questions():
         call.say("được không ạ", asked=True)
 
 
+def test_an_answer_nobody_could_read_does_not_stop_the_last_steps():
+    down = CoreError("MODEL_UNAVAILABLE", retryable=True)
+    call = Interview(down, down, down, questions=[down]).at("test", code=CODE, approach="good")
+    with pytest.raises(CoreError):
+        call.say("em thử danh sách rỗng")  # Cases they name themselves count, so this one is asked for again.
+    assert call.state.transcript == []
+    call.task.edges_asked = ["two-users", "same-second"]
+    follow_ups = [item["vi"] for item in PROBLEM_BY_ID["rate-limit"].follow_ups]
+    assert call.say("tách theo người") == follow_ups[0]
+    assert call.say("vì vậy") == follow_ups[1]
+
+
 def test_a_model_that_hangs_does_not_keep_the_candidate_waiting(monkeypatch):
     call = Interview().at("test", approach="good", code=CODE, edges_asked=["two-users", "same-second"])
     monkeypatch.setattr("interview_core.live_code.QUESTION_S", 0.01)
