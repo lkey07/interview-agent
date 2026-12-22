@@ -1,5 +1,5 @@
 import type { Message } from '@/lib/i18n';
-import { serverHandles, type SpeechCapabilities } from '@/lib/speech';
+import { canUseMicrophone, serverHandles, type SpeechCapabilities } from '@/lib/speech';
 import { CHUNK_MS, loudness, meter, openMicrophone, Player, type Microphone } from './audio';
 import {
   BrowserListener,
@@ -21,6 +21,10 @@ const UNCHANGED_MS = 6000;
 /** The countdown appears after this much silence, so that it does not flicker between words. */
 const COUNTDOWN_AFTER_MS = 800;
 const MAX_FAILURES = 2;
+/** Someone who thinks aloud is not kept waiting for longer than this before their words are used. */
+const THOUGHT_MS = 5000;
+/** A key is as loud as a word; what is said while typing still shows in the text. */
+const KEY_NOISE_MS = 400;
 
 export type CallPhase =
   /** Not in a call: before it, during a break, or when the candidate types. */
@@ -42,6 +46,8 @@ export interface CallState {
   autoSend: boolean;
   /** The interviewer can be interrupted by speaking. */
   interruptible: boolean;
+  /** Everything said is handed over piece by piece while listening goes on: nobody waits for a reply. */
+  thinkingAloud: boolean;
   /** The microphone is open for this interview. */
   inCall: boolean;
   notice: Message | null;
@@ -60,6 +66,7 @@ const INITIAL: CallState = {
   muted: false,
   autoSend: true,
   interruptible: false,
+  thinkingAloud: false,
   inCall: false,
   notice: null,
 };
@@ -67,9 +74,7 @@ const INITIAL: CallState = {
 /** True when this browser can hold a spoken interview in this language. */
 export function canTalk(speech: SpeechCapabilities, language: 'vi' | 'en'): boolean {
   return (
-    window.isSecureContext &&
-    Boolean(navigator.mediaDevices?.getUserMedia) &&
-    typeof AudioWorkletNode !== 'undefined' &&
+    canUseMicrophone() &&
     (speech.live || serverHandles(speech.stt, language) || Boolean(browserRecognition()))
   );
 }
@@ -89,6 +94,8 @@ function microphoneProblem(error: unknown): Message {
  */
 export class VoiceCall {
   onAnswer: (text: string) => void = () => {};
+  /** Something said while thinking aloud. */
+  onThought: (text: string) => void = () => {};
   /** Loudness of the candidate from 0 to 1, for meters that draw every frame. */
   micLevel = 0;
 
@@ -114,6 +121,9 @@ export class VoiceCall {
   /** The answer before the current listener took over. */
   private base = '';
   private heard = '';
+  /** Words of `heard` that were handed over as thoughts. */
+  private given = 0;
+  private typedAt = -Infinity;
   private spokeAt = 0;
   private changedAt = 0;
   private kept: Int16Array[] = [];
@@ -287,6 +297,7 @@ export class VoiceCall {
     this.listener = listener;
     this.base = base;
     this.heard = '';
+    this.given = 0;
     this.spokeAt = this.changedAt = performance.now();
     const current = () => this.listener === listener;
     listener.start({
@@ -295,7 +306,7 @@ export class VoiceCall {
         this.heard = text;
         this.changedAt = performance.now();
         if (this.held) this.judgeInterruption();
-        else this.set({ text: [this.base, text].filter(Boolean).join(' ') });
+        else this.set({ text: this.unsent() });
       },
       onFail: (unheard) => {
         if (!current()) return;
@@ -314,11 +325,36 @@ export class VoiceCall {
     this.clock = setInterval(() => this.tick(), CHUNK_MS);
   }
 
+  private unsent(): string {
+    const words = this.heard.split(/\s+/).filter(Boolean).slice(this.given);
+    return [this.base, ...words].filter(Boolean).join(' ');
+  }
+
+  /** A key was pressed. */
+  typed = () => {
+    this.typedAt = performance.now();
+  };
+
+  setThinkingAloud(thinkingAloud: boolean) {
+    if (thinkingAloud !== this.state.thinkingAloud) this.set({ thinkingAloud, sendsIn: null });
+  }
+
+  private handOver() {
+    const { text } = this.state;
+    this.base = '';
+    this.given = this.heard.split(/\s+/).filter(Boolean).length;
+    this.set({ text: '' });
+    this.onThought(text);
+  }
+
   private hear = (chunk: Int16Array) => {
     if (this.state.muted) return;
     const level = loudness(chunk);
     this.micLevel = meter(level);
-    const { speaking, loud } = this.detector.push(level);
+    const sound = this.detector.push(level);
+    const typing = performance.now() - this.typedAt < KEY_NOISE_MS;
+    const speaking = sound.speaking && !typing;
+    const loud = sound.loud && !typing;
     this.kept.push(chunk);
     if (this.kept.length > KEPT_CHUNKS) this.kept.shift();
     if (this.state.phase === 'listening') {
@@ -355,7 +391,7 @@ export class VoiceCall {
     this.voice?.abort();
     this.voice = null;
     this.player?.stop();
-    this.set({ text: [this.base, this.heard].filter(Boolean).join(' ') });
+    this.set({ text: this.unsent() });
   }
 
   private resumeVoice() {
@@ -380,8 +416,15 @@ export class VoiceCall {
       if (over && !this.listener.isBehind()) this.resumeVoice();
       return;
     }
+    if (this.state.thinkingAloud) {
+      // The loudness says little next to a keyboard, so only the text counts.
+      const { text } = this.state;
+      const over = now - this.changedAt + (delay ?? 0) >= Math.min(patience(text), THOUGHT_MS);
+      if (text && over && !this.listener.isBehind()) this.handOver();
+      return;
+    }
     let sendsIn: number | null = null;
-    if (this.heard && this.state.autoSend && !this.listener.isBehind()) {
+    if (this.heard && this.state.text && this.state.autoSend && !this.listener.isBehind()) {
       const needed = patience(this.state.text);
       const unchanged = delay === null ? 0 : now - this.changedAt;
       const left = Math.min(needed - quiet, Math.max(UNCHANGED_MS, needed) - unchanged);
@@ -401,7 +444,7 @@ export class VoiceCall {
       this.held = false;
       this.voice?.abort();
       this.player?.stop();
-      this.set({ text: [this.base, this.heard].filter(Boolean).join(' ') });
+      this.set({ text: this.unsent() });
     }
     this.set({ phase: 'thinking', sendsIn: null });
     await listener.finish(performance.now() - this.spokeAt < 2000);

@@ -491,6 +491,8 @@ class CoreService:
         async def apply(state, ctx):
             if state.status not in ('ACTIVE', 'PAUSED') or not state.live:
                 raise CoreError('INVALID_TRANSITION', status=409)
+            if state.live.task.problem_id != body.problem_id:
+                return  # The interview went on to the next problem meanwhile.
             state.live.output = '' if output == NOTHING_PRINTED else output
             state.live.task.code = body.code
             state.live.task.runs += 1

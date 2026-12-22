@@ -1,7 +1,9 @@
 import { expect, test, type Page } from '@playwright/test';
+import { interjection, linesIn } from '../src/lib/voice/interjections';
 import { TimingMeter } from '../src/lib/voice/timing';
 import { isEcho, patience, SpeechDetector } from '../src/lib/voice/turn-taking';
 import { expectUsable, signIn, uploadDocuments } from './steps';
+import { fakeGoogle, fakeMicrophone, status, talk } from './voice';
 
 test.describe('turn taking', () => {
   test('waits longer when a sentence is not finished', () => {
@@ -58,6 +60,33 @@ test.describe('turn taking', () => {
     expect(speaking(0.12)).toBe(true);
   });
 
+  test('speaks up during the coding only when it helps', () => {
+    const minute = 60_000;
+    const at = (seconds: { typed: number; spoke: number; left?: number }) =>
+      interjection({
+        now: 60 * minute,
+        typedAt: 60 * minute - seconds.typed * 1000,
+        spokeAt: 60 * minute - seconds.spoke * 1000,
+        repliedAt: 0,
+        codeEnds: 60 * minute + (seconds.left ?? 600) * 1000,
+      });
+    expect(at({ typed: 1, spoke: 20 })).toBeNull();
+    expect(at({ typed: 80, spoke: 400 }), 'thinking').toBeNull();
+    expect(at({ typed: 95, spoke: 95 })).toBe('idle');
+    expect(at({ typed: 95, spoke: 10 }), 'talking without typing').toBeNull();
+    expect(at({ typed: 3, spoke: 190 })).toBe('silent');
+    expect(at({ typed: 0.5, spoke: 190 }), 'hands on the keyboard').toBeNull();
+    expect(at({ typed: 0.5, spoke: 10, left: -5 })).toBeNull();
+    expect(at({ typed: 3, spoke: 10, left: -5 })).toBe('time');
+    expect(at({ typed: 0.5, spoke: 10, left: -20 })).toBe('time');
+  });
+
+  test('finds the lines that are talked about', () => {
+    expect(linesIn('Bạn xem lại dòng 12 và dòng số 3 nhé.')).toEqual([12, 3]);
+    expect(linesIn('What happens on line 4?')).toEqual([4]);
+    expect(linesIn('Danh sách có 5 phần tử.')).toEqual([]);
+  });
+
   test('times an answer from its loudness', () => {
     const meter = new TimingMeter();
     let now = 0;
@@ -81,97 +110,6 @@ test.describe('turn taking', () => {
     expect(meter.result()).toBeNull();
   });
 });
-
-type Talker = Window & { talk: (on: boolean) => void };
-
-/** A microphone that the test switches between silence and a voice. */
-async function fakeMicrophone(page: Page) {
-  await page.addInitScript(() => {
-    const open = navigator.mediaDevices.getUserMedia.bind(navigator.mediaDevices);
-    navigator.mediaDevices.getUserMedia = async (constraints) => {
-      const context = new AudioContext();
-      await context.resume();
-      if (constraints?.video) {
-        const canvas = document.createElement('canvas');
-        canvas.getContext('2d')!.fillRect(0, 0, 10, 10);
-        return canvas.captureStream();
-      }
-      if (!constraints?.audio) return open(constraints);
-      const voice = context.createOscillator();
-      const volume = context.createGain();
-      const output = context.createMediaStreamDestination();
-      volume.gain.value = 0;
-      voice.connect(volume).connect(output);
-      voice.start();
-      // With short gaps like speech: a sound that never changes counts as noise.
-      let talking = false;
-      let beat = 0;
-      setInterval(() => (volume.gain.value = talking && (beat += 1) % 4 ? 0.3 : 0), 250);
-      (window as unknown as Talker).talk = (on) => {
-        talking = on;
-      };
-      (window as unknown as { mic: MediaStream }).mic = output.stream;
-      return output.stream;
-    };
-  });
-}
-
-/** Stands in for the live speech service of Google. */
-async function fakeGoogle(page: Page, { secondsOfVoice = 0.4, silentReadings = 0 } = {}) {
-  const google = {
-    read: [] as string[],
-    chunks: 0,
-    /** Chunks of audio that each connection for listening got. */
-    heard: [] as number[],
-    hear: (_text: string, _final = false) => {},
-    hangUp: () => {},
-  };
-  await page.routeWebSocket(/generativelanguage/, (socket) => {
-    // Google answers with binary frames that contain JSON.
-    const reply = (message: unknown) => socket.send(Buffer.from(JSON.stringify(message)));
-    const listening = socket.url().includes('kind=listen');
-    const connection = listening ? google.heard.push(0) - 1 : -1;
-    if (listening) {
-      google.hear = (text, final = false) =>
-        reply({
-          serverContent: { [final ? 'inputTranscription' : 'interimInputTranscription']: { text } },
-        });
-      google.hangUp = () => void socket.close();
-    }
-    socket.onMessage((data) => {
-      const message = JSON.parse(String(data));
-      if (message.setup) return reply({ setupComplete: {} });
-      const { text, audio } = message.realtimeInput;
-      if (audio) {
-        google.chunks += 1;
-        google.heard[connection] += 1;
-      }
-      if (!text) return;
-      google.read.push(text);
-      if (google.read.length <= silentReadings)
-        return reply({ serverContent: { generationComplete: true } });
-      const voice = Buffer.alloc(secondsOfVoice * 48000);
-      for (let at = 0; at < voice.length; at += 2)
-        voice.writeInt16LE(Math.round(6000 * Math.sin(at / 20)), at);
-      reply({
-        serverContent: {
-          modelTurn: {
-            parts: [
-              { inlineData: { data: voice.toString('base64'), mimeType: 'audio/pcm;rate=24000' } },
-            ],
-          },
-        },
-      });
-      reply({ serverContent: { generationComplete: true } });
-      setTimeout(() => reply({ serverContent: { turnComplete: true } }), secondsOfVoice * 1000);
-    });
-  });
-  return google;
-}
-
-const talk = (page: Page, on: boolean) =>
-  page.evaluate((value) => (window as unknown as Talker).talk(value), on);
-const status = (page: Page, text: string) => page.getByRole('status').filter({ hasText: text });
 
 async function join(page: Page) {
   await signIn(page);

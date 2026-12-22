@@ -1,7 +1,7 @@
 import Link from 'next/link';
 import { Camera as CameraIcon, CameraOff } from 'lucide-react';
 import { useT } from '@/lib/i18n';
-import { languageLabel } from '@/lib/interview-options';
+import { kindLabel, languageLabel } from '@/lib/interview-options';
 import type { SpeechCapabilities } from '@/lib/speech';
 import type { VoiceCall } from '@/lib/voice/call';
 import type { CoreSessionView } from '@/types/interview';
@@ -49,8 +49,11 @@ export function Lobby({
   const { inCall, notice } = useCallState(call);
   const preview = view.scenario_preview;
   const sections = preview?.sections ?? [];
-  const stories = view.kind === 'behavioral';
-  const needsMicrophone = mode === 'voice' && !inCall;
+  const kind = view.kind ?? 'technical';
+  const stories = kind === 'behavioral';
+  // Talking is part of it, so there is no choice and no way in without a microphone.
+  const live = kind === 'live_code';
+  const needsMicrophone = (live || mode === 'voice') && !inCall;
 
   return (
     <section className="ui-card rise-in overflow-hidden lg:grid lg:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)]">
@@ -60,9 +63,9 @@ export function Lobby({
           <div>
             <h2 className="text-xl font-semibold">{t('Buổi phỏng vấn đã sẵn sàng')}</h2>
             <p className="mt-0.5 text-sm text-muted">
-              {stories && `${t('Hành vi')} · `}
+              {kind !== 'technical' && `${t(kindLabel(kind))} · `}
               {t(
-                '{0} phút · {1} câu hỏi chính · {2}',
+                live ? '{0} phút · {1} bài · {2}' : '{0} phút · {1} câu hỏi chính · {2}',
                 preview?.duration_min ?? 0,
                 sections.reduce((sum, item) => sum + item.question_count, 0),
                 t(languageLabel(view.language ?? preview?.language ?? 'vi')),
@@ -72,9 +75,18 @@ export function Lobby({
           </div>
         </div>
 
-        <AnswerModeChoice mode={mode} voiceAvailable={voiceAvailable} onChange={onModeChange} />
+        {!live && (
+          <AnswerModeChoice mode={mode} voiceAvailable={voiceAvailable} onChange={onModeChange} />
+        )}
+        {live && !voiceAvailable && (
+          <p role="alert" className="text-sm leading-relaxed text-danger">
+            {t(
+              'Buổi live code chỉ làm được bằng giọng nói, mà trình duyệt này chưa dùng được micro. Hãy mở lại buổi này từ trang Lịch sử bằng Chrome hoặc Edge bản mới.',
+            )}
+          </p>
+        )}
 
-        {mode === 'voice' && (
+        {(live ? voiceAvailable : mode === 'voice') && (
           <div className="space-y-3 rounded-2xl border border-border-strong p-4">
             {inCall ? (
               <>
@@ -82,26 +94,28 @@ export function Lobby({
                 <p className="text-[13px] leading-relaxed text-muted">
                   {t('Nên đeo tai nghe hoặc ngồi nơi yên tĩnh để AI nghe rõ hơn.')}
                 </p>
-                <div className="flex flex-wrap items-center gap-3">
-                  {camera.stream && (
-                    <CameraView stream={camera.stream} className="h-20 w-[6.5rem] rounded-xl" />
-                  )}
-                  <button
-                    type="button"
-                    onClick={camera.toggle}
-                    className="ui-btn ui-btn-secondary min-h-10 px-4 py-2"
-                  >
-                    {camera.stream ? (
-                      <CameraOff className="h-4 w-4" aria-hidden="true" />
-                    ) : (
-                      <CameraIcon className="h-4 w-4" aria-hidden="true" />
+                {!live && (
+                  <div className="flex flex-wrap items-center gap-3">
+                    {camera.stream && (
+                      <CameraView stream={camera.stream} className="h-20 w-[6.5rem] rounded-xl" />
                     )}
-                    {camera.stream ? t('Tắt camera') : t('Bật camera')}
-                  </button>
-                  <p className="min-w-0 flex-1 basis-40 text-[13px] leading-relaxed text-muted">
-                    {t('Không bắt buộc. Chỉ bạn thấy hình này; không ghi lại, không gửi đi.')}
-                  </p>
-                </div>
+                    <button
+                      type="button"
+                      onClick={camera.toggle}
+                      className="ui-btn ui-btn-secondary min-h-10 px-4 py-2"
+                    >
+                      {camera.stream ? (
+                        <CameraOff className="h-4 w-4" aria-hidden="true" />
+                      ) : (
+                        <CameraIcon className="h-4 w-4" aria-hidden="true" />
+                      )}
+                      {camera.stream ? t('Tắt camera') : t('Bật camera')}
+                    </button>
+                    <p className="min-w-0 flex-1 basis-40 text-[13px] leading-relaxed text-muted">
+                      {t('Không bắt buộc. Chỉ bạn thấy hình này; không ghi lại, không gửi đi.')}
+                    </p>
+                  </div>
+                )}
               </>
             ) : (
               <VoiceConsent speech={speech} />
@@ -121,7 +135,7 @@ export function Lobby({
           {needsMicrophone ? (
             <button
               type="button"
-              disabled={joining}
+              disabled={joining || (live && !voiceAvailable)}
               onClick={onJoinCall}
               className="ui-btn ui-btn-primary px-7"
             >
@@ -160,7 +174,11 @@ export function Lobby({
                       </span>
                     )}
                 </span>
-                <span className="shrink-0 text-muted">{t('{0} câu', section.question_count)}</span>
+                {!live && (
+                  <span className="shrink-0 text-muted">
+                    {t('{0} câu', section.question_count)}
+                  </span>
+                )}
               </li>
             ))}
           </ol>
@@ -182,13 +200,17 @@ export function Lobby({
           </p>
         )}
         <p className="text-[13px] leading-relaxed text-muted">
-          {stories
+          {live
             ? t(
-                'Đồng hồ chạy khi bạn bấm bắt đầu. Mỗi câu hỏi về một chuyện có thật: bối cảnh, chính bạn đã làm gì và vì sao, kết quả và bài học. Thiếu bối cảnh, hành động hay kết quả thì AI sẽ hỏi thêm.',
+                'Đồng hồ chạy khi bạn bấm bắt đầu. Đề cố ý thiếu vài thông tin, bạn hãy hỏi lại. Nói cách giải trước khi viết code, vừa viết vừa nói, rồi tự kiểm tra. Bàn phím chỉ để gõ code.',
               )
-            : t(
-                'Đồng hồ chạy khi bạn bấm bắt đầu. AI có thể thêm, bỏ hoặc đổi thứ tự câu hỏi tùy theo câu trả lời của bạn.',
-              )}
+            : stories
+              ? t(
+                  'Đồng hồ chạy khi bạn bấm bắt đầu. Mỗi câu hỏi về một chuyện có thật: bối cảnh, chính bạn đã làm gì và vì sao, kết quả và bài học. Thiếu bối cảnh, hành động hay kết quả thì AI sẽ hỏi thêm.',
+                )
+              : t(
+                  'Đồng hồ chạy khi bạn bấm bắt đầu. AI có thể thêm, bỏ hoặc đổi thứ tự câu hỏi tùy theo câu trả lời của bạn.',
+                )}
         </p>
       </div>
     </section>

@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { coreUrl } from '@/lib/core-api';
+import { interviewKind } from '@/lib/interview-options';
 
 export async function POST(request: NextRequest) {
   const token = request.cookies.get('ia_access_token')?.value;
@@ -32,7 +33,7 @@ export async function POST(request: NextRequest) {
     language,
     duration_min: Number(body.duration_minutes),
     mode: body.mode === 'practice' ? 'practice' : 'exam',
-    kind: body.kind === 'behavioral' ? 'behavioral' : 'technical',
+    kind: interviewKind(body.kind),
     consent_ref: 'user-db-consent',
   };
   try {

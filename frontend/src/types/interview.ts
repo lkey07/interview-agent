@@ -8,7 +8,7 @@ export interface TranscriptTurn {
   question_id: string;
   text: string;
   /** A user turn asking what the question means; it is not graded. */
-  kind?: 'answer' | 'clarification_request' | 'skip' | 'dont_know';
+  kind?: 'answer' | 'clarification_request' | 'skip' | 'dont_know' | 'thinking';
   /** 'voice': spoken and transcribed by the browser. */
   input_mode?: AnswerInputMode;
 }
@@ -93,6 +93,59 @@ export interface PlanChange {
   reason: string;
 }
 
+export type LiveStep = 'clarify' | 'approach' | 'code' | 'test' | 'follow_up';
+
+/** The problem of a live-coding interview, as far as the candidate may see it. */
+export interface LiveView {
+  number: number;
+  total: number;
+  problem_id: string;
+  title: string;
+  statement: string;
+  /** A call of the function to write, and what it returns. */
+  example: string;
+  result: string;
+  starter: string;
+  code: string;
+  step: LiveStep;
+  /** Answers to what the statement leaves out. */
+  facts: string[];
+  hints: string[];
+  /** Until the interviewer wants the code to be finished; null when it is not being written. */
+  code_seconds_left: number | null;
+  /** What the last run printed. */
+  output: string | null;
+}
+
+export interface LiveTaskReport {
+  problem_id: string;
+  title: string;
+  statement: string;
+  code: string;
+  /** null when the code could not be run. */
+  tests_passed: number | null;
+  tests_total: number | null;
+  /** false: right, but too slow for large inputs. */
+  large_passed: boolean | null;
+  seconds: Partial<Record<LiveStep, number>>;
+  facts_asked: string[];
+  facts_missed: string[];
+  hints: number;
+  runs: number;
+  better: string;
+}
+
+export interface LiveReport {
+  sides: {
+    competency_id: string;
+    comment: string;
+    /** Why the application lowered the score. */
+    limit: 'hints' | 'tests' | 'not_tested' | 'silent' | null;
+  }[];
+  tasks: LiveTaskReport[];
+  practise: string;
+}
+
 export interface CoreSessionView {
   session_id: string;
   revision: number;
@@ -104,12 +157,14 @@ export interface CoreSessionView {
   bank_question_id?: string | null;
   /** 'practice' offers hints and taking back the last answer. */
   mode?: InterviewMode;
-  /** 'behavioral' asks for stories of the candidate's own past. */
+  /** 'behavioral' asks for stories of the candidate's own past, 'live_code' for code while talking. */
   kind?: InterviewKind;
   /** Practice: hints for the question being asked, how many more it may have, whether the last answer can be taken back. */
   hints?: string[];
   hints_left?: number;
   can_redo?: boolean;
+  /** Only in a live-coding interview that is going on. */
+  live?: LiveView | null;
   utterance: string | null;
   progress: { asked: number; total: number };
   warnings: string[];
@@ -379,6 +434,7 @@ export interface CoreReport {
   }[];
   feedback: CoreFeedbackItem[];
   practice_feedback?: PracticeFeedback | null;
+  live_code?: LiveReport | null;
   warnings: string[];
 }
 
@@ -495,6 +551,8 @@ export interface MemoryResponse {
     titles: { vi: string; en: string };
     levels: AvailableCompetency['level'][];
   }[];
+  /** What live-coding interviews are graded on. */
+  live_topics?: { competency_id: string; titles: { vi: string; en: string } }[];
 }
 
 export type PracticeRecurrence = 'none' | 'daily' | 'weekly';

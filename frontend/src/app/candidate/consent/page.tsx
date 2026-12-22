@@ -16,9 +16,11 @@ import { FlowSteps } from '@/components/candidate/FlowSteps';
 import {
   defaultInterviewLanguage,
   defaultInterviewRole,
+  interviewKind,
   interviewLanguages,
   interviewLevels,
   interviewRoles,
+  kindLabel,
   languageLabel,
   type InterviewKind,
   type InterviewLanguage,
@@ -127,7 +129,7 @@ export default function CandidateConsentPage() {
       duration: [30, 45, 60].includes(duration) ? duration : 45,
       language: selectedLanguage?.value || defaultInterviewLanguage,
       mode: query.get('mode') === 'practice' ? 'practice' : 'exam',
-      kind: query.get('kind') === 'behavioral' ? 'behavioral' : 'technical',
+      kind: interviewKind(query.get('kind')),
     });
   }, []);
 
@@ -223,7 +225,7 @@ export default function CandidateConsentPage() {
 
   const sessionLabel = [
     config.role,
-    ...(config.kind === 'behavioral' ? [t('Hành vi')] : []),
+    ...(config.kind === 'technical' ? [] : [t(kindLabel(config.kind))]),
     interviewLevels.find((level) => level.value === config.level)?.label,
     t('{0} phút', config.duration),
     t(languageLabel(config.language)),

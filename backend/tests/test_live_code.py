@@ -112,13 +112,13 @@ class Interview:
     def task(self):
         return self.state.live.task
 
-    def send(self, event, said="", *, minute=None, code=None, asked=False):
+    def send(self, event, said="", *, minute=None, code=None, asked=False, problem=None):
         """What the interviewer says to this, or None when it stays silent."""
         self.now = self.now + 10 if minute is None else minute * MINUTE
         self.count += 1
         before = len(self.state.transcript)
         body = LiveInput(event=event, text=said, code=self.task.code if code is None else code,
-                         client_turn_id=f"t{self.count}", asked=asked)
+                         client_turn_id=f"t{self.count}", asked=asked, problem_id=problem or self.task.problem_id)
         self.blocked = asyncio.run(LiveCodeTurn(CoreSettings(), self.dependencies, self.state, body, said, CTX, Budget()).run())
         replies = [turn.text for turn in self.state.transcript[before:] if turn.role == "assistant"]
         assert len(replies) <= 1
@@ -351,6 +351,12 @@ def test_saving_keeps_the_code_and_says_nothing():
     assert call.task.code == CODE and call.task.step == "approach" and call.state.transcript == []
 
 
+def test_what_belongs_to_the_problem_before_changes_nothing():
+    call = Interview().at("code", code=CODE)
+    assert call.send("done", code="old = 1", problem="cold-chain") is None
+    assert call.task.code == CODE and call.task.step == "code"
+
+
 def test_the_starter_alone_is_no_code():
     call = Interview(reads(intent="done")).at("code")
     assert call.say("em xong rồi", code=PROBLEM_BY_ID["rate-limit"].starter("vi")) == VI["no_code"]
@@ -411,7 +417,8 @@ def test_the_service_keeps_speech_code_and_runs_without_a_revision(memory_store)
     who = Principal(owner_id="o")
 
     def live(key, **values):
-        body = LiveInput(**{"event": "say", "text": "danh sách dài không ạ", "code": "x = 1\n", "client_turn_id": key, **values})
+        body = LiveInput(**{"event": "say", "text": "danh sách dài không ạ", "code": "x = 1\n", "client_turn_id": key,
+                            "problem_id": "rate-limit", **values})
         return asyncio.run(service.live(who, "s", body, key)).body
 
     view = live("a")
@@ -428,7 +435,7 @@ def test_the_service_keeps_speech_code_and_runs_without_a_revision(memory_store)
                                           WHERE mode = 'script'""")).rowcount:
                         return
         running = asyncio.create_task(worker())
-        result = await service.live_run(who, "s", LiveRunInput(code="print([True])"), "r")
+        result = await service.live_run(who, "s", LiveRunInput(code="print([True])", problem_id="rate-limit"), "r")
         await running
         return result.body["live"]
     after = asyncio.run(run())

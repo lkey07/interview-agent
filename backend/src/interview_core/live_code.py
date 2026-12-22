@@ -208,7 +208,9 @@ class LiveCodeTurn:
     async def run(self) -> GuardBlockResult | None:
         now = self.d.clock.now()
         count_time(self.state, now)
-        self.task.code = self.body.code
+        same_problem = self.body.problem_id == self.task.problem_id
+        if same_problem:
+            self.task.code = self.body.code
         if elapsed(self.state, now) >= self.state.config.duration_min * 60:
             self.hear('answer')
             self.end(time_expired_decision(self.state))
@@ -236,7 +238,7 @@ class LiveCodeTurn:
             self.note(reading)
             reply = await getattr(self, f'in_{self.task.step}')(reading)
         else:
-            reply = await getattr(self, f'on_{self.body.event}')()
+            reply = await getattr(self, f'on_{self.body.event}')() if same_problem else None
         if reply:
             self.reply(reply)
         return None

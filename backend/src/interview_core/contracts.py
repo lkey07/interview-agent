@@ -358,6 +358,8 @@ class LiveInput(Contract):
     # interview, is over; save: only keeps the code, before a break or an early end.
     event: Literal['say', 'done', 'hint', 'idle', 'silent', 'time', 'save']
     text: str = Field(default='', max_length=12000)
+    # The problem on the screen when it happened: its code must not end up in the next one.
+    problem_id: str = Field(min_length=1, max_length=200)
     code: str = Field(max_length=MAX_CODE_CHARS)
     client_turn_id: str = Field(min_length=1, max_length=128)
     # Pressed "Ask" before speaking, or answers a question of the interviewer: always answered, also while
@@ -368,6 +370,7 @@ class LiveInput(Contract):
 class LiveRunInput(Contract):
     model_config = ConfigDict(extra='forbid', str_strip_whitespace=False)
 
+    problem_id: str = Field(min_length=1, max_length=200)
     code: str = Field(min_length=1, max_length=MAX_CODE_CHARS)
 
 
