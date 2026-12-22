@@ -766,8 +766,8 @@ export const en = {
     'Analysis of your CV against the JD (competencies with evidence, gaps and points to clarify) and the question plan',
   'Câu hỏi, câu trả lời (kèm việc câu trả lời được gõ hay nói, không lưu âm thanh) và thiết lập phiên (vai trò, cấp độ, thời lượng)':
     'Questions, answers (and whether each was typed or spoken; no audio is stored) and session settings (role, level, duration)',
-  'Bài lập trình: mã bạn chạy thử hoặc nộp, phần giải thích và kết quả chạy, gồm đầu vào testcase (kể cả tự thêm) và đầu ra; mã chạy thử bị xoá sau khi chạy xong':
-    'Coding tasks: code you ran or submitted, your explanations and the results, including test inputs (also your own) and outputs; code you only ran is deleted afterwards',
+  'Buổi live code: mọi điều bạn nói (kể cả khi nghĩ thành lời lúc viết code), code, kết quả chạy gần nhất, kết quả test ẩn, gợi ý đã dùng và thời gian từng bước':
+    'Live-coding sessions: everything you say (including thinking aloud while you write code), your code, the latest output, the hidden test results, the hints you used and the time spent on each step',
   'Điểm, nhận xét và hồ sơ tiến bộ qua các phiên': 'Scores, feedback and progress across sessions',
   'Lộ trình luyện tập: điểm yếu kèm trích đoạn câu trả lời của bạn, bài luyện, bài bạn làm và kết quả kiểm tra':
     'Practice plan: weak points with quotes from your answers, exercises, your work and the results of the checks',
@@ -816,8 +816,8 @@ export const en = {
   '90 ngày': '90 days',
   'xoá cùng buổi phỏng vấn dùng chúng, hoặc sớm hơn khi bạn xoá tài khoản; tải lên mà không phỏng vấn thì xoá sau 1–2 ngày':
     'deleted with the interview that uses it, or earlier when you delete your account; without an interview it is deleted after 1–2 days',
-  'Dữ liệu từng phiên (phân tích CV, hội thoại, điểm, báo cáo, mã đã nộp, kết quả chạy, lần bị chặn, số liệu)':
-    'Data of each session (CV analysis, conversation, scores, report, submitted code, results, blocked answers, usage data)',
+  'Dữ liệu từng phiên (phân tích CV, hội thoại, điểm, báo cáo, code, kết quả chạy, lần bị chặn, số liệu)':
+    'Data of each session (CV analysis, conversation, scores, report, code, results, blocked answers, usage data)',
   'tự xoá mỗi ngày một lần, hoặc sớm hơn khi bạn xoá tài khoản':
     'deleted once a day, or earlier when you delete your account',
   'Tiến trình xử lý từng lượt trả lời (tên bước, trạng thái, thời gian, mã lỗi)':
