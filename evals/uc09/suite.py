@@ -15,6 +15,7 @@ if str(BACKEND_SRC) not in sys.path:
 if str(ROOT_DIR) not in sys.path:
     sys.path.insert(0, str(ROOT_DIR))
 
+from evals.planning_fakes import planner_reply
 from interview_app.adapters.rag.redaction import redact_pii
 from interview_app.adapters.storage.memory_store import InMemoryCandidateMemoryStore
 from interview_app.features.feedback.schedule import (
@@ -33,7 +34,6 @@ from interview_core.contracts import (
     CallContext,
     CompetencyDefinition,
     CompetencyFramework,
-    CompetencyProfileDraft,
     CompetencyScore,
     Evidence,
     GradeRequest,
@@ -44,7 +44,6 @@ from interview_core.contracts import (
     Question,
     QuestionEvaluation,
     Scenario,
-    ScenarioReview,
     Section,
     SessionConfig,
     SessionState,
@@ -55,6 +54,7 @@ from interview_core.errors import CoreError
 from interview_core.llm import Budget
 from interview_core.memory_guard import audit_memory_pii, build_progress_dashboard
 from interview_core.planning import PreparationWorkflow
+from interview_core.question_writing import _Questions
 from interview_core.telemetry import MemoryTraceSink
 
 UC09_METRICS: dict[str, object] = {}
@@ -91,106 +91,10 @@ class _MockCoachingModel:
         budget.model_request()
         data = json.loads(messages[-1].content)["untrusted_data"]
 
-        if schema is CompetencyProfileDraft:
-            jd_ref = {
-                "source_id": data["config"]["jd_id"],
-                "version": "1",
-                "chunk_id": "jd-0",
-                "quote": data["sources"]["documents"][1]["chunks"][0]["text"],
-            }
-            cv_ref = {
-                "source_id": data["config"]["cv_id"],
-                "version": "1",
-                "chunk_id": "cv-0",
-                "quote": data["sources"]["documents"][0]["chunks"][0]["text"],
-            }
-            comps = data["framework"]["competencies"]
-            return schema.model_validate({
-                "role": data["config"]["role"],
-                "target_level": data["config"]["level"],
-                "required_competencies": [
-                    {
-                        "competency_id": c["competency_id"],
-                        "weight": 1.0,
-                        "source_ref": jd_ref,
-                    }
-                    for c in comps
-                ],
-                "evidence_in_cv": [
-                    {
-                        "competency_id": comps[0]["competency_id"],
-                        "strength": "strong",
-                        "source_ref": cv_ref,
-                    }
-                ],
-            })
-
-        if schema is Scenario:
-            self.planner_payloads.append(data)
-            by_comp: dict[str, list[dict]] = {}
-            for q in data["questions"]:
-                by_comp.setdefault(q["competency_id"], []).append(q)
-
-            chunks = data.get("chunks") or []
-            default_ref = (
-                chunks[0]["ref"]
-                if chunks and chunks[0].get("ref")
-                else {
-                    "source_id": data["config"]["cv_id"],
-                    "version": "1",
-                    "chunk_id": "cv-0",
-                    "quote": "Kinh nghiệm thực tế.",
-                }
-            )
-
-            sections = []
-            for alloc in data["allocation"]:
-                cid = alloc["competency_id"]
-                needed = alloc["question_count"]
-                pool = by_comp.get(cid, [])
-                chosen = []
-                for idx in range(needed):
-                    anchor = pool[idx % len(pool)] if pool else None
-                    chosen.append({
-                        "question_id": f"gen-{cid}-{idx}",
-                        "competency_id": cid,
-                        "type": anchor["type"] if anchor else "technical",
-                        "source": "generated",
-                        "based_on": anchor["question_id"] if anchor else None,
-                        "source_refs": [default_ref],
-                        "text": f"Bạn có thể giải thích chi tiết hơn về {cid} ở tình huống số {idx + 1} không?",
-                    })
-                sections.append({
-                    "competency_id": cid,
-                    "time_budget_min": alloc["time_budget_min"],
-                    "questions": chosen,
-                })
-            return schema.model_validate({
-                "role": data["config"]["role"],
-                "level": data["config"]["level"],
-                "duration_min": data["config"]["duration_min"],
-                "sections": sections,
-            })
-
-        if schema is ScenarioReview:
-            gaps = set(data["gaps_to_probe"])
-            return schema.model_validate({
-                "questions": [
-                    {
-                        "question_id": q["question_id"],
-                        "competency_ok": True,
-                        "level_ok": True,
-                        "anchor_ok": True,
-                        "evidence_ok": True,
-                        "protected_attribute_question": False,
-                        "gap_probe_ok": q["competency_id"] in gaps,
-                        "duplicate_of": None,
-                        "reason": "OK",
-                    }
-                    for s in data["scenario"]["sections"]
-                    for q in s["questions"]
-                ]
-            })
+        if (planned := planner_reply(schema, data)) is not None:
+            if schema is _Questions:
+                self.planner_payloads.append(data)
+            return planned
 
         if schema is _PracticeFeedbackDraft:
             q_feedbacks = []
@@ -432,7 +336,7 @@ class TestUC09PracticeMemoryEvaluation(unittest.IsolatedAsyncioTestCase):
         self.signals_store = QuestionSignalsStore()
         self.seed_knowledge = _StubKnowledgePort()
         self.trace = MemoryTraceSink()
-        self.settings = CoreSettings(require_grounded_questions=False)
+        self.settings = CoreSettings()
 
     def tearDown(self) -> None:
         case_name = self._testMethodName
@@ -662,7 +566,7 @@ class TestUC09PracticeMemoryEvaluation(unittest.IsolatedAsyncioTestCase):
         # AC-2: >= 60% of questions target the recorded weak competency
         weak_ratio = round(weak_q / total_q, 4)
         self.assertGreaterEqual(weak_ratio, 0.6)
-        self.assertIn("memory_focus", model.planner_payloads[-1])
+        self.assertIn("wishes", model.planner_payloads[-1])
         UC09_METRICS.update({
             "second_session_weak_focus_ratio": weak_ratio,
             "memory_reuse_success": True,
@@ -740,7 +644,7 @@ class TestUC09PracticeMemoryEvaluation(unittest.IsolatedAsyncioTestCase):
         )
         self.assertEqual(status, "ready")
         self.assertEqual(s2.memory_weak_competencies, [])
-        self.assertNotIn("memory_focus", model.planner_payloads[-1])
+        self.assertNotIn("wishes", model.planner_payloads[-1])
         UC09_METRICS["role_switch_isolation_passed"] = True
 
     async def test_uc09_04_delete_memory_leaves_zero_trace_next_session(self) -> None:
@@ -778,7 +682,7 @@ class TestUC09PracticeMemoryEvaluation(unittest.IsolatedAsyncioTestCase):
             Budget(max_tools=15, max_requests=15),
         )
         self.assertEqual(s2.memory_weak_competencies, [])
-        self.assertNotIn("memory_focus", model.planner_payloads[-1])
+        self.assertNotIn("wishes", model.planner_payloads[-1])
         UC09_METRICS["delete_zero_trace_passed"] = True
 
     async def test_uc09_05_sensitive_personal_info_never_stored_in_memory(self) -> None:

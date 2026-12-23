@@ -18,7 +18,6 @@ from interview_core.answers import find_self_claim, is_clarification_request
 from interview_core.config import CoreSettings
 from interview_core.context import FullHistoryContext
 from interview_core.contracts import (
-    BankQuestion,
     CallContext,
     ClaimCheck,
     ClaimProbe,
@@ -286,61 +285,6 @@ def test_vietnamese_sessions_reject_english_grader_prose():
     vietnamese = "Ứng viên chỉ liệt kê công cụ mà chưa giải thích."
     assert _council_run()._validate_grader(
         _draft(2, SHALLOW_POINTS, comment=vietnamese, language_text=vietnamese), _grader_ctx("vi")) == []
-
-
-# -- question language ----------------------------------------------------------------------
-
-def _bank(language="en"):
-    return [BankQuestion(question_id="B1", competency_id="ops", level="junior", language=language,
-                         text="What is continuous integration?", bank_version="1")]
-
-
-def _scenario(question):
-    return Scenario(role="DevOps Engineer", level="junior", duration_min=10,
-                    sections=[Section(competency_id="ops", time_budget_min=10, questions=[question])])
-
-
-def _validate(question, language="vi", grounded=True):
-    from interview_core.contracts import SourceBundle
-    from interview_core.sources import validate_scenario
-
-    jd_ref = SourceRef(source_id="jd", version="1", chunk_id="j1", quote="Build CI pipelines")
-    bundle = SourceBundle(status="ready", documents=[{
-        "source": {"source_id": "jd", "version": "1", "kind": "jd"},
-        "chunks": [{"ref": jd_ref.model_dump(), "text": "Build CI pipelines"}], "complete": True, "redacted": True}])
-    profile = CompetencyProfile(role="DevOps Engineer", target_level="junior",
-                                required_competencies=[Requirement(competency_id="ops", weight=1, source_ref=jd_ref)])
-    config = SessionConfig(role="DevOps Engineer", level="junior", language=language, duration_min=10,
-                           cv_id="cv", jd_id="jd", consent_ref="c")
-    validate_scenario(_scenario(question), profile, _bank(), bundle, config, require_grounded_questions=grounded)
-
-
-def test_english_bank_question_is_not_asked_verbatim_in_a_vietnamese_session():
-    from interview_core.errors import CoreError
-
-    verbatim = Question(question_id="q1", competency_id="ops", source="B1", text="What is continuous integration?")
-    with pytest.raises(CoreError) as raised:
-        _validate(verbatim)
-    assert raised.value.code == "INVALID_QUESTION_LANGUAGE"
-    _validate(verbatim, language="en")
-
-
-def test_translated_bank_question_needs_no_cv_citation():
-    translated = Question(question_id="q1", competency_id="ops", source="generated", based_on="B1",
-                          text="Tích hợp liên tục (CI) là gì?")
-    _validate(translated)
-
-
-def test_repair_only_marks_bank_text_as_verbatim_in_the_session_language():
-    from interview_core.sources import repair_invalid_bank_sources
-
-    copied = Question(question_id="q1", competency_id="ops", source="generated", based_on="B1",
-                      text="What is continuous integration?")
-    scenario = _scenario(copied)
-    repair_invalid_bank_sources(scenario, _bank(), language="vi")
-    assert (scenario.questions[0].source, scenario.questions[0].based_on) == ("generated", "B1")
-    repair_invalid_bank_sources(scenario, _bank(), language="en")
-    assert (scenario.questions[0].source, scenario.questions[0].based_on) == ("B1", None)
 
 
 # -- JD-aware retrieval ---------------------------------------------------------------------

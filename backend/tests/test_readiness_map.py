@@ -28,6 +28,7 @@ from interview_core.contracts import (
     SourceRef,
 )
 from interview_core.errors import CoreError
+from interview_core.job_lines import job_line_id
 from interview_core.llm import Budget
 from interview_core.memory_guard import (
     MAX_JOB_TARGETS,
@@ -72,6 +73,33 @@ def test_lines_without_a_topic_are_shown_as_not_asked_and_more_lines_stay_with_t
     [job] = build_progress_dashboard(merged(None, {"DATABASE": 5}, jd), "c").readiness
     assert [(item.competency_id, item.quotes, item.status) for item in job.items] == [
         (None, ["Application security"], "not_asked"), ("DATABASE", ["SQL", "Caching"], "proven")]
+
+
+def test_lines_asked_as_topics_of_their_own_stay_on_the_map():
+    kafka, vault = job_line_id("Vận hành Kafka"), job_line_id("Biết Vault")
+    first = target("jd-a", ("DATABASE", 1, "SQL"), (kafka, 1, "Vận hành Kafka")).model_copy(
+        update={"uncovered": ["Biết Vault", "Rust"]})
+    second = target("jd-a", ("DATABASE", 1, "SQL"), (vault, 1, "Biết Vault")).model_copy(
+        update={"uncovered": ["- Vận hành Kafka", "Rust"]})
+    memory = merged(None, {"DATABASE": 4, kafka: 2}, first)
+    memory = merged(memory, {"DATABASE": 4, vault: 5}, second, sid="s2", date="2026-12-22T00:00:00Z")
+    board = build_progress_dashboard(memory, "c")
+    [job] = board.readiness
+    assert sorted((item.quotes, item.status, item.latest_score, item.competency_id) for item in job.items) == [
+        (["Biết Vault"], "proven", 5, None), (["Rust"], "not_asked", None, None), (["SQL"], "proven", 4, "DATABASE"),
+        (["Vận hành Kafka"], "weak", 2, None)]
+    # The chart over time is about the topics of the app.
+    assert [trend.competency_id for trend in board.competency_trends] == ["DATABASE"]
+
+
+def test_a_weak_line_stays_weak_as_long_as_its_job_description_is_remembered():
+    kafka = job_line_id("Vận hành Kafka")
+    memory = merged(None, {"DATABASE": 2, kafka: 2}, target("jd-a", (kafka, 1, "Vận hành Kafka")))
+    memory = merged(memory, {"SQL": 4}, target("jd-b", role="Data Engineer"), sid="s2", role="Data Engineer")
+    assert memory.weak_competencies == [kafka]
+    for index in range(MAX_JOB_TARGETS):
+        memory = merged(memory, {"SQL": 4}, target(f"jd-{index}"), sid=f"x{index}", role="Data Engineer")
+    assert memory.weak_competencies == []
 
 
 def test_topics_that_only_mean_something_in_their_posting_do_not_count_for_another():
@@ -151,8 +179,11 @@ def test_grading_saves_the_requirements_of_the_sessions_job_description():
         state.profile = CompetencyProfile(role="Backend Developer", target_level="junior", required_competencies=[
             Requirement(competency_id="DATABASE", weight=0.6, source_ref=ref),
             Requirement(competency_id="QUALITY", weight=0.4, source_ref=ref.model_copy(update={"quote": "Viết unit test"})),
+            Requirement(competency_id=job_line_id("Vận hành Kafka"), weight=0.4,
+                        source_ref=ref.model_copy(update={"quote": "Vận hành Kafka"})),
         ], other_requirements=[OtherRequirement(quote="Tối ưu truy vấn", competency_id="DATABASE"),
                                OtherRequirement(quote="Biết Docker")])
+        state.scenario_topics[job_line_id("Vận hành Kafka")] = "Consumer bị trễ"
         memories = InMemoryCandidateMemoryStore()
         council = GradingCouncil(ScriptedModerator(), SimpleNamespace(timeout=30), models=graders(),
                                  rubric_version="council-rubric-v2")
@@ -164,9 +195,11 @@ def test_grading_saves_the_requirements_of_the_sessions_job_description():
 
     memory = asyncio.run(run())
     [saved] = memory.job_targets
-    assert (saved.jd_id, [(item.competency_id, item.quote) for item in saved.requirements]) == (
-        "jd", [("DATABASE", "Hiểu về chỉ mục và SQL"), ("QUALITY", "Viết unit test")])
-    assert statuses(memory, "jd") == [("QUALITY", "not_asked", None), (None, "not_asked", None), ("DATABASE", "proven", 4)]
+    assert (saved.jd_id, [(item.competency_id, item.title, item.quote) for item in saved.requirements]) == ("jd", [
+        ("DATABASE", "", "Hiểu về chỉ mục và SQL"), ("QUALITY", "", "Viết unit test"),
+        (job_line_id("Vận hành Kafka"), "Consumer bị trễ", "Vận hành Kafka")])
+    assert statuses(memory, "jd") == [("QUALITY", "not_asked", None), (None, "not_asked", None),
+                                      (None, "not_asked", None), ("DATABASE", "proven", 4)]
     assert (saved.requirements[0].more_quotes, saved.uncovered) == (["Tối ưu truy vấn"], ["Biết Docker"])
     assert memory.sessions[0].jd_id == "jd"
 

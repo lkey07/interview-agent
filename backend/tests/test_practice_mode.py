@@ -68,6 +68,7 @@ def test_the_last_answer_can_be_taken_back_once_in_practice(tmp_path):
         async with h.client() as client:
             auth, owner, consent = await h.new_owner(client)
             await seed(h, owner, consent, "s-1", "practice")
+            points = h.store.sessions["s-1"].answer_points = {"Q-01": ["Ít index vì ghi nhiều"]}
             assert (await control(client, auth, "s-1", "hint", "h1"))[0] == 200
             answered = (await h.post_turn(client, auth, "s-1", "turn-1", revision=1)).json()
             assert answered["can_redo"] and answered["question_id"] == "Q-02"
@@ -77,6 +78,7 @@ def test_the_last_answer_can_be_taken_back_once_in_practice(tmp_path):
             assert status == 200 and not view["can_redo"]
             assert view["question_id"] == "Q-01" and [t["turn_id"] for t in view["transcript"]] == ["t-0"]
             assert len(view["hints"]) == 1  # A hint once seen stays counted.
+            assert h.store.sessions["s-1"].answer_points == points
             assert (await control(client, auth, "s-1", "redo", "r2"))[0] == 409  # Only the last answer.
 
             again = await h.post_turn(client, auth, "s-1", "turn-2", revision=view["revision"])

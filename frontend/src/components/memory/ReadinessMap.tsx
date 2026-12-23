@@ -11,16 +11,10 @@ import {
   Circle,
   CircleAlert,
 } from 'lucide-react';
-import {
-  interviewKinds,
-  interviewLevels,
-  kindLabel,
-  type InterviewKind,
-} from '@/lib/interview-options';
+import { interviewLevels, type InterviewKind } from '@/lib/interview-options';
 import {
   countdownWords,
   daysUntil,
-  kindsDone,
   kindsToPractise,
   practiceLabel,
   readinessCounts,
@@ -119,18 +113,6 @@ function Job({
     const href = practiceLink(job.jd_id, kind);
     return href ? [{ kind, href }] : [];
   });
-  // A line no topic covers may belong to a kind of interview not done yet.
-  const done = kindsDone(job);
-  const left = interviewKinds.filter((item) => !done.includes(item.value));
-  const names = (kinds: InterviewKind[]) =>
-    kinds.map((kind) => t(kindLabel(kind)).toLowerCase()).join(', ');
-  const uncovered = left.length
-    ? t(
-        'Chưa được hỏi trong buổi: {0}. Loại buổi khác có thể hỏi: {1}.',
-        names(done),
-        names(left.map((item) => item.value)),
-      )
-    : t('Ứng dụng chưa có chủ đề cho yêu cầu này, bạn cần tự ôn.');
   const days = job.interview_date ? daysUntil(job.interview_date) : null;
   const level = interviewLevels.find((item) => item.value === job.level)?.label ?? job.level;
 
@@ -201,18 +183,20 @@ function Job({
                       {item.latest_score != null && ` · ${item.latest_score}/5`}
                     </span>
                   </p>
-                  {item.competency_id ? (
-                    item.quotes.map((quote) => (
-                      <p
-                        key={quote}
-                        className="mt-0.5 text-sm italic leading-relaxed text-muted [overflow-wrap:anywhere]"
-                      >
-                        “{quote}”
-                      </p>
-                    ))
-                  ) : (
-                    <p className="mt-0.5 text-sm leading-relaxed text-muted">{uncovered}</p>
-                  )}
+                  {item.competency_id
+                    ? item.quotes.map((quote) => (
+                        <p
+                          key={quote}
+                          className="mt-0.5 text-sm italic leading-relaxed text-muted [overflow-wrap:anywhere]"
+                        >
+                          “{quote}”
+                        </p>
+                      ))
+                    : item.status === 'not_asked' && (
+                        <p className="mt-0.5 text-sm leading-relaxed text-muted">
+                          {t('Các buổi sau cho JD này có thể hỏi tới.')}
+                        </p>
+                      )}
                 </div>
               </li>
             );

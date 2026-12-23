@@ -83,7 +83,7 @@ class CoreSettings:
     input_tokens: int = 32000
     output_reserve: int = 6000
     timeout: float = 60
-    # Preparing a session makes several model calls (profile, planner, review, corrections);
+    # Preparing a session makes several model calls (profile, questions, their check, corrections);
     # 0 means the same deadline as every other operation.
     prepare_timeout: float = 0
     # One model request; grading output is long, so the council raises it.
@@ -97,8 +97,6 @@ class CoreSettings:
     council_max_requests: int = 24
     agent_loop_enabled: bool = True
     max_agent_steps: int = 4
-    # Require a CV/JD reference for each generated question. Bank wording has its own source.
-    require_grounded_questions: bool = False
     compactor: CompactorSettings = CompactorSettings()
     token_budgets: dict[str, int] = field(default_factory=lambda: DEFAULT_TOKEN_BUDGETS.copy())
 

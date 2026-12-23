@@ -14,7 +14,7 @@ HINT_PENALTY = 0.5
 # What taking back an answer leaves as it is: the documents, the clock, the use of AI, practice data.
 _KEPT = frozenset({
     'session_id', 'owner_id', 'config', 'revision', 'status', 'source_scope', 'chunks', 'profile',
-    'scenario', 'scenario_topics', 'approved_scenario_digest', 'memory_weak_competencies',
+    'scenario', 'scenario_topics', 'answer_points', 'approved_scenario_digest', 'memory_weak_competencies',
     'active_since', 'elapsed_seconds', 'api_call_count', 'total_input_tokens', 'total_output_tokens',
     'api_logs', 'grading_job_id',
     'grading_operation_id', 'report', 'fact_checks', 'part_coverage', 'retries', 'speech_timings',

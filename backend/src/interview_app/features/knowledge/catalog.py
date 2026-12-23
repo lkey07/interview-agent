@@ -11,7 +11,11 @@ from typing import Literal
 
 from pydantic import Field
 
-from interview_core.contracts import BankQuestion, CompetencyDefinition
+from interview_core.contracts import (
+    BankQuestion,
+    CompetencyDefinition,
+    CompetencyFramework,
+)
 
 CATALOG_DIR_ENV = "INTERVIEW_QUESTION_CATALOG_DIR"
 FRAMEWORKS_FILE = "catalog_frameworks.json"
@@ -26,6 +30,20 @@ class CatalogQuestion(BankQuestion):
 
 class CatalogCompetency(CompetencyDefinition):
     role: str = Field(min_length=1)
+
+
+def unbanked_framework(level) -> CompetencyFramework:
+    """For a role the catalogue does not have: both topics come from the job description."""
+    return CompetencyFramework(version="unbanked-v1", competencies=[
+        CompetencyDefinition(
+            competency_id="jd_knowledge", level=level,
+            titles={"vi": "Kiến thức theo mô tả công việc", "en": "Knowledge the job description asks for"},
+            description="What someone in this position has to know according to the job description."),
+        CompetencyDefinition(
+            competency_id="jd_application", level=level,
+            titles={"vi": "Vận dụng và xử lý tình huống", "en": "Applying it to real situations"},
+            description="Using this knowledge in the situations of the job."),
+    ])
 
 
 class KnowledgeCatalog:

@@ -124,12 +124,11 @@ def build_app():
         mode="demo",
         input_tokens=int(os.getenv("LLM_INPUT_TOKENS", "64000")),
         timeout=120,
-        # Profile, planner, review and corrections; also rides out a Gemini overload. Stays under
-        # the frontend proxy's 300 s response wait.
+        # Profile, questions, their check and corrections; also rides out a Gemini overload. Stays
+        # under the frontend proxy's 300 s response wait.
         prepare_timeout=float(os.getenv("PREPARE_TIMEOUT_S", "240")),
         max_requests=16,
         max_tools=15,
-        require_grounded_questions=True,
         compactor=CompactorSettings.from_env(),
     )
     model = LLMClient(settings)

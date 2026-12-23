@@ -22,6 +22,7 @@ from mcp.types import Implementation
 
 from interview_core.contracts import BankQuestion, CompetencyFramework
 from interview_core.errors import CoreError
+from interview_core.job_lines import is_job_line
 
 from .server import META_RUN, META_SESSION, parse_error
 
@@ -174,7 +175,8 @@ class McpRubricSource:
 
     async def competency_rubrics(self, ctx, competency_ids, language: str = "vi") -> dict[str, dict]:
         """Rubric of each competency (levels and calibration answers), read with get_rubric."""
-        ids = [cid for cid in dict.fromkeys(competency_ids) if cid]
+        # A line of the job description has no rubric of its own.
+        ids = [cid for cid in dict.fromkeys(competency_ids) if cid and not is_job_line(cid)]
         if not ids:
             return {}
         limit = asyncio.Semaphore(self.concurrency)

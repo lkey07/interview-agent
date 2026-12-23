@@ -9,6 +9,7 @@ from __future__ import annotations
 import re
 from itertools import zip_longest
 
+from interview_app.features.knowledge.catalog import unbanked_framework
 from interview_core.contracts import (
     BankQuestion,
     CompetencyDefinition,
@@ -65,14 +66,7 @@ class CatalogKnowledgePort:
         name = canonical_role(role)
         rows = [c for c in self.catalog.competencies.values() if c.role.casefold() == name and c.level == level]
         if not rows:
-            return CompetencyFramework(version="unbanked-v1", competencies=[
-                CompetencyDefinition(competency_id="jd_knowledge", level=level,
-                                     title="Kiến thức theo mô tả công việc",
-                                     description=f"Kiến thức cho vị trí {role} theo JD."),
-                CompetencyDefinition(competency_id="jd_application", level=level,
-                                     title="Vận dụng và xử lý tình huống",
-                                     description=f"Vận dụng yêu cầu JD cho vị trí {role}."),
-            ])
+            return unbanked_framework(level)
         return CompetencyFramework(version=self.catalog.version, competencies=[
             CompetencyDefinition.model_validate(c.model_dump(exclude={"role"})) for c in rows])
 

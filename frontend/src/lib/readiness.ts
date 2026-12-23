@@ -27,7 +27,7 @@ export function nextInterview(readiness: JobReadiness[], now = new Date()) {
 }
 
 /** The kinds of interview already done for a job description. */
-export function kindsDone(job: JobReadiness): InterviewKind[] {
+function kindsDone(job: JobReadiness): InterviewKind[] {
   return job.kinds?.length ? job.kinds : ['technical'];
 }
 
@@ -40,7 +40,8 @@ export function kindsToPractise(job: JobReadiness): InterviewKind[] {
       open.some((item) =>
         item.competency_id
           ? kindOfTopic(item.competency_id) === kind
-          : !kindsDone(job).includes(kind),
+          : // Every technical interview asks some more lines of the job description itself.
+            kind === 'technical' || (item.status === 'not_asked' && !kindsDone(job).includes(kind)),
       ),
     );
 }

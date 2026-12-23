@@ -108,8 +108,6 @@ class CodeFinding(Contract):
 class ReadmeSelection(Contract):
     """README chunks chosen for one session; empty when the CV links no usable repository."""
     documents: list[SourceDocument] = Field(default_factory=list)
-    # competency_id -> chunk_ids whose text matched that competency's focus.
-    matches: dict[str, list[str]] = Field(default_factory=dict)
 
 
 Level =Literal['intern', 'junior', 'middle', 'senior']
@@ -154,15 +152,20 @@ class Requirement(Contract):
 
 
 class ProfileEvidence(Contract):
-    competency_id: str
+    # None: work that has nothing to do with the required competencies.
+    competency_id: str | None
     source_ref: SourceRef
     strength: Literal['weak', 'strong'] = 'weak'
 
 
 class OtherRequirement(Contract):
-    quote: str = Field(description='The requirement, copied literally from the JD chunk text.')
+    quote: str = Field(description='The requirement, copied literally from the JD.')
     competency_id: str | None = Field(default=None, description=(
         'The required competency whose description clearly covers this requirement, otherwise null.'
+    ))
+    importance: Literal['core', 'plus', 'none'] = Field(default='none', description=(
+        'core: technical knowledge or skill that the main work of the job needs; plus: technical, but preferred, '
+        'minor or only an example; none: nothing a technical question can test.'
     ))
 
 
@@ -171,14 +174,11 @@ class CompetencyProfile(Contract):
     target_level: Level
     # Empty only in a behavioural session whose job description names no soft skill.
     required_competencies: list[Requirement]
-    other_requirements: list[OtherRequirement] = Field(default_factory=list, description=(
-        'Every skill or knowledge requirement of the JD that no source_ref of required_competencies quotes.'
-    ))
+    # The other skill and knowledge requirements of the job description.
+    other_requirements: list[OtherRequirement] = Field(default_factory=list)
     evidence_in_cv: list[ProfileEvidence] = Field(default_factory=list)
-    gaps_to_probe: list[str] = Field(
-        default_factory=list,
-        description="Exact competency IDs from required_competencies, not free-text descriptions.",
-    )
+    # Only in sessions prepared before 24 December 2026; nothing ever used them.
+    gaps_to_probe: list[str] = Field(default_factory=list)
     red_flags: list[str] = Field(default_factory=list)
     red_flag_refs: list[list[SourceRef]] = Field(default_factory=list)
     # Set by the system from the CV screening done at ingestion, never by the model.
@@ -186,40 +186,40 @@ class CompetencyProfile(Contract):
     injection_detected: bool = False
 
 
-class ProfileEvidenceDraft(ProfileEvidence):
+class RequirementDraft(Contract):
+    competency_id: str
+    weight: float = Field(gt=0)
+    quote: str = Field(min_length=1, description='The words that ask for it, copied literally from the JD.')
+
+
+class EvidenceDraft(Contract):
+    # The quote comes first, so that the model goes by the lines of the CV and not by the competencies.
+    quote: str = Field(min_length=1, description='What the candidate did, copied literally from one line of the CV.')
+    competency_id: str | None = Field(description='The required competency this comes closest to, otherwise null.')
     strength: Literal['weak', 'strong']
 
 
-class CompetencyProfileDraft(CompetencyProfile):
-    required_competencies: list[Requirement] = Field(min_length=1)
-    evidence_in_cv: list[ProfileEvidenceDraft] = Field(default_factory=list)
-
-
-class SectionAllocation(Contract):
-    competency_id: str
-    question_count: int = Field(gt=0)
-    time_budget_min: float = Field(gt=0)
-    # How many of question_count are bank questions asked as written; the rest are personalized.
-    bank_question_count: int = Field(default=0, ge=0)
+class CompetencyProfileDraft(Contract):
+    """What a model reads out of the documents; the application finds the quotes and adds the rest."""
+    required_competencies: list[RequirementDraft] = Field(min_length=1)
+    other_requirements: list[OtherRequirement] = Field(default_factory=list, description=(
+        'Every skill or knowledge requirement of the JD that required_competencies does not quote.'
+    ))
+    evidence_in_cv: list[EvidenceDraft] = Field(default_factory=list)
 
 
 class Question(Contract):
     question_id: str
     competency_id: str
     type: QuestionType = 'technical'
-    source: str = Field(description=(
-        'Use "generated" for adapted/new wording; otherwise copy the exact question_id '
-        'of the supplied bank question whose text is used verbatim. Never use bank_version.'
-    ))
-    based_on: str | None = Field(default=None, description=(
-        'For source="generated", copy the supplied anchor question_id with the same '
-        'competency, type and assessment objective. Null for verbatim bank questions '
-        'or a competency explicitly listed in missing_competency_ids.'
-    ))
+    # The question_id of the bank question whose words these are; 'generated' for any other wording.
+    source: str
+    # A generated question that is a translation of this bank question, or tests the same thing.
+    based_on: str | None = None
     source_refs: list[SourceRef] = Field(default_factory=list)
     text: str = Field(min_length=1, max_length=2000)
     # focus_id of the coach's weak point this question checks again.
-    recheck: str | None = Field(default=None, description='Set by the application. Always null.')
+    recheck: str | None = None
 
     @property
     def bank_question_id(self) -> str | None:
@@ -228,7 +228,7 @@ class Question(Contract):
 
     @property
     def personalized(self) -> bool:
-        """Grounded in a CV, JD or README passage; otherwise asked as the bank wrote it."""
+        """Written for this CV and job, with the passage it is about; otherwise asked as the bank wrote it."""
         return bool(self.source_refs)
 
 
@@ -245,8 +245,8 @@ class Scenario(Contract):
     duration_min: int
     sections: list[Section] = Field(min_length=1)
     version: str = '1'
-    # 'bank_first': bank questions asked as written come first (in section order), then the
-    # personalized ones. Set by the application after validation; older scenarios keep 'by_section'.
+    # 'bank_first' in sessions prepared before 24 December 2026: bank questions asked as written came first,
+    # then the personalized ones.
     question_order: Literal['by_section', 'bank_first'] = 'by_section'
 
     @property
@@ -265,22 +265,6 @@ class OpeningTranslation(Contract):
 class OpeningTranslations(Contract):
     """Bank questions chosen to open the interview, translated into the session language."""
     items: list[OpeningTranslation]
-
-
-class QuestionReview(Contract):
-    question_id: str
-    competency_ok: bool
-    level_ok: bool
-    anchor_ok: bool
-    evidence_ok: bool
-    protected_attribute_question: bool
-    gap_probe_ok: bool
-    duplicate_of: str | None
-    reason: str
-
-
-class ScenarioReview(Contract):
-    questions: list[QuestionReview]
 
 
 class SessionConfig(Contract):
@@ -936,6 +920,8 @@ class MemorySessionRecord(Contract):
 class JobRequirement(Contract):
     competency_id: str = Field(min_length=1)
     weight: float = Field(gt=0)
+    # A line of the job description asked as its own topic: what the interview called it.
+    title: str = Field(default='', max_length=100)
     # The job description's own words for it, so the candidate sees which line this is.
     quote: str = Field(default='', max_length=300)
     # Further lines of the job description that belong to the same competency.
@@ -1096,7 +1082,7 @@ class CompetencyProgressTrend(Contract):
 
 
 class ReadinessItem(Contract):
-    # None: a line of the job description that the app has no topic for.
+    # None: a line of the job description itself, not one of the app's topics.
     competency_id: str | None
     quotes: list[str] = Field(default_factory=list)
     # proven: latest score above the weak threshold; weak: at or below it; not_asked: never scored.
@@ -1265,6 +1251,8 @@ class SessionState(Contract):
     code_findings: dict[str, CodeFinding] = Field(default_factory=dict)
     # focus_id -> what a good answer to the coach's question contains. For the graders only.
     recheck_points: dict[str, list[str]] = Field(default_factory=dict)
+    # question_id -> what a good answer to a question written for this interview contains. For the graders only.
+    answer_points: dict[str, list[str]] = Field(default_factory=dict)
     # None until the finished interview was checked, so a retried grading does not check again.
     fact_checks: list[FactCheck] | None = None
     part_coverage: list[PartCoverage] | None = None

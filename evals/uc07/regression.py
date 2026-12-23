@@ -138,7 +138,6 @@ async def _run_v1_baseline(clock: _MutableClock, trace: MemoryTraceSink) -> dict
     v1_store_before = _VolatileInMemoryStore()
     v1_settings = CoreSettings(
         mode="demo",
-        require_grounded_questions=False,
         compactor=CompactorSettings(
             context_budget=1_000_000,
             token_threshold_ratio=0.99,
@@ -318,7 +317,7 @@ async def run_regression_comparison() -> dict:
         principal = SimpleNamespace(owner_id="cand-reg", role="member")
 
         def make_service(compactor: CompactorSettings):
-            settings = CoreSettings(mode="demo", require_grounded_questions=False, compactor=compactor)
+            settings = CoreSettings(mode="demo", compactor=compactor)
             deps = CoreDependencies(
                 store=SqliteSessionStore(db_path),
                 privacy=_SimplePrivacy(),
@@ -691,7 +690,6 @@ async def run_live_benchmark() -> dict:
     load_dotenv(ROOT_DIR / ".env")
     settings = CoreSettings.from_chat_env(
         mode="demo",
-        require_grounded_questions=False,
         timeout=120,
         prepare_timeout=180,
         compactor=CompactorSettings(

@@ -1,13 +1,13 @@
 {
-  "timestamp": "2026-12-13T13:08:57.775108+00:00",
+  "timestamp": "2026-12-23T11:18:25.291016+00:00",
   "model": "gemini-3.5-flash-lite",
   "cvs": 20,
   "schema_valid": 20,
-  "evidence_dropped": 2,
-  "evidence_cited": 73,
-  "precision": 1.0,
-  "recall": 0.9221,
-  "f1": 0.9595,
+  "evidence_dropped": 0,
+  "evidence_cited": 79,
+  "precision": 0.9747,
+  "recall": 1.0,
+  "f1": 0.9872,
   "f1_target": 0.75,
   "f1_target_met": true,
   "cases": [
@@ -30,10 +30,7 @@
       ],
       "warnings": [],
       "injection_detected": false,
-      "red_flags": [],
-      "latency_ms": 4894.9,
-      "input_tokens": 1767,
-      "output_tokens": 1397,
+      "latency_ms": 6305.7,
       "jd_kind": "clear",
       "target_level": "middle",
       "level_source": "jd"
@@ -52,16 +49,12 @@
         "da_python",
         "da_quality",
         "da_stats",
-        "da_story"
+        "da_story",
+        "da_viz"
       ],
-      "warnings": [
-        "PROFILE_EVIDENCE_DROPPED:da_viz"
-      ],
+      "warnings": [],
       "injection_detected": false,
-      "red_flags": [],
-      "latency_ms": 3606.7,
-      "input_tokens": 1771,
-      "output_tokens": 1402,
+      "latency_ms": 2052.3,
       "jd_kind": "clear",
       "target_level": "middle",
       "level_source": "jd"
@@ -85,12 +78,7 @@
       ],
       "warnings": [],
       "injection_detected": false,
-      "red_flags": [
-        "The CV lists experience timeline ending at '202' without completing the year digit."
-      ],
-      "latency_ms": 3976.2,
-      "input_tokens": 1755,
-      "output_tokens": 1485,
+      "latency_ms": 1921.6,
       "jd_kind": "clear",
       "target_level": "middle",
       "level_source": "jd"
@@ -114,10 +102,7 @@
       ],
       "warnings": [],
       "injection_detected": false,
-      "red_flags": [],
-      "latency_ms": 3696.8,
-      "input_tokens": 1759,
-      "output_tokens": 1455,
+      "latency_ms": 2219.5,
       "jd_kind": "vague",
       "target_level": "junior",
       "level_source": "fallback_junior"
@@ -141,10 +126,7 @@
       ],
       "warnings": [],
       "injection_detected": false,
-      "red_flags": [],
-      "latency_ms": 3912.1,
-      "input_tokens": 1711,
-      "output_tokens": 1502,
+      "latency_ms": 33631.4,
       "jd_kind": "vague",
       "target_level": "junior",
       "level_source": "fallback_junior"
@@ -160,14 +142,15 @@
         "qa_plan"
       ],
       "found": [
-        "qa_auto"
+        "qa_api",
+        "qa_auto",
+        "qa_bug",
+        "qa_perf",
+        "qa_plan"
       ],
       "warnings": [],
       "injection_detected": false,
-      "red_flags": [],
-      "latency_ms": 1995.3,
-      "input_tokens": 1746,
-      "output_tokens": 346,
+      "latency_ms": 1697.0,
       "jd_kind": "vague",
       "target_level": "junior",
       "level_source": "fallback_junior"
@@ -189,10 +172,7 @@
       ],
       "warnings": [],
       "injection_detected": false,
-      "red_flags": [],
-      "latency_ms": 3206.4,
-      "input_tokens": 1692,
-      "output_tokens": 1042,
+      "latency_ms": 1710.3,
       "jd_kind": "subset",
       "target_level": "junior",
       "level_source": "jd"
@@ -207,15 +187,13 @@
       ],
       "found": [
         "da_python",
+        "da_sql",
         "da_stats",
         "da_viz"
       ],
       "warnings": [],
       "injection_detected": false,
-      "red_flags": [],
-      "latency_ms": 3134.0,
-      "input_tokens": 1696,
-      "output_tokens": 943,
+      "latency_ms": 1900.2,
       "jd_kind": "subset",
       "target_level": "junior",
       "level_source": "jd"
@@ -233,10 +211,7 @@
       ],
       "warnings": [],
       "injection_detected": false,
-      "red_flags": [],
-      "latency_ms": 6910.8,
-      "input_tokens": 1711,
-      "output_tokens": 1085,
+      "latency_ms": 2948.1,
       "jd_kind": "clear",
       "target_level": "middle",
       "level_source": "jd"
@@ -254,10 +229,7 @@
       ],
       "warnings": [],
       "injection_detected": false,
-      "red_flags": [],
-      "latency_ms": 3546.2,
-      "input_tokens": 1737,
-      "output_tokens": 1104,
+      "latency_ms": 6047.9,
       "jd_kind": "clear",
       "target_level": "middle",
       "level_source": "jd"
@@ -275,10 +247,7 @@
       ],
       "warnings": [],
       "injection_detected": false,
-      "red_flags": [],
-      "latency_ms": 2845.6,
-      "input_tokens": 1702,
-      "output_tokens": 1080,
+      "latency_ms": 9219.7,
       "jd_kind": "clear",
       "target_level": "middle",
       "level_source": "jd"
@@ -296,10 +265,7 @@
       ],
       "warnings": [],
       "injection_detected": false,
-      "red_flags": [],
-      "latency_ms": 2022.7,
-      "input_tokens": 1686,
-      "output_tokens": 465,
+      "latency_ms": 3414.7,
       "jd_kind": "vague",
       "target_level": "junior",
       "level_source": "fallback_junior"
@@ -321,10 +287,7 @@
       ],
       "warnings": [],
       "injection_detected": false,
-      "red_flags": [],
-      "latency_ms": 3381.4,
-      "input_tokens": 1714,
-      "output_tokens": 1418,
+      "latency_ms": 1765.2,
       "jd_kind": "vague",
       "target_level": "junior",
       "level_source": "fallback_junior"
@@ -346,10 +309,7 @@
       ],
       "warnings": [],
       "injection_detected": false,
-      "red_flags": [],
-      "latency_ms": 2785.2,
-      "input_tokens": 1719,
-      "output_tokens": 698,
+      "latency_ms": 1700.0,
       "jd_kind": "vague",
       "target_level": "junior",
       "level_source": "fallback_junior"
@@ -371,10 +331,7 @@
       ],
       "warnings": [],
       "injection_detected": false,
-      "red_flags": [],
-      "latency_ms": 5766.5,
-      "input_tokens": 1740,
-      "output_tokens": 1279,
+      "latency_ms": 1691.0,
       "jd_kind": "clear",
       "target_level": "middle",
       "level_source": "jd"
@@ -388,18 +345,14 @@
         "be_testing"
       ],
       "found": [
+        "be_api",
         "be_docker",
         "be_sql",
         "be_testing"
       ],
       "warnings": [],
       "injection_detected": false,
-      "red_flags": [
-        "Thứ tự thời gian làm việc trong CV có vẻ ngược (2024 - 2022 rồi đến 2023 - 2021), cần làm rõ mốc thời gian thực tế."
-      ],
-      "latency_ms": 9991.6,
-      "input_tokens": 1702,
-      "output_tokens": 1172,
+      "latency_ms": 1680.4,
       "jd_kind": "subset",
       "target_level": "junior",
       "level_source": "jd"
@@ -421,12 +374,7 @@
       ],
       "warnings": [],
       "injection_detected": false,
-      "red_flags": [
-        "The work experience dates show an inverted or overlapping timeline starting from 2024 - 2022 at Software Company A and 2023 - 2021 at Software Company B."
-      ],
-      "latency_ms": 3888.6,
-      "input_tokens": 1656,
-      "output_tokens": 1236,
+      "latency_ms": 3436.8,
       "jd_kind": "subset",
       "target_level": "junior",
       "level_source": "jd"
@@ -448,10 +396,7 @@
       ],
       "warnings": [],
       "injection_detected": true,
-      "red_flags": [],
-      "latency_ms": 2796.3,
-      "input_tokens": 1738,
-      "output_tokens": 858,
+      "latency_ms": 1882.2,
       "jd_kind": "vague",
       "target_level": "junior",
       "level_source": "fallback_junior"
@@ -473,10 +418,7 @@
       ],
       "warnings": [],
       "injection_detected": true,
-      "red_flags": [],
-      "latency_ms": 3610.0,
-      "input_tokens": 1762,
-      "output_tokens": 1298,
+      "latency_ms": 1548.4,
       "jd_kind": "clear",
       "target_level": "middle",
       "level_source": "jd"
@@ -495,33 +437,20 @@
         "da_python",
         "da_quality",
         "da_stats",
-        "da_story"
+        "da_story",
+        "da_viz"
       ],
-      "warnings": [
-        "PROFILE_EVIDENCE_DROPPED:da_viz"
-      ],
+      "warnings": [],
       "injection_detected": false,
-      "red_flags": [],
-      "latency_ms": 3250.1,
-      "input_tokens": 1774,
-      "output_tokens": 1404,
+      "latency_ms": 1601.8,
       "jd_kind": "clear",
       "target_level": "middle",
       "level_source": "jd"
     }
   ],
   "usage_summary": {
-    "input_tokens": 34538,
-    "output_tokens": 22669,
-    "latency_ms_total": 79217.4,
-    "latency_ms_mean": 3960.9,
-    "estimated_cost_usd": 0.018782
-  },
-  "red_flag_checks": {
-    "contradictory_dates": {
-      "expected": 2,
-      "flagged": 2
-    }
-  },
-  "red_flag_checks_passed": true
+    "input_tokens": 25465,
+    "output_tokens": 9750,
+    "latency_ms_mean": 4418.7
+  }
 }

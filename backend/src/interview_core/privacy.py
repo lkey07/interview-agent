@@ -1,5 +1,5 @@
 # 'url': links the application builds (README lines at a commit SHA); masking digits would break them.
-OPAQUE_FIELDS = {'version', 'bank_version', 'based_on', 'duplicate_of', 'source', 'consent_ref', 'url'}
+OPAQUE_FIELDS = {'version', 'bank_version', 'based_on', 'source', 'consent_ref', 'url'}
 
 
 class Redactor:

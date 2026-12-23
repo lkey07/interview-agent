@@ -57,7 +57,6 @@ const errors = {
   RESUME_LINK_INVALID: 'This link is not valid.',
   REVISION_CONFLICT: 'The interview was changed in another tab. Reload the page.',
   SANDBOX_BUSY: 'The code runner is busy, so this try was not counted. Please try again.',
-  SCENARIO_NOT_GROUNDED: 'The AI could not write questions based on your documents. Try again.',
   SESSION_NOT_FOUND: 'This interview does not exist or belongs to another account.',
   SPEECH_CONSENT_REQUIRED: 'You did not allow spoken answers for this session. Please type them.',
   SPEECH_LANGUAGE_UNSUPPORTED: 'The speech service does not support the language of this session.',

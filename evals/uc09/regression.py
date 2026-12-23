@@ -52,7 +52,7 @@ from interview_core.memory_guard import (
     iso_from_timestamp,
     merge_session_into_memory,
 )
-from interview_core.planning import allocate_scenario, apply_memory_to_profile
+from interview_core.planning import allocate_questions, apply_memory_to_profile
 from interview_core.telemetry import MemoryTraceSink, set_active_sink
 
 OUT_DIR = Path(__file__).resolve().parent
@@ -60,6 +60,13 @@ OUT_DIR = Path(__file__).resolve().parent
 # Gemini Flash Lite reference pricing ($/1M tokens) for cost estimation
 INPUT_COST_PER_1M = 0.075
 OUTPUT_COST_PER_1M = 0.30
+
+
+def _weak_ratio(profile, weak: set[str], *, focus: bool = True) -> float:
+    """Share of a 30-minute interview that goes to the weak competencies."""
+    counts = allocate_questions({item.competency_id: item.weight for item in profile.required_competencies}, 6, most=12,
+                                weak=weak if focus else set())
+    return round(sum(counts[key] for key in weak) / sum(counts.values()), 4)
 
 
 def _build_benchmark_fixture():
@@ -324,21 +331,10 @@ async def run_regression_comparison() -> dict:
             ),
         ],
     )
-    v1_alloc = allocate_scenario(base_profile, 30, weak_competencies=None)
     v2_profile = base_profile.model_copy(deep=True)
-    active_weak = apply_memory_to_profile(v2_profile, v2_memory, "Backend Developer")
-    weak_set = set(active_weak)
-    v1_weak_ratio = round(
-        sum(a.question_count for a in v1_alloc if a.competency_id in weak_set)
-        / sum(a.question_count for a in v1_alloc),
-        4,
-    )
-    v2_alloc = allocate_scenario(v2_profile, 30, weak_competencies=active_weak)
-    v2_weak_ratio = round(
-        sum(a.question_count for a in v2_alloc if a.competency_id in weak_set)
-        / sum(a.question_count for a in v2_alloc),
-        4,
-    )
+    weak_set = set(apply_memory_to_profile(v2_profile, v2_memory, "Backend Developer"))
+    v1_weak_ratio = _weak_ratio(base_profile, weak_set, focus=False)
+    v2_weak_ratio = _weak_ratio(v2_profile, weak_set)
 
     # --- Case 4: Role-switch isolation ---
     other_role_profile = CompetencyProfile(
@@ -540,14 +536,8 @@ async def run_live_benchmark() -> dict:
             ),
         ],
     )
-    active_weak = apply_memory_to_profile(next_profile, memory, "Backend Developer")
-    next_alloc = allocate_scenario(next_profile, 30, weak_competencies=active_weak)
-    weak_set = set(active_weak)
-    weak_focus_ratio = round(
-        sum(a.question_count for a in next_alloc if a.competency_id in weak_set)
-        / sum(a.question_count for a in next_alloc),
-        4,
-    )
+    weak_set = set(apply_memory_to_profile(next_profile, memory, "Backend Developer"))
+    weak_focus_ratio = _weak_ratio(next_profile, weak_set)
 
     sig_total = sum(len(q.missing_points) for q in feedback.question_feedbacks)
     sig_valid = sum(
