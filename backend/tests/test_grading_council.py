@@ -650,3 +650,92 @@ def test_quote_from_another_answer_does_not_void_the_grading():
     grader.invented = True
     _, report = asyncio.run(run_council(make_state(answers), dict.fromkeys((TECH, BEHAV, CRITIC), grader)))
     assert "GRADING_UNAVAILABLE" in report.warnings  # A quote nobody said is never repaired.
+
+
+def _report_with(moderator=None, *, rubric_version="council-rubric-v5", answer=None, change=lambda draft: None):
+    """The report for one topic (scored 3) when ``change`` alters what every grader wrote."""
+    from evals.uc06.cases import (
+        BEHAV,
+        CRITIC,
+        GOOD_ANSWERS,
+        TECH,
+        make_state,
+        run_council,
+    )
+    from evals.uc06.fakes import ScriptedGrader
+
+    class Grader(ScriptedGrader):
+        def _grade(self, payload, fabricate):
+            draft = super()._grade(payload, fabricate)
+            change(draft)
+            return draft
+
+    state = make_state({"q-db-1": answer or GOOD_ANSWERS["q-db-1"]})
+    graders = {gid: Grader({"DATABASE": 3}, dont_know_fix_after=0) for gid in (TECH, BEHAV, CRITIC)}
+    status, report = asyncio.run(run_council(state, graders, moderator, rubric_version=rubric_version))
+    assert status == 200 and report is not None
+    return report, {f.kind: f.text for f in report.feedback}
+
+
+def _database_score(report):
+    return next(c.score for c in report.competencies if c.competency_id == "DATABASE")
+
+
+def _moderator(change):
+    from evals.uc06.fakes import ScriptedModerator
+
+    class Moderator(ScriptedModerator):
+        async def structured(self, messages, schema, budget):
+            draft = await super().structured(messages, schema, budget)
+            for item in draft.feedback:
+                item.text = "Nhận xét của người tổng hợp"
+            change(draft)
+            return draft
+
+    return Moderator()
+
+
+def _no_strength(draft):
+    draft["feedback"] = [f for f in draft["feedback"] if f["kind"] != "strength"]
+    for item in draft["competencies"]:
+        item["signals_found"] = []
+
+
+def test_notes_in_another_language_do_not_cost_the_feedback():
+    def english(draft):
+        for note in draft.competencies:
+            note.moderator_note = "The graders agreed that this topic was answered well."
+
+    report, feedback = _report_with(_moderator(english), change=_no_strength)
+    assert set(feedback.values()) == {"Nhận xét của người tổng hợp"} and len(feedback) == 2
+    assert report.council.competencies[0].moderator_note.startswith("Điểm các grader")
+
+
+def test_only_the_bad_part_of_the_moderator_feedback_is_replaced():
+    def fabricate(draft):
+        next(f for f in draft.feedback if f.kind == "strength").evidence[0].quote = "Nobody ever said this"
+
+    _, feedback = _report_with(_moderator(fabricate))
+    assert feedback == {"strength": "strength for DATABASE", "improvement": "Nhận xét của người tổng hợp"}
+
+
+def test_report_survives_when_nobody_wrote_a_strength():
+    from evals.uc06.fakes import UNAVAILABLE, ScriptedModerator
+
+    # What the graders ticked off as covered is said instead.
+    _, feedback = _report_with(ScriptedModerator(fail=UNAVAILABLE), change=_no_strength)
+    assert feedback == {"strength": "Đã nêu được: point 1; point 2", "improvement": "improvement for DATABASE"}
+    # Without even that, the score still stands and the strength is left out.
+    report, feedback = _report_with(ScriptedModerator(fail=UNAVAILABLE), change=_no_strength,
+                                    rubric_version="council-rubric-v2")
+    assert _database_score(report) == 3 and set(feedback) == {"improvement"}
+
+
+def test_praise_for_an_admission_is_left_out_instead_of_losing_the_report():
+    from evals.uc06.fakes import UNAVAILABLE, ScriptedModerator
+
+    def praise(draft):
+        draft["feedback"].append({**draft["feedback"][0], "kind": "strength"})
+
+    report, feedback = _report_with(ScriptedModerator(fail=UNAVAILABLE), answer="Em không biết ạ", change=praise)
+    assert _database_score(report) == 1 and set(feedback) == {"improvement"}
