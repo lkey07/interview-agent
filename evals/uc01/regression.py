@@ -12,9 +12,10 @@ for path in (ROOT / "backend" / "src", ROOT):
     if str(path) not in sys.path:
         sys.path.insert(0, str(path))
 
+from interview_app.adapters.rag.embedding import convert
+
 from evals.uc01.documents import read_docx_text
 from evals.uc01.suite import DATA, HIDDEN_PDFS, LABELS, _index
-from interview_app.adapters.rag.embedding import convert
 from interview_app.adapters.rag.ingesting import _extract_pdf_chunks
 from interview_app.adapters.rag.redaction import redact_pii
 
