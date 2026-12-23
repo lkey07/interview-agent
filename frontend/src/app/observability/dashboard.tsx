@@ -319,10 +319,8 @@ export function ObservabilityDashboard() {
         : [];
 
   return (
-    <main className="mx-auto w-full max-w-7xl space-y-5 px-4 pb-20 pt-6 sm:px-6 sm:pt-8">
-      {/* Header */}
+    <>
       <PageHeader
-        eyebrow="VẬN HÀNH & OBSERVABILITY"
         title="Dashboard Giám sát Agent"
         actions={
           <div className="flex flex-wrap items-center gap-2">
@@ -370,210 +368,211 @@ export function ObservabilityDashboard() {
           </div>
         }
       />
-
-      {/* Hierarchical Breadcrumb & Live Status Bar */}
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-border-strong bg-surface px-4 py-2.5 text-xs">
-        <nav
-          aria-label="Điều hướng phân cấp"
-          className="flex flex-wrap items-center gap-1.5 font-medium"
-        >
-          {scope.level !== 'system' && (
+      <main className="mx-auto w-full max-w-7xl space-y-5 px-4 pb-20 pt-6 sm:px-6 sm:pt-8">
+        {/* Hierarchical Breadcrumb & Live Status Bar */}
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-border-strong bg-surface px-4 py-2.5 text-xs">
+          <nav
+            aria-label="Điều hướng phân cấp"
+            className="flex flex-wrap items-center gap-1.5 font-medium"
+          >
+            {scope.level !== 'system' && (
+              <button
+                type="button"
+                onClick={scope.level === 'session' ? jumpToUserFromSession : jumpToSystem}
+                className="mr-1 inline-flex items-center gap-1 rounded-lg border border-border-strong bg-background px-2 py-1 text-xs font-semibold text-foreground hover:bg-item-hover"
+              >
+                <ArrowLeft className="size-3.5" aria-hidden="true" />
+                Quay lại
+              </button>
+            )}
             <button
               type="button"
-              onClick={scope.level === 'session' ? jumpToUserFromSession : jumpToSystem}
-              className="mr-1 inline-flex items-center gap-1 rounded-lg border border-border-strong bg-background px-2 py-1 text-xs font-semibold text-foreground hover:bg-item-hover"
+              onClick={jumpToSystem}
+              aria-current={scope.level === 'system' ? 'page' : undefined}
+              className={`inline-flex min-h-8 items-center gap-1.5 rounded-lg border px-2.5 py-1 text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${
+                scope.level === 'system'
+                  ? 'border-primary bg-primary-light text-primary'
+                  : 'border-border-strong bg-background text-foreground hover:border-primary hover:bg-item-hover hover:text-primary'
+              }`}
             >
-              <ArrowLeft className="size-3.5" aria-hidden="true" />
-              Quay lại
+              <Globe className="size-3.5" aria-hidden="true" />
+              Toàn hệ thống
             </button>
-          )}
-          <button
-            type="button"
-            onClick={jumpToSystem}
-            aria-current={scope.level === 'system' ? 'page' : undefined}
-            className={`inline-flex min-h-8 items-center gap-1.5 rounded-lg border px-2.5 py-1 text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${
-              scope.level === 'system'
-                ? 'border-primary bg-primary-light text-primary'
-                : 'border-border-strong bg-background text-foreground hover:border-primary hover:bg-item-hover hover:text-primary'
-            }`}
-          >
-            <Globe className="size-3.5" aria-hidden="true" />
-            Toàn hệ thống
-          </button>
 
-          {scope.level !== 'system' && (
-            <>
-              <ChevronRight className="size-3.5 text-muted" aria-hidden="true" />
-              <button
-                type="button"
-                onClick={scope.level === 'session' ? jumpToUserFromSession : undefined}
-                className={`rounded-md px-1.5 py-0.5 ${
-                  scope.level === 'user'
-                    ? 'font-bold text-primary'
-                    : 'text-muted hover:text-foreground hover:underline'
-                }`}
-              >
-                {displayOwner(scope.email, scope.ownerId)}
-              </button>
-            </>
-          )}
+            {scope.level !== 'system' && (
+              <>
+                <ChevronRight className="size-3.5 text-muted" aria-hidden="true" />
+                <button
+                  type="button"
+                  onClick={scope.level === 'session' ? jumpToUserFromSession : undefined}
+                  className={`rounded-md px-1.5 py-0.5 ${
+                    scope.level === 'user'
+                      ? 'font-bold text-primary'
+                      : 'text-muted hover:text-foreground hover:underline'
+                  }`}
+                >
+                  {displayOwner(scope.email, scope.ownerId)}
+                </button>
+              </>
+            )}
 
-          {scope.level === 'session' && (
-            <>
-              <ChevronRight className="size-3.5 text-muted" aria-hidden="true" />
-              <span className="rounded-md px-1.5 py-0.5 font-bold text-primary">
-                {scope.sessionLabel} ({shortId(scope.sessionId, 8)})
+            {scope.level === 'session' && (
+              <>
+                <ChevronRight className="size-3.5 text-muted" aria-hidden="true" />
+                <span className="rounded-md px-1.5 py-0.5 font-bold text-primary">
+                  {scope.sessionLabel} ({shortId(scope.sessionId, 8)})
+                </span>
+              </>
+            )}
+          </nav>
+
+          <div className="flex flex-wrap items-center gap-3 text-muted tabular-nums">
+            {scope.level === 'system' && (
+              <span>
+                <strong className="text-foreground">{formatInt(users.length)}</strong> người dùng ·{' '}
+                <strong className="text-foreground">{formatInt(sessions.length)}</strong> phiên
               </span>
-            </>
-          )}
-        </nav>
-
-        <div className="flex flex-wrap items-center gap-3 text-muted tabular-nums">
-          {scope.level === 'system' && (
-            <span>
-              <strong className="text-foreground">{formatInt(users.length)}</strong> người dùng ·{' '}
-              <strong className="text-foreground">{formatInt(sessions.length)}</strong> phiên
-            </span>
-          )}
-          {snapshot && <span>Cập nhật {formatDateTime(snapshot.updated_at)}</span>}
+            )}
+            {snapshot && <span>Cập nhật {formatDateTime(snapshot.updated_at)}</span>}
+          </div>
         </div>
-      </div>
 
-      {/* Error Alert */}
-      {!snapshotLoading && snapshotError && (
-        <div
-          role="alert"
-          className="rounded-2xl border border-warning bg-warning-bg px-4 py-3 text-sm text-warning"
-        >
-          {snapshot
-            ? 'Cập nhật mới thất bại. Số liệu đang hiển thị lấy từ lần tải gần nhất.'
-            : 'Chưa tải được dữ liệu từ backend. Hãy kiểm tra kết nối và nhấn Làm mới.'}
-        </div>
-      )}
+        {/* Error Alert */}
+        {!snapshotLoading && snapshotError && (
+          <div
+            role="alert"
+            className="rounded-2xl border border-warning bg-warning-bg px-4 py-3 text-sm text-warning"
+          >
+            {snapshot
+              ? 'Cập nhật mới thất bại. Số liệu đang hiển thị lấy từ lần tải gần nhất.'
+              : 'Chưa tải được dữ liệu từ backend. Hãy kiểm tra kết nối và nhấn Làm mới.'}
+          </div>
+        )}
 
-      {/* THE 5 CORE METRICS ON ONE PAGE (Always visible & scoped to System / User / Session) */}
-      {activeSummary ? (
-        <KpiStrip
-          summary={activeSummary}
-          latencyByAction={activeLatencyByAction}
-          toolMetrics={activeToolMetrics}
-          activeFocus={tab === 'runs' ? focus : undefined}
-          onSelectFocus={handleSelectFocus}
-        />
-      ) : (
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-5">
-          {Array.from({ length: 5 }).map((_, i) => (
-            <div
-              key={i}
-              className="h-36 animate-pulse rounded-2xl border border-border-strong bg-surface"
-            />
-          ))}
-        </div>
-      )}
+        {/* THE 5 CORE METRICS ON ONE PAGE (Always visible & scoped to System / User / Session) */}
+        {activeSummary ? (
+          <KpiStrip
+            summary={activeSummary}
+            latencyByAction={activeLatencyByAction}
+            toolMetrics={activeToolMetrics}
+            activeFocus={tab === 'runs' ? focus : undefined}
+            onSelectFocus={handleSelectFocus}
+          />
+        ) : (
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-5">
+            {Array.from({ length: 5 }).map((_, i) => (
+              <div
+                key={i}
+                className="h-36 animate-pulse rounded-2xl border border-border-strong bg-surface"
+              />
+            ))}
+          </div>
+        )}
 
-      {/* Workspace Tabs (System / User level) */}
-      {scope.level !== 'session' && (
-        <div
-          role="tablist"
-          aria-label="Chế độ xem phân cấp"
-          className="flex flex-wrap gap-1.5 border-b border-border-strong pb-2"
-        >
-          {availableTabs.map(({ id, label, count, icon: Icon }) => {
-            const selected = tab === id;
-            return (
-              <button
-                key={id}
-                role="tab"
-                type="button"
-                aria-selected={selected}
-                onClick={() => setTab(id)}
-                className={`inline-flex min-h-10 items-center gap-2 rounded-xl px-3.5 py-2 text-sm font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${
-                  selected
-                    ? 'bg-primary text-primary-foreground'
-                    : 'bg-surface text-muted hover:bg-surface-hover hover:text-foreground'
-                }`}
-              >
-                <Icon className="size-4" aria-hidden="true" />
-                <span>{label}</span>
-                {count !== undefined && (
-                  <span
-                    className={`rounded-full px-2 py-0.5 text-xs tabular-nums ${
-                      selected
-                        ? 'bg-primary-foreground/20 text-primary-foreground'
-                        : 'bg-secondary text-foreground'
-                    }`}
-                  >
-                    {formatInt(count)}
-                  </span>
-                )}
-              </button>
-            );
-          })}
-        </div>
-      )}
+        {/* Workspace Tabs (System / User level) */}
+        {scope.level !== 'session' && (
+          <div
+            role="tablist"
+            aria-label="Chế độ xem phân cấp"
+            className="flex flex-wrap gap-1.5 border-b border-border-strong pb-2"
+          >
+            {availableTabs.map(({ id, label, count, icon: Icon }) => {
+              const selected = tab === id;
+              return (
+                <button
+                  key={id}
+                  role="tab"
+                  type="button"
+                  aria-selected={selected}
+                  onClick={() => setTab(id)}
+                  className={`inline-flex min-h-10 items-center gap-2 rounded-xl px-3.5 py-2 text-sm font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${
+                    selected
+                      ? 'bg-primary text-primary-foreground'
+                      : 'bg-surface text-muted hover:bg-surface-hover hover:text-foreground'
+                  }`}
+                >
+                  <Icon className="size-4" aria-hidden="true" />
+                  <span>{label}</span>
+                  {count !== undefined && (
+                    <span
+                      className={`rounded-full px-2 py-0.5 text-xs tabular-nums ${
+                        selected
+                          ? 'bg-primary-foreground/20 text-primary-foreground'
+                          : 'bg-secondary text-foreground'
+                      }`}
+                    >
+                      {formatInt(count)}
+                    </span>
+                  )}
+                </button>
+              );
+            })}
+          </div>
+        )}
 
-      {/* Active View Body */}
-      {scope.level === 'session' ? (
-        <SessionTimelineView
-          detail={sessionDetail}
-          loading={sessionDetailLoading}
-          onInspectRun={setInspectedRun}
-        />
-      ) : tab === 'overview' && snapshot ? (
-        <ChartsSection
-          snapshot={snapshot}
-          selectedAction={action}
-          onSelectFocus={handleSelectFocus}
-          onJumpToApprovals={jumpToApprovals}
-        />
-      ) : tab === 'users' && scope.level === 'system' ? (
-        <UsersTable
-          users={users}
-          loading={usersLoading}
-          search={userSearch}
-          sort={userSort}
-          onSearchChange={setUserSearch}
-          onSortChange={setUserSort}
-          onSelectUser={drillIntoUser}
-        />
-      ) : tab === 'sessions' ? (
-        <SessionsTable
-          sessions={sessions}
-          loading={sessionsLoading}
-          hideOwnerColumn={scope.level === 'user'}
-          statusFilter={sessionStatus}
-          search={sessionSearch}
-          sort={sessionSort}
-          onStatusChange={setSessionStatus}
-          onSearchChange={setSessionSearch}
-          onSortChange={setSessionSort}
-          onSelectSession={drillIntoSession}
-        />
-      ) : (
-        <RunsLogPanel
-          snapshot={snapshot}
-          loading={snapshotLoading}
-          error={snapshotError}
-          focus={focus}
-          selectedTool={selectedTool}
-          selectedModel={selectedModel}
-          selectedReason={selectedReason}
-          onSelectFocus={handleSelectFocus}
-          onModelChange={(val) => {
-            setSelectedModel(val);
-            setPage(1);
-          }}
-          onReasonChange={(val) => {
-            setSelectedReason(val);
-            setPage(1);
-          }}
-          onPageChange={setPage}
-          onInspectRun={setInspectedRun}
-        />
-      )}
+        {/* Active View Body */}
+        {scope.level === 'session' ? (
+          <SessionTimelineView
+            detail={sessionDetail}
+            loading={sessionDetailLoading}
+            onInspectRun={setInspectedRun}
+          />
+        ) : tab === 'overview' && snapshot ? (
+          <ChartsSection
+            snapshot={snapshot}
+            selectedAction={action}
+            onSelectFocus={handleSelectFocus}
+            onJumpToApprovals={jumpToApprovals}
+          />
+        ) : tab === 'users' && scope.level === 'system' ? (
+          <UsersTable
+            users={users}
+            loading={usersLoading}
+            search={userSearch}
+            sort={userSort}
+            onSearchChange={setUserSearch}
+            onSortChange={setUserSort}
+            onSelectUser={drillIntoUser}
+          />
+        ) : tab === 'sessions' ? (
+          <SessionsTable
+            sessions={sessions}
+            loading={sessionsLoading}
+            hideOwnerColumn={scope.level === 'user'}
+            statusFilter={sessionStatus}
+            search={sessionSearch}
+            sort={sessionSort}
+            onStatusChange={setSessionStatus}
+            onSearchChange={setSessionSearch}
+            onSortChange={setSessionSort}
+            onSelectSession={drillIntoSession}
+          />
+        ) : (
+          <RunsLogPanel
+            snapshot={snapshot}
+            loading={snapshotLoading}
+            error={snapshotError}
+            focus={focus}
+            selectedTool={selectedTool}
+            selectedModel={selectedModel}
+            selectedReason={selectedReason}
+            onSelectFocus={handleSelectFocus}
+            onModelChange={(val) => {
+              setSelectedModel(val);
+              setPage(1);
+            }}
+            onReasonChange={(val) => {
+              setSelectedReason(val);
+              setPage(1);
+            }}
+            onPageChange={setPage}
+            onInspectRun={setInspectedRun}
+          />
+        )}
 
-      {/* Slide-over Level 4 Inspector for any clicked Turn/Run */}
-      {inspectedRun && <RunInspector run={inspectedRun} onClose={() => setInspectedRun(null)} />}
-    </main>
+        {/* Slide-over Level 4 Inspector for any clicked Turn/Run */}
+        {inspectedRun && <RunInspector run={inspectedRun} onClose={() => setInspectedRun(null)} />}
+      </main>
+    </>
   );
 }

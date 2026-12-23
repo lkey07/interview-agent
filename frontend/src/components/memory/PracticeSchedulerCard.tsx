@@ -182,12 +182,12 @@ export function PracticeSchedulerCard({
         : t('Lặp hàng tuần · {0} buổi', occurrences);
 
   return (
-    <section aria-label={t('Đặt lịch nhắc luyện tập')} className="ui-card min-w-0 p-4 sm:p-5">
+    <section aria-label={t('Đặt lịch nhắc luyện tập')} className="ui-card min-w-0 p-5 sm:p-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex min-w-0 flex-[1_1_16rem] items-start gap-2">
           <Calendar className="mt-0.5 h-4 w-4 shrink-0 text-muted" aria-hidden="true" />
           <div className="min-w-0">
-            <h2 className="text-base font-semibold leading-snug text-foreground [overflow-wrap:anywhere]">
+            <h2 className="text-xl font-bold leading-snug text-foreground [overflow-wrap:anywhere]">
               {t('Đặt lịch nhắc luyện tập')}
             </h2>
             <p className="mt-0.5 text-[13px] text-muted">

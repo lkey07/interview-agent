@@ -35,9 +35,9 @@ function Task({ task }: { task: LiveTaskReport }) {
     return minutes > 0 ? [`${t(label)} ${t('{0} phút', minutes)}`] : [];
   });
   return (
-    <section className="ui-card rise-in space-y-4 p-4 text-sm sm:p-5">
+    <section className="ui-card space-y-4 p-5 text-sm sm:p-6">
       <div>
-        <h3 className="text-base font-semibold">{task.title}</h3>
+        <h3 className="text-xl font-bold">{task.title}</h3>
         <p className="mt-1 whitespace-pre-line leading-relaxed text-muted">
           <WithCode>{task.statement}</WithCode>
         </p>
@@ -107,19 +107,22 @@ export function LiveCodeReport({
   return (
     <>
       {live.sides.length > 0 && (
-        <section className="ui-card rise-in p-4 sm:p-5" aria-labelledby="report-sides">
-          <h3 id="report-sides" className="text-base font-semibold">
+        <section className="ui-card p-5 sm:p-6" aria-labelledby="report-sides">
+          <h3 id="report-sides" className="text-xl font-bold">
             {t('Bốn mặt được chấm')}
           </h3>
-          <ul className="mt-2 divide-y divide-border-strong">
+          <ul className="mt-3 space-y-2">
             {live.sides.map((side) => {
               const graded = report.competencies.find(
                 (item) => item.competency_id === side.competency_id,
               );
               return (
-                <li key={side.competency_id} className="flex gap-3 py-3.5 text-sm">
+                <li
+                  key={side.competency_id}
+                  className="flex gap-3.5 rounded-2xl bg-surface p-4 text-sm"
+                >
                   <span
-                    className={`inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border text-base font-semibold tabular-nums ${badgeTone(graded?.score)}`}
+                    className={`inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-lg font-semibold tabular-nums ${badgeTone(graded?.score)}`}
                   >
                     {graded?.score ?? '—'}
                   </span>
@@ -140,11 +143,9 @@ export function LiveCodeReport({
             })}
           </ul>
           {live.practise && (
-            <div className="rounded-xl bg-primary-light px-3.5 py-3 text-sm">
+            <div className="mt-2 rounded-2xl bg-field px-5 py-4 text-sm text-white">
               <p className="font-semibold">{t('Nên luyện tiếp')}</p>
-              <p className="mt-1 leading-relaxed">
-                <WithCode>{live.practise}</WithCode>
-              </p>
+              <p className="mt-1 leading-relaxed">{live.practise.replaceAll('`', '')}</p>
             </div>
           )}
         </section>

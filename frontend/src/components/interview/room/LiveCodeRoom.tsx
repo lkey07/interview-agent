@@ -13,12 +13,13 @@ import {
   MessageCircleQuestion,
 } from 'lucide-react';
 import { useT, type Message } from '@/lib/i18n';
+import type { Interviewer } from '@/lib/interviewers';
 import type { CallPhase, VoiceCall } from '@/lib/voice/call';
 import { interjection, linesIn } from '@/lib/voice/interjections';
 import type { ChatMessage, CoreSessionView, LiveStep, LiveView } from '@/types/interview';
 import { WithCode } from '../ReportParts';
 import { Conversation } from './Conversation';
-import { InterviewerFace } from './InterviewerFace';
+import { RoomView } from './RoomView';
 import { useCallState } from './useCallState';
 
 const CodeEditor = dynamic(() => import('./CodeEditor'), { ssr: false });
@@ -45,6 +46,7 @@ export type LiveEvent = 'say' | 'done' | 'hint' | 'idle' | 'silent' | 'time' | '
 export function LiveCodeRoom({
   view,
   live,
+  interviewer,
   messages,
   remainingSeconds,
   paused,
@@ -59,6 +61,7 @@ export function LiveCodeRoom({
 }: {
   view: CoreSessionView;
   live: LiveView;
+  interviewer: Interviewer;
   messages: ChatMessage[];
   remainingSeconds: number | null;
   paused: boolean;
@@ -278,18 +281,18 @@ export function LiveCodeRoom({
   return (
     <div
       onKeyDownCapture={shortcuts}
-      className="grid gap-4 lg:h-[calc(100dvh-7.5rem)] lg:min-h-[34rem] lg:grid-cols-[24rem_minmax(0,1fr)]"
+      className="grid gap-4 lg:h-[calc(100dvh-6rem)] lg:min-h-[34rem] lg:grid-cols-[24rem_minmax(0,1fr)]"
     >
       <div className="flex min-h-0 min-w-0 flex-col gap-4">
         <section
           aria-label={t('Cuộc gọi với AI')}
-          className="ui-card flex shrink-0 flex-col gap-3 p-4"
+          className="ui-card flex shrink-0 flex-col overflow-hidden"
         >
-          <div className="flex items-center gap-3">
-            <InterviewerFace call={call} phase={phase} className="h-16 w-16 shrink-0" />
-            <div className="min-w-0 flex-1">
+          <div className="relative flex h-48 items-end justify-between gap-2 p-3">
+            <RoomView call={call} paused={paused} interviewer={interviewer} />
+            <div className="room-glass relative min-w-0 rounded-2xl px-3.5 py-2">
               <p className="flex flex-wrap items-center gap-2 text-sm font-semibold">
-                {t('Người phỏng vấn AI')}
+                {t('{0}, người phỏng vấn AI', interviewer.name)}
                 {view.mode === 'practice' && (
                   <span className="rounded-md bg-secondary px-1.5 py-0.5 text-[11px] font-medium text-muted">
                     {t('Luyện tập')}
@@ -305,7 +308,7 @@ export function LiveCodeRoom({
               disabled={!state.inCall}
               aria-label={state.muted ? t('Bật micro') : t('Tắt micro')}
               onClick={() => call.setMuted(!state.muted)}
-              className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary disabled:opacity-45 ${
+              className={`relative flex h-12 w-12 shrink-0 items-center justify-center rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary disabled:opacity-45 ${
                 state.muted
                   ? 'bg-danger-bg text-danger'
                   : 'bg-secondary text-foreground hover:bg-secondary-hover'
@@ -318,52 +321,54 @@ export function LiveCodeRoom({
               )}
             </button>
           </div>
-          <p
-            aria-live="polite"
-            data-testid="interviewer"
-            tabIndex={0}
-            className="max-h-36 overflow-y-auto text-base font-medium leading-relaxed [overflow-wrap:anywhere]"
-          >
-            {spokenLast?.text}
-          </p>
-          {(phase === 'listening' || phase === 'thinking') && (
-            <div className="space-y-2 border-t border-border-strong pt-3">
-              <p
-                data-testid="caption"
-                className={`line-clamp-4 text-sm leading-relaxed [overflow-wrap:anywhere] ${
-                  state.text ? 'text-foreground' : 'text-muted'
-                }`}
-              >
-                {state.text ||
-                  (phase === 'thinking'
-                    ? t('AI đang nghĩ câu trả lời.')
-                    : aloud
-                      ? t('Bạn vừa viết vừa nói mình đang nghĩ gì. AI chỉ đáp khi bạn hỏi.')
-                      : t('Cứ từ từ suy nghĩ rồi nói. Lời bạn nói sẽ hiện ở đây.'))}
-              </p>
-              {phase === 'listening' && !aloud && state.text && (
-                <button
-                  type="button"
-                  onClick={() => void call.finishAnswer()}
-                  className="ui-btn ui-btn-secondary min-h-9 px-4 text-sm"
-                >
-                  <Check className="h-4 w-4" aria-hidden="true" />
-                  {state.sendsIn === null
-                    ? t('Nói xong')
-                    : t(
-                        'Nói xong (tự gửi sau {0} giây)',
-                        Math.max(1, Math.ceil(state.sendsIn / 1000)),
-                      )}
-                </button>
-              )}
-            </div>
-          )}
-          {(problem || state.notice) && (
-            <p role="alert" className="flex items-start gap-2 text-sm text-danger">
-              <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
-              {problem ?? t(state.notice!)}
+          <div className="flex flex-col gap-3 p-4">
+            <p
+              aria-live="polite"
+              data-testid="interviewer"
+              tabIndex={0}
+              className="max-h-[9.75rem] overflow-y-auto text-base font-medium leading-relaxed [overflow-wrap:anywhere]"
+            >
+              {spokenLast?.text}
             </p>
-          )}
+            {(phase === 'listening' || phase === 'thinking') && (
+              <div className="space-y-2 border-t border-border-strong pt-3">
+                <p
+                  data-testid="caption"
+                  className={`line-clamp-4 text-sm leading-relaxed [overflow-wrap:anywhere] ${
+                    state.text ? 'text-foreground' : 'text-muted'
+                  }`}
+                >
+                  {state.text ||
+                    (phase === 'thinking'
+                      ? t('AI đang nghĩ câu trả lời.')
+                      : aloud
+                        ? t('Bạn vừa viết vừa nói mình đang nghĩ gì. AI chỉ đáp khi bạn hỏi.')
+                        : t('Cứ từ từ suy nghĩ rồi nói. Lời bạn nói sẽ hiện ở đây.'))}
+                </p>
+                {phase === 'listening' && !aloud && state.text && (
+                  <button
+                    type="button"
+                    onClick={() => void call.finishAnswer()}
+                    className="ui-btn ui-btn-secondary min-h-9 px-4 text-sm"
+                  >
+                    <Check className="h-4 w-4" aria-hidden="true" />
+                    {state.sendsIn === null
+                      ? t('Nói xong')
+                      : t(
+                          'Nói xong (tự gửi sau {0} giây)',
+                          Math.max(1, Math.ceil(state.sendsIn / 1000)),
+                        )}
+                  </button>
+                )}
+              </div>
+            )}
+            {(problem || state.notice) && (
+              <p role="alert" className="flex items-start gap-2 text-sm text-danger">
+                <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+                {problem ?? t(state.notice!)}
+              </p>
+            )}
+          </div>
         </section>
 
         <section
@@ -377,7 +382,7 @@ export function LiveCodeRoom({
                 {t('Bài {0}/{1}', live.number, live.total)}
               </p>
             )}
-            <h2 id="live-problem" className="text-lg font-semibold">
+            <h2 id="live-problem" className="text-xl font-bold">
               {live.title}
             </h2>
             <p className="mt-2 whitespace-pre-line">
@@ -425,13 +430,17 @@ export function LiveCodeRoom({
         aria-label={t('Khung viết code')}
         className="ui-card flex min-h-0 min-w-0 flex-col overflow-hidden"
       >
-        <ol className="flex flex-wrap items-center gap-x-4 gap-y-1 border-b border-border-strong px-4 py-2.5 text-[13px]">
+        <ol className="flex flex-wrap items-center gap-x-3 gap-y-1 border-b border-border-strong px-4 py-2.5 text-[13px]">
           {STEPS.map((item, index) => (
             <li
               key={item.step}
               aria-current={index === now ? 'step' : undefined}
               className={
-                index === now ? 'font-semibold text-primary' : index < now ? '' : 'text-muted'
+                index === now
+                  ? 'rounded-full bg-primary px-3 py-0.5 font-semibold text-primary-foreground'
+                  : index < now
+                    ? ''
+                    : 'text-muted'
               }
             >
               {index + 1}. {t(item.label)}

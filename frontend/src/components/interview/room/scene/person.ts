@@ -6,7 +6,7 @@ export type Mood = 'speaking' | 'listening' | 'thinking';
 interface Look {
   skin: string;
   hair: string;
-  style: 'bob' | 'short';
+  style: 'bob' | 'short' | 'bun';
   jacket: string;
   shirt: string;
   lips: string;
@@ -14,7 +14,7 @@ interface Look {
   glasses: boolean;
 }
 
-export const LOOKS: Record<'linh' | 'minh', Look> = {
+export const LOOKS: Record<'linh' | 'minh' | 'an', Look> = {
   linh: {
     skin: '#ecba97',
     hair: '#2b1d18',
@@ -34,6 +34,16 @@ export const LOOKS: Record<'linh' | 'minh', Look> = {
     lips: '#b9705f',
     iris: '#33231a',
     glasses: true,
+  },
+  an: {
+    skin: '#d99f78',
+    hair: '#3a2219',
+    style: 'bun',
+    jacket: '#dd9f2c',
+    shirt: '#fbf7f0',
+    lips: '#b0574f',
+    iris: '#3b2417',
+    glasses: false,
   },
 };
 
@@ -439,7 +449,7 @@ export class Person {
       );
       const brow = this.add(
         head,
-        new THREE.TubeGeometry(line, 20, look.style === 'bob' ? 0.0026 : 0.0035, 10),
+        new THREE.TubeGeometry(line, 20, look.style === 'short' ? 0.0035 : 0.0026, 10),
         hair,
         side * 0.047,
         0.054,
@@ -532,6 +542,13 @@ export class Person {
       }
     });
     this.add(this.head, shell, this.hairMaterial);
+    if (this.look.style !== 'bun') return;
+    const bun = sculpt(new THREE.SphereGeometry(0.062, 64, 48), (point) => {
+      point.multiplyScalar(1 + 0.03 * Math.sin(point.x * 160 + point.y * 70));
+    });
+    this.add(this.head, bun, this.hairMaterial, 0.012, 0.168, -0.035).scale.y = 0.86;
+    const band = new THREE.TorusGeometry(0.036, 0.009, 12, 40);
+    this.add(this.head, band, cloth('#2f8f83'), 0.01, 0.13, -0.03).rotation.x = Math.PI / 2;
   }
 
   private drawMouth(open: number, wide: number, smile: number) {

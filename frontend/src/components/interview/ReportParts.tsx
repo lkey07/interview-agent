@@ -5,10 +5,10 @@ import { useT } from '@/lib/i18n';
 type Quote = { turn_id: string; quote: string };
 
 export function badgeTone(score: number | null | undefined) {
-  if (score === null || score === undefined) return 'border-border-strong bg-secondary text-muted';
-  if (score >= 4) return 'border-success bg-success-bg text-success';
-  if (score >= 3) return 'border-warning bg-warning-bg text-warning';
-  return 'border-danger bg-danger-bg text-danger';
+  if (score === null || score === undefined) return 'bg-secondary text-muted';
+  if (score >= 4) return 'bg-success-bg text-success';
+  if (score >= 3) return 'bg-warning-bg text-warning';
+  return 'bg-danger-bg text-danger';
 }
 
 /** Words of the candidate that a judgement is based on. */
@@ -45,7 +45,7 @@ export function Quotes({
 }
 
 export function Label({ children, tone = 'text-muted' }: { children: ReactNode; tone?: string }) {
-  return <p className={`text-xs font-semibold uppercase tracking-wide ${tone}`}>{children}</p>;
+  return <p className={`text-sm font-semibold ${tone}`}>{children}</p>;
 }
 
 /** Text with names from the code between backticks, as in the problem statements. */

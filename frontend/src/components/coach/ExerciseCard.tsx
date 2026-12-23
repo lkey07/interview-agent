@@ -12,7 +12,7 @@ type Props = {
 };
 
 const codeBlock =
-  'mt-1 max-h-80 overflow-auto rounded-xl border border-border-strong bg-background p-3 font-mono text-xs leading-relaxed';
+  'mt-1 max-h-80 overflow-auto rounded-xl bg-secondary p-3 font-mono text-xs leading-relaxed';
 
 /** One exercise: the task, an answer box, and what the last check said. */
 export function ExerciseCard({ exercise, number, onChecked }: Props) {
@@ -46,9 +46,9 @@ export function ExerciseCard({ exercise, number, onChecked }: Props) {
   };
 
   return (
-    <li className="rounded-2xl border border-border-strong p-4">
+    <li className="rounded-2xl bg-surface p-4 sm:p-5">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h4 className="text-sm font-semibold">
+        <h4 className="text-base font-bold">
           {t('Bài {0} · {1}', number, code ? t('Viết mã') : t('Giải thích'))}
         </h4>
         {exercise.passed ? (

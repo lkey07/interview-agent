@@ -35,14 +35,12 @@ const knowledgeLink: NavLink = {
 };
 
 const pill =
-  'flex min-h-10 items-center justify-center gap-1.5 whitespace-nowrap rounded-full px-1 text-center text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary min-[360px]:px-2 lg:text-sm';
+  'flex min-h-10 items-center justify-center gap-1.5 whitespace-nowrap px-1 text-center text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary min-[360px]:px-2 lg:text-sm';
 
 const pillTone = (current: boolean) =>
   current
-    ? 'bg-primary-light text-primary'
-    : 'text-muted hover:bg-item-hover hover:text-foreground';
-
-const activeDot = <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-current" />;
+    ? 'text-foreground shadow-[inset_0_-3px_0_var(--sun)]'
+    : 'rounded-lg text-muted hover:bg-item-hover hover:text-foreground';
 
 /**
  * Điều hướng và tài khoản của SiteHeader. Trả về hai ô của lưới header (nav và cụm tài khoản)
@@ -92,7 +90,6 @@ export function AuthStatusNav({ items, active, children }: Props) {
             aria-current={active === key ? 'page' : undefined}
             className={`${pill} flex-auto md:flex-none lg:px-3 xl:px-4 ${pillTone(active === key)}`}
           >
-            {active === key && activeDot}
             {key === adminLink.key && (
               <Activity aria-hidden="true" className="hidden size-4 lg:block" />
             )}
@@ -133,8 +130,6 @@ export function AuthStatusNav({ items, active, children }: Props) {
             aria-current={active === 'login' ? 'page' : undefined}
             className={`${pill} shrink-0 ${pillTone(active === 'login')}`}
           >
-            {/* Dưới 375px bỏ chấm để tên ứng dụng không bị cắt; nền và aria-current vẫn báo trang. */}
-            {active === 'login' && <span className="hidden min-[375px]:contents">{activeDot}</span>}
             {t('Đăng nhập')}
           </Link>
         )}

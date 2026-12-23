@@ -39,10 +39,10 @@ export function AnswerModeChoice({
         {options.map(({ value, icon: Icon, title, text, disabled }) => (
           <label
             key={value}
-            className={`flex gap-3 rounded-2xl border p-4 transition-colors has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-primary ${
+            className={`flex gap-3 rounded-2xl p-4 transition-colors has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-primary ${
               mode === value
-                ? 'border-primary bg-primary-light'
-                : 'border-border-strong hover:bg-item-hover'
+                ? 'bg-primary-light ring-2 ring-primary'
+                : 'bg-white/[0.07] hover:bg-white/[0.12]'
             } ${disabled ? 'cursor-not-allowed' : 'cursor-pointer'}`}
           >
             <input

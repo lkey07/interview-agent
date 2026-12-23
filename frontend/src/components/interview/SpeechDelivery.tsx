@@ -65,9 +65,7 @@ export function QuestionDelivery({ item }: { item: SpokenDelivery }) {
   if (!timed && item.notes.length === 0) return null;
   return (
     <div>
-      <p className="text-xs font-semibold uppercase tracking-wide text-muted">
-        {t('Cách bạn nói')}
-      </p>
+      <p className="text-sm font-semibold text-muted">{t('Cách bạn nói')}</p>
       {timed && (
         <p className="mt-1 flex flex-wrap gap-x-3 gap-y-1 text-[13px] text-muted">
           <span>{t('Nói trong {0}', duration(t, item.talk_seconds!))}</span>
@@ -100,9 +98,9 @@ export function DeliverySummary({ items }: { items: SpokenDelivery[] }) {
     .filter(([, count]) => count > 0)
     .sort((a, b) => b[1] - a[1]);
   return (
-    <section className="ui-card rise-in space-y-3 p-4 sm:p-5" aria-labelledby="report-delivery">
+    <section className="ui-card space-y-3 p-5 sm:p-6" aria-labelledby="report-delivery">
       <div>
-        <h3 id="report-delivery" className="text-base font-semibold">
+        <h3 id="report-delivery" className="text-xl font-bold">
           {t('Cách bạn nói')}
         </h3>
         <p className="mt-1 text-[13px] text-muted">
@@ -154,7 +152,7 @@ export function StarParts({ parts }: { parts: (keyof StarSampleAnswer)[] }) {
   const missing = STAR_PARTS.filter(([part]) => !parts.includes(part));
   return (
     <div>
-      <p className="text-xs font-semibold uppercase tracking-wide text-muted">{t('Bố cục STAR')}</p>
+      <p className="text-sm font-semibold text-muted">{t('Bố cục STAR')}</p>
       <ul className="mt-1.5 flex flex-wrap gap-2 text-[13px]">
         {STAR_PARTS.map(([part, label]) => {
           const told = parts.includes(part);

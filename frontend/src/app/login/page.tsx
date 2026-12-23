@@ -2,8 +2,11 @@
 
 import { useT } from '@/lib/i18n';
 import { FormEvent, useEffect, useState } from 'react';
-import { ArrowRight, Cpu, Eye, EyeOff, KeyRound, Loader2, LockKeyhole, Mail } from 'lucide-react';
+import { ArrowRight, Eye, EyeOff, KeyRound, Loader2, LockKeyhole, Mail } from 'lucide-react';
 import { SiteHeader } from '@/components/SiteHeader';
+import { BesideRoom } from '@/components/ui/Room';
+import { interviewKind } from '@/lib/interview-options';
+import { interviewerOf } from '@/lib/interviewers';
 
 type Mode = 'login' | 'register' | 'verify-email' | 'forgot-password';
 type ForgotStep = 'request' | 'reset';
@@ -13,17 +16,17 @@ function safeNextPath(raw: string | null): string {
 }
 
 const fieldShell =
-  'group mt-1.5 flex items-center rounded-xl border border-border-strong bg-background px-3 transition-[border-color,box-shadow,background-color] focus-within:border-primary focus-within:bg-surface focus-within:ring-4 focus-within:ring-focus-ring';
+  'group mt-1.5 flex items-center rounded-2xl border-2 border-border-strong bg-surface px-3.5 transition-[border-color,box-shadow,background-color] focus-within:border-primary focus-within:ring-4 focus-within:ring-focus-ring';
 const fieldIcon = 'h-4 w-4 shrink-0 text-muted transition-colors group-focus-within:text-primary';
 const fieldInput =
-  'min-w-0 flex-1 bg-transparent px-3 py-2.5 text-base font-normal text-foreground outline-none placeholder:text-muted sm:text-sm';
+  'min-w-0 flex-1 bg-transparent px-3 py-3 text-base font-normal text-foreground outline-none placeholder:text-muted';
 const otpInput =
   'min-w-0 flex-1 bg-transparent px-3 py-2.5 text-center text-base font-semibold tracking-[0.4em] text-foreground outline-none placeholder:text-muted';
 const linkButton =
-  'inline-flex min-h-9 items-center rounded-full px-2 text-xs font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary disabled:cursor-not-allowed';
+  'inline-flex min-h-9 items-center rounded-full px-2 text-sm font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary disabled:cursor-not-allowed';
 const resendButton = `${linkButton} text-primary hover:underline disabled:text-muted disabled:no-underline`;
 const backButton = `${linkButton} text-muted hover:text-foreground`;
-const hint = 'text-[13px] leading-relaxed text-muted';
+const hint = 'leading-relaxed text-muted';
 
 export default function LoginPage() {
   const t = useT();
@@ -238,6 +241,9 @@ export default function LoginPage() {
           ? t('Xác thực email')
           : t('Quên mật khẩu');
 
+  // Someone who came here from the choice of an interview still sees that room.
+  const kind = interviewKind(new URLSearchParams(nextPath.split('?')[1]).get('kind'));
+
   const passwordToggle = (
     <button
       type="button"
@@ -254,7 +260,7 @@ export default function LoginPage() {
       {error && (
         <p
           role="alert"
-          className="rounded-lg bg-error-bg px-3 py-2 text-[13px] leading-relaxed text-error"
+          className="rounded-2xl bg-error-bg px-4 py-3 text-sm leading-relaxed text-error"
         >
           {error}
         </p>
@@ -262,7 +268,7 @@ export default function LoginPage() {
       {message && (
         <p
           role="status"
-          className="rounded-lg border border-border-strong px-3 py-2 text-[13px] leading-relaxed text-primary"
+          className="rounded-2xl bg-primary-light px-4 py-3 text-sm leading-relaxed text-primary"
         >
           {message}
         </p>
@@ -271,7 +277,11 @@ export default function LoginPage() {
   );
 
   const submitButton = (label: string) => (
-    <button type="submit" disabled={busy} className="ui-btn ui-btn-primary group w-full">
+    <button
+      type="submit"
+      disabled={busy}
+      className="ui-btn ui-btn-primary group min-h-[3.25rem] w-full rounded-2xl text-base font-bold"
+    >
       {busy && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}
       <span>{label}</span>
       {!busy && (
@@ -286,30 +296,35 @@ export default function LoginPage() {
   return (
     <div className="app-backdrop min-h-screen text-foreground">
       <SiteHeader active="login" />
-      <main className="flex min-h-[calc(100vh-8rem)] items-center justify-center px-4 py-6">
-        <section className="ui-card rise-in w-full max-w-sm p-5 sm:p-6">
-          <div className="text-center">
-            <span className="mx-auto flex h-10 w-10 items-center justify-center rounded-xl border border-border-strong text-primary">
-              <Cpu className="h-5 w-5" aria-hidden="true" />
-            </span>
-            <h1 className="mt-3 text-2xl font-bold tracking-tight">{heading}</h1>
-            {nextPath.startsWith('/candidate') && (mode === 'login' || mode === 'register') && (
-              <p className={`mt-1 ${hint}`}>
-                {t('Đăng nhập để lưu kết quả luyện tập. Lựa chọn của bạn vẫn được giữ.')}
-              </p>
-            )}
-          </div>
+      <BesideRoom
+        kind={kind}
+        note={
+          <p>
+            <span className="font-display text-base font-bold">{interviewerOf(kind).name}</span>
+            <span className="text-muted"> · {t('người phỏng vấn AI')}</span>
+          </p>
+        }
+      >
+        <section className="mx-auto w-full max-w-md lg:py-10">
+          <h1 className="text-4xl font-bold leading-tight sm:text-5xl sm:leading-tight">
+            {heading}
+          </h1>
+          {nextPath.startsWith('/candidate') && (mode === 'login' || mode === 'register') && (
+            <p className="mt-2 leading-relaxed text-muted">
+              {t('Đăng nhập để lưu kết quả luyện tập. Lựa chọn của bạn vẫn được giữ.')}
+            </p>
+          )}
 
           {(mode === 'login' || mode === 'register') && (
             <div
-              className="relative mt-4 grid grid-cols-2 rounded-full bg-secondary p-1"
+              className="relative mt-7 grid grid-cols-2 rounded-2xl bg-secondary p-1"
               role="group"
               aria-label={t('Chọn biểu mẫu tài khoản')}
             >
               {/* Viên nền trượt theo biểu mẫu đang chọn. */}
               <span
                 aria-hidden="true"
-                className={`pointer-events-none absolute inset-y-1 left-1 w-[calc(50%-0.25rem)] rounded-full border border-border-strong bg-surface shadow-soft transition-transform duration-300 ease-out ${
+                className={`pointer-events-none absolute inset-y-1 left-1 w-[calc(50%-0.25rem)] rounded-xl bg-primary transition-transform duration-300 ease-out ${
                   mode === 'register' ? 'translate-x-full' : 'translate-x-0'
                 }`}
               />
@@ -320,8 +335,8 @@ export default function LoginPage() {
                   disabled={busy}
                   onClick={() => changeMode(item)}
                   aria-pressed={mode === item}
-                  className={`relative min-h-9 rounded-full px-3 py-1.5 text-[13px] font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary disabled:cursor-not-allowed ${
-                    mode === item ? 'text-primary' : 'text-muted hover:text-foreground'
+                  className={`relative min-h-11 rounded-xl px-3 py-1.5 text-sm font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary disabled:cursor-not-allowed ${
+                    mode === item ? 'text-primary-foreground' : 'text-foreground hover:text-primary'
                   }`}
                 >
                   {item === 'login' ? t('Đăng nhập') : t('Đăng ký')}
@@ -333,9 +348,9 @@ export default function LoginPage() {
           {(mode === 'login' || mode === 'register') && (
             <form
               onSubmit={mode === 'login' ? handleLogin : handleRegister}
-              className="mt-4 space-y-3"
+              className="mt-6 space-y-4"
             >
-              <label className="block text-[13px] font-medium">
+              <label className="block text-sm font-semibold">
                 Email
                 <span className={fieldShell}>
                   <Mail className={fieldIcon} aria-hidden="true" />
@@ -353,7 +368,7 @@ export default function LoginPage() {
                 </span>
               </label>
 
-              <label className="block text-[13px] font-medium">
+              <label className="block text-sm font-semibold">
                 {t('Mật khẩu')}
                 <span className={fieldShell}>
                   <LockKeyhole className={fieldIcon} aria-hidden="true" />
@@ -373,7 +388,7 @@ export default function LoginPage() {
               </label>
 
               {mode === 'register' && (
-                <label className="rise-in block text-[13px] font-medium">
+                <label className="rise-in block text-sm font-semibold">
                   {t('Nhập lại mật khẩu')}
                   <span className={fieldShell}>
                     <LockKeyhole className={fieldIcon} aria-hidden="true" />
@@ -412,13 +427,13 @@ export default function LoginPage() {
           )}
 
           {mode === 'verify-email' && (
-            <form onSubmit={handleVerifyEmail} className="mt-4 space-y-3">
-              <p className={`${hint} text-center`}>
+            <form onSubmit={handleVerifyEmail} className="mt-6 space-y-4">
+              <p className={`${hint}`}>
                 {t('Nhập mã OTP 6 chữ số đã được gửi tới')}{' '}
                 <span className="break-all font-semibold text-foreground">{email}</span>.
               </p>
 
-              <label className="block text-[13px] font-medium">
+              <label className="block text-sm font-semibold">
                 {t('Mã OTP (6 chữ số)')}
                 <span className={fieldShell}>
                   <KeyRound className={fieldIcon} aria-hidden="true" />
@@ -466,14 +481,14 @@ export default function LoginPage() {
           )}
 
           {mode === 'forgot-password' && forgotStep === 'request' && (
-            <form onSubmit={handleForgotRequest} className="mt-4 space-y-3">
-              <p className={`${hint} text-center`}>
+            <form onSubmit={handleForgotRequest} className="mt-6 space-y-4">
+              <p className={`${hint}`}>
                 {t(
                   'Nhập email đã đăng ký. Chúng tôi sẽ gửi mã OTP 6 chữ số (hiệu lực 10 phút) để đặt lại mật khẩu.',
                 )}
               </p>
 
-              <label className="block text-[13px] font-medium">
+              <label className="block text-sm font-semibold">
                 Email
                 <span className={fieldShell}>
                   <Mail className={fieldIcon} aria-hidden="true" />
@@ -509,14 +524,14 @@ export default function LoginPage() {
           )}
 
           {mode === 'forgot-password' && forgotStep === 'reset' && (
-            <form onSubmit={handleResetPassword} className="mt-4 space-y-3">
-              <p className={`${hint} text-center`}>
+            <form onSubmit={handleResetPassword} className="mt-6 space-y-4">
+              <p className={`${hint}`}>
                 {t('Nhập mã OTP đã gửi tới')}{' '}
                 <span className="break-all font-semibold text-foreground">{email}</span>{' '}
                 {t('và mật khẩu mới.')}
               </p>
 
-              <label className="block text-[13px] font-medium">
+              <label className="block text-sm font-semibold">
                 {t('Mã OTP (6 chữ số)')}
                 <span className={fieldShell}>
                   <KeyRound className={fieldIcon} aria-hidden="true" />
@@ -536,7 +551,7 @@ export default function LoginPage() {
                 </span>
               </label>
 
-              <label className="block text-[13px] font-medium">
+              <label className="block text-sm font-semibold">
                 {t('Mật khẩu mới')}
                 <span className={fieldShell}>
                   <LockKeyhole className={fieldIcon} aria-hidden="true" />
@@ -555,7 +570,7 @@ export default function LoginPage() {
                 </span>
               </label>
 
-              <label className="block text-[13px] font-medium">
+              <label className="block text-sm font-semibold">
                 {t('Nhập lại mật khẩu mới')}
                 <span className={fieldShell}>
                   <LockKeyhole className={fieldIcon} aria-hidden="true" />
@@ -600,7 +615,7 @@ export default function LoginPage() {
             </form>
           )}
         </section>
-      </main>
+      </BesideRoom>
     </div>
   );
 }

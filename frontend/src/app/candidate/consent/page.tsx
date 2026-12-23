@@ -5,6 +5,8 @@ import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
 import { ArrowRight, Files, Loader2, RefreshCw } from 'lucide-react';
 import { SiteHeader } from '@/components/SiteHeader';
+import { BesideRoom } from '@/components/ui/Room';
+import { interviewerOf } from '@/lib/interviewers';
 import { AiInterviewNotice, DeclinedNotice } from '@/components/candidate/AiInterviewNotice';
 import {
   CandidateDocumentUpload,
@@ -352,225 +354,246 @@ export default function CandidateConsentPage() {
     <div className="app-backdrop min-h-screen text-foreground">
       <SiteHeader />
 
-      <main className="mx-auto max-w-6xl space-y-4 px-4 pb-10 pt-4 sm:px-6">
-        {view !== 'declined' && (
-          <div className={`mx-auto space-y-4 ${view === 'notice' ? 'max-w-2xl' : 'max-w-4xl'}`}>
-            <FlowSteps current={view === 'notice' ? 0 : 1} />
-            <div
-              className={
-                statusMessage
-                  ? `flex flex-wrap items-center justify-between gap-3 rounded-2xl border px-4 py-3 text-sm ${
-                      checking
-                        ? 'border-border-strong bg-surface text-muted'
-                        : 'border-transparent bg-warning-bg text-warning'
-                    }`
-                  : 'sr-only'
-              }
-            >
-              <div role="status" className="flex items-center gap-2">
-                {checking && (
-                  <Loader2
-                    className="size-4 shrink-0 motion-safe:animate-spin"
-                    aria-hidden="true"
-                  />
-                )}
-                <span>{statusMessage || t('Hệ thống đã sẵn sàng.')}</span>
-              </div>
-              {statusMessage && !checking && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    setCapabilities({ status: 'checking' });
-                    setCheckAttempt((attempt) => attempt + 1);
-                  }}
-                  className="ui-btn ui-btn-secondary min-h-10 px-4 py-2"
-                >
-                  <RefreshCw className="size-4" aria-hidden="true" />
-                  {t('Thử lại')}
-                </button>
-              )}
-            </div>
-          </div>
-        )}
-
-        {view === 'notice' && (
-          <AiInterviewNotice
-            sessionLabel={sessionLabel}
-            speech={capabilities.status === 'checked' ? capabilities.speech : BROWSER_SPEECH}
-            alreadySent={alreadySent}
-            agreeDisabled={capabilities.status === 'checking'}
-            onAgree={() => setView('upload')}
-            onDecline={decline}
-          />
-        )}
-
-        {view === 'declined' && (
-          <DeclinedNotice alreadySent={alreadySent} onReview={() => setView('notice')} />
-        )}
-
-        {view === 'upload' && (
-          <div className="rise-in mx-auto max-w-4xl space-y-5">
-            <div>
-              <h1
-                ref={uploadHeading}
-                tabIndex={-1}
-                className="text-balance text-2xl font-bold tracking-tight text-foreground outline-none sm:text-3xl"
+      <BesideRoom
+        kind={config.kind}
+        note={
+          <>
+            <p>
+              <span className="font-display text-base font-bold">
+                {interviewerOf(config.kind).name}
+              </span>
+              <span className="text-muted"> · {t('người phỏng vấn AI')}</span>
+            </p>
+            <p className="mt-0.5 [overflow-wrap:anywhere]">{sessionLabel}</p>
+          </>
+        }
+      >
+        <div className="mx-auto max-w-3xl space-y-6">
+          {view !== 'declined' && (
+            <div className="space-y-4">
+              <FlowSteps current={view === 'notice' ? 0 : 1} />
+              <div
+                className={
+                  statusMessage
+                    ? `flex flex-wrap items-center justify-between gap-3 rounded-2xl border px-4 py-3 text-sm ${
+                        checking
+                          ? 'border-transparent bg-card text-muted'
+                          : 'border-transparent bg-warning-bg text-warning'
+                      }`
+                    : 'sr-only'
+                }
               >
-                {t('Tải CV và mô tả công việc')}
-              </h1>
-              <p className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-base">
-                <span className="text-foreground">{sessionLabel}</span>
-                {busy ? (
-                  <span className="text-sm text-muted">{t('Đổi lựa chọn')}</span>
-                ) : (
-                  <Link
-                    href={homeHref}
-                    onClick={(event) => {
-                      if (
-                        hasDraft &&
-                        !window.confirm(t('Đổi lựa chọn sẽ bỏ tài liệu bạn đã chọn. Tiếp tục?'))
-                      )
-                        event.preventDefault();
+                <div role="status" className="flex items-center gap-2">
+                  {checking && (
+                    <Loader2
+                      className="size-4 shrink-0 motion-safe:animate-spin"
+                      aria-hidden="true"
+                    />
+                  )}
+                  <span>{statusMessage || t('Hệ thống đã sẵn sàng.')}</span>
+                </div>
+                {statusMessage && !checking && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setCapabilities({ status: 'checking' });
+                      setCheckAttempt((attempt) => attempt + 1);
                     }}
-                    className="rounded font-medium text-primary underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary disabled:opacity-50 text-sm"
+                    className="ui-btn ui-btn-secondary min-h-10 px-4 py-2"
                   >
-                    {t('Đổi lựa chọn')}
-                  </Link>
+                    <RefreshCw className="size-4" aria-hidden="true" />
+                    {t('Thử lại')}
+                  </button>
                 )}
-              </p>
+              </div>
             </div>
+          )}
 
-            {previous?.cv_id && previous.jd_id && !hasDraft && (
-              <section className="ui-card flex flex-wrap items-center gap-4 p-5">
-                <span className="ui-icon-tile">
-                  <Files className="h-5 w-5" aria-hidden="true" />
-                </span>
-                <div className="min-w-0 flex-1 basis-60">
-                  <h2 className="font-semibold">{t('Dùng lại CV và mô tả công việc lần trước')}</h2>
-                  <p className="mt-0.5 text-sm text-muted">
+          {view === 'notice' && (
+            <AiInterviewNotice
+              speech={capabilities.status === 'checked' ? capabilities.speech : BROWSER_SPEECH}
+              alreadySent={alreadySent}
+              agreeDisabled={capabilities.status === 'checking'}
+              onAgree={() => setView('upload')}
+              onDecline={decline}
+            />
+          )}
+
+          {view === 'declined' && (
+            <DeclinedNotice alreadySent={alreadySent} onReview={() => setView('notice')} />
+          )}
+
+          {view === 'upload' && (
+            <div className="rise-in space-y-6">
+              <div>
+                <h1
+                  ref={uploadHeading}
+                  tabIndex={-1}
+                  className="text-balance text-3xl font-bold leading-tight text-foreground outline-none sm:text-4xl sm:leading-tight"
+                >
+                  {t('Tải CV và mô tả công việc')}
+                </h1>
+                <p className="mt-1.5">
+                  {busy ? (
+                    <span className="text-sm text-muted">{t('Đổi lựa chọn')}</span>
+                  ) : (
+                    <Link
+                      href={homeHref}
+                      onClick={(event) => {
+                        if (
+                          hasDraft &&
+                          !window.confirm(t('Đổi lựa chọn sẽ bỏ tài liệu bạn đã chọn. Tiếp tục?'))
+                        )
+                          event.preventDefault();
+                      }}
+                      className="rounded font-medium text-primary underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary disabled:opacity-50 text-sm"
+                    >
+                      {t('Đổi lựa chọn')}
+                    </Link>
+                  )}
+                </p>
+              </div>
+
+              {previous?.cv_id && previous.jd_id && !hasDraft && (
+                <section className="ui-card flex flex-wrap items-center gap-4 p-5 sm:p-6">
+                  <span className="ui-icon-tile">
+                    <Files className="h-5 w-5" aria-hidden="true" />
+                  </span>
+                  <div className="min-w-0 flex-1 basis-60">
+                    <h2 className="font-semibold">
+                      {t('Dùng lại CV và mô tả công việc lần trước')}
+                    </h2>
+                    <p className="mt-0.5 text-sm text-muted">
+                      {t(
+                        'Từ buổi {0} ngày {1}. Không cần tải lại.',
+                        previous.role,
+                        shortDate(previous.created_at, t.locale),
+                      )}
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    disabled={busy || !canContinue}
+                    onClick={() =>
+                      void start({
+                        cv_id: previous.cv_id as string,
+                        jd_id: previous.jd_id as string,
+                      })
+                    }
+                    className="ui-btn ui-btn-primary w-full sm:w-auto"
+                  >
+                    {busy ? t('Đang tạo phiên…') : t('Dùng lại và tiếp tục')}
+                  </button>
+                </section>
+              )}
+              {previous && !hasDraft && (
+                <p className="text-sm font-medium text-muted">{t('Hoặc tải tài liệu khác:')}</p>
+              )}
+
+              <CandidateDocumentUpload
+                draft={draft}
+                onChange={changeDraft}
+                sentFiles={sentFiles}
+                disabled={busy}
+              />
+
+              {needsLogin && (
+                <div
+                  role="alert"
+                  className="pop-in space-y-2 rounded-2xl bg-warning-bg px-5 py-4 text-sm text-warning"
+                >
+                  <p>
                     {t(
-                      'Từ buổi {0} ngày {1}. Không cần tải lại.',
-                      previous.role,
-                      shortDate(previous.created_at, t.locale),
+                      'Bạn chưa đăng nhập hoặc phiên đăng nhập đã hết hạn nên chưa tạo được phiên. Đăng nhập ở thẻ mới rồi quay lại đây bấm gửi, tài liệu bạn đã chọn vẫn còn.',
                     )}
                   </p>
+                  <a
+                    href="/login"
+                    target="_blank"
+                    rel="noopener"
+                    className="inline-block font-semibold underline underline-offset-4"
+                  >
+                    {t('Đăng nhập ở thẻ mới')}
+                  </a>
                 </div>
-                <button
-                  type="button"
-                  disabled={busy || !canContinue}
-                  onClick={() =>
-                    void start({ cv_id: previous.cv_id as string, jd_id: previous.jd_id as string })
-                  }
-                  className="ui-btn ui-btn-primary w-full sm:w-auto"
+              )}
+
+              {error && (
+                <p
+                  role="alert"
+                  className="pop-in rounded-2xl bg-danger-bg px-5 py-4 text-sm text-danger"
                 >
-                  {busy ? t('Đang tạo phiên…') : t('Dùng lại và tiếp tục')}
-                </button>
-              </section>
-            )}
-            {previous && !hasDraft && (
-              <p className="text-sm font-medium text-muted">{t('Hoặc tải tài liệu khác:')}</p>
-            )}
+                  {error}
+                </p>
+              )}
 
-            <CandidateDocumentUpload
-              draft={draft}
-              onChange={changeDraft}
-              sentFiles={sentFiles}
-              disabled={busy}
-            />
-
-            {needsLogin && (
-              <div
-                role="alert"
-                className="pop-in space-y-2 rounded-2xl bg-warning-bg px-5 py-4 text-sm text-warning"
-              >
-                <p>
-                  {t(
-                    'Bạn chưa đăng nhập hoặc phiên đăng nhập đã hết hạn nên chưa tạo được phiên. Đăng nhập ở thẻ mới rồi quay lại đây bấm gửi, tài liệu bạn đã chọn vẫn còn.',
+              <div className="flex flex-col gap-4 border-t border-border-strong pt-5 sm:flex-row sm:items-center sm:justify-between">
+                <div className="text-sm leading-relaxed text-muted">
+                  <p>{t('Bạn đã đồng ý với thông báo về dữ liệu.')}</p>
+                  <button
+                    type="button"
+                    disabled={busy}
+                    onClick={() => setView('notice')}
+                    className="rounded font-medium text-primary underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary disabled:opacity-50"
+                  >
+                    {t('Xem lại thông báo')}
+                  </button>
+                </div>
+                <div className="flex flex-col gap-2 sm:items-end">
+                  <button
+                    type="button"
+                    onClick={() => void start()}
+                    disabled={!busy && (!canContinue || !hasBothDocuments(draft))}
+                    aria-disabled={busy || undefined}
+                    aria-busy={busy || undefined}
+                    className="ui-btn ui-btn-primary group min-h-12 px-7 text-base"
+                  >
+                    {stage ? (
+                      <>
+                        <Loader2 className="h-5 w-5 animate-spin" aria-hidden="true" />
+                        {buttonLabel[stage]}
+                      </>
+                    ) : (
+                      <>
+                        {t('Gửi tài liệu và tạo phiên')}
+                        <ArrowRight
+                          className="h-5 w-5 transition-transform group-hover:translate-x-1"
+                          aria-hidden="true"
+                        />
+                      </>
+                    )}
+                  </button>
+                  {stage && (
+                    <div aria-hidden="true" className="pop-in grid w-full grid-cols-3 gap-1.5">
+                      {stages.map((item, index) => (
+                        <span
+                          key={item}
+                          className="h-1.5 overflow-hidden rounded-full bg-secondary"
+                        >
+                          {index < stages.indexOf(stage) && (
+                            <span className="block h-full rounded-full bg-primary" />
+                          )}
+                          {item === stage && (
+                            <span className="progress-sweep block h-full w-1/2 rounded-full bg-primary" />
+                          )}
+                        </span>
+                      ))}
+                    </div>
                   )}
-                </p>
-                <a
-                  href="/login"
-                  target="_blank"
-                  rel="noopener"
-                  className="inline-block font-semibold underline underline-offset-4"
-                >
-                  {t('Đăng nhập ở thẻ mới')}
-                </a>
-              </div>
-            )}
-
-            {error && (
-              <p
-                role="alert"
-                className="pop-in rounded-2xl bg-danger-bg px-5 py-4 text-sm text-danger"
-              >
-                {error}
-              </p>
-            )}
-
-            <div className="flex flex-col gap-4 border-t border-border-strong pt-5 sm:flex-row sm:items-center sm:justify-between">
-              <div className="text-sm leading-relaxed text-muted">
-                <p>{t('Bạn đã đồng ý với thông báo về dữ liệu.')}</p>
-                <button
-                  type="button"
-                  disabled={busy}
-                  onClick={() => setView('notice')}
-                  className="rounded font-medium text-primary underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary disabled:opacity-50"
-                >
-                  {t('Xem lại thông báo')}
-                </button>
-              </div>
-              <div className="flex flex-col gap-2 sm:items-end">
-                <button
-                  type="button"
-                  onClick={() => void start()}
-                  disabled={!busy && (!canContinue || !hasBothDocuments(draft))}
-                  aria-disabled={busy || undefined}
-                  aria-busy={busy || undefined}
-                  className="ui-btn ui-btn-primary group min-h-12 px-7 text-base"
-                >
-                  {stage ? (
-                    <>
-                      <Loader2 className="h-5 w-5 animate-spin" aria-hidden="true" />
-                      {buttonLabel[stage]}
-                    </>
-                  ) : (
-                    <>
-                      {t('Gửi tài liệu và tạo phiên')}
-                      <ArrowRight
-                        className="h-5 w-5 transition-transform group-hover:translate-x-1"
-                        aria-hidden="true"
-                      />
-                    </>
-                  )}
-                </button>
-                {stage && (
-                  <div aria-hidden="true" className="pop-in grid w-full grid-cols-3 gap-1.5">
-                    {stages.map((item, index) => (
-                      <span key={item} className="h-1.5 overflow-hidden rounded-full bg-secondary">
-                        {index < stages.indexOf(stage) && (
-                          <span className="block h-full rounded-full bg-primary" />
-                        )}
-                        {item === stage && (
-                          <span className="progress-sweep block h-full w-1/2 rounded-full bg-primary" />
-                        )}
-                      </span>
-                    ))}
-                  </div>
-                )}
-                <p role="status" className="sr-only">
-                  {stage ? buttonLabel[stage] : ''}
-                </p>
-                <p className="text-sm text-muted">
-                  {hasBothDocuments(draft)
-                    ? t('Tài liệu chỉ được gửi đi khi bạn bấm nút này.')
-                    : t('Thêm CV và JD để tiếp tục.')}
-                </p>
+                  <p role="status" className="sr-only">
+                    {stage ? buttonLabel[stage] : ''}
+                  </p>
+                  <p className="text-sm text-muted">
+                    {hasBothDocuments(draft)
+                      ? t('Tài liệu chỉ được gửi đi khi bạn bấm nút này.')
+                      : t('Thêm CV và JD để tiếp tục.')}
+                  </p>
+                </div>
               </div>
             </div>
-          </div>
-        )}
-      </main>
+          )}
+        </div>
+      </BesideRoom>
     </div>
   );
 }

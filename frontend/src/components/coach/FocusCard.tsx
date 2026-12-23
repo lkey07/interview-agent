@@ -54,7 +54,7 @@ function History({ focus }: { focus: CoachFocus }) {
   const earlier = focus.rechecks.slice(0, -1);
   const latest = focus.rechecks.at(-1);
   return (
-    <ol className="space-y-2.5 border-l-2 border-border-strong pl-4 text-[13px] leading-relaxed">
+    <ol className="space-y-2.5 border-l-2 border-border-strong pl-4 text-sm leading-relaxed">
       {!cameBack && found}
       {earlier.length > 0 && (
         <li>
@@ -82,53 +82,54 @@ export function FocusCard({
   const t = useT();
   const changed = focus.rechecks.length > 0 && focus.rechecks.at(-1)?.approach !== focus.approach;
   return (
-    <article className="ui-card min-w-0 space-y-4 p-4 sm:p-6">
-      <header>
-        <p className="text-xs text-muted">{shortName(focus.title)}</p>
-        <h3 className="mt-1 text-lg font-semibold leading-snug [overflow-wrap:anywhere]">
+    <article className="ui-card min-w-0 overflow-hidden">
+      <header className="bg-field px-5 py-6 text-white sm:px-7 sm:py-7">
+        <p className="text-sm">{shortName(focus.title)}</p>
+        <h3 className="mt-1 text-balance text-2xl font-bold leading-snug [overflow-wrap:anywhere]">
           {focus.weak_point}
         </h3>
       </header>
+      <div className="space-y-5 p-5 sm:p-7">
+        <History focus={focus} />
 
-      <History focus={focus} />
-
-      <div className="rounded-2xl bg-primary-light p-4 text-sm leading-relaxed">
-        <p className="font-semibold text-primary">
-          {changed ? t('Đổi cách luyện') : t('Cách luyện')}: {t(APPROACHES[focus.approach])}
-        </p>
-        <p className="mt-1">{focus.reason}</p>
-      </div>
-
-      {focus.reading.length > 0 && (
-        <div className="text-sm">
-          <h4 className="font-semibold">{t('Đọc trước')}</h4>
-          <ul className="mt-1 space-y-1">
-            {focus.reading.map((link) => (
-              <li key={link.url} className="[overflow-wrap:anywhere]">
-                <a
-                  href={link.url}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="text-primary underline underline-offset-4"
-                >
-                  {link.title} ↗
-                </a>
-              </li>
-            ))}
-          </ul>
+        <div className="rounded-2xl bg-surface p-4 text-sm leading-relaxed">
+          <p className="font-semibold text-primary">
+            {changed ? t('Đổi cách luyện') : t('Cách luyện')}: {t(APPROACHES[focus.approach])}
+          </p>
+          <p className="mt-1">{focus.reason}</p>
         </div>
-      )}
 
-      <ol className="space-y-3">
-        {focus.exercises.map((exercise, index) => (
-          <ExerciseCard
-            key={exercise.exercise_id}
-            exercise={exercise}
-            number={index + 1}
-            onChecked={onChecked}
-          />
-        ))}
-      </ol>
+        {focus.reading.length > 0 && (
+          <div className="text-sm">
+            <h4 className="font-semibold">{t('Đọc trước')}</h4>
+            <ul className="mt-1 space-y-1">
+              {focus.reading.map((link) => (
+                <li key={link.url} className="[overflow-wrap:anywhere]">
+                  <a
+                    href={link.url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="text-primary underline underline-offset-4"
+                  >
+                    {link.title} ↗
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
+
+        <ol className="space-y-3">
+          {focus.exercises.map((exercise, index) => (
+            <ExerciseCard
+              key={exercise.exercise_id}
+              exercise={exercise}
+              number={index + 1}
+              onChecked={onChecked}
+            />
+          ))}
+        </ol>
+      </div>
     </article>
   );
 }
@@ -137,7 +138,7 @@ export function FocusCard({
 export function DoneFocus({ focus }: { focus: CoachFocus }) {
   const t = useT();
   return (
-    <li className="rounded-2xl border border-border-strong p-4 text-sm">
+    <li className="rounded-2xl bg-card p-4 text-sm">
       <details>
         <summary className="cursor-pointer leading-relaxed [overflow-wrap:anywhere]">
           <span

@@ -1,6 +1,6 @@
 import { useT, type Message } from '@/lib/i18n';
 import Link from 'next/link';
-import type { ComponentProps, ReactNode } from 'react';
+import type { ComponentProps } from 'react';
 import { AnswerAgain } from '@/components/interview/AnswerAgain';
 import { ChevronDown, Lightbulb } from 'lucide-react';
 import { FactChecks } from '@/components/interview/FactChecks';
@@ -10,6 +10,7 @@ import {
   QuestionDelivery,
   StarParts,
 } from '@/components/interview/SpeechDelivery';
+import { Portrait } from '@/components/ui/Room';
 import { PracticeSchedulerCard } from '@/components/memory/PracticeSchedulerCard';
 import { LiveCodeReport } from '@/components/interview/LiveCodeReport';
 import { badgeTone, Label, Quotes, WithCode } from '@/components/interview/ReportParts';
@@ -228,10 +229,10 @@ function QuestionCard({
   const delivery = report.delivery?.find((item) => item.question_id === id);
   return (
     <li>
-      <details className="group/question rounded-2xl border border-border-strong">
+      <details className="group/question rounded-2xl bg-surface">
         <summary className={SECTION_SUMMARY}>
           <span
-            className={`inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border text-base font-semibold tabular-nums ${badgeTone(score)}`}
+            className={`inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-lg font-bold tabular-nums ${badgeTone(score)}`}
           >
             {score === null ? '—' : score.toLocaleString(t.locale, { maximumFractionDigits: 1 })}
           </span>
@@ -351,10 +352,10 @@ function CompetencyCard({
 
   return (
     <li>
-      <details className="group/comp rounded-2xl border border-border-strong">
+      <details className="group/comp rounded-2xl bg-surface">
         <summary className={SECTION_SUMMARY}>
           <span
-            className={`inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border text-base font-semibold tabular-nums ${badgeTone(competency.score)}`}
+            className={`inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-lg font-bold tabular-nums ${badgeTone(competency.score)}`}
           >
             {competency.score ?? '—'}
           </span>
@@ -388,7 +389,7 @@ function CompetencyCard({
           )}
 
           {(strength || improvement) && (
-            <div className="grid gap-3 sm:grid-cols-2">
+            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-1">
               {strength && (
                 <div className="min-w-0">
                   <Label tone="text-success">{t('Điểm làm tốt')}</Label>
@@ -407,7 +408,7 @@ function CompetencyCard({
           )}
 
           {(found.length > 0 || missing.length > 0) && (
-            <div className="grid gap-3 sm:grid-cols-2">
+            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-1">
               {found.length > 0 && (
                 <div className="min-w-0">
                   <Label>{t('Ý đã nêu')}</Label>
@@ -472,50 +473,43 @@ export function InterviewReport({
     .filter((code) => code !== 'GRADING_UNAVAILABLE')
     .map((code) => (WARNING_TEXT[code] ? t(WARNING_TEXT[code]) : code));
   const spokenTurnIds = new Set(report.spoken_turn_ids ?? []);
+  const aside = !live && report.competencies.length > 0;
 
   return (
-    <section className="space-y-4 break-words" aria-label={t('Báo cáo phiên')}>
-      {/* Overview */}
-      <section className="ui-card rise-in space-y-4 p-4 sm:p-5" aria-labelledby="report-overview">
-        <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
-          <div className="min-w-0">
-            <h2 id="report-overview" className="flex items-center gap-2 text-sm text-muted">
+    <section className="break-words" aria-label={t('Báo cáo phiên')}>
+      {/* The result, from the one who asked */}
+      <section className="overflow-hidden bg-field text-white" aria-labelledby="report-overview">
+        <div className="mx-auto grid max-w-6xl gap-x-10 gap-y-6 px-4 pt-8 sm:px-6 sm:pt-12 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.5fr)]">
+          <div className="min-w-0 lg:pb-12">
+            <h2 id="report-overview" className="text-xl font-bold">
               {t('Kết quả phỏng vấn')}
-              {kind !== 'technical' && (
-                <span className="rounded-md bg-secondary px-1.5 py-0.5 text-[11px] font-medium">
-                  {t(kindLabel(kind))}
-                </span>
-              )}
+              {kind !== 'technical' && <span> {t(kindLabel(kind))}</span>}
               {report.mode === 'practice' && (
-                <span className="rounded-md bg-secondary px-1.5 py-0.5 text-[11px] font-medium">
-                  {t('Luyện tập')}
-                </span>
+                <span className="ml-2 align-middle text-sm font-medium">({t('Luyện tập')})</span>
               )}
             </h2>
             {conclusion?.average_score != null ? (
-              <p className="mt-1 flex flex-wrap items-baseline gap-x-3">
-                <span
-                  className={`font-display text-4xl font-bold tabular-nums ${scoreTone(conclusion.average_score)}`}
-                >
+              <p className="mt-2">
+                <span className="block font-display text-8xl font-bold tabular-nums leading-none sm:text-9xl sm:leading-none">
                   {formatAverage(conclusion.average_score, t.locale)}
-                  <span className="text-xl text-muted">/5</span>
+                  <span className="text-3xl">/5</span>
                 </span>
-                <span className="text-base font-semibold">
+                <span className="mt-3 block text-xl font-semibold">
                   {t(scoreWords(conclusion.average_score))}
                 </span>
               </p>
             ) : (
-              <p className="mt-1 text-xl font-semibold">
+              <p className="mt-2 font-display text-3xl font-bold">
                 {gradingFailed ? t('AI gặp lỗi khi chấm') : t('Chưa có điểm')}
               </p>
             )}
             {gradingFailed && (
-              <p className="mt-1 text-sm text-muted">
+              <p className="mt-2">
                 {t('Câu trả lời của bạn vẫn được lưu. Hãy chấm lại, thường mất dưới một phút.')}
               </p>
             )}
             {!!report.hint_penalty && (
-              <p className="mt-1 text-sm text-muted">
+              <p className="mt-2 text-sm">
                 {t(
                   'Đã trừ {0} điểm vì dùng {1} gợi ý.',
                   report.hint_penalty.toLocaleString(t.locale, { maximumFractionDigits: 2 }),
@@ -527,30 +521,51 @@ export function InterviewReport({
                 )}
               </p>
             )}
+            <div className="mt-6 flex flex-wrap gap-2">
+              {gradingFailed ? (
+                <button
+                  type="button"
+                  onClick={onRegrade}
+                  className="ui-btn ui-btn-primary min-h-12 px-6"
+                >
+                  {t('Chấm lại')}
+                </button>
+              ) : (
+                kind === 'technical' && (
+                  <Link href="/coach" className="ui-btn ui-btn-primary min-h-12 px-6">
+                    {t('Luyện điểm yếu')}
+                  </Link>
+                )
+              )}
+              <Link
+                href="/"
+                className="ui-btn min-h-12 bg-field-deep px-6 text-white hover:bg-black/40"
+              >
+                {t('Phỏng vấn mới')}
+              </Link>
+            </div>
+            {conclusion?.insufficient_evidence_count || warnings.length ? (
+              <ul className="mt-5 space-y-1 text-sm leading-relaxed">
+                {conclusion && conclusion.insufficient_evidence_count > 0 && (
+                  <li>
+                    {t(
+                      '{0} chủ đề chưa chấm được vì bạn chưa trả lời.',
+                      conclusion.insufficient_evidence_count,
+                    )}
+                  </li>
+                )}
+                {warnings.map((text) => (
+                  <li key={text}>{text}</li>
+                ))}
+              </ul>
+            ) : null}
           </div>
-          <div className="flex w-full flex-col-reverse gap-2 sm:w-auto sm:flex-row">
-            <Link href="/" className="ui-btn ui-btn-secondary">
-              {t('Phỏng vấn mới')}
-            </Link>
-            {gradingFailed ? (
-              <button type="button" onClick={onRegrade} className="ui-btn ui-btn-primary">
-                {t('Chấm lại')}
-              </button>
-            ) : (
-              kind === 'technical' && (
-                <Link href="/coach" className="ui-btn ui-btn-primary">
-                  {t('Luyện điểm yếu')}
-                </Link>
-              )
-            )}
-          </div>
-        </div>
 
-        {conclusion ? (
-          (conclusion.strength || conclusion.improvement) && (
-            <div className="grid gap-3 text-sm sm:auto-cols-fr sm:grid-flow-col">
-              {conclusion.strength && (
-                <div className="min-w-0 rounded-xl bg-success-bg px-3.5 py-3">
+          <div className="flex min-w-0 items-end gap-4 sm:gap-5">
+            <div className="min-w-0 flex-1 space-y-3 self-center pb-6 text-sm sm:text-[15px] lg:pb-12">
+              {!conclusion && <p className="text-base leading-relaxed">{report.summary}</p>}
+              {conclusion?.strength && (
+                <div className="rounded-3xl rounded-br-md bg-surface p-5 text-foreground">
                   <p className="font-semibold text-success">
                     {t('Làm tốt nhất: {0}', titleOf(conclusion.strength.competency_id))}
                   </p>
@@ -559,10 +574,12 @@ export function InterviewReport({
                   </p>
                 </div>
               )}
-              {conclusion.improvement && (
-                <div className="min-w-0 rounded-xl bg-warning-bg px-3.5 py-3">
+              {conclusion?.improvement && (
+                <div className="rounded-3xl rounded-br-md bg-surface p-5 text-foreground">
                   <p className="font-semibold text-warning">
-                    {t('Nên sửa trước: {0}', titleOf(conclusion.improvement.competency_id))}
+                    {conclusion.improvement.competency_id === conclusion.strength?.competency_id
+                      ? t('Để tốt hơn nữa')
+                      : t('Nên sửa trước: {0}', titleOf(conclusion.improvement.competency_id))}
                   </p>
                   <p className="mt-1 leading-relaxed">
                     <WithCode>{conclusion.improvement.text}</WithCode>
@@ -570,230 +587,230 @@ export function InterviewReport({
                 </div>
               )}
             </div>
-          )
-        ) : (
-          <p className="text-sm leading-relaxed text-muted">{report.summary}</p>
-        )}
-
-        {conclusion?.insufficient_evidence_count || warnings.length ? (
-          <ul className="space-y-1 text-[13px] leading-relaxed text-muted">
-            {conclusion && conclusion.insufficient_evidence_count > 0 && (
-              <li>
-                {t(
-                  '{0} chủ đề chưa chấm được vì bạn chưa trả lời.',
-                  conclusion.insufficient_evidence_count,
-                )}
-              </li>
-            )}
-            {warnings.map((text) => (
-              <li key={text} className="text-warning">
-                {text}
-              </li>
-            ))}
-          </ul>
-        ) : null}
+            <Portrait kind={kind} className="h-32 w-20 rounded-t-full sm:h-64 sm:w-44" />
+          </div>
+        </div>
       </section>
 
-      {/* One card per question: what you said, what was missing, and answering it again */}
-      {report.question_evaluations.length > 0 && (
-        <section className="ui-card rise-in p-4 sm:p-5" aria-labelledby="report-questions">
-          <h3 id="report-questions" className="text-base font-semibold">
-            {t('Từng câu hỏi')}
-          </h3>
-          <p className="mt-1 text-[13px] text-muted">
-            {t('Xem lại câu trả lời, phần còn thiếu và câu trả lời mẫu, rồi thử trả lời lại.')}
-          </p>
-          <ol className="mt-3 space-y-2">
-            {report.question_evaluations.map((item) => (
-              <QuestionCard
-                key={item.question_id}
-                evaluation={item}
-                topic={titleOf(item.competency_id)}
-                report={report}
-                spokenTurnIds={spokenTurnIds}
-                again={answerAgain}
-              />
-            ))}
-          </ol>
-        </section>
-      )}
-
-      {report.delivery && report.delivery.length > 0 && <DeliverySummary items={report.delivery} />}
-
-      {live && <LiveCodeReport live={live} report={report} spokenTurnIds={spokenTurnIds} />}
-
-      {/* One card per competency: score, feedback and signals */}
-      {!live && report.competencies.length > 0 && (
-        <section className="ui-card rise-in p-4 sm:p-5" aria-labelledby="report-competencies">
-          <h3 id="report-competencies" className="text-base font-semibold">
-            {t('Từng chủ đề')}
-          </h3>
-          <p className="mt-1 text-[13px] text-muted">
-            {t('Điểm và nhận xét chung cho từng chủ đề.')}
-          </p>
-          <ul className="mt-3 space-y-2">
-            {report.competencies.map((item) => (
-              <CompetencyCard
-                key={item.competency_id}
-                competency={item}
-                title={titleOf(item.competency_id)}
-                report={report}
-                spokenTurnIds={spokenTurnIds}
-              />
-            ))}
-          </ul>
-        </section>
-      )}
-
-      {/* What next: the exercises live on the practice page, so this only points there. */}
-      {plan && (
-        <section className="ui-card rise-in space-y-3 p-4 sm:p-5" aria-labelledby="report-plan">
-          <div className="flex flex-wrap items-start justify-between gap-3">
-            <div className="min-w-0 flex-1 basis-64">
-              <h3 id="report-plan" className="text-base font-semibold">
-                {t('Nên làm gì tiếp')}
-              </h3>
-              <p className="mt-1 text-sm leading-relaxed">
-                {plan.next_session_focus ? (
-                  <>
-                    <span className="font-semibold">{t('Buổi sau tập trung vào:')}</span>{' '}
-                    {plan.next_session_focus}
-                  </>
-                ) : (
-                  plan.summary
-                )}
-              </p>
-            </div>
-            {kind === 'technical' && (
-              <Link href="/coach" className="ui-btn ui-btn-secondary w-full sm:w-auto">
-                {t('Mở bài luyện tập')}
-              </Link>
+      <div className="mx-auto max-w-6xl space-y-5 px-4 pt-8 sm:px-6 sm:pt-10">
+        <div
+          className={
+            aside ? 'grid items-start gap-5 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]' : ''
+          }
+        >
+          <div className="grid min-w-0 gap-5">
+            {/* One card per question: what you said, what was missing, and answering it again */}
+            {report.question_evaluations.length > 0 && (
+              <section className="ui-card p-5 sm:p-6" aria-labelledby="report-questions">
+                <h3 id="report-questions" className="text-xl font-bold">
+                  {t('Từng câu hỏi')}
+                </h3>
+                <p className="mt-1 text-[13px] text-muted">
+                  {t(
+                    'Xem lại câu trả lời, phần còn thiếu và câu trả lời mẫu, rồi thử trả lời lại.',
+                  )}
+                </p>
+                <ol className="mt-4 space-y-2">
+                  {report.question_evaluations.map((item) => (
+                    <QuestionCard
+                      key={item.question_id}
+                      evaluation={item}
+                      topic={titleOf(item.competency_id)}
+                      report={report}
+                      spokenTurnIds={spokenTurnIds}
+                      again={answerAgain}
+                    />
+                  ))}
+                </ol>
+              </section>
             )}
+
+            {report.delivery && report.delivery.length > 0 && (
+              <DeliverySummary items={report.delivery} />
+            )}
+
+            {live && <LiveCodeReport live={live} report={report} spokenTurnIds={spokenTurnIds} />}
           </div>
-          {plan.action_items.length > 0 && (
-            <details className="group/actions border-t border-border-strong pt-2 text-sm">
-              <summary className="flex min-h-10 cursor-pointer list-none items-center gap-2 font-medium [&::-webkit-details-marker]:hidden">
-                <span className="min-w-0 flex-1">{t('Việc cụ thể cho từng chủ đề')}</span>
-                <ChevronDown
-                  className="h-4 w-4 shrink-0 text-muted transition-transform group-open/actions:rotate-180"
-                  aria-hidden="true"
-                />
-              </summary>
-              <ol className="space-y-3 pt-2">
-                {plan.action_items.map((act) => (
-                  <li key={act.competency_id} className="[overflow-wrap:anywhere]">
-                    <p className="font-semibold">{titleOf(act.competency_id)}</p>
-                    <p className="leading-relaxed">{act.goal}</p>
-                    {act.concrete_actions.length > 0 && (
-                      <ul className="mt-1 list-disc space-y-0.5 pl-5 text-[13px] leading-relaxed text-muted">
-                        {act.concrete_actions.map((step, index) => (
-                          <li key={index}>{step}</li>
-                        ))}
-                      </ul>
-                    )}
-                    {act.practice_focus && (
-                      <p className="mt-1 text-[13px] text-muted">
-                        {t('Luyện tập: {0}', act.practice_focus)}
-                      </p>
-                    )}
-                  </li>
-                ))}
-              </ol>
-            </details>
+          {aside && (
+            <div className="grid min-w-0 gap-5">
+              {/* One card per competency: score, feedback and signals */}
+              <section className="ui-card p-5 sm:p-6" aria-labelledby="report-competencies">
+                <h3 id="report-competencies" className="text-xl font-bold">
+                  {t('Từng chủ đề')}
+                </h3>
+                <p className="mt-1 text-[13px] text-muted">
+                  {t('Điểm và nhận xét chung cho từng chủ đề.')}
+                </p>
+                <ul className="mt-4 space-y-2">
+                  {report.competencies.map((item) => (
+                    <CompetencyCard
+                      key={item.competency_id}
+                      competency={item}
+                      title={titleOf(item.competency_id)}
+                      report={report}
+                      spokenTurnIds={spokenTurnIds}
+                    />
+                  ))}
+                </ul>
+              </section>
+            </div>
           )}
-          <PracticeSchedulerCard
-            defaultCollapsed
-            sessionId={sessionId}
-            targetRole=""
-            weakCompetencies={plan.priority_competencies.map(titleOf)}
-            improvementPlan={[
-              plan.summary,
-              plan.next_session_focus ? t('Trọng tâm phiên sau: {0}', plan.next_session_focus) : '',
-              ...plan.action_items.map((act) =>
-                act.concrete_actions.length > 0
-                  ? `${titleOf(act.competency_id)}: ${act.concrete_actions.join('; ')}`
-                  : `${titleOf(act.competency_id)}: ${act.goal}`,
-              ),
-            ]
-              .filter(Boolean)
-              .join('\n')}
-          />
-        </section>
-      )}
+        </div>
 
-      {/* Coding exercises of interviews from before they were removed */}
-      {report.coding && (
-        <section className="ui-card rise-in p-4 sm:p-5" aria-labelledby="report-coding">
-          <h3 id="report-coding" className="text-base font-semibold">
-            {t('Phần lập trình')}
-          </h3>
-          <ul className="mt-2 divide-y divide-border-strong text-sm">
-            {report.coding.map((item) => (
-              <li key={item.problem_id ?? item.title} className="min-w-0 py-3">
-                <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-                  <h4 className="min-w-0 font-semibold [overflow-wrap:anywhere]">{item.title}</h4>
-                  <span className="text-[13px] text-muted">
-                    {t('{0}/{1} testcase đạt', item.tests_passed, item.tests_total)}
-                    {item.runtime_ms != null && ` · ${Math.round(item.runtime_ms)} ms`}
-                  </span>
-                </div>
-                {item.review?.answer ? (
-                  <details className="group/review mt-1">
-                    <summary className="inline-flex min-h-9 cursor-pointer list-none items-center gap-1.5 rounded text-[13px] text-primary underline underline-offset-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary [&::-webkit-details-marker]:hidden">
-                      {t('Xem giải thích và nhận xét')}
-                      <ChevronDown
-                        className="h-4 w-4 shrink-0 transition-transform group-open/review:rotate-180"
-                        aria-hidden="true"
-                      />
-                    </summary>
-                    <div className="mt-2 space-y-2 break-words rounded-xl bg-secondary p-3 text-[13px] leading-relaxed">
-                      <pre className="overflow-x-auto whitespace-pre-wrap font-mono text-[13px] leading-6 text-muted [overflow-wrap:anywhere]">
-                        {t('Dòng {0} · {1}', item.review.line, item.review.quote)}
-                      </pre>
-                      <p>{item.review.quality}</p>
-                      <p className="font-semibold">{item.review.question}</p>
-                      <p className="whitespace-pre-wrap">{item.review.answer}</p>
-                      {item.review.feedback && (
-                        <div className="border-t border-border-strong pt-2">
-                          <p className="font-semibold">{t('Nhận xét phần giải thích')}</p>
-                          <p className="mt-1 whitespace-pre-line">{item.review.feedback}</p>
-                        </div>
+        {/* What next: the exercises live on the practice page, so this only points there. */}
+        {plan && (
+          <section className="ui-card space-y-3 p-5 sm:p-6" aria-labelledby="report-plan">
+            <div className="flex flex-wrap items-start justify-between gap-3">
+              <div className="min-w-0 flex-1 basis-64">
+                <h3 id="report-plan" className="text-xl font-bold">
+                  {t('Nên làm gì tiếp')}
+                </h3>
+                <p className="mt-1 text-sm leading-relaxed">
+                  {plan.next_session_focus ? (
+                    <>
+                      <span className="font-semibold">{t('Buổi sau tập trung vào:')}</span>{' '}
+                      {plan.next_session_focus}
+                    </>
+                  ) : (
+                    plan.summary
+                  )}
+                </p>
+              </div>
+              {kind === 'technical' && (
+                <Link href="/coach" className="ui-btn ui-btn-secondary w-full sm:w-auto">
+                  {t('Mở bài luyện tập')}
+                </Link>
+              )}
+            </div>
+            {plan.action_items.length > 0 && (
+              <details className="group/actions border-t border-border-strong pt-2 text-sm">
+                <summary className="flex min-h-10 cursor-pointer list-none items-center gap-2 font-medium [&::-webkit-details-marker]:hidden">
+                  <span className="min-w-0 flex-1">{t('Việc cụ thể cho từng chủ đề')}</span>
+                  <ChevronDown
+                    className="h-4 w-4 shrink-0 text-muted transition-transform group-open/actions:rotate-180"
+                    aria-hidden="true"
+                  />
+                </summary>
+                <ol className="space-y-3 pt-2">
+                  {plan.action_items.map((act) => (
+                    <li key={act.competency_id} className="[overflow-wrap:anywhere]">
+                      <p className="font-semibold">{titleOf(act.competency_id)}</p>
+                      <p className="leading-relaxed">{act.goal}</p>
+                      {act.concrete_actions.length > 0 && (
+                        <ul className="mt-1 list-disc space-y-0.5 pl-5 text-[13px] leading-relaxed text-muted">
+                          {act.concrete_actions.map((step, index) => (
+                            <li key={index}>{step}</li>
+                          ))}
+                        </ul>
                       )}
-                    </div>
-                  </details>
-                ) : item.review ? (
-                  <p className="mt-1 text-[13px] text-muted">{t('Chưa gửi phần giải thích.')}</p>
-                ) : null}
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
+                      {act.practice_focus && (
+                        <p className="mt-1 text-[13px] text-muted">
+                          {t('Luyện tập: {0}', act.practice_focus)}
+                        </p>
+                      )}
+                    </li>
+                  ))}
+                </ol>
+              </details>
+            )}
+            <div className="[&>section]:bg-surface">
+              <PracticeSchedulerCard
+                defaultCollapsed
+                sessionId={sessionId}
+                targetRole=""
+                weakCompetencies={plan.priority_competencies.map(titleOf)}
+                improvementPlan={[
+                  plan.summary,
+                  plan.next_session_focus
+                    ? t('Trọng tâm phiên sau: {0}', plan.next_session_focus)
+                    : '',
+                  ...plan.action_items.map((act) =>
+                    act.concrete_actions.length > 0
+                      ? `${titleOf(act.competency_id)}: ${act.concrete_actions.join('; ')}`
+                      : `${titleOf(act.competency_id)}: ${act.goal}`,
+                  ),
+                ]
+                  .filter(Boolean)
+                  .join('\n')}
+              />
+            </div>
+          </section>
+        )}
 
-      {/* Grading council: kept for transparency, collapsed by default */}
-      {report.council && (
-        <details className="group/council ui-card rise-in">
-          <summary className={SECTION_SUMMARY}>
-            <span className="min-w-0 flex-1">
-              <span className="block text-base font-semibold">{t('AI đã chấm thế nào')}</span>
-              <span className="block text-[13px] text-muted">
-                {t('Điểm của từng giám khảo AI, chỗ họ chấm lệch nhau và cách chốt điểm')}
+        {/* Coding exercises of interviews from before they were removed */}
+        {report.coding && (
+          <section className="ui-card p-5 sm:p-6" aria-labelledby="report-coding">
+            <h3 id="report-coding" className="text-xl font-bold">
+              {t('Phần lập trình')}
+            </h3>
+            <ul className="mt-2 divide-y divide-border-strong text-sm">
+              {report.coding.map((item) => (
+                <li key={item.problem_id ?? item.title} className="min-w-0 py-3">
+                  <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+                    <h4 className="min-w-0 font-semibold [overflow-wrap:anywhere]">{item.title}</h4>
+                    <span className="text-[13px] text-muted">
+                      {t('{0}/{1} testcase đạt', item.tests_passed, item.tests_total)}
+                      {item.runtime_ms != null && ` · ${Math.round(item.runtime_ms)} ms`}
+                    </span>
+                  </div>
+                  {item.review?.answer ? (
+                    <details className="group/review mt-1">
+                      <summary className="inline-flex min-h-9 cursor-pointer list-none items-center gap-1.5 rounded text-[13px] text-primary underline underline-offset-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary [&::-webkit-details-marker]:hidden">
+                        {t('Xem giải thích và nhận xét')}
+                        <ChevronDown
+                          className="h-4 w-4 shrink-0 transition-transform group-open/review:rotate-180"
+                          aria-hidden="true"
+                        />
+                      </summary>
+                      <div className="mt-2 space-y-2 break-words rounded-xl bg-secondary p-3 text-[13px] leading-relaxed">
+                        <pre className="overflow-x-auto whitespace-pre-wrap font-mono text-[13px] leading-6 text-muted [overflow-wrap:anywhere]">
+                          {t('Dòng {0} · {1}', item.review.line, item.review.quote)}
+                        </pre>
+                        <p>{item.review.quality}</p>
+                        <p className="font-semibold">{item.review.question}</p>
+                        <p className="whitespace-pre-wrap">{item.review.answer}</p>
+                        {item.review.feedback && (
+                          <div className="border-t border-border-strong pt-2">
+                            <p className="font-semibold">{t('Nhận xét phần giải thích')}</p>
+                            <p className="mt-1 whitespace-pre-line">{item.review.feedback}</p>
+                          </div>
+                        )}
+                      </div>
+                    </details>
+                  ) : item.review ? (
+                    <p className="mt-1 text-[13px] text-muted">{t('Chưa gửi phần giải thích.')}</p>
+                  ) : null}
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
+
+        {/* Grading council: kept for transparency, collapsed by default */}
+        {report.council && (
+          <details className="group/council ui-card">
+            <summary className={SECTION_SUMMARY}>
+              <span className="min-w-0 flex-1">
+                <span className="block text-base font-semibold">{t('AI đã chấm thế nào')}</span>
+                <span className="block text-[13px] text-muted">
+                  {t('Điểm của từng giám khảo AI, chỗ họ chấm lệch nhau và cách chốt điểm')}
+                </span>
               </span>
-            </span>
-            <ChevronDown
-              className="h-4 w-4 shrink-0 text-muted transition-transform duration-200 group-open/council:rotate-180"
-              aria-hidden="true"
-            />
-          </summary>
-          <div className="px-4 pb-4 sm:px-5">
-            <GradingCouncilPanel
-              council={report.council}
-              titles={titles}
-              spokenTurnIds={spokenTurnIds}
-            />
-          </div>
-        </details>
-      )}
+              <ChevronDown
+                className="h-4 w-4 shrink-0 text-muted transition-transform duration-200 group-open/council:rotate-180"
+                aria-hidden="true"
+              />
+            </summary>
+            <div className="px-4 pb-4 sm:px-5">
+              <GradingCouncilPanel
+                council={report.council}
+                titles={titles}
+                spokenTurnIds={spokenTurnIds}
+              />
+            </div>
+          </details>
+        )}
+      </div>
     </section>
   );
 }

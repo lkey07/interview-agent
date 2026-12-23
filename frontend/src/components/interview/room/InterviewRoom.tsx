@@ -16,7 +16,6 @@ import { ControlBar } from './ControlBar';
 import { Conversation } from './Conversation';
 import { PracticeHelp } from './PracticeHelp';
 import { Question } from './Question';
-import { RoomView } from './RoomView';
 import type { Camera } from './useCamera';
 import { useCallState } from './useCallState';
 
@@ -83,6 +82,7 @@ export function InterviewRoom({
   joining,
   onJoinCall,
   onEnd,
+  areaRef,
   traces,
   liveTurnId,
   failedTurnId,
@@ -114,6 +114,8 @@ export function InterviewRoom({
   joining: boolean;
   onJoinCall: () => void;
   onEnd: () => void;
+  /** Gets the element in which the face of the interviewer is seen. */
+  areaRef: (element: HTMLElement | null) => void;
   /** Folded trace steps by turn id. */
   traces: Record<string, TraceStep[]>;
   /** Turn whose POST is pending; its trace replaces the wait line. */
@@ -199,7 +201,6 @@ export function InterviewRoom({
     window.scrollTo({ top: 0, behavior: 'instant' });
   }, [questionId]);
 
-  const freeArea = useRef<HTMLDivElement>(null);
   const [hideText, setHideText] = useState(false);
   const historyDialog = useRef<HTMLDialogElement>(null);
   const [historyOpen, setHistoryOpen] = useState(false);
@@ -231,13 +232,6 @@ export function InterviewRoom({
 
   return (
     <div className="flex min-h-[calc(100dvh-2.5rem)] flex-col gap-3">
-      <RoomView
-        call={call}
-        phase={phase}
-        paused={paused}
-        interviewer={interviewer}
-        area={freeArea}
-      />
       {/* The header of the page lies over the top of the room. */}
       <div className="relative flex min-h-[36dvh] flex-1 sm:min-h-[31dvh] flex-col pt-[3.75rem]">
         <div className="relative flex items-start justify-between gap-3 sm:absolute sm:inset-x-0">
@@ -262,7 +256,7 @@ export function InterviewRoom({
             />
           )}
         </div>
-        <div ref={freeArea} className="flex-1" />
+        <div ref={areaRef} className="flex-1" />
       </div>
 
       <div className="room-glass relative mx-auto w-full max-w-3xl rounded-3xl">

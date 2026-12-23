@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-import { Be_Vietnam_Pro, Bricolage_Grotesque } from 'next/font/google';
+import { Be_Vietnam_Pro, Lexend } from 'next/font/google';
 import { ThemeToggle } from '@/components/ThemeToggle';
 import { LanguageProvider } from '@/lib/i18n';
 import { getMessages, getT } from '@/lib/i18n/server';
@@ -13,9 +13,9 @@ const beVietnam = Be_Vietnam_Pro({
   display: 'swap',
 });
 
-const bricolage = Bricolage_Grotesque({
+const lexend = Lexend({
   subsets: ['latin', 'vietnamese'],
-  variable: '--font-bricolage',
+  variable: '--font-lexend',
   display: 'swap',
 });
 
@@ -35,7 +35,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   return (
     <html
       lang={messages ? 'en' : 'vi'}
-      className={`${beVietnam.variable} ${bricolage.variable} h-full`}
+      className={`${beVietnam.variable} ${lexend.variable} h-full`}
       data-scroll-behavior="smooth"
       suppressHydrationWarning
     >

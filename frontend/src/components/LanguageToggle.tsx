@@ -20,7 +20,7 @@ export function LanguageToggle() {
       }}
       aria-label={next === 'en' ? 'Switch to English' : 'Chuyển sang tiếng Việt'}
       title={next === 'en' ? 'English' : 'Tiếng Việt'}
-      className="inline-flex h-9 w-9 shrink-0 sm:h-10 sm:w-10 items-center justify-center rounded-full border border-border-strong bg-surface text-xs font-bold text-foreground transition-colors hover:bg-item-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+      className="inline-flex h-9 w-9 shrink-0 sm:h-10 sm:w-10 items-center justify-center rounded-full bg-secondary text-xs font-bold text-foreground transition-colors hover:bg-secondary-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
     >
       {next.toUpperCase()}
     </button>
