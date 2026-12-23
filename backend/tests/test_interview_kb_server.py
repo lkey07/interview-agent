@@ -95,9 +95,9 @@ def test_the_grader_reads_the_rubric_of_a_question_or_a_competency(kb):
     assert rubric["expected_signals"][0].startswith("PUT replaces") and sorted(rubric["scale"]) == list("12345")
     assert sorted(rubric["competency_rubric"]["levels"]) == list("12345")
     assert sorted(rubric["competency_rubric"]["calibration_examples"]) == ["2", "4", "question"]
-    alias = call(kb, GRADER, "get_rubric", competency_id="LEGACY_API")
-    assert alias["competency_rubric"]["competency_id"] == "be_junior_api"
-    assert (alias["question_id"], alias["expected_signals"]) == (None, [])
+    alone = call(kb, GRADER, "get_rubric", competency_id="be_junior_api")
+    assert alone["competency_rubric"] == rubric["competency_rubric"]
+    assert (alone["question_id"], alone["expected_signals"]) == (None, [])
     assert call(kb, GRADER, "get_rubric", competency_id="be_junior_sql")["competency_rubric"] is None
     assert call(kb, GRADER, "get_rubric", competency_id="NOTHING")["error"] == "UNKNOWN_COMPETENCY"
 

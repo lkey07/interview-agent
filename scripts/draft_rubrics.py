@@ -1,15 +1,14 @@
-"""Draft the per-competency rubrics of data/knowledge/rubrics/ with Gemini (spec 2.1).
+"""Draft the per-competency rubrics of data/knowledge/rubrics/ with Gemini.
 
     python scripts/draft_rubrics.py --only BEJ-DATA     # draft one rubric
     python scripts/draft_rubrics.py                     # draft every missing rubric
     python scripts/draft_rubrics.py --check             # verify all rubrics, no model call
     python scripts/draft_rubrics.py --calibrate         # another model scores the examples
 
-The model only drafts. Team members review every file before it is committed, and the use of AI
-is recorded in the report's AI transparency section. Each rubric has five level descriptions
-and two example answers (levels 2 and 4) to one bank question of the competency. Questions of
-the gold-scored answers (evals/uc06/data/scored_answers.json) are never used for examples, and
---check fails when an example answer resembles a gold answer.
+The model only drafts: read every file before it is committed. Each rubric has five level
+descriptions and two example answers (levels 2 and 4) to one bank question of the competency.
+Questions of the answers that people scored (evals/grading/answers.json) are never used for
+examples, and --check fails when an example answer resembles one of those answers.
 
 --calibrate gives each rubric's level descriptions and its two example answers, in random order and
 without their labels, to models other than the drafter (RUBRIC_CALIBRATION_MODELS, tried in order as daily quotas run out)
@@ -38,11 +37,8 @@ from interview_app.features.knowledge.catalog import read_bank  # noqa: E402
 
 KNOWLEDGE = ROOT / "data" / "knowledge"
 OUT = KNOWLEDGE / "rubrics"
-GOLD = ROOT / "evals" / "uc06" / "data" / "scored_answers.json"
+GOLD = ROOT / "evals" / "grading" / "answers.json"
 VERSION = "kb-rubric-v2"
-# Legacy ids of the gold set mapped to catalog competencies.
-ALIASES = {"DATABASE": "BEJ-DATA", "BACKEND_API": "BEJ-API", "QUALITY": "BEJ-QUALITY",
-           "SYSTEM_DESIGN": "BEJ-SYSTEM", "VERSION_CONTROL": "BEJ-GIT"}
 SIMILARITY_LIMIT = 0.6
 
 LEVELS_SCHEMA = {
@@ -120,9 +116,9 @@ def bank() -> list[dict]:
 
 
 def gold() -> dict:
-    data = json.loads(GOLD.read_text(encoding="utf-8"))
-    return {"question_ids": {item["question_id"] + end for item in data["items"] for end in ("", "-VI")},
-            "answers": [item["answer"] for item in data["items"]]}
+    answers = json.loads(GOLD.read_text(encoding="utf-8"))["answers"]
+    return {"question_ids": {item["question_id"] + end for item in answers for end in ("", "-VI")},
+            "answers": [item["answer"] for item in answers]}
 
 
 def language_of(text: str) -> str:
@@ -212,24 +208,6 @@ def build(competency: dict, question: dict | None, body: dict, model: str) -> di
     }
 
 
-def write_index(items: list[dict]) -> None:
-    index = {
-        "rubric_version": VERSION,
-        "scale": {"1": "absent or substantially incorrect", "2": "weak, major gaps or errors",
-                  "3": "basically correct but partial or lightly explained",
-                  "4": "correct, mostly complete, clear reasoning",
-                  "5": "accurate, complete for the target level and well explained"},
-        "how_to_apply": "A competency rubric grades every question of the competency. Apply each level "
-                        "description only to the parts of the competency the questions actually ask about: "
-                        "an answer is not marked down for a topic of the competency it was not asked about. "
-                        "The examples show one answer at level 2 and one at level 4 for calibration; "
-                        "they are not reference answers.",
-        "aliases": ALIASES,
-        "competencies": sorted(item["competency_id"] for item in items),
-    }
-    (OUT / "index.json").write_bytes((json.dumps(index, ensure_ascii=False, indent=2) + "\n").encode("utf-8"))
-
-
 def similarity(a: str, b: str) -> float:
     norm = lambda s: " ".join(re.findall(r"\w+", s.lower()))  # noqa: E731
     return SequenceMatcher(None, norm(a), norm(b)).ratio()
@@ -237,14 +215,12 @@ def similarity(a: str, b: str) -> float:
 
 def check() -> int:
     expected = {c["competency_id"] for c in competencies()}
-    found = {path.stem for path in OUT.glob("*.json") if path.name != "index.json"}
+    found = {path.stem for path in OUT.glob("*.json")}
     problems = [f"missing rubric {cid}" for cid in sorted(expected - found)]
     problems += [f"unknown rubric {cid}" for cid in sorted(found - expected)]
     reference, questions = gold(), {q["question_id"]: q for q in bank()}
     worst = 0.0
     for path in sorted(OUT.glob("*.json")):
-        if path.name == "index.json":
-            continue
         rubric = json.loads(path.read_text(encoding="utf-8"))
         cid = rubric["competency_id"]
         if sorted(rubric["levels"]) != ["1", "2", "3", "4", "5"] or not all(rubric["levels"].values()):
@@ -263,10 +239,6 @@ def check() -> int:
             worst = max(worst, score)
             if score >= SIMILARITY_LIMIT:
                 problems.append(f"{cid}: level {level} example resembles a gold answer ({score:.2f})")
-    index = json.loads((OUT / "index.json").read_text(encoding="utf-8")) if (OUT / "index.json").exists() else {}
-    for alias, target in index.get("aliases", {}).items():
-        if target not in found:
-            problems.append(f"alias {alias} points to missing rubric {target}")
     print(f"{len(found)} rubrics, highest similarity to a gold answer {worst:.2f} (limit {SIMILARITY_LIMIT})")
     for problem in problems:
         print("  " + problem)
@@ -334,8 +306,7 @@ def calibrate(client, models: list[str]) -> int:
     previous = {}
     if CALIBRATION_REPORT.exists():
         previous = {r["competency_id"]: r for r in json.loads(CALIBRATION_REPORT.read_text(encoding="utf-8"))["rows"]}
-    rubrics = [json.loads(path.read_text(encoding="utf-8")) for path in sorted(OUT.glob("*.json"))
-               if path.name != "index.json"]
+    rubrics = [json.loads(path.read_text(encoding="utf-8")) for path in sorted(OUT.glob("*.json"))]
     # One row per rubric at all times: the previous row (stale if the rubric changed) until rescored.
     current = {}
     for rubric in rubrics:
@@ -404,9 +375,8 @@ def main() -> int:
     model = os.environ.get("RUBRIC_DRAFT_MODEL", "gemini-3.5-flash")
     questions = bank()
     banned = gold()["question_ids"]
-    items = competencies()
     OUT.mkdir(parents=True, exist_ok=True)
-    for competency in items:
+    for competency in competencies():
         cid = competency["competency_id"]
         path = OUT / f"{cid}.json"
         if args.only and cid not in args.only:
@@ -428,7 +398,6 @@ def main() -> int:
             rubric = build(competency, question, body, model)
         path.write_bytes((json.dumps(rubric, ensure_ascii=False, indent=2) + "\n").encode("utf-8"))
         print(f"wrote {path.relative_to(ROOT).as_posix()}")
-    write_index(items)
     return 0
 
 

@@ -30,7 +30,7 @@ Quy tắc khi viết:
 
 - Mô tả mức nêu kiến thức cụ thể và phủ hết chủ đề, không dùng lời khen chung chung, không nhắc tới thuộc tính cá nhân.
 - Câu mẫu mức 2 có ít nhất một ý đúng và nhiều nhất một lỗi cốt lõi. Câu mẫu mức 4 đúng, chỉ thiếu một ý mà mức 5 đòi.
-- Câu hỏi của 45 câu trả lời có điểm chuẩn (`evals/uc06/data/scored_answers.json`) không được dùng làm ví dụ.
+- Câu hỏi của 45 câu trả lời có điểm chuẩn ([`evals/grading/answers.json`](../../evals/grading/answers.json)) không được dùng làm ví dụ.
 
 ```bash
 python scripts/draft_rubrics.py --check       # đủ thang, câu ví dụ còn trong ngân hàng và đúng chủ đề, không trùng bộ điểm chuẩn

@@ -23,11 +23,7 @@ frontend/tsconfig.tsbuildinfo
 logs/
 test-results/
 *.jsonl
-!docs/evidence/*.jsonl
 
-# evals/uc06/data/scored_answers.json is committed (spec 7.1: the gold scores live in evals/): it holds
-# only public question text, fictional answers and the two raters' scores, no expected_signals.
-
-# Private grading guidance (expected answer signals); shared outside git (issue #39)
+# Keys, notes and tools of this machine.
 private/
 data/*.sqlite3

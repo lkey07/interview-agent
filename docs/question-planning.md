@@ -30,7 +30,6 @@ Mỗi dòng JD đã hỏi có mã riêng, giữ nguyên qua các buổi dù lầ
 
 ```bash
 python evals/questions/live.py     # 12 cặp CV/JD hư cấu, model thật
-python -m evals.uc01.live          # bước đọc CV, 20 CV có nhãn
 python evals/retrieval/live.py     # tìm câu trong ngân hàng, embedding thật
 ```
 

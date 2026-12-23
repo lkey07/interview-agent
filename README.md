@@ -43,17 +43,16 @@ flowchart LR
 
 ## Evaluation
 
-Measured on fictional CVs, answers and personas. Suites and results are in [`evals/`](evals/).
+Measured with the real models on fictional CVs and answers; how to repeat it is in [`evals/`](evals/).
 
 | Area | Result |
 |---|---|
-| PII redaction | 120 of 120 values removed across 20 CVs |
-| Reading the CV | F1 of 0.99 for the skills a CV shows evidence of (20 labelled CVs) |
 | Questions that fit | One 45-minute interview (9 questions) touches 76% of the work in the CV and 75% of the requirements of the job (12 fictional pairs of CV and job description) |
 | Question retrieval | Recall@5 of 0.88 with live Gemini embeddings (24 queries) |
 | Questioning wrong answers | 27 to 31 of 31 false statements followed up in four live runs, late in a conversation (15 of 31 without the separate answer check) |
 | Grading accuracy | Mean absolute error of 0.13–0.16 on a 1–5 scale (45 reference answers, 2 runs) |
-| Question bank access control | 6 of 6 unauthorised calls blocked, 5 of 5 injection attempts resisted |
+
+The backend tests run on every commit and need no key. They also hold two promises to the candidate: all 120 personal details in 20 sample CVs are masked before anything is stored or sent to a model, and the interviewer's access to the question bank never shows what a good answer says.
 
 ## Getting started
 
@@ -95,7 +94,6 @@ Without them the app still works; statements are then only checked by running Py
 ```bash
 pip install -e "./backend[test,gemini,rag]"
 python -m pytest backend/tests
-python evals/run_evals.py --suite all
 ```
 
 UI tests run the built web app in a browser, on a desktop and a phone size, against a stub backend (no AI key needed):
@@ -113,6 +111,6 @@ frontend/   Next.js web app
 sandbox/    Isolated worker that runs submitted code
 skills/     Rules for the graders and the feedback writer
 data/       Question bank, competency frameworks and rubrics
-evals/      Evaluation suites and results
+evals/      Measurements with the real models
 docs/       Design notes (in Vietnamese)
 ```

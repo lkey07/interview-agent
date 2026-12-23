@@ -143,8 +143,9 @@ def test_every_question_can_be_kept_in_mind_and_is_asked_once():
 def test_graders_know_what_a_good_answer_to_each_question_says():
     assert names(row for row in BANK if not 2 <= len(row['expected_signals']) <= 5) == []
     assert names(row for row in BANK if not row['follow_up_hints']) == []
-    gold = json.loads((DEFAULT_DIR.parents[1] / 'evals/uc06/data/scored_answers.json').read_text(encoding='utf-8'))
-    assert {item['question_id'] for item in gold['items']} <= {row['question_id'] for row in BANK}
+    scored = json.loads((DEFAULT_DIR.parents[1] / 'evals/grading/answers.json').read_text(encoding='utf-8'))['answers']
+    assert {item['question_id'] for item in scored} <= {row['question_id'] for row in BANK}
+    assert {item['competency_id'] for item in scored} <= set(CATALOG.competencies)
 
 
 def test_every_competency_has_a_name_in_both_languages():

@@ -7,8 +7,6 @@ work in the CV and the requirements of the job, each with the words that give it
 """
 from __future__ import annotations
 
-import argparse
-import asyncio
 import json
 import re
 import sys
@@ -17,11 +15,10 @@ from pathlib import Path
 from statistics import mean, median
 from types import SimpleNamespace
 
-ROOT_DIR = Path(__file__).resolve().parent.parent.parent
-for _path in (ROOT_DIR / "backend" / "src", ROOT_DIR):
-    if str(_path) not in sys.path:
-        sys.path.insert(0, str(_path))
+ROOT = Path(__file__).resolve().parents[2]
+sys.path[:0] = [str(ROOT), str(ROOT / "backend" / "src")]
 
+from evals.common import Privacy, arguments, measure
 from interview_app.adapters.identity.local import redact
 from interview_app.adapters.rag.chunking import split_passages
 from interview_app.features.interview_kb.catalog_search import CatalogKnowledgePort
@@ -36,11 +33,6 @@ PAIRS = json.loads((Path(__file__).parent / "pairs.json").read_text(encoding="ut
 MINUTES = 45
 # Nine questions cannot touch everything; the next interview for the job goes on with the rest.
 TARGETS = {"work": 0.7, "job": 0.65}
-
-
-class Privacy:
-    async def redact_text(self, text):
-        return redact(text)
 
 
 def sources(pair):
@@ -60,40 +52,22 @@ def mentioned(subjects: dict[str, str], questions: list[str]) -> list[str]:
             if any(re.search(words, text, re.IGNORECASE) for text in questions)]
 
 
-async def prepare(key, settings, model, knowledge) -> dict:
-    pair = PAIRS[key]
-    state = SessionState(session_id=key, owner_id="eval", config=SessionConfig(
+async def prepare(pair, settings, model, knowledge) -> dict:
+    state = SessionState(session_id="eval", owner_id="eval", config=SessionConfig(
         cv_id="cv", jd_id="jd", role=pair["role"], level=pair["level"], language=pair["language"],
         duration_min=MINUTES, consent_ref="eval"))
     deps = SimpleNamespace(source=sources(pair), knowledge=knowledge, model=model, privacy=Privacy())
     budget, started = Budget(timeout=240, max_requests=16, max_tools=15), time.time()
     with collect_events() as events:
         await PreparationWorkflow(settings, deps).prepare(
-            state, CallContext(owner_id="eval", session_id=key, run_id="r", operation_id="o"), budget)
+            state, CallContext(owner_id="eval", session_id="eval", run_id="r", operation_id="o"), budget)
     questions = [{"text": q.text, "topic": state.scenario_topics.get(q.competency_id, q.competency_id),
                   "bank": q.source != "generated", "about": q.source_refs[0].quote if q.source_refs else None,
                   "answer_points": state.answer_points.get(q.question_id, [])} for q in state.scenario.questions]
     evidence = [[item.competency_id, item.strength, item.source_ref.quote] for item in state.profile.evidence_in_cv]
-    return {"pair": key, "questions": questions, "evidence": evidence, "warnings": state.warnings, "calls": budget.requests,
+    return {"questions": questions, "evidence": evidence, "warnings": state.warnings, "calls": budget.requests,
             "seconds": round(time.time() - started, 1),
             "rejected": [event.details for event in events if event.name == "question_rejected"]}
-
-
-async def run(keys, concurrency) -> list[dict]:
-    settings = CoreSettings.from_chat_env(timeout=60, max_requests=16)
-    model, slots, knowledge = LLMClient(settings), asyncio.Semaphore(concurrency), CatalogKnowledgePort(load_catalog())
-
-    async def attempt(key):
-        async with slots:
-            for wait in (5, 15, 0):
-                try:
-                    return await prepare(key, settings, model, knowledge)
-                except Exception as exc:  # quota or overload; reported below when it persists
-                    error = repr(exc)[:300]
-                    await asyncio.sleep(wait)
-            return {"pair": key, "error": error}
-
-    return await asyncio.gather(*(attempt(key) for key in keys))
 
 
 def report(results) -> bool:
@@ -102,17 +76,14 @@ def report(results) -> bool:
     for result in done:
         texts, line = [q["text"] for q in result["questions"]], []
         for kind, share in shares.items():
-            subjects = PAIRS[result["pair"]][kind]
+            subjects = PAIRS[result["name"]][kind]
             if not subjects:  # A job description that says nothing about the work.
                 continue
             found = mentioned(subjects, texts)
             share.append(len(found) / len(subjects))
             line.append(f"{kind} {len(found)}/{len(subjects)} (not: {', '.join(set(subjects) - set(found)) or '-'})")
-        print(f"{result['pair']:15} {len(texts):2} questions, {sum(q['bank'] for q in result['questions'])} of the bank; "
+        print(f"{result['name']:15} {len(texts):2} questions, {sum(q['bank'] for q in result['questions'])} of the bank; "
               + "; ".join(line))
-    for result in results:
-        if "error" in result:
-            print(f"{result['pair']:15} FAILED {result['error']}")
     scores = {kind: mean(share) for kind, share in shares.items() if share}
     for kind, score in scores.items():
         print(f"{'work in the CV' if kind == 'work' else 'requirements of the job'} asked about: {score:.0%} "
@@ -124,17 +95,13 @@ def report(results) -> bool:
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser = arguments(__doc__, concurrency=3)
     parser.add_argument("pairs", nargs="*", help="only these pairs")
-    parser.add_argument("--concurrency", type=int, default=3)
-    parser.add_argument("--shard", default="0/1", help="n/of: only every of-th pair, to share the set between keys")
-    parser.add_argument("--out", type=Path, help="write one JSON line per interview")
     args = parser.parse_args()
-    n, of = map(int, args.shard.split("/"))
-    results = asyncio.run(run((args.pairs or list(PAIRS))[n::of], args.concurrency))
-    if args.out:
-        args.out.write_text("".join(json.dumps(r, ensure_ascii=False) + "\n" for r in results), encoding="utf-8")
-    return 0 if report(results) else 1
+    settings = CoreSettings.from_chat_env(timeout=60, max_requests=16)
+    model, knowledge = LLMClient(settings), CatalogKnowledgePort(load_catalog())
+    pairs = {name: PAIRS[name] for name in args.pairs or PAIRS}
+    return 0 if report(measure(pairs, args, lambda pair: prepare(pair, settings, model, knowledge))) else 1
 
 
 if __name__ == "__main__":

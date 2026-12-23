@@ -357,13 +357,12 @@ def test_a_quote_under_the_wrong_answer_is_moved():
 
 
 def test_every_topic_is_graded_by_its_own_rubric():
-    levels = {str(n): f"BEJ-DATA level {n} description" for n in range(1, 6)}
+    levels = {str(n): f"Databases level {n} description" for n in range(1, 6)}
     rubrics = CompetencyRubrics(
-        {"BEJ-DATA": {"competency_id": "BEJ-DATA", "rubric_version": "kb-rubric-test", "levels": levels,
+        {"DATABASE": {"competency_id": "DATABASE", "rubric_version": "kb-rubric-test", "levels": levels,
                       "examples": {"question": {"text": "Calibration question"},
                                    "2": {"answer": "LEVEL-TWO-EXAMPLE", "why": "gap"},
-                                   "4": {"answer": "LEVEL-FOUR-EXAMPLE", "why": "almost"}}}},
-        version="kb-rubric-test", aliases={"DATABASE": "BEJ-DATA"})
+                                   "4": {"answer": "LEVEL-FOUR-EXAMPLE", "why": "almost"}}}})
     graders, moderator = panel({"DATABASE": 4, "QUALITY": 3}), ScriptedModerator()
     report = grade(("q-db-1", "q-qa-1"), graders, moderator, competency_rubrics=rubrics)
     for fake in graders.values():
@@ -372,8 +371,8 @@ def test_every_topic_is_graded_by_its_own_rubric():
         assert sent["DATABASE"]["calibration_examples"]["2"]["answer"] == "LEVEL-TWO-EXAMPLE"
         assert sent["QUALITY"] is None
     told = json.dumps(moderator.calls, ensure_ascii=False)
-    assert "BEJ-DATA level" not in told and "LEVEL-TWO-EXAMPLE" not in told
+    assert "Databases level" not in told and "LEVEL-TWO-EXAMPLE" not in told
     scores = scores_of(report)
     assert scores["DATABASE"].rubric_version == f"{RUBRIC_VERSION}+kb-rubric-test"
-    assert scores["DATABASE"].rubric_level_matched == "BEJ-DATA level 4 description"
+    assert scores["DATABASE"].rubric_level_matched == "Databases level 4 description"
     assert scores["QUALITY"].rubric_version == RUBRIC_VERSION
