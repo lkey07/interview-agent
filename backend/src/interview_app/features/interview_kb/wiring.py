@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import os
 from dataclasses import dataclass
+from pathlib import Path
 
 from sqlalchemy import create_engine
 from sqlalchemy.engine import Engine
@@ -43,8 +44,8 @@ class KbRuntime:
 def default_engine() -> Engine:
     url = os.getenv("INTERVIEW_KB_DATABASE_URL", "").strip() or os.getenv("DATABASE_URL", "").strip()
     if not url:
-        os.makedirs("data", exist_ok=True)
-        url = "sqlite:///data/interview_kb.sqlite3"
+        # Not relative: desktop MCP clients start the server in a folder of their own.
+        url = f"sqlite:///{(Path(__file__).resolve().parents[5] / 'data' / 'interview_kb.sqlite3').as_posix()}"
     return create_engine(url, pool_pre_ping=True)
 
 

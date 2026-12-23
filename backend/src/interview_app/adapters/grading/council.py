@@ -1,6 +1,6 @@
 """A council of independent grader agents reconciled by a moderator.
 
-Flow (see docs/uc06-grading-council.md):
+Flow (see README.md):
 
 1. Independent round: graders receive the same PII-redacted transcript, rubric, verified facts and
    (confidential) reference answers, and grade without seeing another grader's output. With

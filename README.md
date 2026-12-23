@@ -41,6 +41,8 @@ flowchart LR
 - **Separated privileges:** the interviewer never sees expected answers, rubrics or hidden tests. The question bank sits behind an MCP server with scoped tokens and an audit log.
 - **Ports and adapters:** `interview_core` holds the agent workflow and contracts; `interview_app` holds the API, storage, retrieval and grading adapters.
 
+How each part works, and why, is in the [design notes](docs/architecture.md) (in Vietnamese).
+
 ## Evaluation
 
 Measured with the real models on fictional CVs and answers; how to repeat it is in [`evals/`](evals/).
@@ -112,5 +114,5 @@ sandbox/    Isolated worker that runs submitted code
 skills/     Rules for the graders and the feedback writer
 data/       Question bank, competency frameworks and rubrics
 evals/      Measurements with the real models
-docs/       Design notes (in Vietnamese)
+docs/       Design notes
 ```

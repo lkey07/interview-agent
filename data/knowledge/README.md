@@ -24,7 +24,7 @@ Câu hành vi trong ngân hàng chưa được loại phỏng vấn nào dùng: 
 
 ## Thang chấm
 
-Ba người chấm của hội đồng nhận thang của từng chủ đề ([cách chấm](../../docs/uc06-grading-council.md)). Họ chỉ áp mô tả mức cho phần mà câu hỏi hỏi tới. Hai câu trả lời mẫu dùng để chỉnh độ khắt khe, không phải đáp án. `rubric_version` của từng tệp được lưu cùng điểm, ví dụ `council-rubric-v5+kb-rubric-v2`.
+Ba người chấm của hội đồng nhận thang của từng chủ đề ([cách chấm](../../backend/src/interview_app/adapters/grading/README.md)). Họ chỉ áp mô tả mức cho phần mà câu hỏi hỏi tới. Hai câu trả lời mẫu dùng để chỉnh độ khắt khe, không phải đáp án. `rubric_version` của từng tệp được lưu cùng điểm, ví dụ `council-rubric-v5+kb-rubric-v2`.
 
 Quy tắc khi viết:
 
@@ -41,7 +41,7 @@ Kết quả đo ở [`evals/knowledge/rubric_calibration.json`](../../evals/know
 
 ## Tài liệu mật đối với ứng viên
 
-Agent phỏng vấn không đọc ý chấm và thang chấm: kho vector chỉ có câu hỏi, và qua MCP server `interview-kb` nó chỉ có quyền `questions:read`, còn người chấm có thêm `rubric:read` ([UC-11](../../docs/uc11-interview-kb-mcp.md)).
+Agent phỏng vấn không đọc ý chấm và thang chấm: kho vector chỉ có câu hỏi, và qua MCP server `interview-kb` nó chỉ có quyền `questions:read`, còn người chấm có thêm `rubric:read` ([cách phân quyền](../../docs/interview-kb-mcp.md)).
 
 ## Nguồn
 
