@@ -2,30 +2,30 @@
   "competency_id": "FEI-WEB",
   "role": "Frontend Engineer",
   "level": "intern",
-  "title": "Web fundamentals",
-  "description": "Explain browser behavior, HTML, CSS, JavaScript and basic accessibility.",
-  "language": "en",
-  "rubric_version": "kb-rubric-v1",
+  "title": "Nền tảng web",
+  "description": "Giải thích trình duyệt làm gì với HTML, script và biểu mẫu, nơi lưu dữ liệu ở client, HTML ngữ nghĩa và khả năng truy cập cơ bản.",
+  "language": "vi",
+  "rubric_version": "kb-rubric-v2",
   "levels": {
-    "1": "The candidate fails to explain basic browser rendering, HTML structure, or JavaScript execution, showing no understanding of web fundamentals.",
-    "2": "The candidate demonstrates significant gaps in knowledge, such as confusing core HTML tags or failing to explain how CSS and JavaScript interact with the DOM.",
-    "3": "The candidate correctly identifies basic concepts like the box model, script placement, and semantic HTML, though explanations lack depth or consistent accuracy.",
-    "4": "The candidate provides clear, accurate explanations of browser rendering, semantic HTML, CSS layout, and basic JavaScript, demonstrating a solid grasp of how these components work together.",
-    "5": "The candidate offers comprehensive, accurate explanations including trade-offs between different CSS layout methods and how to verify accessibility, showing a strong foundation for an intern."
+    "1": "Không giải thích được trình duyệt xử lý trang thế nào, hoặc nhầm các khái niệm cơ bản của HTML.",
+    "2": "Nhận ra đúng khái niệm (semantic HTML, `defer`, cookie) nhưng giải thích sai tác dụng, ví dụ cho rằng thẻ ngữ nghĩa chỉ để đổi kiểu chữ.",
+    "3": "Giải thích đúng ý chính và cho được ví dụ, nhưng bỏ sót một phần của câu hỏi, như người dùng bàn phím hay thứ tự tải và chạy script.",
+    "4": "Giải thích đúng và đủ: trình duyệt dựng trang qua các bước nào, script chặn lúc nào, dữ liệu lưu ở đâu tới bao giờ, và phần tử có sẵn giúp gì cho trình đọc màn hình và bàn phím.",
+    "5": "Như mức 4, và còn nêu đánh đổi hoặc rủi ro (tải trễ ảnh đầu trang, lưu token trong `localStorage`) và cách kiểm tra bằng DevTools, bàn phím hoặc trình đọc màn hình."
   },
   "examples": {
     "question": {
-      "question_id": "Q_02146",
-      "text": "Explain the difference between `position: relative`, `position: absolute`, `position: fixed`, and `position: sticky`."
+      "question_id": "Q_02136-VI",
+      "text": "`localStorage`, `sessionStorage` và `cookies` khác nhau thế nào?"
     },
     "2": {
-      "answer": "Relative positioning moves an element based on where it was supposed to be, while absolute positioning just puts it anywhere on the screen regardless of other elements. Fixed positioning is similar to absolute but it makes the element stay on top of everything else. I am not really sure what sticky does, I think it just makes things stay in place when you click them.",
-      "why": "The candidate incorrectly describes absolute positioning as being anywhere on the screen and fails to explain the behavior of sticky, demonstrating significant gaps in understanding CSS layout."
+      "answer": "Cả ba đều dùng để lưu dữ liệu ở trình duyệt. `localStorage` thì lưu lâu dài, còn `sessionStorage` với cookies thì em nghĩ là giống nhau, đều mất khi đóng tab.",
+      "why": "Đúng về `localStorage`, nhưng sai khi coi cookie giống `sessionStorage`: cookie có thời hạn riêng và được gửi kèm request lên máy chủ."
     },
     "4": {
-      "answer": "Relative positioning shifts an element from its normal flow without affecting its neighbors, while absolute positioning removes it from the flow to be positioned relative to its nearest positioned ancestor. Fixed positioning also removes the element from the flow but keeps it locked to the viewport so it stays visible while scrolling. Sticky positioning acts like relative until the element hits a specific scroll threshold, at which point it behaves like fixed within its parent container.",
-      "why": "The candidate accurately explains all four positioning types and their relationship to the document flow, meeting the criteria for level 4 by providing a clear and correct technical explanation."
+      "answer": "`localStorage` giữ dữ liệu tới khi bị xóa, còn `sessionStorage` chỉ giữ trong một tab và mất khi đóng tab đó. Cả hai chứa được vài MB, chỉ đọc bằng JavaScript ở cùng origin và không tự gửi lên máy chủ. Cookie nhỏ hơn nhiều, khoảng 4 KB, có hạn dùng và được trình duyệt gửi kèm mỗi request, nên hợp cho phiên đăng nhập. Em dùng `localStorage` cho những thứ như giao diện sáng hay tối.",
+      "why": "So sánh đúng thời hạn, dung lượng, nơi gửi và có ví dụ dùng, nhưng không nhắc tới bảo mật, như cookie `HttpOnly` so với token trong `localStorage` mà script độc đọc được."
     }
   },
-  "provenance": "drafted with gemini-3.1-flash-lite (scripts/draft_rubrics.py); reviewed 2026-12-13 with AI assistance (Claude) at the team's request"
+  "provenance": "written 2026-12-23 with AI assistance (Claude); not yet scored by another model (scripts/draft_rubrics.py --calibrate)"
 }

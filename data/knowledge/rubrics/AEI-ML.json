@@ -5,7 +5,7 @@
   "title": "Nền tảng học máy",
   "description": "Giải thích bài toán phân loại, hồi quy, chỉ số đánh giá và quy trình huấn luyện mô hình cơ bản.",
   "language": "vi",
-  "rubric_version": "kb-rubric-v1",
+  "rubric_version": "kb-rubric-v2",
   "levels": {
     "1": "Ứng viên không thể phân biệt được bài toán phân loại và hồi quy, hoặc đưa ra các định nghĩa sai lệch hoàn toàn về quy trình huấn luyện mô hình.",
     "2": "Ứng viên có hiểu biết sơ khai nhưng nhầm lẫn giữa các chỉ số đánh giá như Accuracy và MSE, đồng thời không nắm vững các bước cơ bản trong quy trình huấn luyện.",
@@ -15,17 +15,17 @@
   },
   "examples": {
     "question": {
-      "question_id": "AEI-ML-002",
-      "text": "Vì sao accuracy có thể gây hiểu nhầm khi hai lớp dữ liệu mất cân bằng?"
+      "question_id": "AEI-ML-EN-005-VI",
+      "text": "Mô hình phát hiện gian lận đạt accuracy 99,2% trên dữ liệu chỉ có 0,8% giao dịch gian lận. Vì sao chưa nên mừng, và bạn xem tiếp metric nào?"
     },
     "2": {
-      "answer": "Accuracy là tỉ lệ dự đoán đúng trên tổng số mẫu, nên nếu dữ liệu mất cân bằng thì mô hình chỉ cần dự đoán tất cả là lớp đa số là sẽ có độ chính xác rất cao. Tuy nhiên, tôi nghĩ accuracy vẫn là chỉ số tốt nhất để đánh giá mọi mô hình vì nó cho thấy tổng thể mô hình dự đoán đúng bao nhiêu phần trăm.",
-      "why": "Ứng viên nhận diện được vấn đề dự đoán lớp đa số nhưng lại đưa ra nhận định sai lầm rằng accuracy là chỉ số tốt nhất cho mọi trường hợp, cho thấy sự nhầm lẫn về bản chất chỉ số đánh giá."
+      "answer": "Accuracy là tỷ lệ dự đoán đúng trên tổng số mẫu, nên với dữ liệu lệch như vậy thì mô hình đoán tất cả là bình thường cũng được điểm rất cao. Tuy vậy em nghĩ 99,2% vẫn là kết quả tốt, và em sẽ theo dõi tiếp accuracy trên dữ liệu mới xem có giữ được không.",
+      "why": "Nhận ra bẫy của accuracy khi dữ liệu lệch, nhưng vẫn kết luận mô hình tốt và tiếp tục dùng chính chỉ số đó, không nêu chỉ số nào cho lớp gian lận."
     },
     "4": {
-      "answer": "Khi dữ liệu mất cân bằng, accuracy dễ gây hiểu nhầm vì mô hình có thể đạt độ chính xác cao bằng cách chỉ dự đoán lớp đa số mà bỏ qua hoàn toàn lớp hiếm. Để khắc phục, chúng ta nên sử dụng các chỉ số như precision, recall hoặc xem xét ma trận nhầm lẫn để đánh giá hiệu quả thực sự trên từng lớp. Điều này giúp hiểu rõ mô hình đang hoạt động như thế nào đối với các trường hợp quan trọng thay vì chỉ nhìn vào con số tổng quát.",
-      "why": "Ứng viên giải thích đúng lý do tại sao accuracy gây hiểu nhầm và đề xuất các chỉ số thay thế phù hợp, nhưng chưa đề cập đến việc phân tích sâu hơn về các trường hợp dữ liệu mất cân bằng nghiêm trọng hoặc cách kiểm chứng để tránh quá khớp."
+      "answer": "Chỉ có 0,8% giao dịch gian lận, nên mô hình đoán tất cả là bình thường cũng đã đạt 99,2%, tức là nó có thể không bắt được vụ nào. Em xem ma trận nhầm lẫn để biết bao nhiêu vụ gian lận bị bỏ sót và bao nhiêu giao dịch thường bị báo nhầm. Rồi em tính recall và precision của lớp gian lận, vì recall cho biết bắt được bao nhiêu, còn precision cho biết cảnh báo đáng tin tới đâu.",
+      "why": "Giải thích đúng bẫy bằng con số của đề bài và chọn đúng chỉ số cho lớp hiếm, nhưng không nói cách kiểm chứng trên dữ liệu chưa thấy để tránh quá khớp."
     }
   },
-  "provenance": "drafted with gemini-3.1-flash-lite (scripts/draft_rubrics.py); reviewed 2026-12-13 with AI assistance (Claude) at the team's request"
+  "provenance": "drafted with gemini-3.1-flash-lite (scripts/draft_rubrics.py); reviewed 2026-12-13 with AI assistance (Claude) at the team's request; examples corrected 2026-12-23 with AI assistance (Claude), not yet scored again"
 }

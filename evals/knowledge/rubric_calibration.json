@@ -1,18 +1,41 @@
 {
-  "rubric_version": "kb-rubric-v1",
+  "rubric_version": "kb-rubric-v2",
   "summary": {
-    "rubrics": 86,
-    "stale": [],
+    "rubrics": 64,
+    "stale": [
+      "AEI-ML",
+      "AEI-TOOLS",
+      "AEJ-ML",
+      "AEM-RETRIEVAL",
+      "AES-SAFETY",
+      "BEJ-API",
+      "BEJ-QUALITY",
+      "DEJ-WAREHOUSE",
+      "DES-ARCH",
+      "DOI-LINUX",
+      "DOJ-INFRA",
+      "DSI-EXPLORE",
+      "DSJ-VALIDATE",
+      "DSM-EXPERIMENT",
+      "DSS-DECISION",
+      "FEI-WEB",
+      "FSJ-DESIGN",
+      "QAI-TEST",
+      "SEI-FUND",
+      "SEJ-FEATURE",
+      "SEM-RELIABILITY",
+      "SES-ARCH"
+    ],
     "models": {
-      "gemini-3.5-flash-lite": 31,
-      "gemini-3.6-flash": 23,
-      "gemini-3.7-flash": 30,
+      "gemini-3.5-flash-lite": 24,
+      "gemini-3.6-flash": 18,
+      "gemini-3.7-flash": 20,
       "gemini-3.8-flash": 2
     },
-    "within_1_both": 86,
-    "exact_both": 67,
-    "level_2_below_level_4": 86,
-    "mae": 0.14,
+    "within_1_both": 64,
+    "exact_both": 53,
+    "level_2_below_level_4": 64,
+    "mae": 0.109,
     "failed": []
   },
   "rows": [
@@ -47,7 +70,7 @@
       "ok": true,
       "exact": false,
       "ordered": true,
-      "stale": false
+      "stale": true
     },
     {
       "competency_id": "AEI-TOOLS",
@@ -58,7 +81,7 @@
       "ok": true,
       "exact": true,
       "ordered": true,
-      "stale": false
+      "stale": true
     },
     {
       "competency_id": "AEJ-DEPLOY",
@@ -91,7 +114,7 @@
       "ok": true,
       "exact": false,
       "ordered": true,
-      "stale": false
+      "stale": true
     },
     {
       "competency_id": "AEM-ML",
@@ -124,7 +147,7 @@
       "ok": true,
       "exact": true,
       "ordered": true,
-      "stale": false
+      "stale": true
     },
     {
       "competency_id": "AES-ARCH",
@@ -157,7 +180,7 @@
       "ok": true,
       "exact": true,
       "ordered": true,
-      "stale": false
+      "stale": true
     },
     {
       "competency_id": "BEI-DEBUG",
@@ -201,7 +224,7 @@
       "ok": true,
       "exact": true,
       "ordered": true,
-      "stale": false
+      "stale": true
     },
     {
       "competency_id": "BEJ-DATA",
@@ -234,7 +257,7 @@
       "ok": true,
       "exact": true,
       "ordered": true,
-      "stale": false
+      "stale": true
     },
     {
       "competency_id": "BEJ-SYSTEM",
@@ -366,7 +389,7 @@
       "ok": true,
       "exact": true,
       "ordered": true,
-      "stale": false
+      "stale": true
     },
     {
       "competency_id": "DEM-MODELING",
@@ -410,7 +433,7 @@
       "ok": true,
       "exact": true,
       "ordered": true,
-      "stale": false
+      "stale": true
     },
     {
       "competency_id": "DES-GOVERNANCE",
@@ -465,7 +488,7 @@
       "ok": true,
       "exact": true,
       "ordered": true,
-      "stale": false
+      "stale": true
     },
     {
       "competency_id": "DOJ-INFRA",
@@ -476,7 +499,7 @@
       "ok": true,
       "exact": false,
       "ordered": true,
-      "stale": false
+      "stale": true
     },
     {
       "competency_id": "DOM-IAC",
@@ -553,7 +576,7 @@
       "ok": true,
       "exact": true,
       "ordered": true,
-      "stale": false
+      "stale": true
     },
     {
       "competency_id": "DSJ-VALIDATE",
@@ -564,7 +587,7 @@
       "ok": true,
       "exact": true,
       "ordered": true,
-      "stale": false
+      "stale": true
     },
     {
       "competency_id": "DSM-EXPERIMENT",
@@ -575,7 +598,7 @@
       "ok": true,
       "exact": false,
       "ordered": true,
-      "stale": false
+      "stale": true
     },
     {
       "competency_id": "DSS-DECISION",
@@ -586,7 +609,7 @@
       "ok": true,
       "exact": true,
       "ordered": true,
-      "stale": false
+      "stale": true
     },
     {
       "competency_id": "FEI-WEB",
@@ -597,7 +620,7 @@
       "ok": true,
       "exact": true,
       "ordered": true,
-      "stale": false
+      "stale": true
     },
     {
       "competency_id": "FEJ-API",
@@ -740,7 +763,7 @@
       "ok": true,
       "exact": false,
       "ordered": true,
-      "stale": false
+      "stale": true
     },
     {
       "competency_id": "FSM-API",
@@ -816,7 +839,8 @@
       "score_of_level_4_example": 4,
       "ok": true,
       "exact": true,
-      "ordered": true
+      "ordered": true,
+      "stale": true
     },
     {
       "competency_id": "QAJ-API",
@@ -837,7 +861,8 @@
       "score_of_level_4_example": 4,
       "ok": true,
       "exact": true,
-      "ordered": true
+      "ordered": true,
+      "stale": false
     },
     {
       "competency_id": "QAJ-DESIGN",
@@ -847,7 +872,8 @@
       "score_of_level_4_example": 5,
       "ok": true,
       "exact": false,
-      "ordered": true
+      "ordered": true,
+      "stale": false
     },
     {
       "competency_id": "QAM-FRAMEWORK",
@@ -868,7 +894,8 @@
       "score_of_level_4_example": 5,
       "ok": true,
       "exact": false,
-      "ordered": true
+      "ordered": true,
+      "stale": false
     },
     {
       "competency_id": "QAM-RISK",
@@ -911,7 +938,8 @@
       "score_of_level_4_example": 4,
       "ok": true,
       "exact": true,
-      "ordered": true
+      "ordered": true,
+      "stale": false
     },
     {
       "competency_id": "SEI-FUND",
@@ -921,7 +949,8 @@
       "score_of_level_4_example": 4,
       "ok": true,
       "exact": true,
-      "ordered": true
+      "ordered": true,
+      "stale": true
     },
     {
       "competency_id": "SEJ-FEATURE",
@@ -931,7 +960,8 @@
       "score_of_level_4_example": 3,
       "ok": true,
       "exact": false,
-      "ordered": true
+      "ordered": true,
+      "stale": true
     },
     {
       "competency_id": "SEM-RELIABILITY",
@@ -941,7 +971,8 @@
       "score_of_level_4_example": 3,
       "ok": true,
       "exact": false,
-      "ordered": true
+      "ordered": true,
+      "stale": true
     },
     {
       "competency_id": "SES-ARCH",
@@ -951,7 +982,8 @@
       "score_of_level_4_example": 3,
       "ok": true,
       "exact": false,
-      "ordered": true
+      "ordered": true,
+      "stale": true
     }
   ]
 }

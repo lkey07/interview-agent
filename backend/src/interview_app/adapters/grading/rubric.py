@@ -1,20 +1,19 @@
 """Confidential grading references: read only by grader agents, never by the interviewer.
 
-The guidance file maps a bank ``question_id`` to the signals a good answer contains
-(``{"<question_id>": {"expected_signals": [...], "follow_up_hints": [...]}}``). It is
-private, so it is kept out of git and the image: ``INTERVIEW_QUESTION_GUIDANCE_PATH``
-points to a file shared separately (mounted read-only in Docker).
+They are the ``expected_signals`` (what a good answer contains) and the ``follow_up_hints`` of each question
+in the question bank.
 """
 
-import json
-import os
 from pathlib import Path
 
+from interview_app.features.knowledge.catalog import (
+    QUESTIONS_FILE,
+    catalog_dir,
+    read_bank,
+)
 from interview_app.utils.logging_config import get_logger
 
 logger = get_logger(__name__)
-
-GUIDANCE_PATH_ENV = "INTERVIEW_QUESTION_GUIDANCE_PATH"
 
 
 class QuestionGuidance:
@@ -31,17 +30,15 @@ class QuestionGuidance:
 
     @classmethod
     def load(cls, path: str | Path) -> "QuestionGuidance":
-        """Read a guidance file; a missing or malformed file raises instead of grading blind."""
+        """Read a question bank; a missing or malformed file raises instead of grading blind."""
         path = Path(path)
         try:
-            data = json.loads(path.read_text(encoding="utf-8-sig"))
-        except (OSError, ValueError) as exc:
-            raise ValueError(f"Cannot read question guidance file {path}: {exc}") from exc
-        if not isinstance(data, dict):
-            raise ValueError(f"Question guidance file {path} must map question_id to guidance")
+            data = {row["question_id"]: row for row in read_bank(path)[1]}
+        except (OSError, ValueError, KeyError, TypeError, AttributeError) as exc:
+            raise ValueError(f"Cannot read the question bank {path}: {exc}") from exc
         signals, hints = {}, {}
         for question_id, row in data.items():
-            items = row.get("expected_signals") if isinstance(row, dict) else None
+            items = row.get("expected_signals")
             if not isinstance(items, list) or not all(isinstance(item, str) for item in items):
                 raise ValueError(f"Question guidance for {question_id!r} needs an expected_signals list")
             cleaned = [" ".join(item.split()) for item in items if item.strip()]
@@ -56,12 +53,8 @@ class QuestionGuidance:
 
     @classmethod
     def from_env(cls) -> "QuestionGuidance":
-        """Load the file named by the environment; unset means grading without references."""
-        path = os.getenv(GUIDANCE_PATH_ENV, "").strip()
-        if not path:
-            logger.warning("%s is not set; graders run without reference answers", GUIDANCE_PATH_ENV)
-            return cls()
-        guidance = cls.load(path)
+        """The references of the bank the application uses."""
+        guidance = cls.load(catalog_dir() / QUESTIONS_FILE)
         logger.info("Loaded grading guidance for %d bank questions", len(guidance))
         return guidance
 

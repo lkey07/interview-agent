@@ -2,30 +2,30 @@
   "competency_id": "SEJ-FEATURE",
   "role": "Software Engineer",
   "level": "junior",
-  "title": "Thiết kế và kiểm thử tính năng",
-  "description": "Xây dựng tính năng có hợp đồng đầu vào rõ, xử lý lỗi dự đoán được và kiểm thử hành vi quan trọng.",
+  "title": "Thiết kế tính năng và hợp đồng API",
+  "description": "Thiết kế tính năng có hợp đồng API rõ: kiểm tra đầu vào, mã lỗi, phân trang, tách model nội bộ khỏi phản hồi và thay đổi API mà không làm hỏng client cũ.",
   "language": "vi",
-  "rubric_version": "kb-rubric-v1",
+  "rubric_version": "kb-rubric-v2",
   "levels": {
-    "1": "Ứng viên không thể xác định đầu vào hoặc đầu ra của tính năng, không đề cập đến việc xử lý lỗi hay kiểm thử cơ bản.",
-    "2": "Ứng viên xác định được yêu cầu cơ bản nhưng bỏ sót các trường hợp biên quan trọng và không có kế hoạch kiểm thử cụ thể.",
-    "3": "Ứng viên thiết kế được hợp đồng dữ liệu đơn giản và xử lý được các lỗi phổ biến, tuy nhiên các kịch bản kiểm thử còn sơ sài.",
-    "4": "Ứng viên thiết kế hợp đồng tính năng rõ ràng, xử lý tốt các lỗi dự đoán được và xây dựng được các bộ kiểm thử đơn vị bao phủ các luồng chính.",
-    "5": "Ứng viên thiết kế tính năng với cấu trúc dữ liệu chặt chẽ, xử lý lỗi toàn diện và chủ động đề xuất các kịch bản kiểm thử biên để đảm bảo tính ổn định của hệ thống."
+    "1": "Không nói được API của tính năng nhận gì, trả gì, hoặc để dữ liệu sai đi thẳng vào nghiệp vụ.",
+    "2": "Có nhắc tới kiểm tra đầu vào hoặc mã lỗi nhưng đặt sai chỗ, để lộ chi tiết nội bộ, hoặc đổi API theo cách làm hỏng client đang dùng.",
+    "3": "Kiểm tra đầu vào, trả mã lỗi hợp lý và tách được lớp API với lớp nghiệp vụ ở trường hợp chính, nhưng chưa nghĩ tới giới hạn, lỗi từng phần hoặc client cũ.",
+    "4": "Hợp đồng rõ ràng và đoán trước được: đầu vào có giới hạn, lỗi có cấu trúc, phân trang ổn định, phản hồi có schema riêng, thay đổi theo hướng thêm vào để client cũ vẫn chạy.",
+    "5": "Như mức 4, và còn nêu cái giá của lựa chọn (con trỏ hay offset, từ chối cả tệp hay lưu một phần), rủi ro như lộ thông tin qua thời gian phản hồi, và cách kiểm chứng hợp đồng bằng test."
   },
   "examples": {
     "question": {
-      "question_id": "SEJ-FEATURE-001-VI",
-      "text": "Bạn sẽ phân biệt trách nhiệm của lớp API và lớp nghiệp vụ khi xây tính năng tạo đơn hàng như thế nào?"
+      "question_id": "SEJ-FEATURE-EN-014-VI",
+      "text": "Bạn phải thêm trường bắt buộc `currency` vào API thanh toán mà các bản app di động cũ đang dùng. Bạn phát triển hợp đồng đầu vào thế nào để không làm hỏng chúng?"
     },
     "2": {
-      "answer": "Lớp API sẽ chịu trách nhiệm tiếp nhận yêu cầu từ người dùng và trả về kết quả cho họ. Sau đó, lớp nghiệp vụ sẽ thực hiện các bước để lưu thông tin đơn hàng vào cơ sở dữ liệu.",
-      "why": "Ứng viên xác định được vai trò cơ bản của API nhưng bỏ sót hoàn toàn việc xác thực dữ liệu đầu vào và tách biệt logic nghiệp vụ để kiểm thử độc lập."
+      "answer": "Em sẽ thêm trường `currency` vào request và kiểm tra, nếu thiếu thì trả lỗi 400 kèm thông báo rõ để client biết mà bổ sung. Sau đó em báo cho đội di động cập nhật app.",
+      "why": "Có kiểm tra đầu vào và báo lỗi rõ, nhưng bắt buộc ngay nên mọi bản app cũ không thanh toán được, đúng điều câu hỏi cần tránh."
     },
     "4": {
-      "answer": "Lớp API đóng vai trò là điểm tiếp nhận, chịu trách nhiệm xử lý các vấn đề về HTTP như mã trạng thái và xác thực định dạng dữ liệu đầu vào cơ bản. Lớp nghiệp vụ sẽ chứa các quy tắc tính toán giá trị đơn hàng và kiểm tra tồn kho, giúp các logic này có thể được kiểm thử độc lập mà không cần phụ thuộc vào giao thức HTTP.",
-      "why": "Ứng viên đã phân biệt tốt trách nhiệm và nhấn mạnh được khả năng kiểm thử độc lập, nhưng chưa đề cập đến việc xử lý lỗi toàn diện hoặc các kịch bản biên cần thiết cho hệ thống."
+      "answer": "Em chưa bắt buộc trường này ngay mà nhận nó như trường không bắt buộc; nếu thiếu thì dùng loại tiền mặc định mà các bản app cũ vẫn ngầm hiểu. App mới gửi `currency` lên thì em kiểm tra theo danh sách mã tiền được hỗ trợ. Khi còn ít người dùng bản cũ, em chuyển sang bắt buộc ở một phiên bản API mới, còn phiên bản cũ giữ nguyên trong thời gian đã báo trước.",
+      "why": "Giữ được client cũ, có giá trị mặc định, kiểm tra và lộ trình phiên bản, nhưng không nói cách kiểm chứng, ví dụ test hợp đồng chạy với request của app cũ."
     }
   },
-  "provenance": "drafted with gemini-3.1-flash-lite (scripts/draft_rubrics.py); reviewed 2026-12-13 with AI assistance (Claude) at the team's request"
+  "provenance": "written 2026-12-23 with AI assistance (Claude); not yet scored by another model (scripts/draft_rubrics.py --calibrate)"
 }

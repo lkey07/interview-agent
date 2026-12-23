@@ -1,0 +1,31 @@
+{
+  "competency_id": "SEJ-DATA",
+  "role": "Software Engineer",
+  "level": "junior",
+  "title": "Dữ liệu và xử lý đồng thời",
+  "description": "Giữ dữ liệu đúng khi nhiều request chạy cùng lúc: giao dịch, khóa, thao tác lặp lại không gây hại, chỉ mục, cache và truy vấn N+1.",
+  "language": "vi",
+  "rubric_version": "kb-rubric-v2",
+  "levels": {
+    "1": "Không nhận ra hai request chạy cùng lúc hay yêu cầu gửi lại có thể làm sai dữ liệu.",
+    "2": "Nhận ra có thể sai nhưng cách xử lý không ngăn được, ví dụ kiểm tra trong mã rồi mới ghi, hoặc nhờ client đừng gửi lại.",
+    "3": "Dùng đúng một cơ chế (giao dịch, ràng buộc duy nhất, khóa lạc quan, chỉ mục, cache có hạn) cho trường hợp chính, nhưng chưa nói điều gì xảy ra khi xung đột hoặc lỗi giữa chừng.",
+    "4": "Đặt việc kiểm tra và ghi vào một bước nguyên tử, xử lý xung đột và lần gửi lại rõ ràng, để việc ngoài cơ sở dữ liệu ra sau khi giao dịch xong, và biết chỉ mục hay cache đổi lấy gì.",
+    "5": "Như mức 4, và còn chỉ ra các trường hợp khó (sự kiện đến sai thứ tự, khóa chéo nhau, cache cũ) cùng cách chứng minh bằng test chạy đồng thời hoặc số liệu truy vấn."
+  },
+  "examples": {
+    "question": {
+      "question_id": "SEJ-FEATURE-EN-018-VI",
+      "text": "Endpoint đổi coupon kiểm tra `used_count < max_uses` trong mã ứng dụng rồi mới tăng `used_count` trong cơ sở dữ liệu. Vì sao các request đồng thời có thể vượt `max_uses`, và bạn gộp chúng thành một bước thế nào?"
+    },
+    "2": {
+      "answer": "Em nghĩ là do hai request cùng đọc `used_count` trước khi request kia kịp tăng, nên cả hai đều thấy còn lượt. Để sửa, em sẽ đọc lại `used_count` thêm một lần ngay trước khi ghi để chắc chắn là chưa vượt.",
+      "why": "Giải thích đúng vì sao vượt giới hạn, nhưng đọc lại thêm lần nữa vẫn để hở khoảng giữa kiểm tra và ghi, nên lỗi còn nguyên."
+    },
+    "4": {
+      "answer": "Hai request cùng đọc được số cũ rồi cùng tăng, vì bước kiểm tra và bước ghi tách rời nhau. Em gộp chúng vào một câu: `UPDATE coupons SET used_count = used_count + 1 WHERE id = ? AND used_count < max_uses`, rồi xem số dòng bị ảnh hưởng. Nếu là 0 thì coupon đã hết lượt và em báo cho người dùng, còn nếu là 1 thì ghi lượt đổi trong cùng giao dịch đó.",
+      "why": "Giải thích đúng, gộp kiểm tra và ghi thành một bước và xử lý cả hai kết quả, nhưng không nói cách chứng minh, ví dụ test cho nhiều request đổi cùng lúc."
+    }
+  },
+  "provenance": "written 2026-12-23 with AI assistance (Claude); not yet scored by another model (scripts/draft_rubrics.py --calibrate)"
+}

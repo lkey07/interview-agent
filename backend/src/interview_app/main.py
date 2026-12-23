@@ -143,7 +143,7 @@ def build_grader(model: ModelPort, settings: CoreSettings, mode: str = "basic", 
     """``basic``: one grader. ``council``: UC-06 panel of three graders plus a moderator.
 
     ``rubric_source`` (UC-11): graders read reference answers through the interview-kb MCP
-    server with the grader token instead of opening the private guidance file.
+    server with the grader token instead of opening the question bank.
 
     For the council, ``rubric_version`` (env ``COUNCIL_RUBRIC_VERSION``) selects the rubric
     and ``agent_models`` (env ``COUNCIL_AGENT_MODELS``) gives some agents a different model,
@@ -173,7 +173,7 @@ def build_grader(model: ModelPort, settings: CoreSettings, mode: str = "basic", 
     mode = (mode or "basic").strip().lower()
     if mode == "basic":
         # UC-05: the single grader reads expected_signals and the competency rubric too, through
-        # the interview-kb MCP server when given (grader identity), else from the private files.
+        # the interview-kb MCP server when given (grader identity), else from the files.
         basic_model = _grading_client(model, settings)
         if rubric_source is not None:
             return BasicGrader(basic_model, settings, rubric_source=rubric_source)

@@ -3,29 +3,29 @@
   "role": "Software Engineer",
   "level": "middle",
   "title": "Độ tin cậy của dịch vụ",
-  "description": "Thiết kế thay đổi có thể vận hành, phân tích lỗi giữa các thành phần và chọn cơ chế giảm rủi ro dựa trên số liệu.",
+  "description": "Giữ dịch vụ chạy được khi phần phụ thuộc chậm hoặc lỗi và khi tải tăng vọt: timeout, thử lại, circuit breaker, cô lập tài nguyên, bỏ tải, SLO và load test.",
   "language": "vi",
-  "rubric_version": "kb-rubric-v1",
+  "rubric_version": "kb-rubric-v2",
   "levels": {
-    "1": "Ứng viên không thể đề xuất phương án thiết kế có tính vận hành hoặc không có khái niệm về việc phân tích lỗi và giảm thiểu rủi ro.",
-    "2": "Ứng viên có hiểu biết sơ lược nhưng gặp sai sót nghiêm trọng trong việc xác định điểm lỗi đơn lẻ hoặc đề xuất các cơ chế giảm rủi ro không phù hợp với hệ thống.",
-    "3": "Ứng viên thiết kế được hệ thống cơ bản, xác định được các lỗi phổ biến và áp dụng các cơ chế giảm rủi ro tiêu chuẩn như retry hoặc timeout nhưng thiếu sự phân tích sâu về tác động.",
-    "4": "Ứng viên thiết kế hệ thống có tính vận hành cao, phân tích được các lỗi giữa các thành phần và lựa chọn cơ chế giảm rủi ro như circuit breaker hoặc bulkhead dựa trên số liệu thực tế.",
-    "5": "Ứng viên thiết kế hệ thống bền bỉ với khả năng tự phục hồi, phân tích lỗi đa tầng chuyên sâu và biện luận rõ ràng về sự đánh đổi giữa các cơ chế giảm rủi ro dựa trên dữ liệu đo lường hiệu năng."
+    "1": "Không nêu được cơ chế nào bảo vệ dịch vụ khi phần phụ thuộc chậm hay khi quá tải.",
+    "2": "Kể tên được cơ chế (timeout, thử lại, circuit breaker) nhưng dùng theo cách làm sự cố nặng hơn, như thử lại ngay và không giới hạn.",
+    "3": "Dùng đúng cơ chế cho trường hợp chính, nhưng chọn giá trị theo cảm tính hoặc không nói người dùng thấy gì khi cơ chế đó kích hoạt.",
+    "4": "Phối hợp các cơ chế có lý do: timeout theo số liệu độ trễ, thử lại có giãn cách ngẫu nhiên và giới hạn, cô lập phần không quan trọng, bỏ tải theo độ ưu tiên, và có phương án giảm cấp.",
+    "5": "Như mức 4, và còn tính tác động lên cả chuỗi dịch vụ (thời hạn chung, tải nhân lên khi thử lại), gắn với SLO, và kiểm chứng bằng load test hoặc thử gây lỗi."
   },
   "examples": {
     "question": {
-      "question_id": "SEM-RELIABILITY-EN-019",
-      "text": "Using the write-through or cache-aside pattern, how can two concurrent read-miss and write operations leave stale data in Redis indefinitely, and what patterns prevent or bound that inconsistency?"
+      "question_id": "SEM-RELIABILITY-001-VI",
+      "text": "Một dịch vụ gọi API bên thứ ba đang chậm dần. Bạn sẽ thiết kế timeout và retry thế nào để tránh làm hệ thống quá tải?"
     },
     "2": {
-      "answer": "If a read operation misses the cache and fetches data from the database, it might write that old data back to the cache after a concurrent update has already finished. This happens because the read and write operations are not synchronized, so the cache ends up holding the old value. To fix this, you should just make sure to delete the cache key whenever you update the database.",
-      "why": "Ứng viên xác định đúng cơ chế gây ra dữ liệu cũ (race condition), nhưng đề xuất giải pháp xóa cache đơn giản là chưa đủ để giải quyết triệt để vấn đề đồng thời và bỏ qua các cơ chế bảo vệ nâng cao."
+      "answer": "Tôi đặt timeout cho lời gọi để không phải chờ mãi, khoảng 30 giây. Nếu hết giờ thì tôi thử lại ngay, tối đa năm lần, vì thường thử lại là sẽ được. Như vậy người dùng ít khi thấy lỗi.",
+      "why": "Có timeout và giới hạn số lần, nhưng timeout quá dài và thử lại ngay năm lần sẽ dồn thêm tải lên bên đang chậm, đúng điều câu hỏi cần tránh."
     },
     "4": {
-      "answer": "The inconsistency occurs when a read-miss fetches an old value from the DB, and then a concurrent write updates the DB and invalidates the cache; the reader then completes its write, putting the stale value back into Redis permanently. To prevent this, you can implement a delayed double-delete strategy or use a lease mechanism where the reader must acquire a token to write back to the cache. Alternatively, using cache versioning with monotonic sequence numbers ensures that an older write operation cannot overwrite a newer value in the cache.",
-      "why": "Ứng viên giải thích chính xác luồng dữ liệu lỗi và đưa ra các giải pháp kỹ thuật tốt (double-delete, lease, versioning), nhưng thiếu phần biện luận về sự đánh đổi giữa các phương án này như yêu cầu của mức 5."
+      "answer": "Tôi lấy p99 bình thường của API đó, ví dụ 800 ms, rồi đặt timeout nhỉnh hơn một chút để luồng xử lý được trả lại sớm. Tôi chỉ thử lại với lỗi tạm thời và thao tác lặp lại được, tối đa hai lần, giãn cách tăng dần có thêm độ lệch ngẫu nhiên. Khi tỷ lệ lỗi vượt ngưỡng thì circuit breaker mở, tôi ngừng gọi một lúc và trả dữ liệu đã lưu hoặc thông báo rõ cho người dùng.",
+      "why": "Chọn giá trị theo số liệu, thử lại có kiểm soát và có phương án giảm cấp, nhưng không nói cách kiểm chứng, ví dụ làm chậm API trong môi trường thử rồi đo."
     }
   },
-  "provenance": "drafted with gemini-3.1-flash-lite (scripts/draft_rubrics.py); reviewed 2026-12-13 with AI assistance (Claude) at the team's request"
+  "provenance": "written 2026-12-23 with AI assistance (Claude); not yet scored by another model (scripts/draft_rubrics.py --calibrate)"
 }

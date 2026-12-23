@@ -1,0 +1,31 @@
+{
+  "competency_id": "SEM-OBSERVE",
+  "role": "Software Engineer",
+  "level": "middle",
+  "title": "Quan sát và xử lý sự cố",
+  "description": "Tìm nguyên nhân sự cố bằng metric, log và trace, thiết kế cảnh báo theo điều người dùng cảm nhận và theo dõi khi triển khai canary.",
+  "language": "vi",
+  "rubric_version": "kb-rubric-v2",
+  "levels": {
+    "1": "Không biết xem số liệu nào, hoặc đoán nguyên nhân mà không có dữ liệu.",
+    "2": "Nhắc tới log hoặc CPU nhưng dừng ở một số liệu không trả lời được câu hỏi, hoặc sửa ngay theo phỏng đoán đầu tiên.",
+    "3": "Xem đúng loại số liệu (độ trễ, tỷ lệ lỗi, mức dùng tài nguyên) và nêu được vài giả thuyết, nhưng chưa nói làm sao loại trừ từng giả thuyết.",
+    "4": "Đi có thứ tự: khoanh vùng theo thời điểm, endpoint và phiên bản, dùng trace để thấy thời gian nằm ở đâu, nhận ra chỗ chờ tài nguyên như connection pool, và giảm thiệt hại trước khi tìm gốc.",
+    "5": "Như mức 4, và còn thấy điều số liệu thông thường che mất (mất dữ liệu âm thầm, trung vị ổn nhưng p99 cao), rồi đổi cảnh báo hoặc cách phát hành để lần sau phát hiện sớm hơn."
+  },
+  "examples": {
+    "question": {
+      "question_id": "SEM-RELIABILITY-003-VI",
+      "text": "Độ trễ p95 tăng ngay sau một bản phát hành, nhưng tỷ lệ lỗi không đổi. Bạn sẽ kiểm tra giả thuyết nào trước?"
+    },
+    "2": {
+      "answer": "Độ trễ tăng thường là do máy chủ thiếu tài nguyên, nên tôi xem CPU và RAM trước, nếu cao thì thêm máy. Tỷ lệ lỗi không đổi nghĩa là mã vẫn chạy đúng, nên tôi nghĩ bản phát hành không phải nguyên nhân.",
+      "why": "Xem tài nguyên là một bước hợp lý, nhưng bỏ qua dấu hiệu rõ nhất là độ trễ tăng ngay sau bản phát hành, nên đi sai hướng."
+    },
+    "4": {
+      "answer": "Vì độ trễ tăng đúng lúc phát hành nên giả thuyết đầu tiên của tôi là thay đổi trong bản đó. Tôi so p95 theo từng endpoint giữa bản cũ và bản mới, rồi mở trace của vài request chậm để xem thời gian nằm ở truy vấn, lời gọi ra ngoài hay chờ connection pool. Nếu ảnh hưởng lớn tới người dùng thì tôi quay lui trước rồi tìm tiếp, còn không thì xem các truy vấn mới hoặc truy vấn không dùng chỉ mục trong bản đó.",
+      "why": "Có thứ tự, so được hai phiên bản, dùng trace và biết quay lui, nhưng không nói sẽ thay đổi gì để lần sau phát hiện sớm hơn, ví dụ phát hành canary có so p95."
+    }
+  },
+  "provenance": "written 2026-12-23 with AI assistance (Claude); not yet scored by another model (scripts/draft_rubrics.py --calibrate)"
+}

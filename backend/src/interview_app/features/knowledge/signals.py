@@ -1,4 +1,4 @@
-"""Confidential expected_signals store backed by QuestionGuidance (INTERVIEW_QUESTION_GUIDANCE_PATH)."""
+"""Confidential expected_signals store backed by QuestionGuidance (the question bank)."""
 
 from __future__ import annotations
 
@@ -35,7 +35,7 @@ def _split_expected_answer(expected_answer: str) -> list[str]:
 
 
 class QuestionSignalsStore:
-    """Resolve expected_signals from confidential QuestionGuidance (INTERVIEW_QUESTION_GUIDANCE_PATH).
+    """Resolve expected_signals from confidential QuestionGuidance.
 
     Never expose this store to the interviewer or scenario planner.
     """

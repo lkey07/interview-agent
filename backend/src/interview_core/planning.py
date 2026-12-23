@@ -40,6 +40,7 @@ from .job_lines import choose_job_lines, is_job_line
 from .live_planning import plan_live_code
 from .llm import Budget, external
 from .openers import (
+    bank_key,
     choose_openers,
     opening_questions,
     recheck_questions,
@@ -482,16 +483,18 @@ class PreparationWorkflow:
 
             focus = question_focus(profile, holder['framework'], config)
             earlier = holder['earlier']
-            known = {question.bank_question_id for question in earlier}
+            known = {bank_key(question.bank_question_id) for question in earlier if question.bank_question_id}
             found = await search(topics, focus, language)
-            have = Counter(q.competency_id for q in found if q.question_id not in known)
+            have = Counter(q.competency_id for q in found if bank_key(q.question_id) not in known)
             if thin := [key for key in topics if have[key] < counts[key]]:
-                # Most rows are English; one that is asked in the other language is translated.
-                found += await search(thin, focus, 'en' if language == 'vi' else 'vi')
+                # A question the bank has only in the other language is translated.
+                here = {bank_key(q.question_id) for q in found}
+                found += [q for q in await search(thin, focus, 'en' if language == 'vi' else 'vi')
+                          if bank_key(q.question_id) not in here]
             warnings = [f'QUESTION_BANK_MISSING:{key}'
                         for key in topics if not any(q.competency_id == key for q in found)]
             # A topic whose bank questions were all asked gets questions written for this interview instead.
-            bank = [q for q in found if q.question_id not in known]
+            bank = [q for q in found if bank_key(q.question_id) not in known]
             rows = Counter(q.competency_id for q in bank)
             readme_warnings, _ = await asyncio.gather(attach_readme(focus), attach_code(topics))
 
@@ -537,7 +540,8 @@ class PreparationWorkflow:
                 left = [q for q in bank if q.question_id not in used]
                 enough = Counter(q.competency_id for q in left)
                 # A question from an earlier interview is better than none.
-                left += [q for q in found if q.question_id in known and enough[q.competency_id] < lost[q.competency_id]]
+                left += [q for q in found
+                         if bank_key(q.question_id) in known and enough[q.competency_id] < lost[q.competency_id]]
                 spare, _ = await bank_questions(lost, left, {})
                 for key, questions in spare.items():
                     from_bank.setdefault(key, []).extend(questions)

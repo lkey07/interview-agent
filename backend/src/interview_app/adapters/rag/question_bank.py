@@ -1,4 +1,4 @@
-"""Retrieve framework and question records from the active private catalog."""
+"""Retrieve framework and question records from the active catalog."""
 import asyncio
 import threading
 import time
@@ -29,7 +29,7 @@ class VectorKnowledgePort:
         self.fallback_count = 0
         self.documents = {}
         # UC-11: questions an administrator approved through the interview-kb review queue. They
-        # live in the database, not in the private catalog files, and are indexed next to them.
+        # live in the database, not in the catalog files, and are indexed next to them.
         self.overlay = {}
         self.semantic = True  # similar_questions ranks by embedding distance
         # PGVector uses a primary key shared across collections.

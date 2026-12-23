@@ -2,30 +2,30 @@
   "competency_id": "DSS-DECISION",
   "role": "Data Science",
   "level": "senior",
-  "title": "Chiến lược và quyết định dựa trên dữ liệu",
-  "description": "Ưu tiên bài toán theo tác động, thiết kế đánh giá đáng tin cậy và xác định khi nào triển khai, xem xét lại hoặc dừng giải pháp.",
+  "title": "Ưu tiên và giá trị kinh doanh",
+  "description": "Chọn bài toán đáng làm, quyết định khi nào cần mô hình, tự xây hay mua, đơn giản hóa hoặc dừng, và thống nhất định nghĩa số liệu giữa các bên.",
   "language": "vi",
-  "rubric_version": "kb-rubric-v1",
+  "rubric_version": "kb-rubric-v2",
   "levels": {
-    "1": "Ứng viên không thể xác định được các vấn đề kinh doanh hoặc đưa ra các quyết định hoàn toàn sai lệch về mặt kỹ thuật và logic.",
-    "2": "Ứng viên có những hiểu biết cơ bản nhưng thường bỏ qua các tác động kinh doanh trọng yếu hoặc không có quy trình đánh giá hiệu quả cho giải pháp.",
-    "3": "Ứng viên biết cách ưu tiên bài toán theo tác động và thiết kế các đánh giá cơ bản, tuy nhiên còn thiếu sự chặt chẽ trong việc ra quyết định triển khai hay dừng dự án.",
-    "4": "Ứng viên thể hiện khả năng ưu tiên bài toán dựa trên giá trị kinh doanh, thiết kế các phương pháp đánh giá đáng tin cậy và đưa ra quyết định triển khai hoặc dừng dự án dựa trên dữ liệu rõ ràng.",
-    "5": "Ứng viên chứng minh tư duy chiến lược sâu sắc bằng cách cân nhắc các đánh đổi kỹ thuật phức tạp, thiết kế hệ thống đánh giá đa chiều và đưa ra quyết định dựa trên dữ liệu để tối ưu hóa giá trị dài hạn cho doanh nghiệp."
+    "1": "Chọn việc theo độ thú vị của kỹ thuật, không nói được ai hưởng lợi và quyết định nào thay đổi.",
+    "2": "Nhắc tới giá trị kinh doanh nhưng không ước lượng, hoặc nhận yêu cầu như được giao dù dữ liệu chưa dùng được.",
+    "3": "Xếp ưu tiên theo tác động và công sức, nêu được rủi ro dữ liệu, nhưng chưa có điểm dừng hoặc chưa so với cách làm không cần mô hình.",
+    "4": "Nối dự án với một quyết định cụ thể, ước lượng giá trị và chi phí vận hành, so với luật đơn giản, và đặt mốc đi tiếp hay dừng theo bằng chứng.",
+    "5": "Như mức 4, và còn đưa các bên tới một định nghĩa chung và người chịu trách nhiệm rõ ràng, nói rõ điều chưa biết, và chọn bước nhỏ nhất giúp bỏ được phương án sai sớm."
   },
   "examples": {
     "question": {
-      "question_id": "DSS-DECISION-EN-014",
-      "text": "What governance criteria should determine whether a production model uses scheduled retraining, drift-triggered retraining, or human-gated promotion?"
+      "question_id": "DSS-DECISION-EN-006-VI",
+      "text": "Giám đốc bán hàng muốn mô hình deep learning chấm điểm khách tiềm năng trong tháng tới, dù nhân viên ghi kết quả vào CRM không đều. Bạn xác định phạm vi và đổi hướng kế hoạch thế nào?"
     },
     "2": {
-      "answer": "I would choose scheduled retraining for most models because it is easier to maintain and keeps the pipeline predictable. If the performance drops significantly, we can just manually trigger a retraining process to fix the issue. I do not think human-gated promotion is necessary unless the model is dealing with sensitive user data.",
-      "why": "Ứng viên nhận diện được phương pháp đào tạo định kỳ nhưng bỏ qua các rủi ro vận hành và không đề cập đến quy trình kiểm tra tự động trước khi triển khai, thể hiện sự thiếu sót trong quy trình đánh giá hiệu quả."
+      "answer": "Tôi sẽ giải thích rằng deep learning cần nhiều dữ liệu nên một tháng là không đủ, và xin thêm khoảng ba tháng. Trong thời gian đó tôi thử vài kiến trúc mạng khác nhau trên dữ liệu hiện có để chọn mô hình tốt nhất.",
+      "why": "Thấy đúng là một tháng không khả thi, nhưng không đụng tới vấn đề gốc là kết quả trong CRM ghi không đều và vẫn giữ nguyên lời giải deep learning."
     },
     "4": {
-      "answer": "I decide the retraining strategy based on the volatility of the data; scheduled retraining works for stable seasonal patterns, while drift-triggered retraining is essential for volatile regimes to prevent performance decay. For high-impact or regulated domains, I implement human-gated promotion to ensure oversight. Regardless of the trigger, I always mandate automated pre-promotion checks like schema validation and canary testing to ensure the new model is safe for production.",
-      "why": "Ứng viên thể hiện khả năng ra quyết định dựa trên dữ liệu và các kịch bản cụ thể, tuy nhiên chưa đề cập đến việc cân nhắc đánh đổi giữa chi phí vận hành và rủi ro của sự lỗi thời (staleness) như yêu cầu của mức 5."
+      "answer": "Tôi hỏi giám đốc muốn thay đổi quyết định nào, ví dụ mỗi ngày nhân viên gọi ai trước. Với mục tiêu đó, trong tháng này tôi làm một bảng điểm theo vài luật rõ ràng như ngành, quy mô và lần liên hệ gần nhất, rồi so tỷ lệ chốt của nhóm điểm cao với cách gọi hiện tại. Song song, tôi thống nhất với đội bán hàng hai trường kết quả bắt buộc trong CRM, vì chưa có nhãn đúng thì mô hình nào cũng học sai. Sau sáu tuần, nếu dữ liệu ghi đủ trên 80% và bảng điểm có ích, ta mới bàn tới mô hình học máy.",
+      "why": "Nối với quyết định thật, có phương án đơn giản, sửa gốc dữ liệu và có mốc đi tiếp, nhưng không nói ai chịu trách nhiệm cho chất lượng dữ liệu CRM về lâu dài."
     }
   },
-  "provenance": "drafted with gemini-3.1-flash-lite (scripts/draft_rubrics.py); reviewed 2026-12-13 with AI assistance (Claude) at the team's request"
+  "provenance": "written 2026-12-23 with AI assistance (Claude); not yet scored by another model (scripts/draft_rubrics.py --calibrate)"
 }

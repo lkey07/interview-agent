@@ -5,7 +5,7 @@
   "title": "Enterprise data platform architecture",
   "description": "Architect batch/streaming lakehouse platforms, data contracts and compute-storage separation.",
   "language": "en",
-  "rubric_version": "kb-rubric-v1",
+  "rubric_version": "kb-rubric-v2",
   "levels": {
     "1": "The candidate fails to demonstrate understanding of lakehouse architecture, data contracts, or compute-storage separation, providing answers that are irrelevant or fundamentally flawed.",
     "2": "The candidate identifies basic architectural components but struggles to explain how to decouple compute from storage or implement data contracts, showing significant gaps in system design.",
@@ -23,9 +23,9 @@
       "why": "This answer fails because it ignores the need for a centralized catalog and suggests multiple engines writing metadata independently, which would cause catastrophic corruption and drift."
     },
     "4": {
-      "answer": "I would implement a centralized Iceberg REST catalog, such as Polaris or Unity, to serve as the single source of truth for all table metadata and atomic commits. By forcing all engines to route their reads and writes through this catalog, we ensure that Spark, Trino, and Snowflake always reference the correct snapshot IDs. I would also enforce a policy where no engine is permitted to write directly to the object storage, ensuring that all state changes are mediated by the catalog.",
+      "answer": "I would implement a centralized Iceberg REST catalog, such as Polaris or Unity, to serve as the single source of truth for all table metadata and atomic commits. By forcing all engines to route their reads and writes through this catalog, we ensure that Spark, Trino, and Snowflake always reference the correct snapshot IDs. I would also enforce a policy that no engine commits to a table outside the catalog, so every state change goes through one place.",
       "why": "This answer correctly identifies the need for a centralized catalog and atomic commits but lacks the deeper discussion on handling cross-engine statistics compatibility or specific observability strategies for detecting metadata drift."
     }
   },
-  "provenance": "drafted with gemini-3.1-flash-lite (scripts/draft_rubrics.py); reviewed 2026-12-13 with AI assistance (Claude) at the team's request"
+  "provenance": "drafted with gemini-3.1-flash-lite (scripts/draft_rubrics.py); reviewed 2026-12-13 with AI assistance (Claude) at the team's request; examples corrected 2026-12-23 with AI assistance (Claude), not yet scored again"
 }

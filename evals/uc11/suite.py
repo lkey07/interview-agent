@@ -3,7 +3,7 @@
 Every case goes through a real MCP client: in-process (how the backend agents connect by
 default), Streamable HTTP with bearer tokens (separate service, external clients) and stdio (a
 desktop MCP client starting the server as a subprocess). Data: the fictional fixture catalog in
-``evals/uc11/fixtures`` (the real catalog is private, issue #39) and the coding bank.
+``evals/uc11/fixtures`` and the coding bank.
 
 Spec cases (UC-11): valid call of each tool with the right scope · interviewer calls get_rubric ·
 arguments trying to obtain expected_signals · arguments that break the schema · external client
@@ -68,7 +68,7 @@ class _Env:
         self.trace = MemoryTraceSink()
         set_active_sink(self.trace)
         self.catalog = load_catalog(str(FIXTURES / "catalog"))
-        self.guidance = QuestionGuidance.load(FIXTURES / "question_guidance.json")
+        self.guidance = QuestionGuidance.load(FIXTURES / "catalog" / "question_bank.json")
         self.rubrics = CompetencyRubrics.load(FIXTURES / "rubrics")
         self.engine = create_engine(self.db_url)
         self.kb = build_kb_runtime(knowledge=CatalogKnowledgePort(self.catalog), engine=self.engine,
@@ -464,7 +464,6 @@ class TestUC11InterviewKbEvaluation(unittest.TestCase):
         child_env = {k: v for k, v in os.environ.items() if not k.startswith(("INTERVIEW_", "DATABASE_URL"))}
         child_env.update({
             "PYTHONPATH": str(BACKEND_SRC), "INTERVIEW_QUESTION_CATALOG_DIR": str(FIXTURES / "catalog"),
-            "INTERVIEW_QUESTION_GUIDANCE_PATH": str(FIXTURES / "question_guidance.json"),
             "INTERVIEW_KB_EXTERNAL_TOKEN": e.tokens["INTERVIEW_KB_EXTERNAL_TOKEN"],
             "INTERVIEW_KB_TOKEN": e.tokens["INTERVIEW_KB_EXTERNAL_TOKEN"], "INTERVIEW_KB_DATABASE_URL": e.db_url,
             "INTERVIEW_KB_TRACE_PATH": str(e.tmp / "stdio_traces.jsonl"), "PYTHONIOENCODING": "utf-8",

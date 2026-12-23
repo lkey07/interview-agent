@@ -68,10 +68,6 @@ services:
       GEMINI_EMBEDDING_MODEL: ${GEMINI_EMBEDDING_MODEL:-gemini-embedding-001}
       INTERVIEW_VECTOR_COLLECTION: ${INTERVIEW_VECTOR_COLLECTION:-interview_sources_gemini}
       INTERVIEW_KNOWLEDGE_COLLECTION: ${INTERVIEW_KNOWLEDGE_COLLECTION:-interview_knowledge_v2}
-      # Private grading guidance, shared outside git; empty = graders run without reference answers.
-      INTERVIEW_QUESTION_GUIDANCE_PATH: ${INTERVIEW_QUESTION_GUIDANCE_PATH:-}
-      # Private question catalog (questions + frameworks), shared outside git; required.
-      INTERVIEW_QUESTION_CATALOG_DIR: ${INTERVIEW_QUESTION_CATALOG_DIR:-/app/private/catalog}
       LOCAL_TOKEN_SECRET: ${LOCAL_TOKEN_SECRET:-}
       ADMIN_EMAIL: ${ADMIN_EMAIL:-}
       ADMIN_PASSWORD: ${ADMIN_PASSWORD:-}
@@ -134,7 +130,6 @@ services:
       - "${BACKEND_PORT:-8000}:8000"
     volumes:
       - ./backend/src:/app/backend/src
-      - ./private:/app/private:ro
       - ./data/knowledge:/app/data/knowledge:ro
       - ./skills:/app/skills:ro
       - hf_cache:/app/.cache/huggingface
@@ -158,8 +153,6 @@ services:
       LLM_BASE_URL: ${LLM_BASE_URL:-}
       LLM_API_KEY: ${LLM_API_KEY:-}
       INTERVIEW_KNOWLEDGE_COLLECTION: ${INTERVIEW_KNOWLEDGE_COLLECTION:-interview_knowledge_v2}
-      INTERVIEW_QUESTION_GUIDANCE_PATH: ${INTERVIEW_QUESTION_GUIDANCE_PATH:-}
-      INTERVIEW_QUESTION_CATALOG_DIR: ${INTERVIEW_QUESTION_CATALOG_DIR:-/app/private/catalog}
       INTERVIEW_KB_INTERVIEWER_TOKEN: ${INTERVIEW_KB_INTERVIEWER_TOKEN:-}
       INTERVIEW_KB_GRADER_TOKEN: ${INTERVIEW_KB_GRADER_TOKEN:-}
       INTERVIEW_KB_EXTERNAL_TOKEN: ${INTERVIEW_KB_EXTERNAL_TOKEN:-}
@@ -170,7 +163,6 @@ services:
       - "${INTERVIEW_KB_PORT:-8765}:8765"
     volumes:
       - ./backend/src:/app/backend/src
-      - ./private:/app/private:ro
       - ./data/knowledge:/app/data/knowledge:ro
     restart: unless-stopped
 

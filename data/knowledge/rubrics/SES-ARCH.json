@@ -2,30 +2,30 @@
   "competency_id": "SES-ARCH",
   "role": "Software Engineer",
   "level": "senior",
-  "title": "Kiến trúc và quyết định kỹ thuật",
-  "description": "Dẫn dắt quyết định kiến trúc theo ràng buộc kinh doanh, xác định điểm đánh đổi và thiết kế chuyển đổi có thể đảo ngược.",
+  "title": "Ranh giới và kiểu kiến trúc",
+  "description": "Chọn ranh giới giữa các phần của hệ thống và kiểu kiến trúc (monolith có module, microservice, sự kiện, CQRS, nhiều khách thuê, nhiều vùng) theo ràng buộc về đội ngũ, dữ liệu và vận hành.",
   "language": "vi",
-  "rubric_version": "kb-rubric-v1",
+  "rubric_version": "kb-rubric-v2",
   "levels": {
-    "1": "Ứng viên không thể đưa ra giải pháp kiến trúc hoặc đề xuất các thiết kế không phù hợp với yêu cầu kinh doanh cơ bản.",
-    "2": "Ứng viên đưa ra giải pháp nhưng thiếu sự cân nhắc về các ràng buộc kinh doanh hoặc không nhận diện được các điểm đánh đổi kỹ thuật quan trọng.",
-    "3": "Ứng viên thiết kế được hệ thống cơ bản đáp ứng yêu cầu, tuy nhiên việc phân tích các điểm đánh đổi (trade-offs) còn sơ sài và thiếu kế hoạch cho tính linh hoạt của kiến trúc.",
-    "4": "Ứng viên thiết kế kiến trúc hệ thống vững chắc, phân tích rõ ràng các điểm đánh đổi giữa hiệu năng và chi phí, đồng thời đề xuất được các phương án chuyển đổi có thể đảo ngược.",
-    "5": "Ứng viên dẫn dắt các quyết định kiến trúc phức tạp dựa trên ràng buộc kinh doanh dài hạn, phân tích sâu sắc các điểm đánh đổi và thiết kế cấu trúc hệ thống có khả năng thích ứng cao với sự thay đổi."
+    "1": "Chọn kiến trúc theo trào lưu, không nối được với bài toán hay ràng buộc nào.",
+    "2": "Nêu đúng vài ưu điểm của một kiểu kiến trúc nhưng bỏ qua cái giá chính, ví dụ tách microservice mà không nhắc tới dữ liệu dùng chung, độ trễ hay vận hành.",
+    "3": "So sánh đúng hai phương án ở mức chung, nhưng chưa hỏi số liệu hoặc ràng buộc nào sẽ quyết định, và nói chung chung về dữ liệu.",
+    "4": "Chọn ranh giới theo nghiệp vụ, quyền sở hữu dữ liệu và cách các đội phát hành, xét phương án đơn giản hơn trước, và nói rõ điều phải chấp nhận về nhất quán, độ trễ, vận hành.",
+    "5": "Như mức 4, và còn đưa ra bằng chứng hoặc ngưỡng khiến mình đổi quyết định, các bước đi dần có điểm dừng, và cách đo xem kiến trúc mới có giải quyết vấn đề ban đầu."
   },
   "examples": {
     "question": {
-      "question_id": "SES-ARCH-EN-021",
-      "text": "You are expanding a payment ledger platform into two geographic regions with strict data-residency laws and a 15-minute RTO. How do you compare active-active versus regional-sharded active-passive architectures?"
+      "question_id": "SES-ARCH-001-VI",
+      "text": "Ba nhóm cùng sửa một hệ thống monolith và thường chặn nhau khi phát hành. Bạn dựa vào thông tin nào để quyết định có cần tách dịch vụ?"
     },
     "2": {
-      "answer": "I would choose an active-active architecture because it provides the best availability and ensures that users in both regions can access their data with minimal latency. We can simply replicate the database across both regions to ensure that if one goes down, the other takes over immediately to meet the 15-minute RTO.",
-      "why": "Ứng viên đề xuất kiến trúc active-active mà không nhận diện được rằng việc sao chép dữ liệu PII giữa các khu vực sẽ vi phạm luật cư trú dữ liệu, cho thấy sự thiếu hụt nghiêm trọng về ràng buộc kinh doanh."
+      "answer": "Khi ba nhóm chặn nhau thì tôi nghĩ nên tách thành microservice, mỗi nhóm một service để phát hành độc lập. Thông tin tôi cần là mỗi nhóm đang làm tính năng nào, để chia service theo nhóm. Tách xong thì các nhóm không còn phải chờ nhau nữa.",
+      "why": "Thấy đúng lợi ích phát hành độc lập, nhưng quyết định trước khi tìm nguyên nhân và không nhắc tới dữ liệu dùng chung hay chi phí vận hành, nên kết luận thiếu cơ sở."
     },
     "4": {
-      "answer": "Given the strict data-residency laws, I would implement a regional-sharded active-passive architecture where each region acts as a self-contained cell to ensure ledger data never leaves its jurisdiction. Within each region, I would use multi-AZ replication with automated failover to satisfy the 15-minute RTO while maintaining deterministic routing to the home region. This approach avoids the complexity of global conflict resolution while keeping the system highly available and compliant.",
-      "why": "Ứng viên đã giải quyết tốt vấn đề cư trú dữ liệu và RTO thông qua kiến trúc regional-sharded, tuy nhiên chưa đề cập đến việc thiết kế các bất biến (invariants) cho sổ cái để đảm bảo tính nhất quán khi xảy ra lỗi."
+      "answer": "Tôi bắt đầu từ chỗ các nhóm chặn nhau: xem lịch sử phát hành để biết bao nhiêu lần bị chậm do test chung, do xung đột mã hay do dùng chung bảng. Nếu phần lớn là quy trình thì feature flag, chia module rõ và pipeline nhanh hơn sẽ rẻ hơn nhiều so với tách service. Tôi chỉ tách khi một phần có ranh giới nghiệp vụ và dữ liệu riêng, có nhu cầu mở rộng khác, và nhóm có đủ người trực vận hành. Khi tách, tôi chấp nhận mất giao dịch chung và thêm độ trễ mạng.",
+      "why": "Tìm nguyên nhân trước, xét phương án rẻ hơn và nêu rõ cái giá, nhưng không đặt mục tiêu đo được để biết sau khi tách thì việc phát hành có nhanh hơn không."
     }
   },
-  "provenance": "drafted with gemini-3.1-flash-lite (scripts/draft_rubrics.py); reviewed 2026-12-13 with AI assistance (Claude) at the team's request"
+  "provenance": "written 2026-12-23 with AI assistance (Claude); not yet scored by another model (scripts/draft_rubrics.py --calibrate)"
 }

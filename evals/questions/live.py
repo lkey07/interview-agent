@@ -1,6 +1,6 @@
 """Do the questions fit the candidate and the job? One preparation per CV and job description, with the real model.
 
-    LLM_API_KEY=... LLM_MODEL=... INTERVIEW_QUESTION_CATALOG_DIR=... python evals/questions/live.py
+    LLM_API_KEY=... LLM_MODEL=... python evals/questions/live.py
 
 The twelve fictional pairs in pairs.json list in advance what an interviewer should talk about: the pieces of
 work in the CV and the requirements of the job, each with the words that give it away in a question.

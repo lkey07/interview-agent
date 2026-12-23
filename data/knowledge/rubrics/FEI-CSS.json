@@ -1,0 +1,31 @@
+{
+  "competency_id": "FEI-CSS",
+  "role": "Frontend Engineer",
+  "level": "intern",
+  "title": "CSS và bố cục đáp ứng",
+  "description": "Giải thích box model, vị trí, độ ưu tiên, stacking context, Flexbox và Grid, đơn vị đo, và tìm nguyên nhân bố cục vỡ trên màn hình nhỏ.",
+  "language": "vi",
+  "rubric_version": "kb-rubric-v2",
+  "levels": {
+    "1": "Không giải thích được thuộc tính CSS được hỏi làm gì.",
+    "2": "Biết tên thuộc tính nhưng hiểu sai cách nó hoạt động, ví dụ cho rằng `z-index` lớn luôn nằm trên cùng, hoặc sửa bằng cách thêm `!important` hay ẩn phần tràn.",
+    "3": "Giải thích đúng ý chính và chọn được Flexbox hay Grid cho bố cục đơn giản, nhưng chưa nói vì sao hoặc bỏ sót một trường hợp.",
+    "4": "Giải thích đúng cơ chế (kích thước gồm những gì, phần tử định vị theo đâu, luật nào thắng), chọn bố cục có lý do, và tìm đúng phần tử gây lỗi bằng DevTools.",
+    "5": "Như mức 4, và còn tính tới màn hình nhỏ, người phóng to chữ, nội dung dài hay số lần trình duyệt tính lại bố cục, và kiểm tra ở nhiều bề rộng."
+  },
+  "examples": {
+    "question": {
+      "question_id": "Q_02148-VI",
+      "text": "Giải thích những khác biệt chính giữa CSS Flexbox và CSS Grid."
+    },
+    "2": {
+      "answer": "Flexbox với Grid đều để sắp xếp bố cục. Em hay dùng Flexbox để căn giữa phần tử. Grid thì em nghĩ là bản mới hơn nên thay thế Flexbox, dùng Grid cho mọi chỗ là được.",
+      "why": "Đúng là cả hai dùng để bố cục và Flexbox tiện để căn giữa, nhưng sai khi cho rằng Grid thay thế Flexbox, và không nêu khác biệt một chiều với hai chiều."
+    },
+    "4": {
+      "answer": "Flexbox sắp xếp theo một chiều, theo hàng hoặc theo cột, và kích thước phần tử co giãn theo nội dung. Grid chia theo cả hàng và cột cùng lúc, em định nghĩa khung trước rồi đặt phần tử vào ô. Vì vậy em dùng Flexbox cho thanh menu hay nhóm nút, dùng Grid cho khung trang hay lưới thẻ sản phẩm. Hai cái dùng chung được, ví dụ mỗi ô của Grid lại là một Flexbox.",
+      "why": "Nêu đúng khác biệt một chiều và hai chiều, có ví dụ và biết kết hợp, nhưng không nói bố cục co lại thế nào trên màn hình nhỏ, như `flex-wrap` hay `auto-fit` với `minmax`."
+    }
+  },
+  "provenance": "written 2026-12-23 with AI assistance (Claude); not yet scored by another model (scripts/draft_rubrics.py --calibrate)"
+}

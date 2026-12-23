@@ -1,0 +1,31 @@
+{
+  "competency_id": "FEI-JS",
+  "role": "Frontend Engineer",
+  "level": "intern",
+  "title": "JavaScript cơ bản",
+  "description": "Giải thích biến, closure, `this`, sự kiện DOM, event loop, Promise và state trong React, rồi dự đoán đúng đoạn mã ngắn chạy ra sao.",
+  "language": "vi",
+  "rubric_version": "kb-rubric-v2",
+  "levels": {
+    "1": "Không giải thích được khái niệm được hỏi hoặc đoán sai đoạn mã đơn giản.",
+    "2": "Nhớ được định nghĩa nhưng áp dụng sai, ví dụ cho rằng `fetch` tự báo lỗi khi máy chủ trả 404 hoặc `const` làm đối tượng không đổi được.",
+    "3": "Giải thích đúng ý chính và đoán đúng trường hợp thường gặp, nhưng chưa nói cơ chế phía sau như thứ tự microtask hay nơi sự kiện nổi lên.",
+    "4": "Giải thích đúng cơ chế và dùng nó để tìm lỗi: sự kiện nổi lên thẻ cha, closure giữ biến, promise bị từ chối được bắt ở đâu.",
+    "5": "Như mức 4, và còn so các cách sửa và nêu hệ quả của từng cách, ví dụ `stopPropagation` che mất sự kiện với phần khác, hoặc cách kiểm chứng bằng đoạn mã ngắn."
+  },
+  "examples": {
+    "question": {
+      "question_id": "FEI-WEB-EN-007-VI",
+      "text": "Trong một thẻ sản phẩm bấm được có nút Xóa. Khi bấm Xóa, trang chi tiết sản phẩm cũng mở ra. Bạn tìm nguyên nhân và sửa thế nào?"
+    },
+    "2": {
+      "answer": "Em nghĩ do nút Xóa nằm đè lên thẻ nên trình duyệt bấm trúng cả hai chỗ cùng lúc. Em sẽ dời nút Xóa ra ngoài thẻ sản phẩm để không bị bấm nhầm nữa.",
+      "why": "Dời nút ra ngoài có thể làm hết lỗi, nhưng giải thích sai: trang mở ra vì sự kiện click nổi từ nút lên thẻ cha, không phải vì bấm trúng hai chỗ."
+    },
+    "4": {
+      "answer": "Khi bấm nút Xóa, sự kiện click chạy ở nút trước rồi nổi lên thẻ sản phẩm, nên hàm mở trang chi tiết của thẻ cũng chạy. Để chắc chắn, em đặt breakpoint ở hàm của thẻ và xem `event.target` có phải nút Xóa không. Em sửa bằng cách gọi `event.stopPropagation()` trong hàm của nút, hoặc ở hàm của thẻ kiểm tra nếu `event.target` nằm trong nút thì bỏ qua.",
+      "why": "Giải thích đúng event bubbling, kiểm chứng được và có hai cách sửa, nhưng không nói hệ quả của từng cách, ví dụ `stopPropagation` che sự kiện với phần khác của trang."
+    }
+  },
+  "provenance": "written 2026-12-23 with AI assistance (Claude); not yet scored by another model (scripts/draft_rubrics.py --calibrate)"
+}

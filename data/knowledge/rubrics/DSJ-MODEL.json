@@ -1,0 +1,31 @@
+{
+  "competency_id": "DSJ-MODEL",
+  "role": "Data Science",
+  "level": "junior",
+  "title": "Baseline, đặc trưng và mô hình",
+  "description": "Bắt đầu từ baseline, tạo đặc trưng từ dữ liệu thô, chọn giữa mô hình tuyến tính và cây, xử lý overfitting và giải thích dự đoán cho người khác.",
+  "language": "vi",
+  "rubric_version": "kb-rubric-v2",
+  "levels": {
+    "1": "Không giải thích được vì sao chọn mô hình, hoặc bỏ qua bước so với cách làm đơn giản.",
+    "2": "Biết tên mô hình và kỹ thuật nhưng chọn theo thói quen, hoặc xử lý sai dấu hiệu overfitting, ví dụ tăng độ phức tạp khi điểm validation đã kém xa điểm train.",
+    "3": "Có baseline và chọn mô hình hợp lý, nhận ra overfitting, nhưng việc tạo đặc trưng hoặc chọn tham số còn chung chung.",
+    "4": "Chọn baseline có nghĩa với bài toán, tạo đặc trưng phù hợp từng kiểu cột, chỉnh tham số bằng điểm validation và nêu được vì sao mô hình này hợp hơn mô hình kia.",
+    "5": "Như mức 4, và còn cân độ chính xác thêm được với chi phí vận hành và khả năng giải thích, kiểm tra chênh lệch có vượt độ nhiễu không, và biết giới hạn của cách giải thích dự đoán."
+  },
+  "examples": {
+    "question": {
+      "question_id": "DSJ-VALIDATE-003-VI",
+      "text": "Bạn sẽ chọn mô hình baseline cho dự đoán giá bán nhà dựa trên nguyên tắc nào?"
+    },
+    "2": {
+      "answer": "Baseline là mô hình đầu tiên để so sánh. Em chọn luôn gradient boosting vì nó thường cho kết quả cao nhất với dữ liệu bảng, rồi các mô hình sau so với nó.",
+      "why": "Hiểu baseline dùng để so sánh, nhưng chọn ngay mô hình phức tạp nên không biết phần phức tạp đem lại bao nhiêu so với cách đơn giản."
+    },
+    "4": {
+      "answer": "Em muốn baseline đơn giản, dễ giải thích và phản ánh cách người ta đang định giá. Với giá nhà, em lấy giá trung vị mỗi mét vuông của từng khu vực nhân với diện tích, rồi thêm hồi quy tuyến tính với vài đặc trưng như số phòng và tuổi nhà. Cả hai được đo bằng cùng cách chia dữ liệu và cùng chỉ số MAE với các mô hình sau. Mô hình phức tạp hơn chỉ đáng dùng nếu nó giảm sai số rõ rệt so với mức này.",
+      "why": "Baseline có nghĩa với bài toán, so công bằng và có tiêu chí cho mô hình sau, nhưng không nói làm sao biết mức giảm sai số vượt quá độ nhiễu giữa các lần chia."
+    }
+  },
+  "provenance": "written 2026-12-23 with AI assistance (Claude); not yet scored by another model (scripts/draft_rubrics.py --calibrate)"
+}

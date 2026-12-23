@@ -1,0 +1,123 @@
+{
+  "version": "uc11-fixture-v1",
+  "questions": [
+    {
+      "question_id": "FX-BE-API-001",
+      "role": "Backend Engineer",
+      "level": "junior",
+      "competency_id": "be_junior_api",
+      "type": "technical",
+      "language": "en",
+      "difficulty": "easy",
+      "text": "What is the difference between PUT and PATCH in a REST API?",
+      "expected_signals": [
+        "PUT replaces the whole resource; PATCH changes only the given fields.",
+        "PUT is idempotent; PATCH is not necessarily idempotent."
+      ],
+      "follow_up_hints": [
+        "What happens if a PUT body omits a field?"
+      ]
+    },
+    {
+      "question_id": "FX-BE-API-002",
+      "role": "Backend Engineer",
+      "level": "junior",
+      "competency_id": "be_junior_api",
+      "type": "technical",
+      "language": "en",
+      "difficulty": "medium",
+      "text": "Which status code should an endpoint return when the request body fails validation, and why?",
+      "expected_signals": [
+        "400 or 422 for a body that fails validation.",
+        "Return which fields failed so the client can fix the request."
+      ],
+      "follow_up_hints": [
+        "How do you format the error response?"
+      ]
+    },
+    {
+      "question_id": "FX-BE-API-003",
+      "role": "Backend Engineer",
+      "level": "junior",
+      "competency_id": "be_junior_api",
+      "type": "situational",
+      "language": "vi",
+      "difficulty": "medium",
+      "text": "Khách hàng gửi lại cùng một yêu cầu thanh toán hai lần vì mạng chập chờn. Bạn thiết kế API thế nào để không trừ tiền hai lần?",
+      "expected_signals": [
+        "Dùng idempotency key do client gửi.",
+        "Lưu kết quả lần đầu và trả lại cho yêu cầu lặp."
+      ],
+      "follow_up_hints": [
+        "Khóa idempotency nên hết hạn khi nào?"
+      ]
+    },
+    {
+      "question_id": "FX-BE-SQL-001",
+      "role": "Backend Engineer",
+      "level": "junior",
+      "competency_id": "be_junior_sql",
+      "type": "technical",
+      "language": "en",
+      "difficulty": "easy",
+      "text": "When does adding an index on a column speed up a query, and when can it slow writes down?",
+      "expected_signals": [
+        "Index helps selective filters, joins and sorting on that column.",
+        "Each insert or update must also maintain the index."
+      ],
+      "follow_up_hints": []
+    },
+    {
+      "question_id": "FX-BE-SQL-002",
+      "role": "Backend Engineer",
+      "level": "junior",
+      "competency_id": "be_junior_sql",
+      "type": "technical",
+      "language": "en",
+      "difficulty": "hard",
+      "text": "Explain the N+1 query problem and two ways to avoid it.",
+      "expected_signals": [],
+      "follow_up_hints": []
+    },
+    {
+      "question_id": "FX-QA-TD-001",
+      "role": "QA Engineer",
+      "level": "junior",
+      "competency_id": "qa_junior_testdesign",
+      "type": "technical",
+      "language": "en",
+      "difficulty": "easy",
+      "text": "How do you choose boundary values for an age field that accepts 18 to 60?",
+      "expected_signals": [
+        "Test 17, 18, 19 and 59, 60, 61."
+      ],
+      "follow_up_hints": [
+        "What about non-numeric input?"
+      ]
+    },
+    {
+      "question_id": "FX-QA-TD-002",
+      "role": "QA Engineer",
+      "level": "junior",
+      "competency_id": "qa_junior_testdesign",
+      "type": "behavioral",
+      "language": "vi",
+      "difficulty": "medium",
+      "text": "Kể về một lần bạn tìm ra lỗi nghiêm trọng ngay trước ngày phát hành. Bạn đã làm gì?",
+      "expected_signals": [],
+      "follow_up_hints": []
+    },
+    {
+      "question_id": "FX-QA-AU-001",
+      "role": "QA Engineer",
+      "level": "middle",
+      "competency_id": "qa_middle_automation",
+      "type": "technical",
+      "language": "en",
+      "difficulty": "medium",
+      "text": "How do you make flaky end-to-end tests stable without hiding real failures?",
+      "expected_signals": [],
+      "follow_up_hints": []
+    }
+  ]
+}

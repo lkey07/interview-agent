@@ -1,8 +1,7 @@
-"""Reviewed records for the interviewer's retrieval collection.
+"""The question bank and the competency framework of ``data/knowledge``, as the interviewer sees them.
 
-The questions and competency frameworks are private (issue #39): they are kept out of git and
-the image, and ``INTERVIEW_QUESTION_CATALOG_DIR`` points to the folder shared separately
-(mounted read-only in Docker) that holds ``catalog_frameworks.json`` and ``catalog_questions.json``.
+``INTERVIEW_QUESTION_CATALOG_DIR`` names another folder with the same two files (tests and evals). The bank
+also holds what a good answer says; only graders read that (adapters/grading/rubric.py).
 """
 import json
 import os
@@ -18,12 +17,13 @@ from interview_core.contracts import (
 )
 
 CATALOG_DIR_ENV = "INTERVIEW_QUESTION_CATALOG_DIR"
-FRAMEWORKS_FILE = "catalog_frameworks.json"
-QUESTIONS_FILE = "catalog_questions.json"
+DEFAULT_DIR = Path(__file__).resolve().parents[5] / "data" / "knowledge"
+FRAMEWORKS_FILE = "competency_frameworks.json"
+QUESTIONS_FILE = "question_bank.json"
+GRADERS_ONLY = {"expected_signals", "follow_up_hints"}
 
 
 class CatalogQuestion(BankQuestion):
-    origin_id: str = Field(min_length=1)
     role: str = Field(min_length=1)
     difficulty: Literal["easy", "medium", "hard"]
 
@@ -63,18 +63,33 @@ class KnowledgeCatalog:
                 raise ValueError(f"Invalid catalog question {q.question_id}")
 
 
+def catalog_dir() -> Path:
+    return Path(os.getenv(CATALOG_DIR_ENV, "").strip() or DEFAULT_DIR)
+
+
+def read_bank(path) -> tuple[str, list[dict]]:
+    """The version of a bank file and its questions, the Vietnamese version of a question as one of its own."""
+    bank = json.loads(Path(path).read_text(encoding="utf-8"))
+    rows = []
+    for row in bank["questions"]:
+        vietnamese = row.pop("text_vi", None)
+        rows.append(row)
+        if vietnamese:
+            rows.append({**row, "question_id": row["question_id"].removesuffix("-EN") + "-VI", "language": "vi",
+                         "text": vietnamese})
+    return bank["version"], rows
+
+
 def load_catalog(directory=None):
-    """Read the private catalog folder; a missing or malformed catalog raises instead of running empty."""
-    directory = directory or os.getenv(CATALOG_DIR_ENV, "").strip()
-    if not directory:
-        raise ValueError(f"{CATALOG_DIR_ENV} is not set; point it to the private question catalog folder")
-    root = Path(directory)
+    """Read the catalog folder; a missing or malformed catalog raises instead of running empty."""
+    root = Path(directory) if directory else catalog_dir()
     try:
-        framework = json.loads((root / FRAMEWORKS_FILE).read_text(encoding="utf-8-sig"))
-        questions = json.loads((root / QUESTIONS_FILE).read_text(encoding="utf-8-sig"))
+        framework = json.loads((root / FRAMEWORKS_FILE).read_text(encoding="utf-8"))
+        version, rows = read_bank(root / QUESTIONS_FILE)
         return KnowledgeCatalog(
             framework["version"], [CatalogCompetency.model_validate(c) for c in framework["competencies"]],
-            [CatalogQuestion.model_validate(q) for q in questions],
+            [CatalogQuestion(bank_version=version, **{k: v for k, v in row.items() if k not in GRADERS_ONLY})
+             for row in rows],
         )
     except (OSError, ValueError, KeyError, TypeError) as exc:
         raise ValueError(f"Cannot read question catalog in {root}: {exc}") from exc

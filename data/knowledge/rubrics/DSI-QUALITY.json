@@ -1,0 +1,31 @@
+{
+  "competency_id": "DSI-QUALITY",
+  "role": "Data Science",
+  "level": "intern",
+  "title": "Chất lượng dữ liệu và SQL",
+  "description": "Kiểm tra dữ liệu thiếu, trùng và bất thường trước khi phân tích, chọn phép join đúng mức chi tiết và đối chiếu định nghĩa của số liệu.",
+  "language": "vi",
+  "rubric_version": "kb-rubric-v2",
+  "levels": {
+    "1": "Dùng dữ liệu ngay mà không kiểm tra, hoặc xóa dòng lạ mà không hỏi vì sao có.",
+    "2": "Thấy có vấn đề nhưng xử lý theo thói quen, ví dụ luôn điền trung bình hoặc luôn bỏ dòng thiếu, hay dùng inner join làm mất nhóm cần đếm.",
+    "3": "Kiểm tra được tỷ lệ thiếu, dòng trùng và số dòng sau khi join, nhưng chưa hỏi nguyên nhân hoặc chưa nói kết quả bị lệch về phía nào.",
+    "4": "Tìm vì sao dữ liệu thiếu hay bất thường (nguồn, thiết bị, thời điểm) rồi mới chọn cách xử lý, kiểm tra độ chi tiết của bảng trước khi join, và nói rõ kết quả có thể lệch ra sao.",
+    "5": "Như mức 4, và còn so kết quả giữa các cách xử lý, ghi lại giả định, và đề xuất kiểm tra tự động hay định nghĩa chung để lỗi không lặp lại."
+  },
+  "examples": {
+    "question": {
+      "question_id": "DSI-EXPLORE-EN-015-VI",
+      "text": "Bảng đăng ký người dùng thiếu 40% giá trị ở `referral_source`, gần như chỉ ở đăng ký từ app iOS. Bạn xử lý và báo cáo việc thiếu này thế nào?"
+    },
+    "2": {
+      "answer": "Thiếu 40% là khá nhiều nên em sẽ điền giá trị hay gặp nhất của cột đó để có dữ liệu đầy đủ. Sau đó em vẽ biểu đồ nguồn giới thiệu như bình thường.",
+      "why": "Nhận ra tỷ lệ thiếu lớn, nhưng điền giá trị phổ biến nhất trong khi dữ liệu thiếu tập trung ở iOS, nên kết quả bị lệch mà người đọc không biết."
+    },
+    "4": {
+      "answer": "Thiếu gần như chỉ ở iOS nghĩa là không phải ngẫu nhiên, nên em hỏi đội app xem bản iOS có gửi trường này không và bắt đầu thiếu từ ngày nào. Trong lúc chờ, em không điền giá trị mà tách riêng nhóm \"không rõ\", và chỉ so các nguồn giới thiệu ở những nền tảng có đủ dữ liệu. Trong báo cáo em ghi rõ 40% bị thiếu, nằm ở iOS, và kết luận chưa áp dụng cho người dùng iOS.",
+      "why": "Tìm nguyên nhân, không điền bừa và báo rõ giới hạn, nhưng không đề xuất kiểm tra tự động tỷ lệ thiếu theo nền tảng để lần sau phát hiện sớm."
+    }
+  },
+  "provenance": "written 2026-12-23 with AI assistance (Claude); not yet scored by another model (scripts/draft_rubrics.py --calibrate)"
+}

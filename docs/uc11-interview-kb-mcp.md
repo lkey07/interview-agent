@@ -85,14 +85,14 @@ Kèm theo là tối đa 3 câu trùng từ nhiều nhất và, khi có pgvector,
 
 **Duyệt.** Chỉ quản trị viên duyệt, ở `/admin/knowledge-base` (vai trò `admin`); không có tool MCP nào duyệt được. Người duyệt sửa được đề, loại, độ khó, ý mong đợi và gợi ý hỏi tiếp trước khi bấm. Câu thiếu metadata của spec 2.1 (ít nhất 1 `expected_signals`, 1 `follow_up_hints`, đề 10–2000 ký tự) bị từ chối với `SUBMISSION_INCOMPLETE` và danh sách trường cần sửa. Khi duyệt, trong một transaction:
 
-1. đề câu hỏi (phần interviewer được đọc) vào `kb_approved_questions`, còn `expected_signals` và `follow_up_hints` (phần chỉ grader được đọc) vào bảng riêng `kb_approved_guidance`, giống cách catalog tách `catalog_questions.json` và `question_guidance.json`;
+1. đề câu hỏi (phần interviewer được đọc) vào `kb_approved_questions`, còn `expected_signals` và `follow_up_hints` (phần chỉ grader được đọc) vào bảng riêng `kb_approved_guidance`, giống cách catalog bỏ hai trường này khi đọc `question_bank.json`;
 2. trạng thái đề xuất chuyển sang `approved`.
 
-Sau đó câu được **embed vào cùng collection pgvector** với catalog (cùng metadata role, cấp, năng lực, ngôn ngữ, độ khó, loại), nên `search_questions` xếp hạng nó theo mức liên quan ngang hàng câu gốc (`source = "approved"`, `bank_version = kb-approved-v1`, id `kbsub-N`). Process khác (service `interview-kb` riêng) phát hiện thay đổi bằng một truy vấn COUNT/MAX rẻ, tối đa 5 giây một lần, và không embed lại tài liệu đã có. File catalog private (mount chỉ đọc, phiên bản `uc02-v2`) không bị ghi.
+Sau đó câu được **embed vào cùng collection pgvector** với catalog (cùng metadata role, cấp, năng lực, ngôn ngữ, độ khó, loại), nên `search_questions` xếp hạng nó theo mức liên quan ngang hàng câu gốc (`source = "approved"`, `bank_version = kb-approved-v1`, id `kbsub-N`). Process khác (service `interview-kb` riêng) phát hiện thay đổi bằng một truy vấn COUNT/MAX rẻ, tối đa 5 giây một lần, và không embed lại tài liệu đã có. Tệp `data/knowledge/question_bank.json` không bị ghi.
 
 **Ngừng dùng.** Quản trị viên có thể ngừng dùng một câu đã duyệt: câu rời khỏi index và không còn được `search_questions`/`get_question` trả về, nhưng `get_rubric` vẫn phục vụ để chấm lại các phiên đã hỏi câu đó. Phiên đang chạy không bị ảnh hưởng vì kịch bản đã lưu sẵn câu hỏi. Câu đã duyệt, từ chối hay ngừng dùng thì không đổi lại được (409).
 
-**Xuất.** `GET /api/v1/admin/kb/questions/export` (nút "Xuất JSON") trả các câu đang dùng theo đúng định dạng `catalog_questions.json` + `question_guidance.json`, để người giữ catalog gộp vào bản phát hành sau.
+**Xuất.** `GET /api/v1/admin/kb/questions/export` (nút "Xuất JSON") trả các câu đang dùng theo đúng định dạng của `question_bank.json`, để gộp vào ngân hàng sau.
 
 Mọi thao tác quản trị (duyệt, duyệt bị từ chối vì thiếu trường, từ chối, ngừng dùng, xuất) đều ghi vào audit log với `client_id = admin:<id>`.
 
@@ -248,7 +248,6 @@ Giao diện của Inspector để quay video: chạy `npx @modelcontextprotocol/
       "args": ["-m", "interview_app.features.interview_kb", "--transport", "stdio"],
       "env": {
         "PYTHONPATH": "<repo>/backend/src",
-        "INTERVIEW_QUESTION_CATALOG_DIR": "<repo>/private/catalog",
         "INTERVIEW_KB_EXTERNAL_TOKEN": "<token>",
         "INTERVIEW_KB_TOKEN": "<token>"
       }

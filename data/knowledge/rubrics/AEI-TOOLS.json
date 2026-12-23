@@ -5,7 +5,7 @@
   "title": "Công cụ và thực nghiệm",
   "description": "Dùng Python, notebook, Git và thư viện AI để chạy, ghi nhận và tái lập thí nghiệm.",
   "language": "vi",
-  "rubric_version": "kb-rubric-v1",
+  "rubric_version": "kb-rubric-v2",
   "levels": {
     "1": "Ứng viên không thể sử dụng các công cụ cơ bản như Python, Git hoặc Jupyter Notebook để thực hiện các tác vụ AI đơn giản.",
     "2": "Ứng viên biết cách cài đặt môi trường nhưng gặp khó khăn lớn trong việc quản lý mã nguồn bằng Git hoặc không thể chạy được các thí nghiệm cơ bản trong notebook.",
@@ -23,9 +23,9 @@
       "why": "Ứng viên bỏ qua các bước quan trọng như chia tập dữ liệu và tiền xử lý, đồng thời không đề cập đến việc lưu cấu hình hay kiểm chứng mô hình, phản ánh sự thiếu hụt kiến thức thực nghiệm cơ bản."
     },
     "4": {
-      "answer": "Đầu tiên, tôi sử dụng pandas để nạp dữ liệu và thực hiện kiểm tra các giá trị thiếu, sau đó chia tập dữ liệu thành train và validation để tránh overfitting. Tôi tiến hành tiền xử lý, huấn luyện mô hình bằng thư viện chuyên dụng, rồi đánh giá kết quả trên tập validation. Cuối cùng, tôi lưu lại tệp mô hình đã huấn luyện để có thể tái sử dụng sau này.",
+      "answer": "Đầu tiên, tôi sử dụng pandas để nạp dữ liệu và thực hiện kiểm tra các giá trị thiếu, sau đó chia tập dữ liệu thành train và validation để đo được mô hình trên dữ liệu nó chưa thấy. Tôi tiến hành tiền xử lý, huấn luyện mô hình bằng thư viện chuyên dụng, rồi đánh giá kết quả trên tập validation. Cuối cùng, tôi lưu lại tệp mô hình đã huấn luyện để có thể tái sử dụng sau này.",
       "why": "Ứng viên thực hiện đầy đủ các bước kỹ thuật cơ bản nhưng thiếu việc lưu trữ cấu hình (metadata) và quy trình tiền xử lý đi kèm, vốn là yêu cầu để đạt mức độ cao nhất về tính tái lập."
     }
   },
-  "provenance": "drafted with gemini-3.1-flash-lite (scripts/draft_rubrics.py); reviewed 2026-12-13 with AI assistance (Claude) at the team's request"
+  "provenance": "drafted with gemini-3.1-flash-lite (scripts/draft_rubrics.py); reviewed 2026-12-13 with AI assistance (Claude) at the team's request; examples corrected 2026-12-23 with AI assistance (Claude), not yet scored again"
 }

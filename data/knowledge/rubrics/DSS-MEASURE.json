@@ -1,0 +1,31 @@
+{
+  "competency_id": "DSS-MEASURE",
+  "role": "Data Science",
+  "level": "senior",
+  "title": "Đo tác động",
+  "description": "Đo tác động thật của mô hình hoặc chính sách: chỉ số gắn với quyết định, nhóm giữ lại, thiết kế khi không thể phân nhóm ngẫu nhiên, đánh giá từ log cũ và chỉ số đối trọng.",
+  "language": "vi",
+  "rubric_version": "kb-rubric-v2",
+  "levels": {
+    "1": "Coi điểm ngoại tuyến của mô hình là tác động kinh doanh.",
+    "2": "Muốn đo kết quả kinh doanh nhưng so sai đối tượng, ví dụ trước với sau, hoặc nhóm được chọn với nhóm không được chọn.",
+    "3": "Có nhóm đối chứng hoặc phương pháp thay thế hợp lý, nhưng chưa nêu giả định, hoặc tối ưu một chỉ số mà không có chỉ số đối trọng.",
+    "4": "Đo đúng quyết định mà mô hình thay đổi, chọn thiết kế theo điều kiện thực tế (nhóm giữ lại, DiD, thí nghiệm theo vùng), nêu giả định chính và có chỉ số bảo vệ sức khỏe lâu dài.",
+    "5": "Như mức 4, và còn kiểm chứng giả định bằng kiểm tra giả dược hoặc nhiều phương pháp, tính chi phí sai lầm không đối xứng, và nói rõ kết quả nào sẽ làm đổi quyết định."
+  },
+  "examples": {
+    "question": {
+      "question_id": "DSS-DECISION-001-VI",
+      "text": "Nhóm bán hàng muốn triển khai mô hình dự báo vì sai số giảm, nhưng quyết định tồn kho chưa được kiểm chứng. Bạn sẽ đặt tiêu chí triển khai thế nào?"
+    },
+    "2": {
+      "answer": "Sai số giảm là dấu hiệu tốt nên tôi đặt tiêu chí là MAPE trên tập kiểm tra phải thấp hơn mô hình cũ ít nhất 10%. Đạt được thì triển khai cho tất cả cửa hàng rồi theo dõi sai số hằng tuần.",
+      "why": "Có ngưỡng và theo dõi, nhưng vẫn chỉ đo sai số dự báo mà không kiểm chứng điều được hỏi là quyết định tồn kho có tốt hơn không."
+    },
+    "4": {
+      "answer": "Thứ cần đo là quyết định đặt hàng chứ không chỉ sai số. Trước hết tôi chạy lại lịch sử: với dự báo mới và quy tắc đặt hàng hiện tại, tính số lần hết hàng và lượng tồn thừa so với mô hình cũ. Nếu tốt hơn, tôi thử ở một nhóm cửa hàng chọn ngẫu nhiên trong tám tuần, so tỷ lệ hết hàng, chi phí tồn và doanh thu với nhóm còn lại. Tiêu chí triển khai là chi phí tồn giảm mà tỷ lệ hết hàng không tăng, và luôn quay lại được mô hình cũ.",
+      "why": "Đo đúng quyết định, có mô phỏng, thử có đối chứng và chỉ số bảo vệ, nhưng không tính rằng một lần hết hàng có thể đắt hơn nhiều so với tồn thừa ở từng nhóm hàng."
+    }
+  },
+  "provenance": "written 2026-12-23 with AI assistance (Claude); not yet scored by another model (scripts/draft_rubrics.py --calibrate)"
+}

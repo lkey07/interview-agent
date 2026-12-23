@@ -1,0 +1,31 @@
+{
+  "competency_id": "DOJ-CONTAINERS",
+  "role": "DevOps Engineer",
+  "level": "junior",
+  "title": "Container và CI/CD",
+  "description": "Giải thích container hoạt động thế nào, viết và chạy image với Docker và Compose, và đưa bản build qua CI/CD bằng các cách triển khai ít gián đoạn.",
+  "language": "vi",
+  "rubric_version": "kb-rubric-v2",
+  "levels": {
+    "1": "Không phân biệt được container với máy ảo, hoặc không nói được CI/CD làm gì.",
+    "2": "Biết các lệnh Docker cơ bản nhưng hiểu sai điều quan trọng, ví dụ cho rằng dữ liệu còn nguyên khi xóa container, hoặc tin nhãn `latest` luôn là bản mới nhất.",
+    "3": "Giải thích đúng khái niệm chính và khác biệt giữa các lựa chọn, nhưng chưa nối được với sự cố cụ thể khi khởi động, khi tắt hay khi triển khai.",
+    "4": "Giải thích bằng cơ chế (namespace, cgroup, PID 1, nhãn và cache của image), dùng healthcheck, nhãn phiên bản cố định, và chọn kiểu triển khai theo khả năng quay lui.",
+    "5": "Như mức 4, và còn nêu cái giá của từng cách (blue-green tốn gấp đôi tài nguyên, rolling có hai phiên bản cùng chạy) hoặc cách kiểm chứng image nào đang thật sự chạy."
+  },
+  "examples": {
+    "question": {
+      "question_id": "DOJ-INFRA-EN-018-VI",
+      "text": "Mỗi lần build, CI đều đẩy `:latest` lên container registry, nhưng staging vẫn chạy mã của hôm qua sau khi triển khai. Nguyên nhân có thể là gì, và bạn sửa pipeline thế nào?"
+    },
+    "2": {
+      "answer": "Chắc là staging chưa khởi động lại nên vẫn chạy bản cũ. Em sẽ khởi động lại container trên staging, vì nhãn `latest` luôn tự lấy bản mới nhất mỗi lần chạy.",
+      "why": "Đoán đúng hướng là staging còn chạy bản cũ, nhưng sai ở điểm chính: khởi động lại không kéo image mới, vì `latest` chỉ là một nhãn và máy đã có sẵn image mang nhãn đó."
+    },
+    "4": {
+      "answer": "`latest` chỉ là một nhãn, có thể trỏ tới image khác theo thời gian. Máy staging đã có sẵn image mang nhãn đó nên không kéo lại, hoặc bước triển khai thấy cấu hình không đổi nên không tạo container mới. Em sửa bằng cách gắn nhãn theo mã commit và để pipeline truyền đúng nhãn đó vào bước triển khai, nên mỗi bản mới là một nhãn mới được kéo về. Quay lui cũng chỉ là đổi về nhãn trước.",
+      "why": "Giải thích đúng bản chất của nhãn và cache, sửa bằng nhãn cố định và quay lui được, nhưng không nói cách kiểm chứng bản đang chạy, ví dụ so digest của image hay endpoint trả về mã commit."
+    }
+  },
+  "provenance": "written 2026-12-23 with AI assistance (Claude); not yet scored by another model (scripts/draft_rubrics.py --calibrate)"
+}

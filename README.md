@@ -57,7 +57,7 @@ Measured on fictional CVs, answers and personas. Suites and results are in [`eva
 
 ## Getting started
 
-You need Docker with Compose v2, Python 3 and a [Gemini API key](https://aistudio.google.com/).
+You need Docker with Compose v2 and a [Gemini API key](https://aistudio.google.com/).
 
 **1. Configure.** Run `cp .env.example .env`, then set:
 
@@ -66,32 +66,9 @@ LLM_API_KEY=<your key>
 GEMINI_EMBEDDING_API_KEY=<your key>
 LOCAL_TOKEN_SECRET=<long random string>
 ADMIN_PASSWORD=<your password>
-INTERVIEW_QUESTION_GUIDANCE_PATH=/app/private/question_guidance.json
 ```
 
-**2. Build the runtime question catalog.** The app reads it from `private/`, which is not committed. Save the script below as `build_catalog.py` in the repository root and run `python build_catalog.py`.
-
-<details>
-<summary><code>build_catalog.py</code></summary>
-
-```python
-import json, pathlib
-src, out = pathlib.Path("data/knowledge"), pathlib.Path("private/catalog")
-out.mkdir(parents=True, exist_ok=True)
-load = lambda name: json.loads((src / name).read_text(encoding="utf-8"))
-dump = lambda path, data: path.write_text(json.dumps(data, ensure_ascii=False), encoding="utf-8")
-bank = load("question_bank.json")
-dump(out / "catalog_frameworks.json", load("competency_frameworks.json"))
-dump(out / "catalog_questions.json", [
-    {**{k: v for k, v in q.items() if k not in ("expected_signals", "follow_up_hints")},
-     "bank_version": bank["version"], "origin_id": q["question_id"]} for q in bank["questions"]])
-dump(out.parent / "question_guidance.json", {
-    q["question_id"]: {k: q[k] for k in ("expected_signals", "follow_up_hints")} for q in bank["questions"]})
-```
-
-</details>
-
-**3. Start.**
+**2. Start.**
 
 ```bash
 docker compose up -d --build

@@ -1,0 +1,31 @@
+{
+  "competency_id": "DSJ-METRICS",
+  "role": "Data Science",
+  "level": "junior",
+  "title": "Chọn chỉ số và phân tích lỗi",
+  "description": "Chọn chỉ số theo chi phí của từng loại sai, hiểu precision, recall, ROC-AUC, PR-AUC, MAE, RMSE và hiệu chỉnh xác suất, rồi phân tích lỗi theo nhóm.",
+  "language": "vi",
+  "rubric_version": "kb-rubric-v2",
+  "levels": {
+    "1": "Không giải thích được chỉ số mình dùng đo điều gì.",
+    "2": "Nêu đúng định nghĩa một chỉ số nhưng chọn sai cho bài toán, ví dụ tin accuracy khi lớp dương chỉ chiếm 2%.",
+    "3": "Chọn được chỉ số hợp lý và đọc đúng kết quả chung, nhưng chưa nối với chi phí của từng loại sai hoặc chưa xem lỗi theo nhóm.",
+    "4": "Chọn chỉ số và ngưỡng theo chi phí sai lầm, so với mức đoán đơn giản, và tách kết quả theo nhóm để thấy mô hình kém ở đâu.",
+    "5": "Như mức 4, và còn kiểm tra xác suất có được hiệu chỉnh không, nêu độ không chắc chắn khi ít ca dương, hoặc kiểm chứng chỉ số có đi cùng kết quả kinh doanh."
+  },
+  "examples": {
+    "question": {
+      "question_id": "DSJ-VALIDATE-001-VI",
+      "text": "Một mô hình phát hiện khách hàng rời bỏ có accuracy 98%, nhưng chỉ 2% khách thực sự rời bỏ. Bạn sẽ đánh giá kết quả thế nào?"
+    },
+    "2": {
+      "answer": "Accuracy 98% nghĩa là mô hình đoán đúng gần hết nên em đánh giá là rất tốt. Tuy vậy chỉ 2% khách rời bỏ nên dữ liệu hơi lệch, em sẽ thử thu thập thêm dữ liệu để mô hình học tốt hơn.",
+      "why": "Có nhận ra dữ liệu lệch, nhưng vẫn kết luận mô hình tốt, trong khi đoán tất cả khách đều ở lại cũng đạt 98%."
+    },
+    "4": {
+      "answer": "Con số 98% chưa nói lên gì, vì đoán tất cả khách đều ở lại cũng được 98%. Em xem ma trận nhầm lẫn, precision và recall của nhóm rời bỏ, và PR-AUC để so với mức đoán ngẫu nhiên là 2%. Rồi em hỏi bên kinh doanh một lần gọi giữ chân tốn bao nhiêu so với mất một khách, để chọn ngưỡng. Cuối cùng em tách kết quả theo khách mới và khách lâu năm để xem mô hình bỏ sót ở đâu.",
+      "why": "Chỉ ra đúng bẫy của accuracy, chọn chỉ số và ngưỡng theo chi phí, xem lỗi theo nhóm, nhưng không nói tới độ không chắc chắn khi số khách rời bỏ rất ít."
+    }
+  },
+  "provenance": "written 2026-12-23 with AI assistance (Claude); not yet scored by another model (scripts/draft_rubrics.py --calibrate)"
+}

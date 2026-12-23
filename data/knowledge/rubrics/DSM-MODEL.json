@@ -1,0 +1,31 @@
+{
+  "competency_id": "DSM-MODEL",
+  "role": "Data Science",
+  "level": "middle",
+  "title": "Mô hình trong sản phẩm",
+  "description": "Biến vấn đề kinh doanh thành bài toán dự đoán có hành động đi kèm, chọn ngưỡng, kiểm tra phiên bản mới trước khi mở rộng và theo dõi khi kết quả thật đến muộn.",
+  "language": "vi",
+  "rubric_version": "kb-rubric-v2",
+  "levels": {
+    "1": "Chỉ nói về huấn luyện mô hình, không nói ai dùng dự đoán để làm gì.",
+    "2": "Nêu được mục tiêu dự đoán nhưng hành động không rõ, dùng thông tin chưa có lúc dự đoán, hoặc đưa mô hình ra thẳng cho mọi người dùng chỉ dựa vào điểm ngoại tuyến.",
+    "3": "Có biến mục tiêu, đặc trưng và ngưỡng hợp lý, nhưng chưa nghĩ tới khác biệt giữa lúc huấn luyện và lúc chạy thật hoặc chưa có cách theo dõi.",
+    "4": "Định nghĩa mục tiêu theo hành động và thời điểm cần quyết định, chọn ngưỡng theo chi phí và sức xử lý, cho mô hình chạy thử chưa ảnh hưởng người dùng rồi mở dần, theo dõi đầu vào và phân phối dự đoán.",
+    "5": "Như mức 4, và còn có chỉ số sớm thay cho kết quả đến muộn, phương án cho nhóm mà mô hình kém, hoặc điều kiện rõ ràng để quay lại cách làm cũ hay chọn mô hình đơn giản hơn."
+  },
+  "examples": {
+    "question": {
+      "question_id": "DSM-MODEL-EN-001-VI",
+      "text": "Bạn chuyển một vấn đề như 'quá nhiều đơn giao trễ' thành biến mục tiêu, đặc trưng và cách hành động theo kết quả thế nào?"
+    },
+    "2": {
+      "answer": "Tôi lấy dữ liệu đơn hàng cũ, gắn nhãn đơn nào trễ rồi huấn luyện mô hình phân loại. Đặc trưng gồm khoảng cách, thời tiết, thời điểm giao thực tế và tài xế. Mô hình cho biết đơn nào sẽ trễ thì đội vận hành biết để xử lý.",
+      "why": "Biến mục tiêu đúng hướng, nhưng dùng thời điểm giao thực tế là thông tin chỉ có sau khi giao, và không nói đội vận hành làm gì cụ thể với dự đoán."
+    },
+    "4": {
+      "answer": "Trước hết tôi hỏi đội vận hành họ làm được gì khi biết trước: đổi tài xế, giao sớm hơn hay báo khách. Nếu việc đổi tài xế cần làm trước hai giờ, tôi dự đoán xác suất trễ quá 15 phút tại thời điểm hai giờ trước giờ hẹn, và chỉ dùng đặc trưng đã có lúc đó như khoảng cách, lượng đơn trong khu, giờ cao điểm và dự báo thời tiết. Ngưỡng chọn theo số đơn đội có thể xử lý mỗi giờ và chi phí của một đơn trễ. Tôi cho mô hình chạy thử hai tuần, so dự đoán với thực tế rồi mới để đội dùng.",
+      "why": "Mục tiêu gắn với hành động và thời điểm, đặc trưng không rò rỉ, ngưỡng có lý do và có chạy thử, nhưng không nói điều kiện để dừng hay quay lại cách làm cũ nếu số đơn trễ không giảm."
+    }
+  },
+  "provenance": "written 2026-12-23 with AI assistance (Claude); not yet scored by another model (scripts/draft_rubrics.py --calibrate)"
+}

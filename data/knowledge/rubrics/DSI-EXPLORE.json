@@ -2,30 +2,30 @@
   "competency_id": "DSI-EXPLORE",
   "role": "Data Science",
   "level": "intern",
-  "title": "Khám phá và diễn giải dữ liệu",
-  "description": "Kiểm tra dữ liệu thiếu, chọn thống kê mô tả và giải thích giới hạn của kết luận từ một tập dữ liệu.",
+  "title": "Khám phá và trực quan hóa dữ liệu",
+  "description": "Chọn biểu đồ hợp với kiểu biến, đọc phân phối và nhận ra các bẫy khi diễn giải: biến gây nhiễu, nghịch lý Simpson, thiên lệch sống sót và dữ liệu bị cắt.",
   "language": "vi",
-  "rubric_version": "kb-rubric-v1",
+  "rubric_version": "kb-rubric-v2",
   "levels": {
-    "1": "Ứng viên không thực hiện được các bước khám phá dữ liệu cơ bản hoặc đưa ra các giải thích hoàn toàn sai lệch về dữ liệu.",
-    "2": "Ứng viên chỉ kiểm tra dữ liệu thiếu một cách hời hợt, chọn sai các thống kê mô tả cơ bản và không nhận diện được các giới hạn của kết luận.",
-    "3": "Ứng viên xác định được dữ liệu thiếu và chọn được thống kê mô tả phù hợp, nhưng giải thích về giới hạn của kết luận còn sơ sài hoặc thiếu tính logic.",
-    "4": "Ứng viên thực hiện kiểm tra dữ liệu thiếu, chọn thống kê mô tả chính xác và giải thích được các giới hạn cơ bản của kết luận dựa trên đặc điểm tập dữ liệu.",
-    "5": "Ứng viên thực hiện kiểm tra dữ liệu thiếu kỹ lưỡng, chọn thống kê mô tả tối ưu và phân tích sâu sắc các giới hạn của kết luận, bao gồm cả việc cân nhắc các yếu tố gây nhiễu hoặc sai lệch trong dữ liệu."
+    "1": "Chọn biểu đồ không hợp với dữ liệu, hoặc đọc sai điều biểu đồ cho thấy.",
+    "2": "Đọc được biểu đồ nhưng kết luận vội từ một con số, ví dụ coi hai đường cùng tăng là nguyên nhân và kết quả.",
+    "3": "Chọn đúng biểu đồ, nêu được điều bất thường, nhưng chưa giải thích vì sao nó xảy ra hoặc chưa kiểm tra theo từng nhóm.",
+    "4": "Xem phân phối trước khi tóm tắt, tách số liệu theo nhóm và thời gian, gọi đúng tên cái bẫy và giải thích được bằng một ví dụ có số.",
+    "5": "Như mức 4, và còn nói rõ kết luận đúng tới đâu, cần thêm dữ liệu gì để chắc hơn, và cách trình bày để người đọc không hiểu sai."
   },
   "examples": {
     "question": {
-      "question_id": "DSI-EXPLORE-001-VI",
-      "text": "Khi dữ liệu thu nhập có một vài giá trị rất lớn, bạn sẽ chọn trung bình hay trung vị để mô tả mức thu nhập điển hình?"
+      "question_id": "DSI-EXPLORE-EN-018-VI",
+      "text": "Giải thích nghịch lý Simpson bằng một ví dụ thực tế về tỷ lệ chuyển đổi, và cho thấy vì sao tỷ lệ gộp có thể đảo ngược xu hướng của từng nhóm."
     },
     "2": {
-      "answer": "Tôi sẽ chọn giá trị trung bình vì nó tính đến tất cả các con số trong tập dữ liệu, giúp đảm bảo tính đại diện cao nhất. Việc sử dụng trung vị sẽ làm mất đi thông tin của những người có thu nhập cao, khiến kết quả không phản ánh đúng thực tế của toàn bộ nhóm.",
-      "why": "Ứng viên chọn sai thống kê mô tả vì trung bình bị ảnh hưởng mạnh bởi các giá trị ngoại lai, cho thấy sự thiếu hiểu biết về đặc tính phân phối dữ liệu."
+      "answer": "Nghịch lý Simpson là khi nhìn số liệu tổng thì thấy một kiểu, còn nhìn từng nhóm lại thấy kiểu khác. Em nghĩ nguyên nhân là số liệu bị thu thập sai ở một nhóm nào đó, nên cần làm sạch lại dữ liệu rồi tính lại.",
+      "why": "Mô tả đúng hiện tượng, nhưng sai nguyên nhân: tỷ lệ gộp đảo chiều do cơ cấu các nhóm khác nhau chứ không phải do dữ liệu lỗi; cũng không có ví dụ."
     },
     "4": {
-      "answer": "Trong trường hợp này, tôi sẽ chọn trung vị vì nó không bị ảnh hưởng bởi các giá trị cực lớn, giúp phản ánh mức thu nhập điển hình của đa số mọi người tốt hơn. Tuy nhiên, nếu mục tiêu là tính toán tổng thu nhập hoặc quy mô thị trường, tôi vẫn sẽ xem xét thêm giá trị trung bình để có cái nhìn toàn diện hơn.",
-      "why": "Ứng viên đã chọn đúng trung vị để xử lý giá trị ngoại lai và giải thích được trường hợp trung bình vẫn hữu ích, đáp ứng các tiêu chí của mức 4."
+      "answer": "Ví dụ trang mới có tỷ lệ chuyển đổi cao hơn trang cũ ở cả điện thoại (6% so với 5%) lẫn máy tính (22% so với 20%). Nhưng phần lớn lượt xem của trang mới đến từ điện thoại, nơi tỷ lệ vốn thấp, còn trang cũ phần lớn từ máy tính, nên khi gộp lại trang mới trông kém hơn. Tỷ lệ gộp là trung bình có trọng số theo số người của từng nhóm, nên khi cơ cấu hai bên khác nhau thì xu hướng có thể đảo ngược. Vì vậy em so theo từng thiết bị trước khi kết luận.",
+      "why": "Có ví dụ bằng số, giải thích đúng cơ chế trọng số và biết tách nhóm, nhưng không nói nên trình bày số gộp hay số theo nhóm thế nào để người đọc không hiểu sai."
     }
   },
-  "provenance": "drafted with gemini-3.1-flash-lite (scripts/draft_rubrics.py); reviewed 2026-12-13 with AI assistance (Claude) at the team's request"
+  "provenance": "written 2026-12-23 with AI assistance (Claude); not yet scored by another model (scripts/draft_rubrics.py --calibrate)"
 }

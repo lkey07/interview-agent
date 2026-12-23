@@ -1,0 +1,31 @@
+{
+  "competency_id": "SEI-ALGO",
+  "role": "Software Engineer",
+  "level": "intern",
+  "title": "Cấu trúc dữ liệu và giải thuật cơ bản",
+  "description": "Chọn cấu trúc dữ liệu theo thao tác cần làm (mảng, tập hợp, hash map, stack, queue, heap) và giải thích các giải thuật cơ bản: tìm kiếm nhị phân, sắp xếp ổn định, duyệt cây và đồ thị.",
+  "language": "vi",
+  "rubric_version": "kb-rubric-v2",
+  "levels": {
+    "1": "Không nêu được cấu trúc dữ liệu hay giải thuật nào hợp với bài toán, hoặc mô tả sai cách chúng hoạt động.",
+    "2": "Gọi đúng tên cấu trúc (hash map, stack, queue) nhưng chọn vì lý do sai hoặc sai độ phức tạp, ví dụ cho rằng tìm trong danh sách cũng nhanh như trong tập hợp.",
+    "3": "Chọn đúng cấu trúc và biết độ phức tạp chính (O(1), O(n), O(log n)) nhưng chưa giải thích vì sao, hoặc bỏ sót điều kiện đi kèm như mảng phải được sắp xếp, đồ thị có thể có chu trình.",
+    "4": "Chọn đúng, giải thích bằng cách cấu trúc hoạt động, và xử lý đúng điều kiện biên của giải thuật: khoảng tìm kiếm luôn thu hẹp, đánh dấu nút đã thăm, heap chỉ giữ k phần tử lớn nhất.",
+    "5": "Như mức 4, và còn cân nhắc bộ nhớ, trường hợp xấu (băm trùng, cây lệch làm tràn stack) hoặc cách kiểm tra lời giải bằng đầu vào rỗng, một phần tử và trùng lặp."
+  },
+  "examples": {
+    "question": {
+      "question_id": "SEI-FUND-EN-011-VI",
+      "text": "Khi viết tìm kiếm nhị phân trên mảng đã sắp xếp, điều kiện nào phải luôn đúng ở mỗi bước để không bỏ sót phần tử và không lặp vô hạn?"
+    },
+    "2": {
+      "answer": "Tìm kiếm nhị phân lấy phần tử ở giữa rồi so với giá trị cần tìm: nếu phần tử giữa nhỏ hơn thì em tìm tiếp ở nửa bên phải, ngược lại thì tìm ở nửa bên trái. Mỗi bước em đặt lại cận bằng đúng chỉ số giữa rồi lặp tới khi thấy. Mỗi lần bỏ được một nửa nên rất nhanh.",
+      "why": "Mô tả đúng việc chia đôi, nhưng đặt lại cận bằng chính chỉ số giữa nên khoảng tìm kiếm có thể không thu hẹp và lặp vô hạn; cũng không nêu điều kiện phải luôn đúng."
+    },
+    "4": {
+      "answer": "Điều em giữ luôn đúng là: nếu giá trị cần tìm có trong mảng thì nó nằm trong đoạn từ `low` tới `high`. Sau khi so với phần tử giữa, em bỏ luôn phần tử đó: `low = mid + 1` hoặc `high = mid - 1`, nên đoạn luôn ngắn đi và vòng lặp chắc chắn dừng. Khi `low` vượt quá `high` thì đoạn rỗng, nghĩa là giá trị không có trong mảng.",
+      "why": "Nêu đúng điều kiện luôn giữ và lý do vòng lặp dừng, nhưng không nói cách kiểm tra bằng các trường hợp biên như mảng rỗng, một phần tử hay phần tử ở đầu và cuối."
+    }
+  },
+  "provenance": "written 2026-12-23 with AI assistance (Claude); not yet scored by another model (scripts/draft_rubrics.py --calibrate)"
+}
