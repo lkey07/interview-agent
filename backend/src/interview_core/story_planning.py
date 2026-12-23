@@ -8,6 +8,7 @@ questions, so there is always one to give.
 
 import asyncio
 import hashlib
+from collections.abc import Collection
 
 from pydantic import BaseModel, Field
 
@@ -78,7 +79,7 @@ def choose_topics(topics: list[StoryTopic], count: int, *, required: set[str], w
 
 
 def story_questions(chosen: list[StoryTopic], personal: dict[str, tuple[str, SourceRef]], *, language: str,
-                    seed: str) -> list[Question]:
+                    seed: str, earlier: Collection[str] = ()) -> list[Question]:
     """One question per topic. The first is a general one to warm up; then every other comes from the CV."""
     questions = []
     from_cv = 0
@@ -88,7 +89,7 @@ def story_questions(chosen: list[StoryTopic], personal: dict[str, tuple[str, Sou
             from_cv += 1
             text, refs = found[0], [found[1]]
         else:
-            own = topic.questions[language]
+            own = [text for text in topic.questions[language] if text not in earlier] or topic.questions[language]
             # Different sessions get different questions, the same session always the same one.
             pick = int(hashlib.sha256(f'{seed}/{topic.topic_id}'.encode()).hexdigest(), 16) % len(own)
             text, refs = own[pick], []
@@ -97,10 +98,11 @@ def story_questions(chosen: list[StoryTopic], personal: dict[str, tuple[str, Sou
     return questions
 
 
-async def plan_stories(state, bundle, memory, ctx, budget, settings, dependencies, redactor) -> list[str]:
+async def plan_stories(state, bundle, memory, ctx, budget, settings, dependencies, redactor, earlier) -> list[str]:
     """Fill the profile and scenario of a behavioural session; returns the warnings."""
     config = state.config
     language = config.language
+    asked = [question.text for question in earlier]
     topics = [topic for topic in STORY_TOPICS if config.level in topic.levels]
     chunks = {kind: [c for d in bundle.documents if d.source.kind == kind for c in d.chunks] for kind in ('cv', 'jd')}
     passages = {kind: [chunk.text for chunk in found] for kind, found in chunks.items()}
@@ -123,7 +125,7 @@ async def plan_stories(state, bundle, memory, ctx, budget, settings, dependencie
         ask('story_questions', {
             'language': language, 'role': config.role, 'level': config.level, 'cv': passages['cv'],
             'topics': [{**item, 'general_questions': TOPIC_BY_ID[item['topic_id']].questions[language]} for item in about],
-            **({'candidate_note': note} if note else {}),
+            **({'candidate_note': note} if note else {}), **({'already_asked': asked} if asked else {}),
         }, _CvQuestions))
 
     state.profile = requirement_profile(requirements.lines if requirements else [], chunks['jd'],
@@ -140,7 +142,7 @@ async def plan_stories(state, bundle, memory, ctx, budget, settings, dependencie
     count = max(1, min(len(topics), config.duration_min // MINUTES_PER_STORY))
     chosen = choose_topics(topics, count, weak=weak, scores=scores,
                            required={item.competency_id for item in state.profile.required_competencies})
-    questions = story_questions(chosen, personal, language=language, seed=state.session_id)
+    questions = story_questions(chosen, personal, language=language, seed=state.session_id, earlier=asked)
     state.scenario = Scenario(role=config.role, level=config.level, duration_min=config.duration_min, sections=[
         Section(competency_id=topic.topic_id, title=topic.titles[language],
                 time_budget_min=config.duration_min / len(chosen), questions=[question])

@@ -95,10 +95,10 @@ def test_own_work_is_whole_lines_in_the_order_of_the_cv():
     assert own_work(profile(("a", "weak", "Skills: Go")), cv) == {"a": ["Skills: Go"]}
 
 
-def slots(counts, shown, code=()):
+def slots(counts, shown, code=(), earlier=()):
     keys = list(counts)
     return [(slot.competency_id, slot.source, slot.evidence) for slot in question_slots(
-        counts, shown, {key: [f"needs {key}"] for key in keys}, list(code), {key: key.upper() for key in keys})]
+        counts, shown, {key: [f"needs {key}"] for key in keys}, list(code), {key: key.upper() for key in keys}, earlier)]
 
 
 def finding(key, number=1):
@@ -118,6 +118,17 @@ def test_one_line_of_the_cv_does_not_carry_the_whole_interview():
     # The same line can show two competencies; it is not asked about for each of them first.
     assert slots({"a": 2, "b": 2}, {"a": ["both", "other"], "b": ["both"]})[:2] == [
         ("a", "cv", "both"), ("a", "cv", "other")]
+
+
+def test_what_earlier_interviews_asked_about_comes_last():
+    lines = {"a": ["built the shop in Go", "cut costs by 9%", "wrote the tests"]}
+    earlier = [ref("the shop"), ref("cut costs"), ref("def f", "code", "repo:shop.py:1-9")]
+    assert [line for _, source, line in slots({"a": 4}, lines, earlier=earlier) if source == "cv"] == [
+        "wrote the tests", "built the shop in Go"]
+    seen, other = finding("a"), finding("a", 2)
+    seen[1].ref.chunk_id, other[1].ref.chunk_id = "repo:shop.py:3-12", "repo:cart.py:1-5"
+    found = question_slots({"a": 2}, {}, {"a": []}, [seen, other], {"a": "A"}, earlier)
+    assert [slot.ref.chunk_id for slot in found if slot.source == "code"] == ["repo:cart.py:1-5"]
 
 
 def test_work_that_shows_none_of_the_topics_is_asked_about_after_the_other_work():

@@ -10,9 +10,12 @@ from uuid import uuid4
 from sqlalchemy import text
 from sqlalchemy.engine import Connection, Engine
 
-from interview_core.contracts import CommandResult, SessionState
+from interview_core.contracts import CommandResult, Question, SessionState
 from interview_core.errors import CoreError
 from interview_core.observability import RunAction, RunAttempt
+
+# A new interview brings other questions than this many before it.
+REMEMBERED_INTERVIEWS = 10
 
 
 @dataclass
@@ -88,6 +91,26 @@ class PostgresSessionStore:
 
     async def get_owned(self, session_id: str, owner_id: str) -> SessionState:
         return await asyncio.to_thread(self._read_owned, session_id, owner_id)
+
+    async def asked_questions(self, owner_id: str, kind: str) -> list[Question]:
+        """What the candidate was asked in the last interviews of this kind, also in unfinished ones; the
+        latest interview first."""
+        return await asyncio.to_thread(self._asked_questions, owner_id, kind)
+
+    def _asked_questions(self, owner_id: str, kind: str) -> list[Question]:
+        with self.engine.connect() as db:
+            rows = db.execute(text("""
+                SELECT state->'scenario'->'sections', state->'transcript' FROM interview_sessions
+                WHERE owner_id = :owner_id AND COALESCE(state->'config'->>'kind', 'technical') = :kind
+                    AND jsonb_array_length(state->'transcript') > 0
+                ORDER BY created_at DESC LIMIT :interviews
+            """), {"owner_id": owner_id, "kind": kind, "interviews": REMEMBERED_INTERVIEWS}).all()
+        questions = []
+        for sections, transcript in rows:
+            asked = {turn["question_id"] for turn in transcript if turn["role"] == "assistant"}
+            questions += [Question.model_validate(question) for section in sections or []
+                          for question in section["questions"] if question["question_id"] in asked]
+        return questions
 
     async def save_observability_run(self, owner_id: str, session_id: str, attempt: RunAttempt) -> None:
         await asyncio.to_thread(self._save_observability_run, owner_id, session_id, attempt)

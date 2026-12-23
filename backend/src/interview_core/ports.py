@@ -17,6 +17,7 @@ from .contracts import (
     GradingOutcome,
     PracticeFeedback,
     Principal,
+    Question,
     QuestionType,
     ReadmeSelection,
     ReferencePassage,
@@ -165,5 +166,6 @@ class SessionOperation(Protocol):
 
 class SessionStore(Protocol):
     async def get_owned(self, session_id: str, owner_id: str) -> SessionState: ...
+    async def asked_questions(self, owner_id: str, kind: str) -> list[Question]: ...
     def operation(self, owner_id: str, session_id: str | None, action: str, key: str,
                   fingerprint: str, expected_revision: int | None) -> AbstractAsyncContextManager[SessionOperation]: ...

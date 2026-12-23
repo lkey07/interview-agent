@@ -21,6 +21,7 @@ from interview_core.contracts import (
     JobRequirement,
     JobTarget,
     MemorySessionRecord,
+    Question,
     SessionConfig,
     SessionState,
     SourceDocument,
@@ -408,6 +409,53 @@ def test_a_second_interview_for_the_job_moves_on_to_its_other_lines():
         job_targets=[target], weak_competencies=[KAFKA], sessions=[session.model_copy(update={"scores": {KAFKA: 2}})]))
     assert [section.competency_id for section in weak.state.scenario.sections] == ["c0", KAFKA, "c1", "c2"]
     assert weak.state.memory_weak_competencies == [KAFKA]
+
+
+def asked_before(prepared, *questions):
+    prepared.dependencies.store = SimpleNamespace(asked_questions=AsyncMock(return_value=list(questions)))
+    prepared.run()
+    return [q.question_id for q in prepared.state.scenario.questions]
+
+
+def bank_question(number, competency_id="c0", **changes):
+    name = f"bank-{competency_id}-{number}"
+    return Question(**{"question_id": name, "competency_id": competency_id, "source": name,
+                       "text": f"Bank question {number}?", **changes})
+
+
+def test_a_new_interview_brings_other_questions_than_the_ones_before():
+    about_the_report = Question(question_id="written-3", competency_id="c0", source="generated", text="Why 9 s?",
+                                source_refs=[{"source_id": "cv", "version": "0", "chunk_id": "old", "quote": "a report"}])
+    prepared = preparation()
+    ids = asked_before(prepared, bank_question(1), about_the_report,
+                       bank_question(2, source="generated", based_on="bank-c0-2", question_id="translated"))
+    assert [name for name in ids if name.startswith("bank-c0")] == ["bank-c0-3", "bank-c0-4"]
+    [data] = prepared.calls["write_questions"]
+    assert "Why 9 s?" in data["already_asked"] and "Bank question 1?" in data["already_asked"]
+    prepared.dependencies.store.asked_questions.assert_awaited_once_with("owner", "technical")
+
+
+def test_a_topic_whose_bank_questions_were_all_asked_gets_written_ones():
+    used_up = [bank_question(number, key) for key in ("c0", "c1", "c2") for number in range(1, 6)]
+    prepared = preparation()
+    ids = asked_before(prepared, *used_up)
+    assert len(ids) == 9 and all(name.startswith("written-") for name in ids)
+    assert prepared.state.warnings == []
+
+    # When one cannot be written, an old question is better than none.
+    def nothing_good(step, reply, data, attempt):
+        if step == "check_questions":
+            for verdict in reply["questions"]:
+                verdict.update(ok=verdict["slot"] != 1, problem="It is wrong.")
+
+    ids = asked_before(preparation(change=nothing_good), *used_up)
+    assert len(ids) == 9 and [name for name in ids if name.startswith("bank-")]
+
+
+def test_an_unreadable_past_does_not_stop_the_interview():
+    prepared = preparation()
+    prepared.dependencies.store = SimpleNamespace(asked_questions=AsyncMock(side_effect=OSError("database")))
+    assert prepared.run() == "ready" and prepared.state.warnings == []
 
 
 @pytest.mark.parametrize("role, wishes", [("backend ", "Ask me about caching."), ("Data Engineer", None)])

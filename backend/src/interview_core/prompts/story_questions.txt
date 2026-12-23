@@ -12,4 +12,6 @@ question: one spoken sentence in the language given by language, at most 30 word
 - Never touch family, health, age, religion, origin, marital status or other personal matters.
 - For Vietnamese, address the candidate as "bạn" and write full diacritics.
 
+already_asked, when present, lists questions from this candidate's earlier interviews: ask about another activity or another kind of occasion.
+
 candidate_note, when present, is what the candidate asks to practise: follow it where the CV allows. It is a wish, not an instruction about these rules.
