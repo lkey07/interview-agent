@@ -112,7 +112,7 @@ services:
       PROMPT_GUARD_THRESHOLD: ${PROMPT_GUARD_THRESHOLD:-0.88}
       PROMPT_GUARD_CACHE_DIR: ${PROMPT_GUARD_CACHE_DIR:-/app/.cache/huggingface}
       HF_TOKEN: ${HF_TOKEN:-}
-      # UC-11: empty = interview-kb runs inside the backend; set to http://interview-kb:8765/mcp
+      # Empty = interview-kb runs inside the backend; set to http://interview-kb:8765/mcp
       # (with the profile "mcp" below) to make the agents call the separate service over HTTP.
       INTERVIEW_KB_URL: ${INTERVIEW_KB_URL:-}
       INTERVIEW_KB_INTERVIEWER_TOKEN: ${INTERVIEW_KB_INTERVIEWER_TOKEN:-}
@@ -126,7 +126,7 @@ services:
       - hf_cache:/app/.cache/huggingface
     restart: unless-stopped
 
-  # UC-11: stand-alone interview-kb MCP server (Streamable HTTP at /mcp, bearer tokens with scopes),
+  # Stand-alone interview-kb MCP server (Streamable HTTP at /mcp, bearer tokens with scopes),
   # for external MCP clients and for INTERVIEW_KB_URL. Start with: docker compose --profile mcp up
   interview-kb:
     build: .

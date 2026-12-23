@@ -1,4 +1,4 @@
-"""Execute and strictly validate the `interview-feedback` skill (UC-09)."""
+"""Run the `interview-feedback` skill and check what it wrote."""
 
 from __future__ import annotations
 

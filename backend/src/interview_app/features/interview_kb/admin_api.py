@@ -1,4 +1,4 @@
-"""Administrator endpoints of the interview-kb question bank (UC-11).
+"""Administrator endpoints of the interview-kb question bank.
 
 Approving, rejecting and retiring are human actions through the app; no MCP tool can do them.
 Each action is written to the append-only audit log.

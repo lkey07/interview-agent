@@ -64,7 +64,7 @@ def build_app():
             logger.exception("Knowledge catalog pre-indexing failed; it will retry on demand")
 
     threading.Thread(target=preindex_knowledge, name="knowledge-indexer", daemon=True).start()
-    # UC-11: the interviewer and the grader reach the bank only through the interview-kb MCP
+    # The interviewer and the grader reach the bank only through the interview-kb MCP
     # server, each with its own token (questions:read vs questions:read + rubric:read).
     kb = build_kb_runtime(knowledge=knowledge, engine=engine)
     store = PostgresSessionStore(engine)

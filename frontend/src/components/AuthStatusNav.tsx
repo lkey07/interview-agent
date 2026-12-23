@@ -26,7 +26,7 @@ type Props = {
 };
 
 const adminLink: NavLink = { key: 'observability', href: '/observability', label: 'Theo dõi' };
-// UC-11: hàng đợi duyệt câu hỏi và audit log của MCP server interview-kb.
+// Hàng đợi duyệt câu hỏi và audit log của MCP server interview-kb.
 const knowledgeLink: NavLink = {
   key: 'knowledge',
   href: '/admin/knowledge-base',

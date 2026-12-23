@@ -1,7 +1,6 @@
 ---
 name: rubric-grading
 version: council-rubric-v5
-used_by: [UC-05, UC-06]
 implementation:
   - backend/src/interview_app/adapters/grading/council.py
   - backend/src/interview_app/adapters/grading/rules.py
@@ -29,7 +28,7 @@ Chấm câu trả lời phỏng vấn theo rubric thang 1–5, có dẫn chứng
 | `competencies_without_strength[]` | Năng lực chỉ có câu trả lời "không biết", nên chỉ viết mục cần cải thiện |
 | `rubric_version` | Phiên bản rubric, ghi lại trong kết quả |
 
-`reference_answer` lấy từ ngân hàng câu hỏi theo `bank_question_id`; rubric lấy theo `competency_id` (đề UC-05: "rubric theo `question_id` và `competency_id`"), qua `get_rubric` của MCP server `interview-kb`. Câu hỏi không dựa trên ngân hàng không có `reference_answer`; năng lực không có rubric thì dùng thang 1–5 chung. Cả hai là tài liệu mật: grader được đọc nhưng không được trích làm dẫn chứng và không được tiết lộ.
+`reference_answer` lấy từ ngân hàng câu hỏi theo `bank_question_id`; rubric lấy theo `competency_id`, qua `get_rubric` của MCP server `interview-kb`. Câu hỏi không dựa trên ngân hàng không có `reference_answer`; năng lực không có rubric thì dùng thang 1–5 chung. Cả hai là tài liệu mật: grader được đọc nhưng không được trích làm dẫn chứng và không được tiết lộ.
 
 ## Đầu ra (`GraderDraft`)
 

@@ -1,4 +1,4 @@
-"""Stateless practice reminder scheduler (`schedule_practice`, UC-09)."""
+"""Practice reminders as calendar files and links; nothing is stored."""
 
 from __future__ import annotations
 
@@ -203,7 +203,7 @@ def build_ics_content(
     lines = [
         "BEGIN:VCALENDAR",
         "VERSION:2.0",
-        "PRODID:-//Interview Agent//UC-09 Practice Scheduler//VI",
+        "PRODID:-//Interview Agent//Practice Scheduler//VI",
         "CALSCALE:GREGORIAN",
         "METHOD:PUBLISH",
         "BEGIN:VEVENT",

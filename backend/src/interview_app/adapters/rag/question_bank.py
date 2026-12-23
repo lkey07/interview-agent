@@ -28,7 +28,7 @@ class VectorKnowledgePort:
         self._max_rate_limit_retries = max_rate_limit_retries
         self.fallback_count = 0
         self.documents = {}
-        # UC-11: questions an administrator approved through the interview-kb review queue. They
+        # Questions an administrator approved through the interview-kb review queue. They
         # live in the database, not in the catalog files, and are indexed next to them.
         self.overlay = {}
         # PGVector uses a primary key shared across collections.

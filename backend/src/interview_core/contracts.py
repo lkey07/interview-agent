@@ -608,7 +608,7 @@ class CompetencyScore(Contract):
     rubric_version: str | None = None
     rubric_level_matched: str | None = None
     confidence: float = Field(default=0, ge=0, le=1)
-    # Expected points the answers cover / leave out (UC-05 schema).
+    # Expected points the answers cover / leave out.
     signals_found: list[str] = Field(default_factory=list)
     signals_missing: list[str] = Field(default_factory=list)
     # Set by the grading council when graders still disagree by >= 2 after justification.
@@ -632,7 +632,7 @@ class PublicFeedbackItem(Contract):
 
 
 class CouncilGraderInfo(Contract):
-    """One member of the grading council (UC-06)."""
+    """One member of the grading council."""
     grader_id: str
     role: str
     status: Literal['ok', 'invalid_output', 'unavailable']
