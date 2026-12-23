@@ -328,18 +328,18 @@ export const en = {
   'Văn bản và số liệu:': 'Text and usage data:',
   '2. Dùng vào việc gì': '2. What it is used for',
   '3. Lưu bao lâu': '3. How long it is kept',
-  'Đăng nhập rồi vào trang Tiến bộ, bạn xoá được hồ sơ tiến bộ, hoặc xoá tài khoản (cần mật khẩu). Xoá tài khoản sẽ xoá các phiên, bài lập trình, chữ trích từ tài liệu và dữ liệu trong cơ sở dữ liệu gắn với tài khoản; không xoá tệp nhật ký trên máy chủ, bản nháp trên thiết bị hay bản bên thứ ba đang giữ. Chưa xoá riêng được từng phiên hoặc tài liệu, và chưa rút riêng được đồng ý đã ghi.':
-    'Once signed in, you can delete your progress or your whole account (password needed) on the Progress page. Deleting the account deletes interviews, coding tasks, text taken from your documents and all database records linked to the account. It does not delete log files on the server, drafts on your device or copies held by third parties. Single interviews or documents cannot be deleted separately yet, and recorded consent cannot be withdrawn separately.',
+  'Đăng nhập rồi vào trang Tiến bộ, bạn xoá được hồ sơ tiến bộ, hoặc xoá tài khoản (cần mật khẩu). Xoá tài khoản sẽ xoá các phiên, code, chữ trích từ tài liệu và mọi dữ liệu gắn với tài khoản; không xoá nhật ký kỹ thuật hay bản bên thứ ba đang giữ. Chưa xoá riêng được từng phiên hoặc tài liệu, và chưa rút riêng được đồng ý đã ghi.':
+    'Once signed in, you can delete your progress or your whole account (password needed) on the Progress page. Deleting the account deletes interviews, code, text taken from your documents and all other data linked to the account. It does not delete technical logs or copies held by third parties. Single interviews or documents cannot be deleted separately yet, and recorded consent cannot be withdrawn separately.',
   '4. Ai xử lý và xem dữ liệu': '4. Who processes and sees the data',
-  'Tài liệu đã gửi và đồng ý đã ghi ở lần này có thể vẫn được lưu, kể cả khi bạn từ chối.':
-    'Documents already sent and consent already recorded this time may stay stored even if you decline.',
+  'Nếu từ chối, tài liệu đã gửi ở lần này tự xoá sau 1–2 ngày; đồng ý đã ghi được giữ cùng tài khoản.':
+    'If you decline, the documents already sent this time are deleted after 1–2 days; consent already recorded is kept with your account.',
   'Nếu từ chối, không có dữ liệu nào của lần này được lưu. Dữ liệu từ trước vẫn giữ nguyên.':
     'If you decline, nothing from this visit is stored. Earlier data stays as it is.',
   'Từ chối': 'Decline',
   'Đồng ý và tiếp tục': 'Agree and continue',
   'Bạn đã từ chối': 'You declined',
-  'Phiên phỏng vấn không được tạo. Tài liệu bạn đã gửi và đồng ý đã ghi trong lần này có thể vẫn được lưu; hiện chỉ xoá được bằng cách xoá tài khoản tại trang Tiến bộ.':
-    'No interview was created. Documents you sent and consent recorded this time may still be stored; for now they can only be deleted by deleting your account on the Progress page.',
+  'Phiên phỏng vấn không được tạo. Tài liệu bạn đã gửi tự xoá sau 1–2 ngày, hoặc ngay khi bạn xoá tài khoản ở trang Tiến bộ. Đồng ý đã ghi được giữ cùng tài khoản.':
+    'No interview was created. The documents you sent are deleted after 1–2 days, or at once when you delete your account on the Progress page. Consent already recorded is kept with your account.',
   'Phiên phỏng vấn không được tạo. Không có dữ liệu nào của lần này được gửi đi hay được lưu. Tài khoản và dữ liệu từ trước vẫn giữ nguyên.':
     'No interview was created. Nothing from this visit was sent or stored. Your account and earlier data stay as they are.',
   'Đọc lại thông báo': 'Read the notice again',
@@ -745,25 +745,24 @@ export const en = {
     'READMEs and code passages chosen for questions, from public GitHub repositories linked in your CV',
   'Phân tích CV theo JD (năng lực có dẫn chứng, điểm còn thiếu hoặc cần làm rõ) và kịch bản câu hỏi':
     'Analysis of your CV against the JD (competencies with evidence, gaps and points to clarify) and the question plan',
-  'Câu hỏi, câu trả lời (kèm việc câu trả lời được gõ hay nói, không lưu âm thanh) và thiết lập phiên (vai trò, cấp độ, thời lượng)':
-    'Questions, answers (and whether each was typed or spoken; no audio is stored) and session settings (role, level, duration)',
+  'Câu hỏi, câu trả lời và thiết lập phiên (vai trò, cấp độ, thời lượng). Với câu trả lời bằng giọng nói còn có thời gian bạn nghĩ, nói và ngừng; âm thanh không được lưu':
+    'Questions, answers and session settings (role, level, duration). For spoken answers also how long you thought, spoke and paused; audio is not stored',
   'Buổi live code: mọi điều bạn nói (kể cả khi nghĩ thành lời lúc viết code), code, kết quả chạy gần nhất, kết quả test ẩn, gợi ý đã dùng và thời gian từng bước':
     'Live-coding sessions: everything you say (including thinking aloud while you write code), your code, the latest output, the hidden test results, the hints you used and the time spent on each step',
-  'Điểm, nhận xét và hồ sơ tiến bộ qua các phiên': 'Scores, feedback and progress across sessions',
+  'Điểm, nhận xét và hồ sơ tiến bộ qua các phiên, gồm yêu cầu của từng JD, ngày phỏng vấn và ghi chú bạn nhập':
+    'Scores, feedback and progress across sessions, including the requirements of each JD, the interview date and the note you enter',
   'Lộ trình luyện tập: điểm yếu kèm trích đoạn câu trả lời của bạn, bài luyện, bài bạn làm và kết quả kiểm tra':
     'Practice plan: weak points with quotes from your answers, exercises, your work and the results of the checks',
-  'Kết quả đối chiếu điều bạn kể về kinh nghiệm với CV, JD (khớp, mâu thuẫn hoặc chưa đủ căn cứ), kèm đoạn trích':
-    'Results of comparing what you said about your experience with the CV and JD (matching, contradicting or not enough evidence), with quotes',
-  'Đánh dấu tự động về câu trả lời, ví dụ bỏ qua, không biết hoặc nội dung bất thường':
-    'Automatic labels on answers, such as skipped, "don\'t know" or unusual content',
-  'Khi câu trả lời bị chặn ngay trên trình duyệt: một mã ngẫu nhiên và thời điểm, không kèm nội dung':
-    'When an answer is blocked in the browser: a random ID and the time, without the content',
-  'Số liệu sử dụng: lượt gọi mô hình AI, số token, thời gian xử lý và lỗi':
-    'Usage data: AI model calls, tokens, processing time and errors',
-  'Tiến trình xử lý từng lượt trả lời: tên các bước, trạng thái, thời gian và mã lỗi, gắn với mã tài khoản, không kèm nội dung':
-    'The processing steps of each answer: step names, status, duration and error codes, linked to the account ID, without content',
-  'Nhật ký kỹ thuật, có chứa mã tài khoản, câu hỏi, câu trả lời và có thể cả trích đoạn CV, JD':
-    'Technical logs with account IDs, questions, answers and possibly passages from the CV and JD',
+  'Nhận định của AI về từng chủ đề trong lúc hỏi, và kết quả kiểm tra những điều bạn nói về kỹ thuật':
+    'What the AI thinks of each topic during the interview, and the results of checking your technical statements',
+  'Đánh dấu tự động về câu trả lời, ví dụ bỏ qua, không biết hoặc hỏi lại đề bài':
+    'Automatic labels on answers, such as skipped, "don\'t know" or asking what the question means',
+  'Câu trả lời bị bộ lọc chặn vì giống lệnh điều khiển AI: nội dung, lý do và điểm của bộ lọc':
+    'Answers the filter refused because they look like commands to the AI: the text, the reason and the score of the filter',
+  'Số liệu vận hành của mỗi lượt xử lý, gắn với mã tài khoản: các bước, lượt gọi mô hình AI, số token, thời gian và mã lỗi':
+    'Usage data of each piece of work, linked to your account ID: its steps, AI model calls, tokens, duration and error codes',
+  'Nhật ký kỹ thuật: mã phiên, mã lượt trả lời, mã câu hỏi, tên bước, thời gian và mã lỗi, không có email hay câu trả lời. Riêng dòng báo lỗi có thể kèm một đoạn nội dung ngắn':
+    'Technical logs: session, answer and question IDs, step names, duration and error codes, without email addresses or answers. Only an error message may contain a short piece of content',
   'Quản lý tài khoản': 'Manage accounts',
   'Đăng nhập, xác minh email, đặt lại mật khẩu, khoá tạm khi nhập sai nhiều lần và gắn dữ liệu với bạn.':
     'Signing in, verifying email, resetting passwords, temporary locks after many failed attempts and linking data to you.',
@@ -772,9 +771,9 @@ export const en = {
     'Based on your CV, JD, GitHub READMEs and code, the role and level you chose and what to improve from earlier sessions.',
   'AI đặt câu hỏi và hỏi tiếp theo câu trả lời của bạn.':
     'The AI asks questions and follows up on your answers.',
-  'Đối chiếu với CV, JD': 'Compare with the CV and JD',
-  'AI so điều bạn kể về vai trò, quy mô, kinh nghiệm với CV, JD. Chỗ mâu thuẫn có thể được hỏi lại và kết quả được đưa cho bộ chấm.':
-    'The AI compares what you say about roles, scale and experience with the CV and JD. Contradictions may be asked about, and the result is passed to the graders.',
+  'Kiểm tra điều bạn nói về kỹ thuật': 'Check technical statements',
+  'AI tra tài liệu chính thức hoặc chạy một đoạn mã thử để biết điều bạn nói đúng hay sai. Kết quả được đưa cho bộ chấm và ghi vào báo cáo.':
+    'The AI looks in official documentation or runs a short piece of code to see whether what you said is right. The result goes to the graders and into the report.',
   'Chấm và nhận xét': 'Grade and give feedback',
   'Cho điểm, chỉ ra điểm mạnh, điểm yếu và gợi ý luyện tập.':
     'Scores, strengths, weak points and practice suggestions.',
@@ -785,11 +784,11 @@ export const en = {
   'AI đọc câu trả lời và điểm của các phiên để lập lộ trình, ra bài luyện, kiểm tra bài làm và chọn câu hỏi lại ở phiên sau.':
     'The AI reads answers and scores of your sessions to build a plan, write exercises, check your work and choose what to ask again.',
   'Chặn lạm dụng': 'Prevent abuse',
-  'Chặn nội dung cố điều khiển AI hoặc bộ chấm và đếm số lần chặn.':
-    'Blocks content that tries to control the AI or the graders and counts how often this happens.',
+  'Chặn câu trả lời cố điều khiển AI hoặc bộ chấm. Câu bị chặn được giữ lại một thời gian để tìm chỗ bộ lọc chặn nhầm.':
+    'Refuses answers that try to control the AI or the graders. Refused answers are kept for a while to find mistakes of the filter.',
   'Vận hành và sửa lỗi': 'Operate and fix',
-  'Nhật ký và số liệu sử dụng dùng để theo dõi hệ thống, tìm lỗi, hiện thống kê token và các bước xử lý từng lượt cho bạn.':
-    'Logs and usage data are used to monitor the system, find errors and show you token counts and processing steps.',
+  'Nhật ký và số liệu vận hành dùng để theo dõi hệ thống, tìm lỗi và hiện các bước xử lý từng lượt trả lời cho bạn.':
+    'Logs and usage data are used to monitor the system, find errors and show you the processing steps of each answer.',
   'Tệp CV, JD bạn tải lên': 'CV and JD files you upload',
   'Xoá ngay': 'Deleted at once',
   'sau khi đã đọc xong nội dung': 'after their text has been read',
@@ -797,49 +796,42 @@ export const en = {
   '90 ngày': '90 days',
   'xoá cùng buổi phỏng vấn dùng chúng, hoặc sớm hơn khi bạn xoá tài khoản; tải lên mà không phỏng vấn thì xoá sau 1–2 ngày':
     'deleted with the interview that uses it, or earlier when you delete your account; without an interview it is deleted after 1–2 days',
-  'Dữ liệu từng phiên (phân tích CV, hội thoại, điểm, báo cáo, code, kết quả chạy, lần bị chặn, số liệu)':
-    'Data of each session (CV analysis, conversation, scores, report, code, results, blocked answers, usage data)',
+  'Dữ liệu từng phiên (phân tích CV, hội thoại, điểm, báo cáo, code, kết quả chạy)':
+    'Data of each session (CV analysis, conversation, scores, report, code, results)',
   'tự xoá mỗi ngày một lần, hoặc sớm hơn khi bạn xoá tài khoản':
     'deleted once a day, or earlier when you delete your account',
-  'Tiến trình xử lý từng lượt trả lời (tên bước, trạng thái, thời gian, mã lỗi)':
-    'Processing steps of each answer (step name, status, duration, error code)',
+  'Số liệu vận hành, các bước xử lý từng lượt và câu trả lời bị bộ lọc chặn':
+    'Usage data, the processing steps of each answer and refused answers',
   '30 ngày': '30 days',
   'Hồ sơ tiến bộ và lộ trình luyện tập': 'Progress and practice plan',
   'Hết hạn sau 90 ngày': 'Expires after 90 days',
-  'tính từ lần cập nhật cuối, đổi được 30–180 ngày; quá hạn thì không dùng lại và bị xoá ở lần đọc sau đó hoặc khi máy chủ khởi động lại':
-    'counted from the last update, adjustable from 30 to 180 days; after that it is no longer used and is deleted the next time it is read or when the server restarts',
+  'tính từ lần cập nhật cuối, đổi được 30–180 ngày; quá hạn thì không dùng lại và được xoá trong khoảng một giờ':
+    'counted from the last update, adjustable from 30 to 180 days; after that it is no longer used and is deleted within about an hour',
   'Tài khoản, lần đồng ý và bản ghi mã OTP': 'Account, consent and records of codes',
   'Chưa tự xoá': 'Not deleted automatically',
   'giữ đến khi bạn xoá tài khoản; mã OTP chỉ dùng được trong 10 phút':
     'kept until you delete your account; a code only works for 10 minutes',
-  'Nhật ký hoạt động của AI trong cơ sở dữ liệu, có bản sao câu hỏi, câu trả lời và có thể cả trích đoạn CV, JD':
-    'Log of AI activity in the database, with copies of questions, answers and possibly passages from the CV and JD',
-  'xoá tài khoản thì phần có gắn mã tài khoản bị xoá ngay':
-    'the part linked to your account ID is deleted at once when you delete your account',
-  'Tệp nhật ký trên máy chủ, có mã tài khoản, bản sao câu hỏi, câu trả lời và có thể cả trích đoạn CV, JD':
-    'Log files on the server, with account IDs, copies of questions, answers and possibly passages from the CV and JD',
-  'xoá tài khoản cũng không xoá tệp này': 'deleting your account does not delete these files',
+  'Nhật ký kỹ thuật (mã phiên, mã câu hỏi, tên bước, thời gian, mã lỗi)':
+    'Technical logs (session and question IDs, step names, duration, error codes)',
+  'xoá tài khoản cũng không xoá nhật ký này': 'deleting your account does not delete these logs',
   'Cookie đăng nhập (chứa mã tài khoản và email) trên trình duyệt này':
     'Login cookie (with account ID and email) in this browser',
   '7 ngày': '7 days',
   'đăng xuất thì xoá sớm hơn': 'deleted earlier when you sign out',
-  'Câu trả lời đang gõ dở trên thiết bị của bạn': 'An unfinished answer on your device',
-  'Đến khi bạn gửi': 'Until you send it',
-  'hoặc khi bạn đóng thẻ trình duyệt': 'or until you close the browser tab',
-  'Bản nháp mã trên thiết bị của bạn': 'Code drafts on your device',
-  'Đến khi bạn xoá': 'Until you delete them',
-  'dữ liệu trang trong trình duyệt; đăng xuất hay xoá tài khoản không xoá bản nháp':
-    'site data in your browser; signing out or deleting your account does not delete drafts',
-  'Nội dung CV, JD, README GitHub, các tệp mã nguồn AI mở ra đọc và câu trả lời, cùng vai trò, cấp độ, hồ sơ tiến bộ và bài luyện bạn làm, được gửi tới các nhà cung cấp mô hình AI bên thứ ba do hệ thống cấu hình (ví dụ Google Gemini); khi bạn gửi phần giải thích bài lập trình, phần đó và mã nộp cũng được gửi. Thời gian họ giữ dữ liệu theo điều khoản của họ.':
-    'The text of your CV, JD and GitHub READMEs, source files the AI opens, your answers, role, level, progress and exercises are sent to the third-party AI providers this system is configured with (for example Google Gemini). When you explain a coding task, the explanation and the submitted code are sent too. How long they keep the data depends on their terms.',
+  'Câu trả lời và code đang viết dở trên trình duyệt này':
+    'Unfinished answers and code in this browser',
+  'Đến khi bạn đóng thẻ trình duyệt': 'Until you close the browser tab',
+  'câu trả lời thì xoá ngay khi bạn gửi': 'an answer is deleted as soon as you send it',
+  'Nội dung CV, JD, README GitHub, các tệp mã nguồn AI mở ra đọc, câu trả lời, code bạn viết trong buổi live code và bài luyện, cùng vai trò, cấp độ và hồ sơ tiến bộ, được gửi tới các nhà cung cấp mô hình AI bên thứ ba do hệ thống cấu hình (ví dụ Google Gemini). Thời gian họ giữ dữ liệu theo điều khoản của họ.':
+    'The text of your CV, JD and GitHub READMEs, source files the AI opens, your answers, the code you write in live coding and exercises, and your role, level and progress are sent to the third-party AI providers this system is configured with (for example Google Gemini). How long they keep the data depends on their terms.',
   'Nếu CV có liên kết GitHub, hệ thống tải README và mã nguồn của kho công khai đó (tối đa 3 kho) để AI đọc và đặt câu hỏi; mã không được chạy, chỉ các đoạn dùng để hỏi được lưu cùng phiên. Nếu CV chỉ có liên kết trang cá nhân, hệ thống lấy các kho công khai gần đây của bạn. Mật khẩu và khoá truy cập trong mã được che khi nhận dạng được.':
     'If your CV links to GitHub, the system downloads the README and source code of those public repositories (3 at most) for the AI to read and ask about. The code is never run, and only the passages used for questions are stored with the session. If the CV only links to a profile, your most recent public repositories are used. Passwords and access keys in code are masked when they are recognised.',
   'Email của bạn và mã OTP được gửi qua máy chủ thư do hệ thống cấu hình; bên vận hành máy chủ thư có thể lưu lại theo điều khoản của họ.':
     'Your email address and codes are sent through the mail server this system is configured with; its operator may keep them under their own terms.',
-  'Trong CV, JD và câu trả lời, email và số điện thoại được che tự động khi nhận dạng được. Tên, địa chỉ và thông tin khác có thể vẫn còn; README GitHub, mã nộp (cả trong bài luyện) và phần giải thích bài lập trình được lưu nguyên văn, không che; README còn được gửi nguyên văn tới nhà cung cấp AI để lập chỉ mục. Hãy xoá thông tin nhạy cảm trước khi tải lên.':
-    'Email addresses and phone numbers in the CV, JD and answers are masked automatically when they are recognised. Names, addresses and other details may remain. GitHub READMEs, submitted code (also in exercises) and explanations of coding tasks are stored as they are, without masking, and READMEs are also sent as they are to the AI provider for indexing. Please remove sensitive details before uploading.',
-  'Quản trị viên xem được bảng giám sát gộp mọi người dùng: trạng thái, mã lỗi, thời gian xử lý, số token, số lần bị chặn, cùng vai trò và cấp độ của phiên đang chờ duyệt. Bảng này không hiện email hay nội dung phỏng vấn.':
-    'Administrators see a monitoring page over all users: status, error codes, processing time, tokens, number of blocked answers, and the role and level of sessions waiting for approval. It shows no email addresses or interview content.',
+  'Trong CV, JD và câu trả lời, email và số điện thoại được che tự động khi nhận dạng được. Tên, địa chỉ và thông tin khác có thể vẫn còn. README GitHub và code bạn viết được lưu nguyên văn, không che; README còn được gửi nguyên văn tới nhà cung cấp AI để lập chỉ mục. Hãy xoá thông tin nhạy cảm trước khi tải lên.':
+    'Email addresses and phone numbers in the CV, JD and answers are masked automatically when they are recognised. Names, addresses and other details may remain. GitHub READMEs and the code you write are stored as they are, without masking, and READMEs are also sent as they are to the AI provider for indexing. Please remove sensitive details before uploading.',
+  'Quản trị viên xem được trang theo dõi gộp mọi người dùng: việc đã chạy, thời gian, số token, mã lỗi và mã phiên, không có email. Nội dung duy nhất hiện ở đó là câu trả lời bị bộ lọc chặn.':
+    'Administrators see a monitoring page over all users: what ran, how long it took, tokens, error codes and session IDs, without email addresses. The only content shown there is an answer the filter refused.',
   'Người vận hành máy chủ và cơ sở dữ liệu có thể đọc dữ liệu đã lưu, gồm email và nội dung phỏng vấn.':
     'The operators of the server and database can read stored data, including email addresses and interview content.',
   // lib/speech.ts

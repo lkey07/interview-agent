@@ -121,7 +121,7 @@ export function AiInterviewNotice({
           </ul>
           <p>
             {t(
-              'Đăng nhập rồi vào trang Tiến bộ, bạn xoá được hồ sơ tiến bộ, hoặc xoá tài khoản (cần mật khẩu). Xoá tài khoản sẽ xoá các phiên, bài lập trình, chữ trích từ tài liệu và dữ liệu trong cơ sở dữ liệu gắn với tài khoản; không xoá tệp nhật ký trên máy chủ, bản nháp trên thiết bị hay bản bên thứ ba đang giữ. Chưa xoá riêng được từng phiên hoặc tài liệu, và chưa rút riêng được đồng ý đã ghi.',
+              'Đăng nhập rồi vào trang Tiến bộ, bạn xoá được hồ sơ tiến bộ, hoặc xoá tài khoản (cần mật khẩu). Xoá tài khoản sẽ xoá các phiên, code, chữ trích từ tài liệu và mọi dữ liệu gắn với tài khoản; không xoá nhật ký kỹ thuật hay bản bên thứ ba đang giữ. Chưa xoá riêng được từng phiên hoặc tài liệu, và chưa rút riêng được đồng ý đã ghi.',
             )}
           </p>
         </Term>
@@ -142,7 +142,7 @@ export function AiInterviewNotice({
       <p className="mt-2 text-sm text-muted">
         {alreadySent
           ? t(
-              'Tài liệu đã gửi và đồng ý đã ghi ở lần này có thể vẫn được lưu, kể cả khi bạn từ chối.',
+              'Nếu từ chối, tài liệu đã gửi ở lần này tự xoá sau 1–2 ngày; đồng ý đã ghi được giữ cùng tài khoản.',
             )
           : t(
               'Nếu từ chối, không có dữ liệu nào của lần này được lưu. Dữ liệu từ trước vẫn giữ nguyên.',
@@ -187,7 +187,7 @@ export function DeclinedNotice({
       <p className="mt-3 leading-relaxed text-muted">
         {alreadySent
           ? t(
-              'Phiên phỏng vấn không được tạo. Tài liệu bạn đã gửi và đồng ý đã ghi trong lần này có thể vẫn được lưu; hiện chỉ xoá được bằng cách xoá tài khoản tại trang Tiến bộ.',
+              'Phiên phỏng vấn không được tạo. Tài liệu bạn đã gửi tự xoá sau 1–2 ngày, hoặc ngay khi bạn xoá tài khoản ở trang Tiến bộ. Đồng ý đã ghi được giữ cùng tài khoản.',
             )
           : t(
               'Phiên phỏng vấn không được tạo. Không có dữ liệu nào của lần này được gửi đi hay được lưu. Tài khoản và dữ liệu từ trước vẫn giữ nguyên.',
