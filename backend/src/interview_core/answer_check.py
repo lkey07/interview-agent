@@ -5,6 +5,7 @@ the answer among everything said before. This call sees only the question and th
 the interviewer decides, so the candidate hardly waits for it, and it may fail without consequence."""
 
 import asyncio
+from typing import NamedTuple
 
 from pydantic import BaseModel, Field
 
@@ -18,7 +19,7 @@ from .telemetry import record_event
 # Its own small budget: when the model is overloaded the interviewer needs its retries for itself.
 MAX_REQUESTS = 4
 TIMEOUT_S = 15
-# How long to wait for the check once the interviewer wants to move on; mostly it is there already.
+# How long to wait for the check once the interviewer has decided; mostly it is there already.
 GRACE_S = 4
 
 
@@ -33,8 +34,13 @@ class AnswerCheck(BaseModel):
     unproven_result: str | None = Field(default=None, description='Copied from the answer, or null.')
 
 
-async def doubtful_words(state, answer: str, ctx, settings, dependencies) -> str | None:
-    """The words of the answer that are false, or else a result without proof; None when there are none."""
+class Doubt(NamedTuple):
+    words: str
+    false: bool  # Else a result without proof.
+
+
+async def doubtful_words(state, answer: str, ctx, settings, dependencies) -> list[Doubt]:
+    """The words of the answer that are false, and then a result without proof."""
     try:
         found = await structured(dependencies.model, 'answer_check', {
             'role': state.config.role, 'level': state.config.level,
@@ -44,15 +50,25 @@ async def doubtful_words(state, answer: str, ctx, settings, dependencies) -> str
         await record_event('error', 'check_answer', session_id=ctx.session_id, run_id=ctx.run_id, status='error',
                            error=getattr(exc, 'code', None) or type(exc).__name__,
                            sink=getattr(dependencies, 'trace', None))
-        return None
-    return next((words for words in (*(claim.words for claim in found.claims if claim.false), found.unproven_result)
-                 if words and locate_quote(words, answer)), None)
+        return []
+    doubts = [*(Doubt(claim.words, True) for claim in found.claims if claim.false),
+              Doubt(found.unproven_result or '', False)]
+    return [doubt for doubt in doubts if locate_quote(doubt.words, answer)]
 
 
-async def result_of(check: asyncio.Task) -> str | None:
-    """What the check found, or None when the candidate would have to wait too long for it."""
+def asks_about(span: str | None, words: str, answer: str) -> bool:
+    """Whether the part of the answer that a follow-up asks about touches these words."""
+    asked, meant = (locate_quote(text, answer) for text in (span, words))
+    if not asked or not meant:
+        return False
+    start, other = answer.find(asked), answer.find(meant)
+    return start < other + len(meant) and other < start + len(asked)
+
+
+async def result_of(check: asyncio.Task) -> list[Doubt]:
+    """What the check found, or nothing when the candidate would have to wait too long for it."""
     try:
         await asyncio.wait({check}, timeout=GRACE_S)
-        return check.result() if check.done() else None
+        return check.result() if check.done() else []
     finally:
         check.cancel()

@@ -504,8 +504,8 @@ export const en = {
   'Các grader chấm độc lập, không thấy điểm của nhau. Hai người chấm trước; người thứ ba chỉ chấm năng lực mà hai người cho điểm khác nhau. Năng lực lệch từ {0} điểm được mở một vòng giải trình; nếu vẫn lệch thì gắn cờ cần người xem xét. Điểm cuối là trung vị của các grader hợp lệ.':
     "The graders work independently and do not see each other's scores. Two grade first; the third only grades topics on which the two differ. A topic {0} or more points apart gets a round of justification; if they still differ, it is flagged for human review. The final score is the median of the valid graders.",
   ' · sửa {0} lần': ' · {0} {0|correction|corrections}',
-  '{0} năng lực cần người xem xét vì các grader vẫn lệch nhiều.':
-    '{0} {0|topic needs|topics need} human review because the graders still differ a lot.',
+  '{0} năng lực có điểm chưa chắc chắn; lý do ghi ở từng năng lực bên dưới.':
+    '{0} {0|topic has|topics have} an uncertain score; the reason is given under each topic below.',
   'Điểm của từng grader theo năng lực': 'Scores of each grader per topic',
   'Năng lực': 'Topic',
   Lệch: 'Spread',
@@ -544,6 +544,8 @@ export const en = {
   'Phần chấm điểm đang được xử lý.': 'Grading is in progress.',
   'Một số điểm chưa chắc chắn vì các giám khảo AI chấm lệch nhau.':
     'Some scores are uncertain because the AI judges disagreed.',
+  'Một số điểm chưa chắc chắn vì có giám khảo AI không chấm được.':
+    'Some scores are uncertain because some AI judges could not grade.',
   'Chưa tạo được phản hồi chi tiết và kế hoạch cải thiện.':
     'Detailed feedback and the improvement plan could not be written.',
   'Chưa lưu được kết quả vào tiến bộ của bạn.': 'The result could not be saved to your progress.',
@@ -565,6 +567,8 @@ export const en = {
   'Điểm chưa chắc chắn': 'Uncertain score',
   'Các giám khảo AI chấm lệch nhau khá nhiều, hãy xem điểm này là tham khảo.':
     'The AI judges disagreed quite a bit, so treat this score as a rough guide.',
+  'Có giám khảo AI không chấm được, hãy xem điểm này là tham khảo.':
+    'Some AI judges could not grade, so treat this score as a rough guide.',
   'Điểm làm tốt': 'What went well',
   'Cần cải thiện': 'To improve',
   'Dẫn chứng khác': 'Other evidence',

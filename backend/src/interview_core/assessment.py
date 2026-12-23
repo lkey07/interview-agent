@@ -123,13 +123,13 @@ def build_final_conclusion(competencies, feedback):
     status = ('scored' if scored else
               'unavailable' if unavailable_count else 'insufficient_evidence')
     strongest = max(scored, key=lambda item: item.score) if scored else None
-    priority = min(scored, key=lambda item: item.score) if scored else None
+    lowest = min((item.score for item in scored), default=None)
     strength = next((item for item in feedback if strongest is not None
                      and item.competency_id == strongest.competency_id
                      and item.kind == 'strength'), None)
-    improvement = next((item for item in feedback if priority is not None
-                        and item.competency_id == priority.competency_id
-                        and item.kind == 'improvement'), None)
+    # Of several equally low ones the first with something to improve: a full score may have nothing.
+    improvement = next((item for score in scored if score.score == lowest for item in feedback
+                        if item.competency_id == score.competency_id and item.kind == 'improvement'), None)
     return FinalConclusion(
         status=status,
         scored_count=len(scored),

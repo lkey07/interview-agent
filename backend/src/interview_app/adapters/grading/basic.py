@@ -16,6 +16,7 @@ from interview_core.answers import (
     dont_know_only_competencies,
     feedback_coverage_ok,
     is_skip_turn,
+    optional_improvement_ids,
     optional_strength_ids,
 )
 from interview_core.contracts import (
@@ -349,7 +350,7 @@ class BasicGrader:
                  "claim_checks": claim_checks_for(request, grouped[question.question_id])}
                 for question in request.questions if question.question_id in answered_ids
             ],
-            "required_feedback": "For each competency with an answer, return exactly one strength and one improvement. Each must cite exact answer evidence. When every answered question of a competency is marked candidate_could_not_answer, return only its improvement. When a competency scores 2 or lower, omit its strength unless an answer shows correct knowledge worth praising; never praise a mistaken or merely named concept.",
+            "required_feedback": "For each competency with an answer, return exactly one strength and one improvement. Each must cite exact answer evidence. When every answered question of a competency is marked candidate_could_not_answer, return only its improvement. When a competency scores 2 or lower, omit its strength unless an answer shows correct knowledge worth praising; never praise a mistaken or merely named concept. An improvement names what to add, correct or do next and never praises: when a competency scores 5 and nothing is missing, omit it.",
         }
         system_prompt = (_SYSTEM + (STORY_RULE if stories else SELF_CLAIM_RULE) + "\n- " + CANDIDATE_RESPONSE_TAG_RULE
                          + "\n\n" + rubric)
@@ -547,13 +548,15 @@ class BasicGrader:
                 evidence=evidence,
                 basis="answer_evidence",
             ))
-        lowest = optional_strength_ids((score.competency_id, score.score) for score in scores)
+        by_competency = [(score.competency_id, score.score) for score in scores]
         if not errors and not feedback_coverage_ok([(f.competency_id, f.kind) for f in feedback],
                                                    answered_competencies, no_strength_ids=no_strength,
-                                                   optional_strength_ids=lowest):
+                                                   optional_strength_ids=optional_strength_ids(by_competency),
+                                                   optional_improvement_ids=optional_improvement_ids(by_competency)):
             errors.append("feedback must contain exactly one improvement per answered competency and exactly one "
                           f"strength, except: no strength for competencies with only \"I don't know\" answers "
-                          f"{sorted(no_strength)}, and the strength is optional for a competency scored 2 or lower")
+                          f"{sorted(no_strength)}, the strength is optional for a competency scored 2 or lower, and the "
+                          "improvement is optional for a competency scored 5")
         if errors:
             return None, errors, moved
 

@@ -328,6 +328,25 @@ def test_agent_cannot_leave_wrong_or_unproven_words_unasked(check):
     assert state.last_decision.action == "follow_up" and state.current_question.question_id == "A1"
 
 
+def test_agent_asks_about_the_false_words_instead_of_something_else():
+    state = make_state()
+    elsewhere = submit("follow_up", utterance="Why a unique constraint?", referenced_answer_span="a unique constraint")
+    about_it = submit("follow_up", utterance="What would the second request see?", referenced_answer_span=WRONG[:40])
+    model = answer(state, [elsewhere], [about_it], check=false_claim())
+    assert "ANSWER_NOT_SETTLED" in str(model.seen[1][-1].content)
+    assert state.last_decision.utterance == "What would the second request see?"
+
+
+@pytest.mark.parametrize(("span", "check"), [
+    (WRONG[:40], false_claim()),  # Part of the false words is enough.
+    ("a unique constraint", AnswerCheck(claims=[], unproven_result=WRONG)),
+])
+def test_agent_keeps_its_own_follow_up_when_nothing_false_is_left(span, check):
+    state = make_state()
+    model = answer(state, [submit("follow_up", utterance="How exactly?", referenced_answer_span=span)], check=check)
+    assert len(model.seen) == 1 and state.last_decision.utterance == "How exactly?"
+
+
 def test_agent_is_held_back_only_once():
     state = make_state()
     model = answer(state, *[[submit("next_question")]] * 2, check=false_claim())
@@ -362,7 +381,7 @@ def test_the_answer_to_a_follow_up_is_not_checked_again():
 
 @pytest.mark.parametrize("action", [
     submit("next_question"),
-    submit("follow_up", utterance="What would the second request see?", referenced_answer_span=WRONG),  # not needed
+    submit("follow_up", utterance="What would the second request see?", referenced_answer_span=WRONG),
 ])
 def test_the_candidate_does_not_wait_for_a_slow_check(monkeypatch, action):
     stopped = []

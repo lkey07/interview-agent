@@ -19,7 +19,7 @@ from .agent_tools import (
     build_interview_tools,
     execute_action_tool,
 )
-from .answer_check import doubtful_words, result_of
+from .answer_check import asks_about, doubtful_words, result_of
 from .answers import (
     answer_kind,
     ends_question,
@@ -693,17 +693,25 @@ class TurnLoop:
                         and too_long_to_hear(redacted_copy.utterance)):
                     self.holder['shortened'] = True  # Once: a long question is still better than none.
                     raise CoreError('FOLLOW_UP_TOO_LONG')
-                if (self.check and can_retry and 'follow_up' in actions
-                        and redacted_copy.action not in ('follow_up', 'clarify')
+                if (self.check and can_retry and 'follow_up' in actions and redacted_copy.action != 'clarify'
                         and answer_kind(self.answer, redacted_copy.answer_kind) == 'answer'):
-                    check, self.check = self.check, None  # Once: then the interviewer may still move on.
-                    if doubtful := await result_of(check):
+                    check, self.check = self.check, None  # Once: then the interviewer's decision stands.
+                    doubtful = await result_of(check)
+                    if redacted_copy.action == 'follow_up':
+                        # Its own question is fine unless it leaves a false statement for something else.
+                        false = [doubt for doubt in doubtful if doubt.false]
+                        span = redacted_copy.referenced_answer_span
+                        if contradicted_claim(self.state) or any(
+                                asks_about(span, doubt.words, self.answer) for doubt in false):
+                            false = []
+                        doubtful = false
+                    if doubtful:
                         raise CoreError('ANSWER_NOT_SETTLED')
             except (ValidationError, CoreError) as exc:
                 err_code = exc.code if isinstance(exc, CoreError) else 'INVALID_DECISION_SCHEMA'
                 detail = str(exc)[:300]
                 if err_code == 'ANSWER_NOT_SETTLED':
-                    detail = (f'These words of the answer look wrong or unproven: "{doubtful[:300]}". '
+                    detail = (f'These words of the answer look wrong or unproven: "{doubtful[0].words[:300]}". '
                               'Call submit_decision again with action follow_up and these words as '
                               'referenced_answer_span, and ask about them neutrally. Move on only if you are sure '
                               'they are fine.')

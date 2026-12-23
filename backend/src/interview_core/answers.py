@@ -355,11 +355,17 @@ def optional_strength_ids(scores) -> set[str]:
     return {cid for cid, score in scores if score is not None and score <= OPTIONAL_STRENGTH_MAX_SCORE}
 
 
+def optional_improvement_ids(scores) -> set[str]:
+    """Competencies with the full score: forcing an improvement there makes graders write praise into it."""
+    return {cid for cid, score in scores if score == 5}
+
+
 def feedback_coverage_ok(keys, competency_ids, *, no_strength_ids=frozenset(),
-                         optional_strength_ids=frozenset()) -> bool:
+                         optional_strength_ids=frozenset(), optional_improvement_ids=frozenset()) -> bool:
     """Check the (competency, kind) pairs of public feedback.
 
-    Every competency needs exactly one improvement. It needs exactly one strength too,
+    Every competency needs exactly one improvement, or at most one for ``optional_improvement_ids``
+    (scored 5: there may be nothing to improve). It needs exactly one strength too,
     except: none for ``no_strength_ids`` (nothing but "I don't know"), and at most one
     for ``optional_strength_ids`` (scored 1-2: there may be nothing honest to praise).
     """
@@ -369,7 +375,7 @@ def feedback_coverage_ok(keys, competency_ids, *, no_strength_ids=frozenset(),
         return False
     present = set(keys)
     for cid in competency_ids:
-        if (cid, 'improvement') not in present:
+        if (cid, 'improvement') not in present and cid not in optional_improvement_ids:
             return False
         has_strength = (cid, 'strength') in present
         if cid in no_strength_ids:

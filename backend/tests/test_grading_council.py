@@ -294,7 +294,8 @@ def test_feedback_coverage_rules():
     assert ok(both, {"A"}, optional_strength_ids={"A"})
     assert ok([("A", "improvement")], {"A"}, no_strength_ids={"A"})             # only "I don't know"
     assert not ok(both, {"A"}, no_strength_ids={"A"})                           # no invented praise
-    assert not ok([("A", "strength")], {"A"}, optional_strength_ids={"A"})      # improvement always
+    assert not ok([("A", "strength")], {"A"}, optional_strength_ids={"A"})      # improvement required
+    assert ok([("A", "strength")], {"A"}, optional_improvement_ids={"A"})       # scored 5: optional
     assert not ok(both + [("A", "strength")], {"A"})                            # duplicates
     assert not ok(both + [("B", "improvement")], {"A"})                         # unknown competency
 
@@ -652,8 +653,9 @@ def test_quote_from_another_answer_does_not_void_the_grading():
     assert "GRADING_UNAVAILABLE" in report.warnings  # A quote nobody said is never repaired.
 
 
-def _report_with(moderator=None, *, rubric_version="council-rubric-v5", answer=None, change=lambda draft: None):
-    """The report for one topic (scored 3) when ``change`` alters what every grader wrote."""
+def _report_with(moderator=None, *, rubric_version="council-rubric-v5", answer=None, change=lambda draft: None,
+                 score=3, away=()):
+    """The report for one topic when ``change`` alters what every grader wrote and the graders ``away`` failed."""
     from evals.uc06.cases import (
         BEHAV,
         CRITIC,
@@ -662,7 +664,7 @@ def _report_with(moderator=None, *, rubric_version="council-rubric-v5", answer=N
         make_state,
         run_council,
     )
-    from evals.uc06.fakes import ScriptedGrader
+    from evals.uc06.fakes import UNAVAILABLE, ScriptedGrader
 
     class Grader(ScriptedGrader):
         def _grade(self, payload, fabricate):
@@ -671,7 +673,8 @@ def _report_with(moderator=None, *, rubric_version="council-rubric-v5", answer=N
             return draft
 
     state = make_state({"q-db-1": answer or GOOD_ANSWERS["q-db-1"]})
-    graders = {gid: Grader({"DATABASE": 3}, dont_know_fix_after=0) for gid in (TECH, BEHAV, CRITIC)}
+    graders = {gid: Grader({"DATABASE": score}, dont_know_fix_after=0, fail=UNAVAILABLE if gid in away else None)
+               for gid in (TECH, BEHAV, CRITIC)}
     status, report = asyncio.run(run_council(state, graders, moderator, rubric_version=rubric_version))
     assert status == 200 and report is not None
     return report, {f.kind: f.text for f in report.feedback}
@@ -739,3 +742,34 @@ def test_praise_for_an_admission_is_left_out_instead_of_losing_the_report():
 
     report, feedback = _report_with(ScriptedModerator(fail=UNAVAILABLE), answer="Em không biết ạ", change=praise)
     assert _database_score(report) == 1 and set(feedback) == {"improvement"}
+
+
+@pytest.mark.parametrize(("score", "found", "text"), [
+    (5, {}, None),  # The rationale of a full score is praise, so it is not shown as something to improve.
+    (4, {}, None),
+    (2, {}, "rationale for DATABASE"),
+    (5, {"signals_missing": ["Chưa nói về khoá"]}, "Cần bổ sung: Chưa nói về khoá"),
+    (3, {"errors_found": ["Khoá chính không cho phép NULL"]}, "Cần sửa: Khoá chính không cho phép NULL"),
+])
+def test_what_to_improve_is_never_praise(score, found, text):
+    from evals.uc06.fakes import UNAVAILABLE, ScriptedModerator
+
+    def no_improvement(draft):
+        draft["feedback"] = [f for f in draft["feedback"] if f["kind"] != "improvement"]
+        for item in draft["competencies"]:
+            item.update({"signals_missing": [], "rationale": "rationale for DATABASE", **found})
+
+    report, feedback = _report_with(ScriptedModerator(fail=UNAVAILABLE), change=no_improvement, score=score,
+                                    rubric_version="council-rubric-v1")
+    assert _database_score(report) == score and feedback.get("improvement") == text
+    assert (report.conclusion.improvement and report.conclusion.improvement.text) == text
+
+
+def test_a_single_grader_is_not_reported_as_a_disagreement():
+    from evals.uc06.cases import BEHAV, CRITIC
+    from evals.uc06.fakes import UNAVAILABLE, ScriptedModerator
+
+    report, _ = _report_with(ScriptedModerator(fail=UNAVAILABLE), away=(BEHAV, CRITIC))
+    item = report.council.competencies[0]
+    assert item.review_reasons == ["too_few_valid_graders"]
+    assert "quá ít grader" in item.moderator_note and "lệch" not in item.moderator_note
