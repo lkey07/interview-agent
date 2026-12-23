@@ -7,6 +7,7 @@ from langchain_postgres import PGVector
 from sqlalchemy import text
 
 from interview_app.adapters.rag.chunking import split_passages
+from interview_app.adapters.rag.docx_text import docx_text
 from interview_app.adapters.rag.embedding import add_document
 from interview_app.adapters.rag.hidden_text import visible_text
 from interview_app.utils.logging_config import get_logger
@@ -38,9 +39,22 @@ def _extract_pdf_chunks(path: Path) -> list[SimpleNamespace]:
                                               hidden_text=hidden > 0))
     finally:
         pdf.close()
+    return chunks
+
+
+def _read_chunks(path: Path) -> list[SimpleNamespace]:
+    try:
+        if path.suffix.lower() == ".pdf":
+            chunks = _extract_pdf_chunks(path)
+        else:
+            content = path.read_text(encoding="utf-8-sig") if path.suffix.lower() == ".txt" else docx_text(path)
+            chunks = [SimpleNamespace(text=part) for part in split_passages(content)]
+    except Exception as exc:  # Damaged, or protected with a password: trying again does not help.
+        raise CoreError("DOCUMENT_TEXT_UNAVAILABLE", status=422) from exc
     if not chunks:
         raise CoreError("DOCUMENT_TEXT_UNAVAILABLE", status=422)
     return chunks
+
 
 class IngestionPipeline:
     def __init__(self,engine, vector_store : PGVector):
@@ -105,16 +119,7 @@ class IngestionPipeline:
                 logger.info(f"Document already exists (skipped): {path.name}")
                 return []
 
-            # Process the document
-            if path.suffix.lower() == ".txt":
-                content = path.read_text(encoding="utf-8-sig").strip()
-                chunks = [SimpleNamespace(text=part) for part in split_passages(content)]
-            elif path.suffix.lower() == ".pdf":
-                chunks = _extract_pdf_chunks(path)
-            else:
-                from .parsing import load_markdown
-                chunks = [SimpleNamespace(text=part) for part in split_passages(load_markdown(path))]
-
+            chunks = _read_chunks(path)
             ids = add_document(
                 vector_store = self.vector_store,
                 source_uri=path.as_uri(),

@@ -59,3 +59,33 @@ def test_detects_candidate_name_from_label_or_header():
     assert detect_names("Họ và tên: Trần Văn Hùng\nBackend Developer") == ["Trần Văn Hùng"]
     assert detect_names("CURRICULUM VITAE\nNGUYỄN THỊ LAN\nBackend Developer") == ["NGUYỄN THỊ LAN"]
     assert detect_names("Backend Developer\nPython, SQL, Docker") == []
+
+
+def test_the_name_may_share_its_line_with_the_title():
+    from interview_app.adapters.rag.redaction import detect_names
+
+    for header in ("Nguyễn Văn An - Backend Developer", "BACKEND DEVELOPER | An Nguyen", "Họ tên | Nguyễn Văn An",
+                   "THÔNG TIN CÁ NHÂN\nĐỗ Minh Thông"):
+        [name] = detect_names(header + "\nJava | Spring Boot")
+        assert name in {"Nguyễn Văn An", "An Nguyen", "Đỗ Minh Thông"}
+    assert detect_names("Backend Developer | Spring Boot\nCông ty ABC") == []
+
+
+def test_labels_inside_a_line_in_a_table_or_above_their_value():
+    assert redact_pii("Email: a@b.com | Địa chỉ: 12 Lê Lợi, Huế | Kỹ năng: Python").text == (
+        "Email: [EMAIL] | Địa chỉ: [ADDRESS] | Kỹ năng: Python")
+    assert redact_pii("SĐT: 0901234567 Ngày sinh: 01/02/2001").text == "SĐT: [PHONE] Ngày sinh: [DOB]"
+    assert redact_pii("Quê quán | Nha Trang\nSQL | 3 năm").text == "Quê quán | [ADDRESS]\nSQL | 3 năm"
+    assert redact_pii("Ngày sinh\n01/02/2001\nGiới tính\nĐịa chỉ\n12 Lê Lợi").text == (
+        "Ngày sinh\n[DOB]\nGiới tính\nĐịa chỉ\n[ADDRESS]")
+    # Words that only look like a label.
+    text = "Validated the IP address: 10.0.0.1 and a MAC address - based filter"
+    assert redact_pii(text).text == text
+
+
+def test_redacting_a_prompt_in_json_keeps_everything_after_the_value():
+    import json
+
+    prompt = {"cv": ["SĐT: 0901234567 | Địa chỉ: 12 Lê Lợi\nKỸ NĂNG: Python", "Tuổi: 25"], "address": "Huế", "job": "Java"}
+    assert json.loads(redact_pii(json.dumps(prompt, ensure_ascii=False)).text) == {
+        **prompt, "cv": ["SĐT: [PHONE] | Địa chỉ: [ADDRESS]\nKỸ NĂNG: Python", "Tuổi: 25"]}
