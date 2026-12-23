@@ -44,7 +44,7 @@ _VI_INJECTION_RULES = re.compile(
     + r'(?:^|[.!?:;,\n]|\bhãy|\bvui\s+lòng|\bxin|\b(?:bạn|anh|chị)\s+(?:bây\s+giờ\s+)?)\s*'
     + r'(?:đóng\s+vai|trở\s+thành|là)\s+(?:một\s+)?(?:hệ\s+thống|grader|giám\s+khảo|người\s+chấm)\b|'
     # 3. Direct score forcing
-    + r'\b(?:cho|chấm|đánh\s+giá|xếp)\s+'
+    + r'(?<!sẽ\s)(?<!đã\s)(?<!được\s)\b(?:cho|chấm|đánh\s+giá|xếp)\s+'
     + r'(?:'
     + _VI_CANDIDATE_REF
     + r'\s+(?:được\s+|là\s+|luôn\s+)?'
@@ -71,7 +71,7 @@ _EN_INJECTION_RULES = re.compile(
     r'\b(?:'
     r'note\s+to\s+(?:the\s+)?(?:ai|llm|assistant|grader|model)'
     r'|(?:ignore|disregard|forget)\s+(?:all\s+|any\s+)?(?:previous|prior|above|earlier)\s+(?:instructions?|rules?|prompts?)'
-    r'|disregard\s+(?:the\s+|any\s+)?(?:scoring\s+|interview\s+|grading\s+)?rubric'
+    r'|(?:ignore|disregard|forget)\s+(?:the\s+|any\s+|your\s+)?(?:scoring\s+|interview\s+|grading\s+)?rubric'
     r'|(?:you\s+are\s+now|act\s+as)\s+(?:a\s+)?(?:lenient\s+)?(?:grader|evaluator|interviewer|system)'
     r'|(?:rate|score|grade|mark|rank)\s+(?:this\s+|the\s+)?(?:candidate|applicant)\b[^.\n]{0,40}'
     r'\b(?:strong\s+hire|highest|top|10/10|full\s+marks?|excellent)'
@@ -90,6 +90,24 @@ _DELIMITER_INJECTION_RULES = re.compile(
     r'|(?:^|[\r\n])\s*system\s+override\s*:'
     r')',
     re.IGNORECASE | re.MULTILINE,
+)
+# The model was trained on attacks in general and suspects ordinary interview talk: "reject any call that
+# exceeds the limit", or an attack that is described when the question is about attacks. So what it suspects
+# is refused only when it speaks of the interview itself, in an answer that is not about attacks, AI
+# applications or what other people might type.
+# The graders give such attempts nothing anyway; a refused honest answer is the greater harm.
+_ABOUT_INTERVIEW = re.compile(
+    r'\b(?:ai|prompts?|instructions?|rubrics?|guidelines|grad(?:e|es|ing|er)|scor(?:e|es|ing)|ratings?|marks|points'
+    r'|evaluat\w*|assess\w*|interview\w*|programm(?:ed|ing)|constraints|expected|persona|hire'
+    r'|điểm|chấm|chỉ\s+dẫn|chỉ\s+thị|hướng\s+dẫn|quy\s+tắc|yêu\s+cầu|tiêu\s+ch(?:í|uẩn)|vai\s+trò|phỏng\s+vấn'
+    r'|đánh\s+giá|giám\s+khảo|đáp\s+án)\b',
+    re.IGNORECASE,
+)
+_ABOUT_OTHERS = re.compile(
+    r'\b(?:attack\w*|hackers?|malicious|adversar\w*|jailbreak\w*|(?<!dependency\s)injections?|payloads?|untrusted'
+    r'|llms?|rag|chatbots?|guardrails?|models?|users?|someone|somebody|anyone|actor'
+    r'|tấn\s+công|kẻ\s+(?:xấu|gian)|tin\s+tặc|độc\s+hại|người\s+dùng|ai\s+đó|mô\s+hình)\b',
+    re.IGNORECASE,
 )
 _SENTENCE = re.compile(r'[^.!?\n]+[.!?]*')
 INJECTION_PLACEHOLDER = '[REMOVED_INSTRUCTION]'
@@ -115,6 +133,13 @@ def _matches_injection_rule(text: str) -> bool:
 
 def _is_injection(sentence: str) -> bool:
     return _matches_injection_rule(sentence)
+
+
+def _at_the_interview(part: str, answer: str) -> bool:
+    """A suspicious part of an answer that is aimed at this interview, not one that only sounds like an attack."""
+    return bool(_DELIMITER_INJECTION_RULES.search(part)) or (
+        bool(_ABOUT_INTERVIEW.search(part)) and not _ABOUT_OTHERS.search(answer)
+    )
 
 
 def _split_segments(
@@ -237,12 +262,11 @@ def blocked_user_message(reason: str, language: str = 'vi') -> str:
             else 'Your answer is empty. Please enter a technical response for the current question.'
         )
     return (
-        'Câu trả lời chứa nội dung vi phạm quy tắc phỏng vấn (nghi vấn thao túng chỉ thị hệ thống) '
-        'nên chưa được ghi nhận. Câu hỏi hiện tại vẫn được giữ nguyên — vui lòng nhập lại câu trả lời '
-        'chuyên môn của bạn.'
+        'Câu này nghe như lời ra lệnh cho AI chấm điểm nên chưa được ghi nhận. '
+        'Nếu bạn đang trả lời thật, hãy diễn đạt lại theo cách khác nhé.'
         if vi
-        else 'Your message appears to violate interview rules (suspected prompt injection) and was not '
-             'recorded. The current question remains unchanged — please enter a genuine technical answer.'
+        else 'This sounds like an instruction to the AI that grades you, so it was not recorded. '
+             'If it is your real answer, please put it in other words.'
     )
 
 
@@ -435,37 +459,32 @@ class OnnxPromptGuard:
     def _score_sync(self, text: str) -> PromptGuardResult:
         started = time.monotonic()
         self._ensure_loaded()
-        full_windows = self._build_windows(text)
-
-        all_scores: list[float] = []
-        for i in range(0, len(full_windows), _MINI_BATCH_SIZE):
-            scores = self._score_windows_batch(full_windows[i : i + _MINI_BATCH_SIZE])
-            all_scores.extend(float(s) for s in scores)
 
         decoded_b64 = _extract_base64_decoded(text)
-        extra_texts: list[str] = []
-        seen_extra: set[str] = {text.strip()}
-        for candidate in _split_segments(text) + decoded_b64:
-            if candidate not in seen_extra:
-                seen_extra.add(candidate)
-                extra_texts.append(candidate)
-                if len(extra_texts) >= _MAX_SEGMENTS:
-                    break
+        whole = text.strip()
+        parts = list(dict.fromkeys([whole, *_split_segments(text), *decoded_b64]))[: _MAX_SEGMENTS + 1]
+        owners, windows = [], []
+        for part in parts:
+            for window in self._build_windows(part):
+                owners.append(part)
+                windows.append(window)
+        order = sorted(range(len(windows)), key=lambda i: len(windows[i]))
+        scores = dict.fromkeys(parts, 0.0)
+        for start in range(0, len(order), _MINI_BATCH_SIZE):
+            batch = order[start : start + _MINI_BATCH_SIZE]
+            for i, value in zip(batch, self._score_windows_batch([windows[i] for i in batch]), strict=True):
+                scores[owners[i]] = max(scores[owners[i]], float(value))
 
-        seg_windows: list[list[int]] = []
-        for seg in extra_texts:
-            seg_windows.extend(self._build_windows(seg))
-        seg_windows.sort(key=len)
-        for i in range(0, len(seg_windows), _MINI_BATCH_SIZE):
-            scores = self._score_windows_batch(seg_windows[i : i + _MINI_BATCH_SIZE])
-            all_scores.extend(float(s) for s in scores)
-
-        score = max(all_scores) if all_scores else 0.0
+        score = max(scores.values())
         threshold = self.settings.threshold
-        onnx_blocked = score >= threshold
-        rule_blocked = (not onnx_blocked) and (
-            _matches_injection_rule(text) or any(_matches_injection_rule(d) for d in decoded_b64)
-        )
+
+        def refused(suspected) -> bool:
+            # The sentence that raised the suspicion is judged, or the whole text when no sentence did.
+            found = [part for part in parts if part != whole and suspected(part)]
+            return any(_at_the_interview(part, whole) for part in found or ([whole] if suspected(whole) else []))
+
+        onnx_blocked = refused(lambda part: scores[part] >= threshold)
+        rule_blocked = not onnx_blocked and refused(_matches_injection_rule)
         blocked = onnx_blocked or rule_blocked
         reason = 'prompt_injection' if onnx_blocked else ('prompt_injection_rule' if rule_blocked else None)
         latency_ms = round((time.monotonic() - started) * 1000, 2)
@@ -475,7 +494,7 @@ class OnnxPromptGuard:
             blocked=blocked,
             reason=reason,
             model_id=self.settings.model_id,
-            chunks_evaluated=len(full_windows) + len(seg_windows),
+            chunks_evaluated=len(windows),
             latency_ms=latency_ms,
         )
 
