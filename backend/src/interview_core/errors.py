@@ -3,6 +3,73 @@ from datetime import UTC, datetime, timedelta
 # No model answered in time. What is only an extra goes on without it.
 MODEL_AWAY = ('MODEL_UNAVAILABLE', 'DEADLINE_EXCEEDED', 'DEPENDENCY_UNAVAILABLE')
 
+# The errors a person can meet; frontend/src/lib/i18n/messages.ts says the same in English. Without a text here
+# the page says in its own words what did not work.
+MESSAGES = {
+    'ACCOUNT_ALREADY_VERIFIED': 'Tài khoản này đã được xác thực trước đó.',
+    'ACCOUNT_LIMIT_REACHED': 'Bạn đã dùng hết lượt luyện trong 24 giờ qua. Các buổi đang làm vẫn tiếp tục được.',
+    'ACCOUNT_LOCKED': 'Tài khoản tạm thời bị khóa do nhập sai mật khẩu quá nhiều lần. Vui lòng thử lại sau 15 phút.',
+    'ADAPTER_UNAVAILABLE': 'Phần này của hệ thống hiện chưa dùng được.',
+    'ADMIN_REQUIRED': 'Chỉ quản trị viên mở được trang này.',
+    'ANSWER_BLOCKED': 'Câu trả lời có lời chỉ dẫn cho AI nên không được chấm. Hãy trả lời câu hỏi.',
+    'APP_LIMIT_REACHED': 'Hệ thống đã hết lượt AI dành cho 24 giờ qua. Các buổi đang làm vẫn tiếp tục được.',
+    'AUDIO_TOO_LARGE': 'Bản ghi âm quá dài. Hãy chia câu trả lời thành các đoạn ngắn hơn.',
+    'COACH_WORKING': 'Huấn luyện viên đang cập nhật lộ trình. Hãy thử lại sau ít phút.',
+    'CONSENT_REQUIRED': 'Bạn cần đồng ý với thông báo trước khi bắt đầu.',
+    'CONTEXT_BUDGET_EXCEEDED': 'CV và JD quá dài đối với AI. Hãy rút gọn rồi thử lại.',
+    'DEADLINE_EXCEEDED': 'Việc này mất quá nhiều thời gian. Hãy thử lại.',
+    'DEPENDENCY_TIMEOUT': 'Việc này mất quá nhiều thời gian. Hãy thử lại.',
+    'DEPENDENCY_UNAVAILABLE': 'Một dịch vụ chưa phản hồi. Hãy thử lại sau ít phút.',
+    'DOCUMENT_INGESTION_FAILED': 'Chưa lưu được CV và JD. Hãy thử lại.',
+    'DOCUMENT_TEXT_UNAVAILABLE': 'Không đọc được chữ trong tệp. Hãy dùng tệp chọn và sao chép được chữ, không đặt mật khẩu.',
+    'EMAIL_ALREADY_REGISTERED': 'Email này đã được đăng ký tài khoản.',
+    'EMAIL_DELIVERY_FAILED': 'Không thể gửi email xác thực lúc này. Vui lòng thử lại sau.',
+    'EMAIL_NOT_VERIFIED': 'Tài khoản chưa được xác thực email. Vui lòng nhập mã OTP đã gửi.',
+    'EXERCISE_CLOSED': 'Bài luyện này đã xong hoặc đã hết lượt làm.',
+    'EXERCISE_NOT_FOUND': 'Bài luyện này không còn trong lộ trình. Hãy tải lại trang.',
+    'GEMINI_CONFIG_REQUIRED': 'Dịch vụ AI chưa được cấu hình (LLM_API_KEY).',
+    'GRADING_UNAVAILABLE': 'AI chưa chấm được câu trả lời này. Hãy thử lại sau ít phút.',
+    'HINT_LIMIT_REACHED': 'Câu này đã dùng hết gợi ý.',
+    'INTERNAL_ERROR': 'Máy chủ gặp lỗi. Hãy thử lại.',
+    'INVALID_AUDIO': 'Không đọc được bản ghi âm. Hãy thử nói lại.',
+    'INVALID_CREDENTIALS': 'Email hoặc mật khẩu không đúng.',
+    'INVALID_DOCUMENT_SIZE': 'Tệp trống hoặc lớn hơn 5 MB.',
+    'INVALID_EMAIL': 'Địa chỉ email không hợp lệ.',
+    'INVALID_MODEL_OUTPUT': 'AI nhiều lần trả về nội dung không dùng được. Hãy thử lại.',
+    'INVALID_OTP': 'Mã OTP không đúng.',
+    'INVALID_OTP_FORMAT': 'Mã OTP phải gồm đúng 6 chữ số.',
+    'INVALID_PROFILE_EVIDENCE': 'AI chưa dẫn được đúng đoạn trong CV và JD của bạn. Hãy thử lại; nếu vẫn lỗi, hãy kiểm tra xem '
+                                'chữ trong tệp có chọn và sao chép được không.',
+    'INVALID_SPEECH_TEXT': 'Không có nội dung để đọc.',
+    'INVALID_TRANSITION': 'Buổi phỏng vấn đang ở bước khác nên chưa làm được việc này. Hãy tải lại trang.',
+    'JD_REQUIRED': 'Bạn cần thêm mô tả công việc.',
+    'MEMORY_PII_DETECTED': 'Ghi chú không được có thông tin cá nhân.',
+    'MODEL_UNAVAILABLE': 'AI đang quá tải hoặc đã hết lượt dùng. Hãy thử lại sau.',
+    'OTP_COOLDOWN': 'Vui lòng đợi trước khi yêu cầu gửi lại mã OTP.',
+    'OTP_EXPIRED': 'Mã OTP đã hết hạn hoặc không tồn tại. Vui lòng gửi lại mã mới.',
+    'OTP_MAX_ATTEMPTS': 'Bạn đã nhập sai mã OTP quá 5 lần. Mã đã bị hủy, vui lòng gửi lại mã mới.',
+    'OTP_RATE_LIMITED': 'Bạn đã yêu cầu gửi mã OTP quá nhiều lần trong giờ qua. Vui lòng thử lại sau.',
+    'QUESTION_BANK_UNAVAILABLE': 'Ngân hàng câu hỏi hiện chưa dùng được. Hãy thử lại sau.',
+    'QUESTION_CONFLICT': 'Buổi phỏng vấn đã sang câu khác. Hãy tải lại trang.',
+    'RETRY_LIMIT_REACHED': 'Bạn đã trả lời lại câu này 3 lần. Hãy luyện thêm rồi làm một buổi phỏng vấn mới.',
+    'REVISION_CONFLICT': 'Buổi phỏng vấn vừa thay đổi ở một cửa sổ khác. Hãy tải lại trang.',
+    'SANDBOX_BUSY': 'Máy chạy mã đang bận nên bài chưa được chấm và không bị tính lượt. Hãy thử lại.',
+    'SESSION_NOT_FOUND': 'Buổi phỏng vấn này không tồn tại hoặc thuộc tài khoản khác.',
+    'SOURCE_CONTEXT_TOO_LARGE': 'CV và JD quá dài đối với AI. Hãy rút gọn rồi tải lên lại.',
+    'SOURCE_UNAVAILABLE': 'Không còn CV hoặc JD đã tải lên. Hãy tải lên lại.',
+    'SPEECH_CONSENT_REQUIRED': 'Bạn chưa đồng ý trả lời bằng giọng nói cho phiên này. Hãy trả lời bằng văn bản.',
+    'SPEECH_LANGUAGE_UNSUPPORTED': 'Dịch vụ giọng nói chưa hỗ trợ ngôn ngữ của phiên này.',
+    'SPEECH_RATE_LIMITED': 'Dịch vụ giọng nói đang quá tải hoặc đã hết lượt dùng. Câu hỏi vẫn hiển thị trên màn hình; bạn có thể '
+                           'trả lời bằng văn bản.',
+    'SPEECH_TEXT_TOO_LONG': 'Nội dung quá dài để đọc thành tiếng.',
+    'SPEECH_TIMEOUT': 'Dịch vụ giọng nói phản hồi quá lâu. Hãy thử lại hoặc trả lời bằng văn bản.',
+    'SPEECH_UNAVAILABLE': 'Dịch vụ giọng nói tạm thời không khả dụng. Bạn có thể trả lời bằng văn bản.',
+    'TURN_ALREADY_RECORDED': 'Câu trả lời này đã được ghi nhận. Hãy tải lại trang.',
+    'UNAUTHORIZED': 'Phiên đăng nhập không hợp lệ hoặc đã hết hạn. Vui lòng đăng nhập lại.',
+    'UNSUPPORTED_DOCUMENT_TYPE': 'Chỉ nhận tệp PDF, DOCX hoặc TXT.',
+    'WEAK_PASSWORD': 'Mật khẩu phải có từ 8 đến 128 ký tự.',
+}
+
 
 class CoreError(Exception):
     def __init__(self, code, *, status=422, retryable=False, run_id=None, detail=None):
@@ -11,66 +78,9 @@ class CoreError(Exception):
         self.detail = detail
 
     def public(self):
-        messages = {
-            'ACCOUNT_LIMIT_REACHED': 'Bạn đã dùng hết lượt luyện trong 24 giờ qua. Các buổi đang làm vẫn tiếp tục được.',
-            'APP_LIMIT_REACHED': 'Hệ thống đã hết lượt AI dành cho 24 giờ qua. Các buổi đang làm vẫn tiếp tục được.',
-            'ADMIN_REQUIRED': 'Cần quyền quản trị để xem dashboard.',
-            'SPEECH_CONSENT_REQUIRED': 'Bạn chưa đồng ý trả lời bằng giọng nói cho phiên này. Hãy trả lời bằng văn bản.',
-            'SPEECH_UNAVAILABLE': 'Dịch vụ giọng nói tạm thời không khả dụng. Bạn có thể trả lời bằng văn bản.',
-            'SPEECH_TIMEOUT': 'Dịch vụ giọng nói phản hồi quá lâu. Hãy thử lại hoặc trả lời bằng văn bản.',
-            'SPEECH_RATE_LIMITED': 'Dịch vụ giọng nói đang quá tải hoặc đã hết lượt dùng. Câu hỏi vẫn hiển thị trên màn hình; bạn có thể trả lời bằng văn bản.',
-            'SPEECH_LANGUAGE_UNSUPPORTED': 'Dịch vụ giọng nói chưa hỗ trợ ngôn ngữ của phiên này.',
-            'INVALID_AUDIO': 'Không đọc được bản ghi âm. Hãy thử nói lại.',
-            'AUDIO_TOO_LARGE': 'Bản ghi âm quá dài. Hãy chia câu trả lời thành các đoạn ngắn hơn.',
-            'INVALID_SPEECH_TEXT': 'Không có nội dung để đọc.',
-            'SPEECH_TEXT_TOO_LONG': 'Nội dung quá dài để đọc thành tiếng.',
-            'HINT_LIMIT_REACHED': 'Câu này đã dùng hết gợi ý.',
-            'RETRY_LIMIT_REACHED': 'Bạn đã trả lời lại câu này 3 lần. Hãy luyện thêm rồi làm một buổi phỏng vấn mới.',
-            'ANSWER_BLOCKED': 'Câu trả lời có lời chỉ dẫn cho AI nên không được chấm. Hãy trả lời câu hỏi.',
-            'GRADING_UNAVAILABLE': 'AI chưa chấm được câu trả lời này. Hãy thử lại sau ít phút.',
-            'COACH_WORKING': 'Huấn luyện viên đang cập nhật lộ trình. Hãy thử lại sau ít phút.',
-            'EXERCISE_NOT_FOUND': 'Bài luyện này không còn trong lộ trình. Hãy tải lại trang.',
-            'EXERCISE_CLOSED': 'Bài luyện này đã xong hoặc đã hết lượt làm.',
-            'SANDBOX_BUSY': 'Máy chạy mã đang bận nên bài chưa được chấm và không bị tính lượt. Hãy thử lại.',
-            'GEMINI_CONFIG_REQUIRED': 'Dịch vụ tạo câu hỏi chưa được cấu hình (LLM_API_KEY).',
-            'MODEL_UNAVAILABLE': 'AI đang quá tải hoặc đã hết lượt dùng. Hãy thử lại sau.',
-            'INVALID_MODEL_OUTPUT': 'Model trả về dữ liệu sai định dạng nhiều lần. Hãy thử lại.',
-            'INVALID_PROFILE_EVIDENCE': 'Đã nhận đủ CV/JD, nhưng model chưa dẫn chiếu đúng đoạn văn bản đã trích xuất. Hãy thử lại; nếu lỗi lặp lại, kiểm tra tệp có văn bản chọn và sao chép được.',
-            'INVALID_QUESTION_BANK': 'Ngân hàng trả về câu hỏi sai định dạng hoặc trùng mã.',
-            'QUESTION_BANK_METADATA_MISMATCH': 'Kết quả ngân hàng nằm ngoài năng lực, cấp độ hoặc ngôn ngữ đã yêu cầu.',
-            'TOOL_BUDGET_EXCEEDED': 'Phiên đã hết lượt gọi công cụ trước khi hoàn tất kiểm tra nguồn.',
-            'MODEL_BUDGET_EXCEEDED': 'Phiên đã hết lượt gọi model trước khi hoàn tất.',
-            'FRAMEWORK_UNAVAILABLE': 'Chưa có khung năng lực cho vai trò hoặc cấp độ đã chọn.',
-            'CONTEXT_BUDGET_EXCEEDED': 'Dữ liệu đưa vào model vượt ngân sách context của ứng dụng. Hãy giảm dữ liệu đầu vào hoặc tăng LLM_INPUT_TOKENS phù hợp với model.',
-            'QUESTION_BANK_UNAVAILABLE': 'Chưa có ngân hàng câu hỏi cho cấp độ hoặc ngôn ngữ đã chọn.',
-            'UNKNOWN_COMPETENCY': 'Mã năng lực không có trong khung năng lực hiện tại.',
-            'INVALID_QUESTION_LIMIT': 'Số câu hỏi cần lấy phải lớn hơn 0.',
-            'INVALID_FEEDBACK_SIGNAL': 'Phản hồi thiếu ý không khớp với danh sách expected_signals của câu hỏi.',
-            'INVALID_FEEDBACK_EVIDENCE': 'Phản hồi điểm làm tốt chưa có trích dẫn nguyên văn hợp lệ từ câu trả lời.',
-            'INVALID_BEHAVIORAL_STAR': 'Câu trả lời mẫu cho câu hỏi hành vi phải đủ 4 thành phần STAR.',
-            'MEMORY_PII_DETECTED': 'Bộ nhớ dài hạn không được lưu thông tin cá nhân (PII) hoặc thuộc tính được bảo vệ.',
-            'MEMORY_CV_CONTENT_FORBIDDEN': 'Bộ nhớ dài hạn không được lưu nguyên văn CV.',
-            'UNAUTHORIZED': 'Phiên đăng nhập không hợp lệ hoặc đã hết hạn. Vui lòng đăng nhập lại.',
-            'INVALID_EMAIL': 'Địa chỉ email không hợp lệ.',
-            'WEAK_PASSWORD': 'Mật khẩu phải có từ 8 đến 128 ký tự.',
-            'INVALID_OTP_FORMAT': 'Mã OTP phải gồm đúng 6 chữ số.',
-            'EMAIL_ALREADY_REGISTERED': 'Email này đã được đăng ký tài khoản.',
-            'INVALID_CREDENTIALS': 'Email hoặc mật khẩu không đúng.',
-            'EMAIL_NOT_VERIFIED': 'Tài khoản chưa được xác thực email. Vui lòng nhập mã OTP đã gửi.',
-            'ACCOUNT_LOCKED': 'Tài khoản tạm thời bị khóa do nhập sai mật khẩu quá nhiều lần. Vui lòng thử lại sau 15 phút.',
-            'INVALID_OTP': 'Mã OTP không đúng.',
-            'OTP_EXPIRED': 'Mã OTP đã hết hạn hoặc không tồn tại. Vui lòng gửi lại mã mới.',
-            'OTP_MAX_ATTEMPTS': 'Bạn đã nhập sai mã OTP quá 5 lần. Mã đã bị hủy, vui lòng gửi lại mã mới.',
-            'OTP_COOLDOWN': 'Vui lòng đợi trước khi yêu cầu gửi lại mã OTP.',
-            'OTP_RATE_LIMITED': 'Bạn đã yêu cầu gửi mã OTP quá nhiều lần trong giờ qua. Vui lòng thử lại sau.',
-            'ACCOUNT_ALREADY_VERIFIED': 'Tài khoản này đã được xác thực trước đó.',
-            'EMAIL_DELIVERY_FAILED': 'Không thể gửi email xác thực lúc này. Vui lòng thử lại sau.',
-        }
-        if self.code == 'QUESTION_BANK_UNAVAILABLE' and self.status >= 500:
-            messages[self.code] = 'Ngân hàng câu hỏi tạm thời không khả dụng. Hãy kiểm tra PostgreSQL, pgvector và dịch vụ embedding.'
-        message = messages.get(self.code, self.code.replace('_', ' ').capitalize())
+        message = MESSAGES.get(self.code)
         limit = {'available_at': self.detail['available_at']} if isinstance(self.detail, dict) and 'available_at' in self.detail else {}
-        if limit:
+        if message and limit:
             free_at = datetime.fromtimestamp(limit['available_at'], UTC) + timedelta(hours=7)  # Vietnam
             message += f" Có lượt mới lúc {free_at:%H:%M} ngày {free_at.day}/{free_at.month}."
         return {
