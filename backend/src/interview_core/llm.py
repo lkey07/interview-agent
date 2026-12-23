@@ -250,10 +250,11 @@ def _provider_name(settings: Any, injected: bool) -> str | None:
 
 
 def fallback_model_ids(model_id: str, settings: Any = None) -> list[str]:
-    """Models to switch to when ``model_id`` is overloaded (env ``LLM_FALLBACK_MODELS``, comma-separated)."""
+    """Models to switch to when ``model_id`` is overloaded: ``LLM_MODEL``, for an agent that has a model of
+    its own, and then ``LLM_FALLBACK_MODELS`` (comma-separated)."""
     raw = getattr(settings, 'fallback_models', None) if settings else None
     if raw is None:
-        raw = os.getenv('LLM_FALLBACK_MODELS', '')
+        raw = f"{os.getenv('LLM_MODEL', '')},{os.getenv('LLM_FALLBACK_MODELS', '')}"
     names = raw if isinstance(raw, (list, tuple)) else str(raw).split(',')
     return [name for name in dict.fromkeys(n.strip() for n in names) if name and name != model_id]
 
@@ -284,16 +285,22 @@ _overload_strikes: dict[str, int] = {}
 _last_success: dict[str, float] = {}
 
 
+# A provider that asks for a longer pause than this has no quota left for today.
+QUOTA_SPENT_S = 600.0
 _RETRY_DELAY = re.compile(r"retry[_ ]?delay['\"]?\s*[:=]\s*['\"]?(\d+(?:\.\d+)?)s", re.IGNORECASE)
 
 
-def overload_cooldown(exc, strikes: int = 1) -> float:
-    """How long to avoid a model: the provider's retry delay (a spent daily quota can mean hours),
-    and at least a pause that doubles with each overload in a row."""
+def asked_delay(exc) -> float:
+    """Seconds the provider asks to wait: under a minute for a limit per minute, hours for a spent daily quota."""
     match = _RETRY_DELAY.search(str(exc))
-    delay = float(match.group(1)) if match else 0.0
+    return float(match.group(1)) if match else 0.0
+
+
+def overload_cooldown(exc, strikes: int = 1) -> float:
+    """How long to avoid a model: as long as the provider asks, and at least a pause that doubles with
+    each overload in a row."""
     pause = min(OVERLOAD_COOLDOWN_S * 2 ** (max(1, strikes) - 1), MAX_OVERLOAD_COOLDOWN_S)
-    return min(max(pause, delay), 24 * 3600)
+    return min(max(pause, asked_delay(exc)), 24 * 3600)
 
 
 def mark_overloaded(model_id: str, exc) -> None:
@@ -401,9 +408,9 @@ class LLMClient:
             # that answered most recently; models still cooling down go last.
             chain = sorted(self._provider_chain(),
                            key=lambda item: (_cooling(item[0]), -_last_success.get(item[0], 0.0)))
-        index = 0
         model_name, provider = chain[0]
         runnables = {}
+        busy: dict[str, float] = {}  # Models that refused this call, and until when they asked to be left alone.
         invocation_id = invocation_id or uuid4().hex
         attempts = self.MAX_ATTEMPTS + len(self._fallbacks)
         for attempt in range(attempts):
@@ -487,16 +494,22 @@ class LLMClient:
                     mark_overloaded(model_name, exc)
                     if len(chain) == 1:
                         chain = list(self._provider_chain())
-                    index = (index + 1) % len(chain)
-                    model_name, provider = chain[index]
-                    if index != 0:
-                        # Another model has its own capacity: retry there right away.
-                        continue
-                    # Every model is busy: back off long enough for a demand spike to pass.
-                    backoff = min(2.0 * (2 ** min(attempt, 3)), 15.0)
+                    now = time.monotonic()
+                    busy[model_name] = now + asked_delay(exc)
+                    backoff = 0.0  # Another model has its own capacity: retry there right away.
+                    if len(busy) == len(chain):
+                        # Every model is busy: back off long enough for a demand spike to pass, and until the
+                        # first of them may be asked again.
+                        backoff = max(min(2.0 * (2 ** min(attempt, 3)), 15.0), min(busy.values()) - now)
+                        busy = {name: until for name, until in busy.items() if until > now + backoff}
+                    model_name, provider = next(item for item in chain if item[0] not in busy)
                 else:
                     backoff = self.retry_delay * (2 ** attempt)
-                await asyncio.sleep(min(backoff, max(0.0, budget.remaining - 1)))
+                if backoff >= budget.remaining - 1:
+                    # Do not let anybody wait for a call that can no longer be made.
+                    raise CoreError('MODEL_UNAVAILABLE', status=503, retryable=True, detail=(
+                        {'available_at': time.time() + backoff} if backoff > QUOTA_SPENT_S else None)) from None
+                await asyncio.sleep(backoff)
 
     async def structured(self, messages, schema, budget: Budget):
         from langchain_core.messages import HumanMessage

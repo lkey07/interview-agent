@@ -250,12 +250,9 @@ def test_asking_back_in_a_story_is_not_asking_the_interviewer():
     assert decision.utterance == "Chuyện ở đâu cũng được, miễn bạn tự làm."
 
 
-def test_a_model_that_is_away_is_reported_and_unusable_output_moves_on():
-    state = started()
-    with pytest.raises(CoreError):
-        answer(state, "Em kể ạ.", CoreError("MODEL_UNAVAILABLE", status=503, retryable=True))
-    state = started()
-    assert answer(state, "Em kể ạ.", CoreError("INVALID_MODEL_OUTPUT"))[0].action == "next_section"
+@pytest.mark.parametrize("code", ["MODEL_UNAVAILABLE", "INVALID_MODEL_OUTPUT"])
+def test_the_interview_moves_on_without_a_reading_of_the_answer(code):
+    assert answer(started(), "Em kể ạ.", CoreError(code))[0].action == "next_section"
 
 
 # -- grade, memory and map ---------------------------------------------------------------------

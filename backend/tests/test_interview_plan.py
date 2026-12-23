@@ -185,7 +185,7 @@ class Knowledge:
 
 
 class Model:
-    """Replays tool calls, one list per model response, and keeps the messages it was given.
+    """Replays tool calls, one list (or an error) per model response, and keeps the messages it was given.
     ``check`` is what the separate reading of the answer finds."""
 
     def __init__(self, *responses, check=None):
@@ -206,6 +206,8 @@ class Model:
         budget.model_request()
         self.seen.append(messages)
         calls = self.responses.pop(0)
+        if isinstance(calls, Exception):
+            raise calls
         return AIMessage(content="", tool_calls=[
             {"name": name, "args": args, "id": f"call-{len(self.seen)}-{n}"} for n, (name, args) in enumerate(calls)])
 
@@ -223,6 +225,21 @@ def answer(state, *responses, text=ANSWER, knowledge=None, check=None):
     asyncio.run(InterviewWorkflow(CoreSettings(), deps).answer(
         state, text, CTX, Budget(max_requests=10, max_tools=6, timeout=30), user_turn=turn))
     return model
+
+
+@pytest.mark.parametrize("code", ["MODEL_UNAVAILABLE", "DEADLINE_EXCEEDED"])
+@pytest.mark.parametrize("before", [[], [[("search_question_bank", {"focus_query": "idempotency"})]]])
+def test_the_interview_goes_on_as_planned_when_no_model_answers(before, code):
+    state = make_state()
+    answer(state, *before, CoreError(code, status=503, retryable=True), knowledge=Knowledge())
+    assert [t.text for t in state.transcript[1:]] == [ANSWER, "Planned question A2?"]
+    assert state.last_decision.action == "next_question" and state.current_question.question_id == "A2"
+
+
+def test_a_question_back_does_not_end_the_question_when_no_model_answers():
+    state = make_state()
+    answer(state, CoreError("MODEL_UNAVAILABLE"), text="Do you want me to write the code or just explain?")
+    assert state.last_decision.action == "clarify" and state.current_question.question_id == "A1"
 
 
 def test_agent_searches_the_bank_then_asks_its_own_question():

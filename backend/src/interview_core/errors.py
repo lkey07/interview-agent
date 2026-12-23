@@ -1,5 +1,8 @@
 from datetime import UTC, datetime, timedelta
 
+# No model answered in time. What is only an extra goes on without it.
+MODEL_AWAY = ('MODEL_UNAVAILABLE', 'DEADLINE_EXCEEDED', 'DEPENDENCY_UNAVAILABLE')
+
 
 class CoreError(Exception):
     def __init__(self, code, *, status=422, retryable=False, run_id=None, detail=None):
@@ -30,7 +33,7 @@ class CoreError(Exception):
             'EXERCISE_CLOSED': 'Bài luyện này đã xong hoặc đã hết lượt làm.',
             'SANDBOX_BUSY': 'Máy chạy mã đang bận nên bài chưa được chấm và không bị tính lượt. Hãy thử lại.',
             'GEMINI_CONFIG_REQUIRED': 'Dịch vụ tạo câu hỏi chưa được cấu hình (LLM_API_KEY).',
-            'MODEL_UNAVAILABLE': 'Dịch vụ tạo câu hỏi tạm thời không khả dụng. Hãy thử lại.',
+            'MODEL_UNAVAILABLE': 'AI đang quá tải hoặc đã hết lượt dùng. Hãy thử lại sau.',
             'INVALID_MODEL_OUTPUT': 'Model trả về dữ liệu sai định dạng nhiều lần. Hãy thử lại.',
             'INVALID_PROFILE_EVIDENCE': 'Đã nhận đủ CV/JD, nhưng model chưa dẫn chiếu đúng đoạn văn bản đã trích xuất. Hãy thử lại; nếu lỗi lặp lại, kiểm tra tệp có văn bản chọn và sao chép được.',
             'INVALID_QUESTION_BANK': 'Ngân hàng trả về câu hỏi sai định dạng hoặc trùng mã.',
@@ -66,10 +69,10 @@ class CoreError(Exception):
         if self.code == 'QUESTION_BANK_UNAVAILABLE' and self.status >= 500:
             messages[self.code] = 'Ngân hàng câu hỏi tạm thời không khả dụng. Hãy kiểm tra PostgreSQL, pgvector và dịch vụ embedding.'
         message = messages.get(self.code, self.code.replace('_', ' ').capitalize())
-        if self.code in ('ACCOUNT_LIMIT_REACHED', 'APP_LIMIT_REACHED') and self.detail:
-            free_at = datetime.fromtimestamp(self.detail['available_at'], UTC) + timedelta(hours=7)  # Vietnam
-            message += f" Có lượt mới lúc {free_at:%H:%M} ngày {free_at.day}/{free_at.month}."
         limit = {'available_at': self.detail['available_at']} if isinstance(self.detail, dict) and 'available_at' in self.detail else {}
+        if limit:
+            free_at = datetime.fromtimestamp(limit['available_at'], UTC) + timedelta(hours=7)  # Vietnam
+            message += f" Có lượt mới lúc {free_at:%H:%M} ngày {free_at.day}/{free_at.month}."
         return {
             **limit,
             'code': self.code,
