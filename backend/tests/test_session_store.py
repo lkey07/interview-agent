@@ -182,6 +182,19 @@ def test_failed_grading_can_be_repeated(memory_store, monkeypatch):
     assert (listed["cv_id"], listed["jd_id"]) == ("cv", "jd")  # A new interview can use the documents again.
 
 
+def test_a_session_saved_by_an_older_version_still_opens(memory_store):
+    """It carries what has since been removed, such as the checks of claims against the CV."""
+    async def run():
+        await create(memory_store, "old")
+        with memory_store.engine.begin() as db:
+            db.execute(text("""UPDATE interview_sessions SET state = state ||
+                '{"claim_checks": [{"claim": "I led a team"}], "checkpoint": null, "api_logs": [], "api_call_count": 3}'
+                WHERE id = 'old'"""))
+        return await memory_store.get_owned("old", "ana")
+
+    assert asyncio.run(run()).config == CONFIG
+
+
 def test_interviews_with_a_coding_part_still_open_and_show_it(memory_store):
     """The part is gone, but its results and its clock are still in the database."""
     engine = memory_store.engine

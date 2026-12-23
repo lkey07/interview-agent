@@ -56,6 +56,11 @@ class Budget:
         self.corrections += 1
 
 
+def _estimated_tokens(messages) -> int:
+    """For a provider that does not count them."""
+    return sum(len(str(getattr(m, 'content', ''))) for m in messages) // 4
+
+
 async def external(awaitable, budget: Budget):
     try:
         async with asyncio.timeout(budget.remaining):
@@ -449,8 +454,7 @@ class LLMClient:
                 out_tok = accounting['reported_output_tokens']
                 estimated_usage = in_tok is None or out_tok is None
                 if in_tok is None:
-                    from .compactor import count_tokens
-                    in_tok = count_tokens(messages) if messages else 0
+                    in_tok = _estimated_tokens(messages)
                 if out_tok is None:
                     parsed = result.get('parsed') if isinstance(result, dict) else result
                     out_tok = max(1, len(str(parsed)) // 4)
@@ -567,11 +571,11 @@ class LLMClient:
             if hasattr(self.provider, "get_num_tokens_from_messages"):
                 async with asyncio.timeout(10):
                     return await asyncio.to_thread(self.provider.get_num_tokens_from_messages, messages)
-            return sum(len(str(getattr(m, "content", ""))) for m in messages) // 4
+            return _estimated_tokens(messages)
         except asyncio.CancelledError:
             raise
         except Exception:
-            return sum(len(str(getattr(m, "content", ""))) for m in messages) // 4
+            return _estimated_tokens(messages)
 
 
 # Alias for backward-compatible naming

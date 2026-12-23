@@ -479,13 +479,6 @@ export function SessionTimelineView({
   loading: boolean;
   onInspectRun: (run: Run) => void;
 }) {
-  const [detailTab, setDetailTab] = useState<'timeline' | 'context_logs'>('timeline');
-  const currentSessionId = detail?.session.session_id;
-
-  useEffect(() => {
-    setDetailTab('timeline');
-  }, [currentSessionId]);
-
   if (loading && !detail) {
     return (
       <div className={`${panel} px-5 py-12 text-center text-sm text-muted`}>
@@ -502,8 +495,6 @@ export function SessionTimelineView({
   }
 
   const { session, runs } = detail;
-  const ctx = detail.context_status ?? null;
-  const apiLogs = ctx?.api_logs ?? [];
   const statusBadge = sessionStatusStyles[session.session_status] ?? 'bg-secondary text-muted';
   const statusText = sessionStatusLabels[session.session_status] ?? session.session_status;
   const sessionCacheRate = calcCacheHitRate(
@@ -574,477 +565,196 @@ export function SessionTimelineView({
         </div>
       </section>
 
-      {/* Session Detail Tabs */}
-      <div
-        role="tablist"
-        aria-label="Chi tiết phiên quản trị"
-        className="flex flex-wrap gap-1.5 border-b border-border-strong pb-2"
-      >
-        <button
-          type="button"
-          role="tab"
-          aria-selected={detailTab === 'timeline'}
-          onClick={() => setDetailTab('timeline')}
-          className={`inline-flex min-h-10 items-center gap-2 rounded-xl px-3.5 py-2 text-sm font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${
-            detailTab === 'timeline'
-              ? 'bg-primary text-primary-foreground'
-              : 'bg-surface text-muted hover:bg-surface-hover hover:text-foreground'
-          }`}
-        >
-          <ListChecks className="size-4" aria-hidden="true" />
-          <span>Dòng thời gian lượt chạy</span>
-          <span
-            className={`rounded-full px-2 py-0.5 text-xs tabular-nums ${
-              detailTab === 'timeline'
-                ? 'bg-primary-foreground/20 text-primary-foreground'
-                : 'bg-secondary text-foreground'
-            }`}
-          >
-            {formatInt(runs.length)}
-          </span>
-        </button>
-        <button
-          type="button"
-          role="tab"
-          aria-selected={detailTab === 'context_logs'}
-          onClick={() => setDetailTab('context_logs')}
-          className={`inline-flex min-h-10 items-center gap-2 rounded-xl px-3.5 py-2 text-sm font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${
-            detailTab === 'context_logs'
-              ? 'bg-primary text-primary-foreground'
-              : 'bg-surface text-muted hover:bg-surface-hover hover:text-foreground'
-          }`}
-        >
-          <Activity className="size-4" aria-hidden="true" />
-          <span>API &amp; Context Log</span>
-          <span
-            className={`rounded-full px-2 py-0.5 text-xs tabular-nums ${
-              detailTab === 'context_logs'
-                ? 'bg-primary-foreground/20 text-primary-foreground'
-                : 'bg-secondary text-foreground'
-            }`}
-          >
-            {formatInt(apiLogs.length)}
-          </span>
-        </button>
-      </div>
+      {/* Chronological Turns Table */}
+      <section className={panel} aria-labelledby="session-turns-heading">
+        <div className="border-b border-border-strong px-4 py-3.5 sm:px-5">
+          <h3 id="session-turns-heading" className="text-base font-bold text-foreground">
+            Dòng thời gian từng lượt trong phiên ({formatInt(runs.length)} lượt)
+          </h3>
+          <p className="text-xs text-muted">
+            Nhấn vào bất kỳ lượt nào để mở bảng kiểm tra chi tiết từng Model Call, Tool và Trace
+            Span
+          </p>
+        </div>
 
-      {detailTab === 'timeline' ? (
-        /* Chronological Turns Table */
-        <section className={panel} aria-labelledby="session-turns-heading">
-          <div className="border-b border-border-strong px-4 py-3.5 sm:px-5">
-            <h3 id="session-turns-heading" className="text-base font-bold text-foreground">
-              Dòng thời gian từng lượt trong phiên ({formatInt(runs.length)} lượt)
-            </h3>
-            <p className="text-xs text-muted">
-              Nhấn vào bất kỳ lượt nào để mở bảng kiểm tra chi tiết từng Model Call, Tool và Trace
-              Span
-            </p>
-          </div>
+        {runs.length > 0 ? (
+          <div className="overflow-x-auto">
+            <table className="w-full text-left text-sm">
+              <thead className="border-b border-border-strong bg-background text-xs font-semibold text-muted">
+                <tr>
+                  <th className="px-4 py-2.5">#</th>
+                  <th className="px-3 py-2.5">Tác vụ &amp; Thời gian</th>
+                  <th className="px-3 py-2.5">Trạng thái</th>
+                  <th className="px-3 py-2.5 text-right">Thời lượng</th>
+                  <th className="px-3 py-2.5 text-right">Token Input</th>
+                  <th className="px-3 py-2.5 text-right">Token Output</th>
+                  <th className="px-3 py-2.5 text-right">Tổng / Ngân sách</th>
+                  <th className="px-3 py-2.5 text-right">Model / Tool</th>
+                  <th className="w-8 px-2 py-2.5" />
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-border tabular-nums">
+                {runs.map((run) => {
+                  const toolErrors = run.tools.reduce((acc, t) => acc + t.errors, 0);
+                  const totalConfirmed =
+                    run.confirmed_total_tokens ??
+                    run.confirmed_input_tokens + run.confirmed_output_tokens;
+                  const runCacheRate = calcCacheHitRate(
+                    run.confirmed_cached_tokens,
+                    run.confirmed_input_tokens,
+                    run.cache_hit_rate,
+                  );
+                  const statusLabel =
+                    run.guard_source === 'backend'
+                      ? 'Backend chặn'
+                      : run.recovered
+                        ? 'Đã phục hồi'
+                        : run.success_with_issues
+                          ? 'Hoàn tất có sự cố'
+                          : statusLabels[run.status];
 
-          {runs.length > 0 ? (
-            <div className="overflow-x-auto">
-              <table className="w-full text-left text-sm">
-                <thead className="border-b border-border-strong bg-background text-xs font-semibold text-muted">
-                  <tr>
-                    <th className="px-4 py-2.5">#</th>
-                    <th className="px-3 py-2.5">Tác vụ &amp; Thời gian</th>
-                    <th className="px-3 py-2.5">Trạng thái</th>
-                    <th className="px-3 py-2.5 text-right">Thời lượng</th>
-                    <th className="px-3 py-2.5 text-right">Token Input</th>
-                    <th className="px-3 py-2.5 text-right">Token Output</th>
-                    <th className="px-3 py-2.5 text-right">Tổng / Ngân sách</th>
-                    <th className="px-3 py-2.5 text-right">Model / Tool</th>
-                    <th className="w-8 px-2 py-2.5" />
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-border tabular-nums">
-                  {runs.map((run) => {
-                    const toolErrors = run.tools.reduce((acc, t) => acc + t.errors, 0);
-                    const totalConfirmed =
-                      run.confirmed_total_tokens ??
-                      run.confirmed_input_tokens + run.confirmed_output_tokens;
-                    const runCacheRate = calcCacheHitRate(
-                      run.confirmed_cached_tokens,
-                      run.confirmed_input_tokens,
-                      run.cache_hit_rate,
-                    );
-                    const statusLabel =
-                      run.guard_source === 'backend'
-                        ? 'Backend chặn'
-                        : run.recovered
-                          ? 'Đã phục hồi'
-                          : run.success_with_issues
-                            ? 'Hoàn tất có sự cố'
-                            : statusLabels[run.status];
-
-                    return (
-                      <tr
-                        key={run.id}
-                        onClick={() => onInspectRun(run)}
-                        className="cursor-pointer transition-colors hover:bg-surface-hover"
-                      >
-                        <td className="px-4 py-3 font-mono text-xs text-muted">
-                          #{run.sequence ?? '—'}
-                        </td>
-                        <td className="px-3 py-3">
-                          <p className="font-semibold text-foreground">
-                            {actions[run.action]}
-                            {run.turn_number != null && (
-                              <span className="ml-1.5 rounded bg-primary-light px-1.5 py-0.5 text-[11px] font-semibold text-primary">
-                                Lượt {run.turn_number}
-                              </span>
-                            )}
-                            {run.coding_review_meta?.stage && (
-                              <span className="ml-1.5 rounded bg-secondary px-1.5 py-0.5 text-[11px] font-medium text-foreground">
-                                {run.coding_review_meta.stage === 'question'
-                                  ? `Sinh câu hỏi${run.coding_review_meta.category ? ` · ${codingReviewCategoryLabels[run.coding_review_meta.category] ?? run.coding_review_meta.category}` : ''}`
-                                  : 'Chấm giải thích'}
-                              </span>
-                            )}
-                          </p>
-                          <p className="text-[11px] text-muted">
-                            {formatDateTime(run.started_at)}
-                            {run.guard_flag ? (
-                              <span className="ml-1.5 text-warning">
-                                · {guardFlagLabels[run.guard_flag] ?? run.guard_flag}
-                                {run.guard_detail?.malicious_score != null
-                                  ? ` (${run.guard_detail.malicious_score.toFixed(2)})`
-                                  : ''}
-                              </span>
-                            ) : run.guard_detail?.malicious_score != null ? (
-                              <span className="ml-1.5 text-success">
-                                · Guard an toàn ({run.guard_detail.malicious_score.toFixed(2)})
-                              </span>
-                            ) : null}
-                            {run.error_code && (
-                              <code className="ml-1.5 text-danger">· {run.error_code}</code>
-                            )}
-                          </p>
-                        </td>
-                        <td className="px-3 py-3">
-                          <span
-                            className={`inline-block rounded-md px-2 py-0.5 text-xs font-semibold ${
-                              run.success_with_issues && !run.recovered
-                                ? statusStyles.pending
-                                : statusStyles[run.status]
-                            }`}
-                          >
-                            {statusLabel}
-                          </span>
-                        </td>
-                        <td className="px-3 py-3 text-right font-medium text-foreground">
-                          {formatDuration(run.duration_ms)}
-                        </td>
-                        <td className="px-3 py-3 text-right">
-                          <span className="font-medium text-foreground">
-                            {run.confirmed_usage_calls > 0
-                              ? formatInt(run.confirmed_input_tokens)
-                              : '—'}
-                          </span>
-                          {(run.confirmed_cached_tokens ?? 0) > 0 && (
-                            <span className="block text-[10px] text-success">
-                              Cache {formatInt(run.confirmed_cached_tokens)}
-                              {runCacheRate !== null ? ` (${formatPercent(runCacheRate)})` : ''}
+                  return (
+                    <tr
+                      key={run.id}
+                      onClick={() => onInspectRun(run)}
+                      className="cursor-pointer transition-colors hover:bg-surface-hover"
+                    >
+                      <td className="px-4 py-3 font-mono text-xs text-muted">
+                        #{run.sequence ?? '—'}
+                      </td>
+                      <td className="px-3 py-3">
+                        <p className="font-semibold text-foreground">
+                          {actions[run.action]}
+                          {run.turn_number != null && (
+                            <span className="ml-1.5 rounded bg-primary-light px-1.5 py-0.5 text-[11px] font-semibold text-primary">
+                              Lượt {run.turn_number}
                             </span>
                           )}
-                        </td>
-                        <td className="px-3 py-3 text-right">
-                          <span className="font-medium text-foreground">
-                            {run.confirmed_usage_calls > 0
-                              ? formatInt(run.confirmed_output_tokens)
-                              : '—'}
-                          </span>
-                        </td>
-                        <td className="px-3 py-3 text-right">
-                          <span
-                            className={`font-medium ${
-                              run.token_status === 'over_budget'
-                                ? 'font-semibold text-danger'
-                                : 'text-foreground'
-                            }`}
-                          >
-                            {run.confirmed_usage_calls > 0 ? formatInt(totalConfirmed) : '—'}
-                          </span>
-                          {run.token_budget !== null && !run.guard_source && (
-                            <span className="text-[11px] text-muted">
-                              {' '}
-                              / {formatInt(run.token_budget)}
+                          {run.coding_review_meta?.stage && (
+                            <span className="ml-1.5 rounded bg-secondary px-1.5 py-0.5 text-[11px] font-medium text-foreground">
+                              {run.coding_review_meta.stage === 'question'
+                                ? `Sinh câu hỏi${run.coding_review_meta.category ? ` · ${codingReviewCategoryLabels[run.coding_review_meta.category] ?? run.coding_review_meta.category}` : ''}`
+                                : 'Chấm giải thích'}
                             </span>
                           )}
-                          {run.token_status === 'over_budget' && (
-                            <span className="block text-[10px] font-semibold text-danger">
-                              Vượt ngân sách
-                            </span>
-                          )}
-                          {!run.tokens_fully_confirmed && run.usage_calls > 0 && (
-                            <span className="block text-[10px] text-warning">
-                              {run.confirmed_usage_calls}/{run.usage_calls} call xác nhận
-                            </span>
-                          )}
-                        </td>
-                        <td className="px-3 py-3 text-right text-xs">
-                          <div className="inline-flex flex-col items-end gap-0.5">
-                            <span className="inline-flex items-center gap-1 text-muted">
-                              <Cpu className="size-3" aria-hidden="true" />
-                              {formatInt(run.usage_calls)} call
-                              {run.model_call_errors > 0 && (
-                                <span className="font-semibold text-danger">
-                                  ({run.model_call_errors} lỗi)
-                                </span>
-                              )}
-                            </span>
-                            {run.tools.length > 0 && (
-                              <span
-                                className={`inline-flex items-center gap-1 ${toolErrors > 0 ? 'font-semibold text-danger' : 'text-muted'}`}
-                              >
-                                <Wrench className="size-3" aria-hidden="true" />
-                                {run.tools.reduce((acc, t) => acc + t.calls, 0)} tool
-                                {toolErrors > 0 ? ` (${toolErrors} lỗi)` : ''}
-                              </span>
-                            )}
-                          </div>
-                        </td>
-                        <td className="px-2 py-3 text-right text-muted">
-                          <ChevronRight className="size-4" aria-hidden="true" />
-                        </td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
-            </div>
-          ) : (
-            <p className="px-5 py-8 text-center text-sm text-muted">
-              Phiên này chưa ghi nhận lượt xử lý Agent nào.
-            </p>
-          )}
-        </section>
-      ) : (
-        /* Admin-only API & Context Log View */
-        (() => {
-          const totalIn = ctx?.total_input_tokens ?? 0;
-          const totalOut = ctx?.total_output_tokens ?? 0;
-          const totalTokens = totalIn + totalOut;
-          const pct = Math.min(100, Math.max(0, ctx?.utilization_pct ?? 0));
-          const progressBg = pct >= 80 ? 'bg-danger' : pct >= 60 ? 'bg-warning' : 'bg-primary';
-          const cp = ctx?.checkpoint ?? null;
-          return (
-            <section className={`${panel} space-y-4 p-4 sm:p-5`} aria-labelledby="admin-context-logs-heading">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <h3 id="admin-context-logs-heading" className="text-base font-bold text-foreground">
-                  Nhật ký API &amp; Context phiên
-                </h3>
-              </div>
-
-              {!ctx ? (
-                <p className="py-6 text-center text-sm text-muted">
-                  Chưa có dữ liệu ngữ cảnh và nhật ký API cho phiên này.
-                </p>
-              ) : (
-                <>
-                  <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-                    <div className="rounded-xl border border-border-strong p-3.5">
-                      <p className="text-[13px] text-muted">Số lần gọi API (LLM)</p>
-                      <p className="mt-1 text-lg font-semibold tabular-nums text-foreground">
-                        {ctx.api_call_count ?? 0}
-                      </p>
-                      <p className="mt-0.5 text-xs text-muted">
-                        Tổng lệnh ghi nhận: {apiLogs.length}
-                      </p>
-                    </div>
-                    <div className="rounded-xl border border-border-strong p-3.5">
-                      <p className="text-[13px] text-muted">Tổng Token đã dùng</p>
-                      <p className="mt-1 text-lg font-semibold tabular-nums text-foreground">
-                        {totalTokens.toLocaleString()}
-                      </p>
-                      <p className="mt-0.5 font-mono text-xs text-muted">
-                        In: {totalIn.toLocaleString()} · Out: {totalOut.toLocaleString()}
-                      </p>
-                    </div>
-                    <div className="rounded-xl border border-border-strong p-3.5">
-                      <p className="text-[13px] text-muted">Số lần nén Context</p>
-                      <p className="mt-1 text-lg font-semibold tabular-nums text-foreground">
-                        {ctx.is_compacted ? ctx.checkpoint_version : 0}
-                      </p>
-                      <p className="mt-0.5 text-xs text-muted">
-                        {ctx.is_compacted
-                          ? `Gần nhất tại Turn ${ctx.compacted_turn}`
-                          : 'Chưa nén lần nào'}
-                      </p>
-                    </div>
-                    <div className="rounded-xl border border-border-strong p-3.5">
-                      <p className="text-[13px] text-muted">Context hiện tại</p>
-                      <p className="mt-1 text-lg font-semibold tabular-nums text-foreground">
-                        {pct}%
-                      </p>
-                      <div className="mt-1.5 h-1.5 w-full overflow-hidden rounded-full bg-secondary">
-                        <div className={`h-full ${progressBg}`} style={{ width: `${pct}%` }} />
-                      </div>
-                      <p className="mt-1 font-mono text-xs text-muted">
-                        {ctx.current_tokens.toLocaleString()} / {ctx.max_tokens.toLocaleString()}{' '}
-                        tokens
-                      </p>
-                    </div>
-                  </div>
-
-                  <div className="grid gap-4 lg:grid-cols-2">
-                    <section className="min-w-0 rounded-xl border border-border-strong p-4">
-                      <h4 className="text-sm font-semibold text-foreground">
-                        Thông số Context &amp; Ngưỡng nén
-                      </h4>
-                      <dl className="mt-2 divide-y divide-border-strong text-[13px]">
-                        <div className="flex justify-between gap-3 py-2">
-                          <dt className="text-muted">Token hiện tại / Trần an toàn</dt>
-                          <dd className="text-right font-mono text-foreground">
-                            {ctx.current_tokens.toLocaleString()} /{' '}
-                            {ctx.max_tokens.toLocaleString()}
-                          </dd>
-                        </div>
-                        <div className="flex justify-between gap-3 py-2">
-                          <dt className="text-muted">Ngưỡng kích hoạt nén (Token)</dt>
-                          <dd className="text-right font-mono text-foreground">
-                            {(ctx.threshold_tokens ?? 0).toLocaleString()} tokens
-                          </dd>
-                        </div>
-                        <div className="flex justify-between gap-3 py-2">
-                          <dt className="text-muted">Turn chưa nén / Tối đa</dt>
-                          <dd className="text-right font-mono text-foreground">
-                            {ctx.uncompacted_turns ?? 0} / {ctx.max_uncompacted_turns ?? 20}
-                          </dd>
-                        </div>
-                        <div className="flex justify-between gap-3 py-2">
-                          <dt className="text-muted">Cửa sổ giữ lại (keep_last_n_turns)</dt>
-                          <dd className="text-right font-mono text-foreground">
-                            {ctx.keep_last_n_turns ?? 4} turns
-                          </dd>
-                        </div>
-                        <div className="flex justify-between gap-3 py-2">
-                          <dt className="text-muted">Lần nén gần nhất</dt>
-                          <dd className="text-right font-medium text-foreground">
-                            {ctx.is_compacted
-                              ? `v${ctx.checkpoint_version} (Turn ${ctx.compacted_turn})`
-                              : 'Chưa có'}
-                          </dd>
-                        </div>
-                      </dl>
-                    </section>
-
-                    <section className="min-w-0 rounded-xl border border-border-strong p-4 [overflow-wrap:anywhere]">
-                      <h4 className="text-sm font-semibold text-foreground">
-                        Trạng thái Compaction Checkpoint
-                      </h4>
-                      {cp ? (
-                        <div className="mt-3 space-y-2 text-[13px] leading-relaxed">
-                          <p className="text-foreground">
-                            <span className="font-medium text-muted">Mục tiêu:</span> {cp.goal}
-                          </p>
-                          <div>
-                            <span className="font-medium text-muted">Kỹ năng đã tóm tắt:</span>
-                            <div className="mt-1 flex flex-wrap gap-1.5">
-                              {cp.covered.map((c) => (
-                                <span
-                                  key={c.competency_id}
-                                  className="rounded bg-secondary px-2 py-0.5 text-xs font-medium text-foreground"
-                                >
-                                  {c.competency_id} ({c.coverage})
-                                </span>
-                              ))}
-                            </div>
-                          </div>
-                          {cp.open_item && (
-                            <p className="text-foreground">
-                              <span className="font-medium text-muted">Đang mở:</span>{' '}
-                              {cp.open_item.question_id} · follow-up:{' '}
-                              {cp.open_item.follow_ups_used}
-                              {cp.open_item.pending_point ? ` — ${cp.open_item.pending_point}` : ''}
-                            </p>
-                          )}
-                          {cp.do_not_repeat.length > 0 && (
-                            <p className="text-muted">
-                              <span className="font-medium">Đã hỏi (do_not_repeat):</span>{' '}
-                              <span className="font-mono">{cp.do_not_repeat.join(', ')}</span>
-                            </p>
-                          )}
-                        </div>
-                      ) : (
-                        <p className="mt-3 text-[13px] italic leading-relaxed text-muted">
-                          Chưa phát sinh checkpoint. Hệ thống chỉ nén khi ngữ cảnh vượt ngưỡng
-                          token hoặc số lượt chưa nén.
                         </p>
-                      )}
-                    </section>
-                  </div>
-
-                  <section className="rounded-xl border border-border-strong p-4">
-                    <h4 className="text-sm font-semibold text-foreground">
-                      Nhật ký gọi API &amp; Xử lý theo lượt
-                    </h4>
-                    {apiLogs.length === 0 ? (
-                      <p className="mt-2 text-[13px] text-muted">Chưa có log nào được ghi nhận.</p>
-                    ) : (
-                      <div className="mt-3 max-h-96 overflow-auto">
-                        <table className="w-full min-w-[640px] border-collapse text-left text-[13px]">
-                          <thead className="sticky top-0 bg-surface">
-                            <tr className="border-b border-border-strong text-muted">
-                              <th className="py-2 pr-3 font-medium">Turn</th>
-                              <th className="py-2 pr-3 font-medium">Action</th>
-                              <th className="py-2 pr-3 font-medium">Loại / Bước</th>
-                              <th className="py-2 pr-3 font-medium">Tokens (In / Out)</th>
-                              <th className="py-2 pr-3 font-medium">Thời gian</th>
-                              <th className="py-2 font-medium">Trạng thái</th>
-                            </tr>
-                          </thead>
-                          <tbody className="divide-y divide-border-strong">
-                            {[...apiLogs].reverse().map((entry, idx) => (
-                              <tr key={`${entry.timestamp}-${idx}`}>
-                                <td className="py-2 pr-3 font-mono text-muted">#{entry.turn}</td>
-                                <td className="py-2 pr-3 font-medium text-foreground">
-                                  {entry.action}
-                                </td>
-                                <td className="py-2 pr-3">
-                                  <span
-                                    className={`mr-1.5 rounded px-1.5 py-0.5 text-[11px] font-medium ${
-                                      entry.kind === 'error'
-                                        ? 'bg-danger-bg text-danger'
-                                        : 'bg-secondary text-muted'
-                                    }`}
-                                  >
-                                    {entry.kind}
-                                  </span>
-                                  <span className="font-mono text-foreground">{entry.name}</span>
-                                </td>
-                                <td className="py-2 pr-3 font-mono text-foreground">
-                                  {entry.input_tokens > 0 || entry.output_tokens > 0
-                                    ? `${entry.input_tokens.toLocaleString()} / ${entry.output_tokens.toLocaleString()}`
-                                    : '—'}
-                                </td>
-                                <td className="py-2 pr-3 font-mono text-muted">
-                                  {entry.duration_ms.toFixed(0)} ms
-                                </td>
-                                <td className="py-2">
-                                  <span
-                                    className={`rounded px-1.5 py-0.5 text-[11px] font-medium ${
-                                      entry.status === 'ok'
-                                        ? 'bg-success-bg text-success'
-                                        : 'bg-danger-bg text-danger'
-                                    }`}
-                                  >
-                                    {entry.status}
-                                  </span>
-                                </td>
-                              </tr>
-                            ))}
-                          </tbody>
-                        </table>
-                      </div>
-                    )}
-                  </section>
-                </>
-              )}
-            </section>
-          );
-        })()
-      )}
+                        <p className="text-[11px] text-muted">
+                          {formatDateTime(run.started_at)}
+                          {run.guard_flag ? (
+                            <span className="ml-1.5 text-warning">
+                              · {guardFlagLabels[run.guard_flag] ?? run.guard_flag}
+                              {run.guard_detail?.malicious_score != null
+                                ? ` (${run.guard_detail.malicious_score.toFixed(2)})`
+                                : ''}
+                            </span>
+                          ) : run.guard_detail?.malicious_score != null ? (
+                            <span className="ml-1.5 text-success">
+                              · Guard an toàn ({run.guard_detail.malicious_score.toFixed(2)})
+                            </span>
+                          ) : null}
+                          {run.error_code && (
+                            <code className="ml-1.5 text-danger">· {run.error_code}</code>
+                          )}
+                        </p>
+                      </td>
+                      <td className="px-3 py-3">
+                        <span
+                          className={`inline-block rounded-md px-2 py-0.5 text-xs font-semibold ${
+                            run.success_with_issues && !run.recovered
+                              ? statusStyles.pending
+                              : statusStyles[run.status]
+                          }`}
+                        >
+                          {statusLabel}
+                        </span>
+                      </td>
+                      <td className="px-3 py-3 text-right font-medium text-foreground">
+                        {formatDuration(run.duration_ms)}
+                      </td>
+                      <td className="px-3 py-3 text-right">
+                        <span className="font-medium text-foreground">
+                          {run.confirmed_usage_calls > 0
+                            ? formatInt(run.confirmed_input_tokens)
+                            : '—'}
+                        </span>
+                        {(run.confirmed_cached_tokens ?? 0) > 0 && (
+                          <span className="block text-[10px] text-success">
+                            Cache {formatInt(run.confirmed_cached_tokens)}
+                            {runCacheRate !== null ? ` (${formatPercent(runCacheRate)})` : ''}
+                          </span>
+                        )}
+                      </td>
+                      <td className="px-3 py-3 text-right">
+                        <span className="font-medium text-foreground">
+                          {run.confirmed_usage_calls > 0
+                            ? formatInt(run.confirmed_output_tokens)
+                            : '—'}
+                        </span>
+                      </td>
+                      <td className="px-3 py-3 text-right">
+                        <span
+                          className={`font-medium ${
+                            run.token_status === 'over_budget'
+                              ? 'font-semibold text-danger'
+                              : 'text-foreground'
+                          }`}
+                        >
+                          {run.confirmed_usage_calls > 0 ? formatInt(totalConfirmed) : '—'}
+                        </span>
+                        {run.token_budget !== null && !run.guard_source && (
+                          <span className="text-[11px] text-muted">
+                            {' '}
+                            / {formatInt(run.token_budget)}
+                          </span>
+                        )}
+                        {run.token_status === 'over_budget' && (
+                          <span className="block text-[10px] font-semibold text-danger">
+                            Vượt ngân sách
+                          </span>
+                        )}
+                        {!run.tokens_fully_confirmed && run.usage_calls > 0 && (
+                          <span className="block text-[10px] text-warning">
+                            {run.confirmed_usage_calls}/{run.usage_calls} call xác nhận
+                          </span>
+                        )}
+                      </td>
+                      <td className="px-3 py-3 text-right text-xs">
+                        <div className="inline-flex flex-col items-end gap-0.5">
+                          <span className="inline-flex items-center gap-1 text-muted">
+                            <Cpu className="size-3" aria-hidden="true" />
+                            {formatInt(run.usage_calls)} call
+                            {run.model_call_errors > 0 && (
+                              <span className="font-semibold text-danger">
+                                ({run.model_call_errors} lỗi)
+                              </span>
+                            )}
+                          </span>
+                          {run.tools.length > 0 && (
+                            <span
+                              className={`inline-flex items-center gap-1 ${toolErrors > 0 ? 'font-semibold text-danger' : 'text-muted'}`}
+                            >
+                              <Wrench className="size-3" aria-hidden="true" />
+                              {run.tools.reduce((acc, t) => acc + t.calls, 0)} tool
+                              {toolErrors > 0 ? ` (${toolErrors} lỗi)` : ''}
+                            </span>
+                          )}
+                        </div>
+                      </td>
+                      <td className="px-2 py-3 text-right text-muted">
+                        <ChevronRight className="size-4" aria-hidden="true" />
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        ) : (
+          <p className="px-5 py-8 text-center text-sm text-muted">
+            Phiên này chưa ghi nhận lượt xử lý Agent nào.
+          </p>
+        )}
+      </section>
     </div>
   );
 }

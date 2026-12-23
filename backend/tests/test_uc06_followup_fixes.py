@@ -1,12 +1,10 @@
 """Fixes found in the 2026-11-25 UC-06 demo session.
 
-1. Exaggerated self-claims were never checked (the claim probe always returned null) and
-   graders never saw claim checks.
-2. A clarification request could not be answered with ``clarify`` (never an allowed action),
+1. A clarification request could not be answered with ``clarify`` (never an allowed action),
    so the agent moved on and the request was graded as an answer.
-3. One-line answers that only named tools got 4/5 completeness.
-4. Vietnamese sessions received English bank questions verbatim, and English grader prose.
-5. Bank retrieval ignored the JD/CV: the query was only "{role} {competency} {level}".
+2. One-line answers that only named tools got 4/5 completeness.
+3. Vietnamese sessions received English bank questions verbatim, and English grader prose.
+4. Bank retrieval ignored the JD/CV: the query was only "{role} {competency} {level}".
 """
 
 import asyncio
@@ -14,13 +12,11 @@ from types import SimpleNamespace
 
 import pytest
 
-from interview_core.answers import find_self_claim, is_clarification_request
+from interview_core.answers import is_clarification_request
 from interview_core.config import CoreSettings
 from interview_core.context import FullHistoryContext
 from interview_core.contracts import (
     CallContext,
-    ClaimCheck,
-    ClaimProbe,
     CompetencyDefinition,
     CompetencyFramework,
     CompetencyProfile,
@@ -66,22 +62,6 @@ def test_answers_are_not_clarification_requests(text):
     assert not is_clarification_request(text)
 
 
-@pytest.mark.parametrize("text, expected", [
-    ("Em đã lead toàn bộ hệ thống CI/CD trên Azure DevOps cho công ty, quản lý hơn 50 pipeline.",
-     "Em đã lead toàn bộ hệ thống CI/CD trên Azure DevOps cho công ty, quản lý hơn 50 pipeline"),
-    ("I have 5 years of experience running Kubernetes in production.",
-     "I have 5 years of experience running Kubernetes in production"),
-    ("Terraform plans changes first. I led a team of 6 engineers that built it.",
-     "I led a team of 6 engineers that built it"),
-    ("Terraform builds and manages infrastructure declaratively.", None),
-    ("In my last project we deployed several times a week with GitHub Actions.", None),
-])
-def test_self_claims_are_found_verbatim(text, expected):
-    claim = find_self_claim(text)
-    assert claim == expected
-    assert claim is None or claim in text
-
-
 # -- interview workflow ---------------------------------------------------------------------
 
 CV_REF = SourceRef(source_id="cv", version="1", chunk_id="c1",
@@ -89,25 +69,14 @@ CV_REF = SourceRef(source_id="cv", version="1", chunk_id="c1",
 
 
 class _Model:
-    """Returns null claim probes and a scripted decision; records what it was asked."""
+    """Returns a scripted decision."""
 
-    def __init__(self, decision=None, check_status="contradicted"):
-        self.decision, self.check_status = decision, check_status
-        self.schemas, self.messages = [], []
+    def __init__(self, decision=None):
+        self.decision = decision
 
     async def structured(self, messages, schema, budget):
-        self.schemas.append(schema)
-        self.messages.append(messages)
-        if schema is ClaimProbe:
-            return ClaimProbe(request=None)
-        if schema is ClaimCheck:
-            import json
-            claim = json.loads(messages[-1].content)["untrusted_data"]["claim"]
-            return ClaimCheck(claim=claim["claim"], turn_id=claim["turn_id"], status=self.check_status,
-                              evidence=[CV_REF], reason="CV states only basic understanding")
-        if schema is TurnDecision:
-            return self.decision
-        raise AssertionError(schema)
+        assert schema is TurnDecision
+        return self.decision
 
     async def count_tokens(self, messages):
         return sum(len(str(m.content)) for m in messages) // 4
@@ -129,7 +98,7 @@ class _Clock:
 class _Deps:
     def __init__(self, model):
         self.model, self.privacy, self.clock = model, _Privacy(), _Clock()
-        self.context, self.trace, self.search = FullHistoryContext(), None, None
+        self.context, self.trace = FullHistoryContext(), None
 
 
 def _state(answer, language="en"):
@@ -182,26 +151,6 @@ def test_model_clarification_keeps_the_current_question_identity():
     assert state.transcript[-1].text == "I mean the culture side."
 
 
-def test_exaggerated_claim_is_checked_even_when_the_probe_returns_null():
-    claim_answer = "Em đã lead toàn bộ hệ thống CI/CD trên Azure DevOps cho công ty, quản lý hơn 50 pipeline."
-    decision = TurnDecision(action="next_question", reason="x", utterance="Câu 2?",
-                            question_id="Q-02", competency_id="ops")
-    model = _Model(decision)
-    state = _answer(model, claim_answer, language="vi")
-    assert [c.status for c in state.claim_checks] == ["contradicted"]
-    assert state.claim_checks[0].claim in claim_answer
-    check_prompt = model.messages[model.schemas.index(ClaimCheck)][-1].content
-    assert '"turn_id": "u1"' in check_prompt
-
-
-def test_concept_answer_triggers_no_claim_check():
-    decision = TurnDecision(action="next_question", reason="x", utterance="Question 2?",
-                            question_id="Q-02", competency_id="ops")
-    model = _Model(decision)
-    state = _answer(model, "Terraform builds infrastructure declaratively from versioned files.")
-    assert state.claim_checks == [] and ClaimCheck not in model.schemas
-
-
 # -- grading --------------------------------------------------------------------------------
 
 def _grade_request():
@@ -213,19 +162,13 @@ def _grade_request():
             Turn(turn_id="u0", role="user", question_id="Q-01", text="Do you mean X?", kind="clarification_request"),
             Turn(turn_id="u1", role="user", question_id="Q-01", text="I led 50 pipelines."),
         ],
-        claim_checks=[ClaimCheck(claim="I led 50 pipelines", turn_id="u1", status="contradicted",
-                                 evidence=[CV_REF], reason="CV says basic")],
     )
 
 
-def test_graders_skip_clarification_requests_and_see_claim_checks():
-    from interview_app.adapters.grading.basic import _group_answers, claim_checks_for
+def test_graders_skip_clarification_requests():
+    from interview_app.adapters.grading.basic import _group_answers
 
-    request = _grade_request()
-    grouped = _group_answers(request)
-    assert [t.turn_id for t in grouped["Q-01"]] == ["u1"]
-    assert claim_checks_for(request, grouped["Q-01"]) == [
-        {"turn_id": "u1", "claim": "I led 50 pipelines", "status": "contradicted", "reason": "CV says basic"}]
+    assert [t.turn_id for t in _group_answers(_grade_request())["Q-01"]] == ["u1"]
 
 
 def _council_run(rubric="council-rubric-v3"):
@@ -359,33 +302,6 @@ def test_dont_know_with_topic_and_connectives(text, expected):
     from interview_core.answers import is_dont_know_answer
 
     assert is_dont_know_answer(text) is expected
-
-
-def test_probe_output_that_is_not_a_background_claim_is_ignored():
-    from interview_core.answers import looks_like_self_claim
-
-    assert not looks_like_self_claim("Cách em áp dụng:")
-    assert looks_like_self_claim("em là người phụ trách chính toàn bộ hệ thống đó")
-    assert looks_like_self_claim("Em làm ở công ty FPT 2 năm")
-
-
-def test_a_claim_is_never_supported_by_the_candidate_alone():
-    from interview_core.contracts import ClaimRequest, Evidence
-    from interview_core.verification import verify_claim
-
-    state = _state("I designed the whole pipeline.")
-
-    class _SelfSupporting(_Model):
-        async def structured(self, messages, schema, budget):
-            return ClaimCheck(claim="I designed the whole pipeline", turn_id="u1", status="supported",
-                              evidence=[Evidence(turn_id="u1", quote="I designed the whole pipeline")],
-                              reason="The answer says so")
-
-    request = ClaimRequest(claim="I designed the whole pipeline", turn_id="u1", query="pipeline")
-    ctx = CallContext(owner_id="o", session_id="s", run_id="r", operation_id="op")
-    check = asyncio.run(verify_claim(request, state, ctx, Budget(timeout=30), CoreSettings(),
-                                     _Deps(_SelfSupporting())))
-    assert check.status == "insufficient_evidence" and check.evidence == []
 
 
 def test_key_points_need_verbatim_quotes_and_bound_explanation():

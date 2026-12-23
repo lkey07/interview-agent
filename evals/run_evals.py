@@ -30,7 +30,6 @@ def run_evaluation(suite_name: str = "all") -> tuple[bool, dict]:
     uc01_metrics: dict[str, object] | None = None
     uc03_metrics: dict[str, object] | None = None
     uc05_metrics: dict[str, object] | None = None
-    uc07_metrics: dict[str, object] | None = None
     uc09_metrics: dict[str, object] | None = None
     uc11_metrics: dict[str, object] | None = None
     uc06_results: list[dict] | None = None
@@ -71,20 +70,6 @@ def run_evaluation(suite_name: str = "all") -> tuple[bool, dict]:
         UC05_METRICS.clear()
         suite.addTests(loader.loadTestsFromTestCase(TestUC05RubricGradingEvaluation))
         uc05_metrics = UC05_METRICS
-
-    if suite_name in {"all", "uc07"}:
-        has_uc07 = importlib.util.find_spec("evals.uc07.suite") is not None
-        if suite_name == "uc07" or has_uc07:
-            from evals.uc07.suite import (
-                UC07_METRICS,
-                UC07_TRACE_EVENTS,
-                TestUC07SessionResumeCompactionEvaluation,
-            )
-
-            UC07_METRICS.clear()
-            UC07_TRACE_EVENTS.clear()
-            suite.addTests(loader.loadTestsFromTestCase(TestUC07SessionResumeCompactionEvaluation))
-            uc07_metrics = UC07_METRICS
 
     if suite_name in {"all", "uc09"}:
         has_uc09 = importlib.util.find_spec("evals.uc09.suite") is not None
@@ -233,37 +218,6 @@ def run_evaluation(suite_name: str = "all") -> tuple[bool, dict]:
             "all_passed": all(r["status"] != "FAIL" for r in uc05_cases),
             "metrics": dict(uc05_metrics), "cases": uc05_cases,
         }, indent=2, ensure_ascii=False), encoding="utf-8")
-    if uc07_metrics is not None:
-        from evals.uc07.suite import UC07_TRACE_EVENTS
-
-        report_payload["uc07_metrics"] = dict(uc07_metrics)
-        uc07_results_file = ROOT_DIR / "evals" / "uc07" / "results.json"
-        uc07_results_file.parent.mkdir(parents=True, exist_ok=True)
-        uc07_cases = [r for r in results if r["name"].startswith("test_uc07_")]
-        uc07_results_file.write_text(
-            json.dumps(
-                {
-                    "timestamp": report_payload["timestamp"],
-                    "suite": "uc07",
-                    "total_cases": len(uc07_cases),
-                    "passed": sum(1 for r in uc07_cases if r["status"] == "PASS"),
-                    "failed": sum(1 for r in uc07_cases if r["status"] == "FAIL"),
-                    "all_passed": all(r["status"] != "FAIL" for r in uc07_cases),
-                    "cases": uc07_cases,
-                    "metrics": dict(uc07_metrics),
-                },
-                indent=2,
-                ensure_ascii=False,
-            ),
-            encoding="utf-8",
-        )
-        uc07_trace_file = ROOT_DIR / "docs" / "evidence" / "uc07_sample_trace.jsonl"
-        uc07_trace_file.parent.mkdir(parents=True, exist_ok=True)
-        trace_lines = [json.dumps(ev, ensure_ascii=False) for ev in UC07_TRACE_EVENTS]
-        uc07_trace_file.write_text(
-            ("\n".join(trace_lines) + "\n") if trace_lines else "",
-            encoding="utf-8",
-        )
     if uc09_metrics is not None:
         from evals.uc09.suite import UC09_TRACE_EVENTS
 
@@ -323,7 +277,7 @@ def _parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     parser = argparse.ArgumentParser(description="Run Interview Agent evaluation suites.")
     parser.add_argument(
         "--suite",
-        choices=("all", "core", "uc01", "uc03", "uc05", "uc06", "uc07", "uc09", "uc11"),
+        choices=("all", "core", "uc01", "uc03", "uc05", "uc06", "uc09", "uc11"),
         default="all",
         help="Select which evaluation suite to execute (default: all).",
     )

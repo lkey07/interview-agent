@@ -344,8 +344,7 @@ class PostgresSessionStore:
                         AND s.state->'scenario' <> 'null'::jsonb
                     ) AS awaiting_approval,
                     CAST(EXTRACT(EPOCH FROM s.created_at) AS double precision) AS created_at,
-                    prepared.ready_at AS ready_at,
-                    s.state AS _state
+                    prepared.ready_at AS ready_at
                 FROM interview_sessions s
                 {user_join}
                 LEFT JOIN LATERAL (

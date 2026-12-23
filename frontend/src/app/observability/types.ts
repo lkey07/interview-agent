@@ -1,5 +1,3 @@
-import type { ContextStatusView } from '@/types/interview';
-
 export const actions = {
   prepare: 'Chuẩn bị kịch bản',
   answer: 'Xử lý câu trả lời',
@@ -509,5 +507,4 @@ export type SessionDetail = {
     categories: Record<string, number>;
   };
   runs: Run[];
-  context_status?: ContextStatusView | null;
 };

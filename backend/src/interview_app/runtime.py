@@ -37,7 +37,7 @@ from interview_app.usage_limits import UsageLimits
 from interview_app.utils.db_connect import create_vector_store
 from interview_app.utils.logging_config import get_logger
 from interview_app.utils.trace_log import LoggingTraceSink
-from interview_core.config import CompactorSettings, CoreSettings, PromptGuardSettings
+from interview_core.config import CoreSettings, PromptGuardSettings
 from interview_core.errors import CoreError
 from interview_core.llm import LLMClient
 from interview_core.prompt_guard import OnnxPromptGuard
@@ -129,7 +129,6 @@ def build_app():
         prepare_timeout=float(os.getenv("PREPARE_TIMEOUT_S", "240")),
         max_requests=16,
         max_tools=15,
-        compactor=CompactorSettings.from_env(),
     )
     model = LLMClient(settings)
     engine = create_engine(os.environ["DATABASE_URL"], pool_size=5, max_overflow=10)
@@ -185,7 +184,6 @@ def build_app():
         identity=identity,
         intake=DocumentIntake(engine, vector_store, GitHubIngestionService(readmes, vector_store)),
         source=source,
-        search=search,
         knowledge=kb.interviewer,
         readme=ReadmeEvidence(readmes, vector_store),
         code=GitHubCodeReader(readmes),

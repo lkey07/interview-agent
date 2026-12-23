@@ -2,18 +2,15 @@
 
 import asyncio
 import json
-from types import SimpleNamespace
 
 from langchain_core.messages import AIMessage, HumanMessage
 
 from interview_app.adapters.rag.chunking import split_passages
 from interview_app.adapters.rag.context import RetrievedContext
-from interview_core.agent_tools import build_interview_tools
 from interview_core.config import CoreSettings
-from interview_core.context import MAX_DOCUMENT_CHARS
+from interview_core.context import MAX_DOCUMENT_CHARS, FullHistoryContext
 from interview_core.contracts import (
     CallContext,
-    ClaimRequest,
     EvidenceChunk,
     Question,
     Scenario,
@@ -23,10 +20,10 @@ from interview_core.contracts import (
     SourceRef,
     SourceVersion,
     Turn,
+    TurnDecision,
 )
 from interview_core.llm import Budget, LLMClient
 from interview_core.prompting import ensure_budget
-from interview_core.verification import verify_claim
 
 CTX = CallContext(owner_id="u", session_id="s", run_id="r", operation_id="o")
 
@@ -76,46 +73,32 @@ def make_state(cv_text="Led the payments team."):
 def build(state):
     search = Search()
     messages = asyncio.run(RetrievedContext(search).build(state, CTX, Budget()))
-    names = [tool.name for tool in build_interview_tools(
-        state, SimpleNamespace(search=search), state.transcript[-1], "I led the payments team.")]
-    return json.loads(messages[1].content)["session_context"], json.loads(messages[2].content)["untrusted_data"], search, names
+    return json.loads(messages[1].content)["session_context"], json.loads(messages[2].content)["untrusted_data"], search
 
 
 def test_whole_documents_are_sent_without_searching():
-    session, turn, search, tools = build(make_state())
+    session, turn, search = build(make_state())
     documents = session["untrusted_documents"]
     assert documents["cv"]["passages"] == [{"chunk_id": "0", "text": "Led the payments team."}]
     assert documents["jd"]["passages"][0]["text"] == "Needs SQL skills."
     assert [chunk["text"] for chunk in turn["chunks"]] == ["def pay(): ..."]  # Only the code the question cites.
-    assert search.calls == 0 and "search_cv_jd" not in tools
+    assert search.calls == 0
 
 
 def test_very_long_documents_are_still_searched():
-    session, _, search, tools = build(make_state("x" * MAX_DOCUMENT_CHARS))
+    session, _, search = build(make_state("x" * MAX_DOCUMENT_CHARS))
     assert "untrusted_documents" not in session
-    assert search.calls == 1 and "search_cv_jd" in tools
+    assert search.calls == 1
 
 
-def test_a_claim_is_checked_once_when_both_documents_were_read():
-    class Model:
-        calls = 0
-
-        async def count_tokens(self, messages):
-            return 1
-
-        async def structured(self, messages, schema, budget):
-            self.calls += 1
-            return schema(claim="I led the payments team.", turn_id="t", status="insufficient_evidence", reason="r")
-
-    async def redact(text):
-        return text
-
-    model, search = Model(), Search()
-    deps = SimpleNamespace(model=model, search=search, privacy=SimpleNamespace(redact_text=redact))
-    check = asyncio.run(verify_claim(
-        ClaimRequest(claim="I led the payments team.", turn_id="t", query="payments"), make_state(), CTX, Budget(),
-        CoreSettings(), deps))
-    assert (check.status, model.calls, search.calls) == ("insufficient_evidence", 1, 0)
+def test_only_the_last_message_changes_from_turn_to_turn():
+    """Providers cache a prompt by its start, so what stays the same has to come first."""
+    state = make_state()
+    first = asyncio.run(FullHistoryContext().build(state, CTX, Budget()))
+    state.transcript.append(Turn(turn_id="t2", role="user", question_id="Q", text="It handled refunds too."))
+    second = asyncio.run(FullHistoryContext().build(state, CTX, Budget()))
+    assert [m.content for m in first[:-1]] == [m.content for m in second[:-1]]
+    assert first[-1].content != second[-1].content
 
 
 def test_a_hanging_model_is_abandoned_quickly_during_a_turn():
@@ -140,4 +123,4 @@ def test_small_prompts_are_not_counted_over_the_network():
         async def count_tokens(self, messages):
             raise AssertionError("network call")
 
-    asyncio.run(ensure_budget(Model(), [HumanMessage(content="short")], ClaimRequest, CoreSettings(), Budget()))
+    asyncio.run(ensure_budget(Model(), [HumanMessage(content="short")], TurnDecision, CoreSettings(), Budget()))

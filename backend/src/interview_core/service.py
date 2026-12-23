@@ -9,11 +9,9 @@ from uuid import NAMESPACE_URL, uuid4, uuid5
 from .answers import answers_question
 from .config import CoreSettings
 from .contracts import (
-    ApiLogEntry,
     CallContext,
     Citation,
     CommandResult,
-    ContextStatusView,
     ControlInput,
     ScenarioPreview,
     ScenarioPreviewSection,
@@ -38,7 +36,6 @@ from .ports import (
     MemoryPort,
     ModelPort,
     PrivacyPort,
-    ProfileSearchPort,
     PromptGuardPort,
     ReadmePort,
     ReferencePort,
@@ -70,7 +67,6 @@ class CoreDependencies:
     privacy: PrivacyPort
     clock: Clock
     source: SourcePort | None = None
-    search: ProfileSearchPort | None = None
     knowledge: KnowledgePort | None = None
     grader: GradingPort | None = None
     model: ModelPort | None = None
@@ -107,28 +103,6 @@ class CoreService:
         self.settings, self.d = settings, dependencies
         self._grading_locks: dict[str, asyncio.Lock] = {}
 
-    @staticmethod
-    def _append_telemetry_logs(state: SessionState, action: str, collected: list) -> None:
-        turn_no = sum(1 for t in state.transcript if t.role == 'user')
-        for ev in collected:
-            if ev.kind == 'model_call':
-                state.api_call_count += 1
-                state.total_input_tokens += ev.input_tokens
-                state.total_output_tokens += ev.output_tokens
-            state.api_logs.append(ApiLogEntry(
-                turn=turn_no,
-                action=action,
-                kind=ev.kind,
-                name=ev.name or ev.node or action,
-                status=ev.status,
-                duration_ms=round(ev.duration_ms, 1),
-                input_tokens=ev.input_tokens,
-                output_tokens=ev.output_tokens,
-                timestamp=ev.timestamp,
-            ))
-        if len(state.api_logs) > 100:
-            state.api_logs = state.api_logs[-100:]
-
     @property
     def work_timeout(self):
         return self._work_timeout(self.settings.timeout)
@@ -137,49 +111,6 @@ class CoreService:
     def _work_timeout(total):
         # Leave time to commit the receipt before the operation lease expires.
         return total - min(5, total / 4)
-
-    def build_context_status(
-        self, state: SessionState, *, include_admin_logs: bool = False,
-    ) -> ContextStatusView:
-        """Build context status summary; full API logs and checkpoint details are admin-only."""
-        cfg = getattr(self.settings, 'compactor', None)
-        context_budget = getattr(cfg, 'context_budget', 32000) if cfg else 32000
-        safe_budget = min(context_budget, max(1000, self.settings.input_tokens - self.settings.output_reserve))
-        tokens = getattr(state, 'current_context_tokens', 0)
-        pct = round(min(100.0, (tokens / safe_budget) * 100), 1) if safe_budget > 0 else 0.0
-        covered = [c.competency_id for c in state.checkpoint.covered] if state.checkpoint and state.checkpoint.covered else []
-        if not include_admin_logs:
-            return ContextStatusView(
-                current_tokens=tokens,
-                max_tokens=safe_budget,
-                utilization_pct=pct,
-                is_compacted=state.checkpoint is not None,
-                checkpoint_version=state.checkpoint.meta.version if state.checkpoint and state.checkpoint.meta else 0,
-                compacted_turn=state.last_compacted_turn,
-                covered_competencies=covered,
-            )
-        ratio = getattr(cfg, 'token_threshold_ratio', 0.8) if cfg else 0.8
-        max_uncompacted = getattr(cfg, 'max_uncompacted_turns', 20) if cfg else 20
-        keep_last_n = getattr(cfg, 'keep_last_n_turns', 4) if cfg else 4
-        user_turns = sum(1 for t in state.transcript if t.role == 'user')
-        return ContextStatusView(
-            current_tokens=tokens,
-            max_tokens=safe_budget,
-            utilization_pct=pct,
-            is_compacted=state.checkpoint is not None,
-            checkpoint_version=state.checkpoint.meta.version if state.checkpoint and state.checkpoint.meta else 0,
-            compacted_turn=state.last_compacted_turn,
-            covered_competencies=covered,
-            threshold_tokens=int(safe_budget * ratio),
-            uncompacted_turns=max(0, user_turns - state.last_compacted_turn),
-            max_uncompacted_turns=max_uncompacted,
-            keep_last_n_turns=keep_last_n,
-            api_call_count=state.api_call_count,
-            total_input_tokens=state.total_input_tokens,
-            total_output_tokens=state.total_output_tokens,
-            checkpoint=state.checkpoint,
-            api_logs=state.api_logs,
-        )
 
     def view(self, state, *, blocked: bool = False, block_reason: str | None = None,
              block_message: str | None = None):
@@ -199,7 +130,6 @@ class CoreService:
                 focused_weak_competencies=list(state.memory_weak_competencies),
                 code_repositories=sorted({finding.repository for finding in state.code_findings.values()}),
             )
-        context_status = self.build_context_status(state, include_admin_logs=False)
         kind_by_source = {source.source_id: source.kind for source in state.source_scope.sources}
         # Sources belong to the question being asked (including while paused); once the
         # session is finishing or completed there is no open question and nothing to cite.
@@ -231,7 +161,7 @@ class CoreService:
                                      'total': len(state.questions)}, warnings=state.warnings,
                            action=state.last_decision.action if state.last_decision else None,
                            reason=state.last_decision.reason if state.last_decision else None, scenario_preview=preview,
-                           context_status=context_status, citations=citations, transcript=state.transcript,
+                           citations=citations, transcript=state.transcript,
                            plan_change_count=len(state.plan_changes),
                            plan_changes=state.plan_changes if state.status == 'COMPLETED' else [],
                            blocked=blocked, block_reason=block_reason, block_message=block_message,
@@ -316,7 +246,6 @@ class CoreService:
                         finally:
                             stop_trace_scope(scope_token)
                             stop_event_collection(collector_token)
-                        self._append_telemetry_logs(state, action, collected)
                         if action == 'live' and not any(event.kind == 'model_call' for event in collected):
                             measurement = None  # A thought that was only written down is no run of the agent.
                         if measurement:
@@ -655,7 +584,6 @@ class CoreService:
                             state.grading_job_id = snapshot.grading_job_id
                             state.fact_checks = snapshot.fact_checks
                             state.part_coverage = snapshot.part_coverage
-                            self._append_telemetry_logs(state, 'finish', collected)
                         else:
                             status = 200
                         if measurement:

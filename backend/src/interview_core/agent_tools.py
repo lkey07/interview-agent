@@ -1,4 +1,4 @@
-"""Tool definitions and safe execution for the UC-03 interview agent loop."""
+"""The tools of the interviewer agent, and their safe execution."""
 
 from __future__ import annotations
 
@@ -9,37 +9,22 @@ from typing import Any, Literal
 from langchain_core.tools import StructuredTool
 from pydantic import BaseModel, Field, ValidationError
 
-from .answers import is_clarification_request, looks_like_self_claim
-from .config import CompactorSettings
-from .context import profile_documents
-from .contracts import (
-    BankQuestion,
-    ClaimRequest,
-    QuestionType,
-    TurnDecision,
-)
+from .answers import is_clarification_request
+from .contracts import BankQuestion, QuestionType, TurnDecision
 from .decisions import allowed_actions
 from .errors import CoreError
 from .job_lines import is_job_line
-from .language import has_vietnamese_diacritics
 from .llm import external
 from .plan import PlanRejected, RevisePlanArgs, revise_plan, upcoming
 from .privacy import Redactor
-from .quotes import locate_quote
 from .sessions import elapsed
 from .sources import validate_bank
 from .telemetry import record_event, span
-from .verification import retrieve_scoped_chunks, verify_claim
 
 SUBMIT_DECISION_TOOL = 'submit_decision'
 REVISE_PLAN_TOOL = 'revise_plan'
-_TRACED_TOOLS = frozenset({
-    'verify_claim',
-    'search_cv_jd',
-    'search_question_bank',
-    'read_candidate_memory',
-    REVISE_PLAN_TOOL,
-})
+_TRACED_TOOLS = frozenset({'search_question_bank', REVISE_PLAN_TOOL})
+MAX_OUTPUT_CHARS = 2000
 _FATAL_ERRORS = frozenset({
     'DEADLINE_EXCEEDED',
     'MODEL_BUDGET_EXCEEDED',
@@ -49,23 +34,10 @@ _FATAL_ERRORS = frozenset({
 })
 
 
-class _VerifyClaimArgs(BaseModel):
-    claim: str = Field(min_length=1, description='Exact verbatim substring of the candidate background claim.')
-    query: str = Field(min_length=1, max_length=300, description='Short search query for the CV/JD.')
-
-
-class _SearchCvJdArgs(BaseModel):
-    query: str = Field(min_length=1, max_length=300, description='Search keywords for CV/JD passages.')
-
-
 class _SearchQuestionBankArgs(BaseModel):
     focus_query: str = Field(min_length=1, max_length=400, description='Topic or gap to search in the question bank.')
     difficulty: Literal['easy', 'medium', 'hard'] | None = None
     question_type: QuestionType | None = None
-
-
-class _ReadMemoryArgs(BaseModel):
-    pass
 
 
 def _noop(**_kwargs: Any) -> str:
@@ -75,37 +47,12 @@ def _noop(**_kwargs: Any) -> str:
 def build_interview_tools(state, dependencies, latest_user_turn, answer: str) -> list[StructuredTool]:
     """Assemble the scoped toolset available to the interviewer agent for this turn."""
     tools: list[StructuredTool] = []
-    if latest_user_turn is not None and not is_clarification_request(answer):
-        tools.append(StructuredTool.from_function(
-            func=_noop,
-            name='verify_claim',
-            description=(
-                'Verify a candidate self-claim about role, ownership, scale, years, employers, projects, '
-                'or real-world tool use against CV/JD evidence.'
-            ),
-            args_schema=_VerifyClaimArgs,
-        ))
-    if (getattr(dependencies, 'search', None) is not None and state.source_scope.sources
-            and not profile_documents(state)):  # Otherwise the agent already has both documents.
-        tools.append(StructuredTool.from_function(
-            func=_noop,
-            name='search_cv_jd',
-            description='Search scoped CV and JD passages for additional context or source references.',
-            args_schema=_SearchCvJdArgs,
-        ))
     if getattr(dependencies, 'knowledge', None) is not None and state.current_question is not None:
         tools.append(StructuredTool.from_function(
             func=_noop,
             name='search_question_bank',
             description='Search question bank prompts for the current competency and target level (prompts only).',
             args_schema=_SearchQuestionBankArgs,
-        ))
-    if getattr(dependencies, 'memory', None) is not None:
-        tools.append(StructuredTool.from_function(
-            func=_noop,
-            name='read_candidate_memory',
-            description='Read non-PII long-term practice summary (target role, weak competencies, plan).',
-            args_schema=_ReadMemoryArgs,
         ))
     if latest_user_turn is not None and not is_clarification_request(answer):
         tools.append(StructuredTool.from_function(
@@ -133,9 +80,7 @@ async def execute_action_tool(
     state,
     ctx,
     budget,
-    settings,
     dependencies,
-    latest_user_turn,
     answer: str,
     trace=None,
     bank_question_ids: set[str] | None = None,
@@ -144,84 +89,25 @@ async def execute_action_tool(
     # The name comes from the model, so the turn trace only repeats names of known tools.
     async with span('tool_call', name if name in _TRACED_TOOLS else 'unknown_tool') as handle:
         return await _run_action_tool(
-            name, args, handle=handle, state=state, ctx=ctx, budget=budget, settings=settings,
-            dependencies=dependencies, latest_user_turn=latest_user_turn, answer=answer, trace=trace,
+            name, args, handle=handle, state=state, ctx=ctx, budget=budget,
+            dependencies=dependencies, answer=answer, trace=trace,
             bank_question_ids=bank_question_ids if bank_question_ids is not None else set(),
         )
 
 
-async def _run_action_tool(name, args, *, handle, state, ctx, budget, settings, dependencies,
-                           latest_user_turn, answer, trace, bank_question_ids) -> str:
+async def _run_action_tool(name, args, *, handle, state, ctx, budget, dependencies, answer, trace,
+                           bank_question_ids) -> str:
     started = time.monotonic()
     status = 'ok'
     error_text: str | None = None
     redactor = Redactor(dependencies.privacy)
-    max_chars = getattr(getattr(settings, 'compactor', CompactorSettings()), 'max_tool_output_chars', 2000)
 
     try:
         budget.tool_execution()
-        if name == 'verify_claim':
-            if latest_user_turn is None or is_clarification_request(answer):
-                payload: Any = {'error': 'NO_CLAIM_TO_VERIFY'}
-            else:
-                parsed = _VerifyClaimArgs.model_validate(args)
-                exact_claim = (
-                    parsed.claim if parsed.claim in latest_user_turn.text
-                    else locate_quote(parsed.claim, latest_user_turn.text)
-                )
-                is_claim = exact_claim is not None and (
-                    looks_like_self_claim(exact_claim)
-                    or (not has_vietnamese_diacritics(exact_claim) and len(exact_claim.split()) >= 3)
-                )
-                if not is_claim:
-                    payload = {
-                        'error': 'INVALID_CLAIM',
-                        'message': (
-                            'Claim must be a verbatim self-claim from the latest candidate answer. '
-                            'Do not retry verify_claim if no exact claim exists; call submit_decision instead.'
-                        ),
-                    }
-                else:
-                    existing = next(
-                        (c for c in state.claim_checks if c.turn_id == latest_user_turn.turn_id and c.claim == exact_claim),
-                        None,
-                    )
-                    if existing is None:
-                        existing = await verify_claim(
-                            ClaimRequest(claim=exact_claim, turn_id=latest_user_turn.turn_id, query=parsed.query),
-                            state,
-                            ctx,
-                            budget,
-                            settings,
-                            dependencies,
-                            consume_tool_budget=False,
-                        )
-                        state.claim_checks.append(existing)
-                    payload = existing.model_dump(mode='json')
-        elif name == 'search_cv_jd':
-            parsed = _SearchCvJdArgs.model_validate(args)
-            if not parsed.query.strip() or not state.source_scope.sources:
-                payload = {'chunks': []}
-            else:
-                chunks = await retrieve_scoped_chunks(
-                    parsed.query, state, ctx, budget, dependencies, limit=5, consume_tool_budget=False,
-                )
-                payload = {
-                    'chunks': [
-                        {
-                            'source_id': c.ref.source_id,
-                            'version': c.ref.version,
-                            'chunk_id': c.ref.chunk_id,
-                            'quote': c.ref.quote,
-                            'text': c.text,
-                        }
-                        for c in chunks
-                    ]
-                }
-        elif name == 'search_question_bank':
+        if name == 'search_question_bank':
             if (getattr(dependencies, 'knowledge', None) is None or state.current_question is None
                     or is_job_line(state.current_question.competency_id)):
-                payload = {'questions': []}
+                payload: Any = {'questions': []}
             else:
                 parsed = _SearchQuestionBankArgs.model_validate(args)
                 cid = state.current_question.competency_id
@@ -261,21 +147,6 @@ async def _run_action_tool(name, args, *, handle, state, ctx, budget, settings, 
                         for q in questions
                     ]
                 }
-        elif name == 'read_candidate_memory':
-            if getattr(dependencies, 'memory', None) is None:
-                payload = {'memory': None}
-            else:
-                memory = await external(dependencies.memory.memory_read(ctx.owner_id), budget)
-                payload = (
-                    {'memory': None}
-                    if memory is None
-                    else {
-                        'target_role': memory.target_role,
-                        'weak_competencies': list(memory.weak_competencies),
-                        'improvement_plan': memory.improvement_plan,
-                        'session_count': len(memory.sessions),
-                    }
-                )
         elif name == REVISE_PLAN_TOOL:
             parsed = RevisePlanArgs.model_validate(await redactor.structure(args))
             remaining = state.config.duration_min * 60 - elapsed(state, dependencies.clock.now())
@@ -295,8 +166,8 @@ async def _run_action_tool(name, args, *, handle, state, ctx, budget, settings, 
 
         redacted = await redactor.structure(payload)
         serialized = json.dumps(redacted, ensure_ascii=False)
-        if len(serialized) > max_chars:
-            serialized = serialized[: max(0, max_chars - 3)] + '...'
+        if len(serialized) > MAX_OUTPUT_CHARS:
+            serialized = serialized[:MAX_OUTPUT_CHARS - 3] + '...'
         return serialized
     except CoreError as exc:
         status = 'error'

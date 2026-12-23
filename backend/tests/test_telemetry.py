@@ -28,7 +28,6 @@ from interview_core.config import CoreSettings
 from interview_core.context import FullHistoryContext
 from interview_core.contracts import (
     CallContext,
-    ClaimProbe,
     Question,
     Scenario,
     Section,
@@ -58,8 +57,6 @@ from interview_core.telemetry import (
 
 class MockModelForWorkflow:
     async def structured(self, messages, schema, budget):
-        if schema == ClaimProbe:
-            return ClaimProbe(request=None)
         if schema == TurnDecision:
             return TurnDecision(
                 action="next_question",
@@ -102,7 +99,7 @@ class TestTelemetryAndLogging(unittest.IsolatedAsyncioTestCase):
         event = TraceEvent(
             session_id="s-123",
             run_id="r-456",
-            node="compact_context",
+            node="interview-feedback",
             kind="skill",
             status="ok",
             duration_ms=45.2,
@@ -147,10 +144,10 @@ class TestTelemetryAndLogging(unittest.IsolatedAsyncioTestCase):
             )
             await record_event(
                 "skill",
-                "context_compaction",
+                "interview-feedback",
                 session_id="sess-01",
                 duration_ms=80.0,
-                details={"checkpoint_version": 2},
+                details={"version": 2},
             )
             await record_event(
                 "error",
@@ -247,7 +244,6 @@ class TestTelemetryAndLogging(unittest.IsolatedAsyncioTestCase):
         # Check emitted steps in memory_sink
         step_nodes = [e.node for e in memory_sink.events if e.kind == "step"]
         self.assertIn("guard", step_nodes)
-        self.assertIn("compact_context", step_nodes)
         self.assertIn("agent_reason", step_nodes)
         self.assertIn("fallback_decide", step_nodes)
         self.assertIn("finalize", step_nodes)
@@ -963,9 +959,7 @@ def test_observability_cached_tokens_hit_rate_and_budget_status():
     assert user_rows[0]['cache_hit_rate'] == 0.75
 
 
-def test_observability_session_runs_access_control_and_context_status():
-    from interview_core.contracts import ApiLogEntry
-
+def test_only_admins_read_the_runs_of_a_session():
     state = SessionState(
         session_id='s-admin-logs',
         owner_id='owner-member',
@@ -974,23 +968,6 @@ def test_observability_session_runs_access_control_and_context_status():
             question_count=3, cv_id='cv-1', jd_id='jd-1', consent_ref='c-1',
         ),
         status='ACTIVE',
-        current_context_tokens=640,
-        api_call_count=1,
-        total_input_tokens=500,
-        total_output_tokens=140,
-        api_logs=[
-            ApiLogEntry(
-                turn=1,
-                action='answer',
-                kind='model_call',
-                name='llm_invoke',
-                status='ok',
-                duration_ms=95.0,
-                input_tokens=500,
-                output_tokens=140,
-                timestamp='2026-12-11T10:00:00Z',
-            )
-        ],
     )
 
     class Store:
@@ -1015,7 +992,6 @@ def test_observability_session_runs_access_control_and_context_status():
                 'awaiting_approval': False,
                 'created_at': 100.0,
                 'ready_at': None,
-                '_state': state.model_dump(mode='json'),
             }
             return meta, {}, {}
 
@@ -1041,35 +1017,18 @@ def test_observability_session_runs_access_control_and_context_status():
 
         transport = httpx.ASGITransport(app=app)
         async with httpx.AsyncClient(transport=transport, base_url='http://test') as client:
-            # Unauthenticated and non-admin callers cannot access admin observability session logs.
             assert (await client.get(f'/v1/observability/sessions/{state.session_id}/runs')).status_code == 401
             assert (await client.get(
                 f'/v1/observability/sessions/{state.session_id}/runs',
                 headers={'Authorization': f'Bearer {member_token}'},
             )).status_code == 403
 
-            # Candidate session endpoint must NOT expose api_logs.
-            candidate_res = await client.get(
-                f'/v1/sessions/{state.session_id}',
-                headers={'Authorization': f'Bearer {member_token}'},
-            )
-            assert candidate_res.status_code == 200
-            candidate_ctx = candidate_res.json()['context_status']
-            assert candidate_ctx['current_tokens'] == 640
-            assert candidate_ctx['api_logs'] == []
-            assert candidate_ctx['api_call_count'] == 0
-
-            # Admin receives full context_status including api_logs, without raw _state.
             admin_res = await client.get(
                 f'/v1/observability/sessions/{state.session_id}/runs',
                 headers={'Authorization': f'Bearer {admin_token}'},
             )
             assert admin_res.status_code == 200
-            payload = admin_res.json()
-            assert '_state' not in payload['session']
-            assert payload['context_status']['api_call_count'] == 1
-            assert len(payload['context_status']['api_logs']) == 1
-            assert payload['context_status']['api_logs'][0]['name'] == 'llm_invoke'
+            assert admin_res.json()['session']['session_id'] == state.session_id
 
     asyncio.run(exercise())
 

@@ -13,7 +13,6 @@ from .contracts import (
     Principal,
     RetryInput,
     SessionConfig,
-    SessionState,
     SessionView,
     StartInput,
     TurnInput,
@@ -167,24 +166,11 @@ def create_app(settings, service, identity_provider):
         if detail is None:
             raise CoreError('SESSION_NOT_FOUND', status=404)
         session_meta, groups, spans_by_run = detail
-        raw_state = session_meta.pop('_state', None)
-        context_status = None
-        if raw_state is not None:
-            state_obj = (
-                SessionState.model_validate_json(raw_state)
-                if isinstance(raw_state, str)
-                else SessionState.model_validate(raw_state)
-            )
-            context_status = service.build_context_status(
-                state_obj, include_admin_logs=True,
-            ).model_dump(mode='json')
         response.headers['Cache-Control'] = 'private, no-store'
-        result = build_session_detail(
+        return build_session_detail(
             session_meta, groups, spans_by_run, now,
             token_budgets=settings.token_budgets,
         )
-        result['context_status'] = context_status
-        return result
 
     @app.post('/v1/sessions', response_model=SessionView, status_code=201)
     async def create(body: SessionConfig, user=Depends(principal), key=Depends(idempotency)):

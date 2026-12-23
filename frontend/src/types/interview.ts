@@ -16,66 +16,6 @@ export interface TranscriptTurn {
 export type AnswerInputMode = 'text' | 'voice';
 export type InterviewMode = 'exam' | 'practice';
 
-export interface ApiLogEntry {
-  turn: number;
-  action: string;
-  kind: string;
-  name: string;
-  status: 'ok' | 'error';
-  duration_ms: number;
-  input_tokens: number;
-  output_tokens: number;
-  timestamp: string;
-}
-
-export interface CompactionCheckpointView {
-  meta: {
-    version: number;
-    compacted_up_to_turn: number;
-  };
-  goal: string;
-  covered: {
-    competency_id: string;
-    question_ids: string[];
-    coverage: string;
-    notes: string;
-  }[];
-  open_item?: {
-    question_id: string;
-    follow_ups_used: number;
-    pending_point: string;
-  } | null;
-  do_not_repeat: string[];
-  next_action?: {
-    action: string;
-    competency_id: string;
-    goal: string;
-  } | null;
-  open_risks: {
-    type: string;
-    turn_id: number | string;
-  }[];
-}
-
-export interface ContextStatusView {
-  current_tokens: number;
-  max_tokens: number;
-  utilization_pct: number;
-  is_compacted: boolean;
-  checkpoint_version: number;
-  compacted_turn: number;
-  covered_competencies: string[];
-  threshold_tokens?: number;
-  uncompacted_turns?: number;
-  max_uncompacted_turns?: number;
-  keep_last_n_turns?: number;
-  api_call_count?: number;
-  total_input_tokens?: number;
-  total_output_tokens?: number;
-  checkpoint?: CompactionCheckpointView | null;
-  api_logs?: ApiLogEntry[];
-}
-
 export interface Citation {
   kind: 'cv' | 'jd' | 'readme' | 'code';
   quote: string;
@@ -168,7 +108,6 @@ export interface CoreSessionView {
   utterance: string | null;
   progress: { asked: number; total: number };
   warnings: string[];
-  context_status?: ContextStatusView | null;
   action: TurnAction | null;
   reason: string | null;
   scenario_preview: {

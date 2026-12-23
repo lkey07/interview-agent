@@ -33,7 +33,6 @@ from interview_core.config import CoreSettings
 from interview_core.context import FullHistoryContext
 from interview_core.contracts import (
     CallContext,
-    ClaimProbe,
     CommandResult,
     Question,
     Scenario,
@@ -63,8 +62,6 @@ QUESTIONS = ("Q-01", "Q-02", "Q-03", "Q-04")
 
 class FakeModel:
     async def structured(self, messages, schema, budget):
-        if schema is ClaimProbe:
-            return ClaimProbe(request=None)
         return TurnDecision(action="next_question", reason="Continue", utterance="Câu tiếp?",
                             question_id="Q-02", competency_id="backend")
 
@@ -241,7 +238,7 @@ def test_step_name_is_readable_before_post_returns_and_trace_reopens_after(tmp_p
             assert {e["status"] for e in full} == {"ok"}, "every span ended"
             names = [e["name"] for e in full]
             assert names[0] == "answer"
-            for step in ("guard", "compact_context", "retrieve_context", "agent_reason", "fallback_decide", "finalize"):
+            for step in ("guard", "build_context", "retrieve_context", "agent_reason", "fallback_decide", "finalize"):
                 assert step in names
             assert {e["type"] for e in full} <= {"tool", "model", "workflow"}
             assert all(e["duration_ms"] >= 0 for e in full)
@@ -300,7 +297,7 @@ def test_timeout_marks_open_steps_as_timeout(tmp_path):
             assert response.status_code == 503 and response.json()["code"] == "DEPENDENCY_TIMEOUT"
             steps = {e["name"]: e for e in folded((await h.read(client, auth, "s-1", "turn-1")).json()["events"])}
             assert steps["retrieve_context"]["status"] == "timeout"
-            assert steps["compact_context"]["status"] == "timeout"
+            assert steps["build_context"]["status"] == "timeout"
             assert steps["answer"]["status"] == "timeout"
             assert steps["answer"]["error_code"] == "DEPENDENCY_TIMEOUT"
             assert steps["guard"]["status"] == "ok"
@@ -478,7 +475,7 @@ def test_model_retries_are_separate_attempts_of_the_same_operation():
         def __init__(self):
             self.outcomes = [TimeoutError(), {
                 "raw": SimpleNamespace(usage_metadata={"input_tokens": 3, "output_tokens": 2}),
-                "parsed": ClaimProbe(request=None), "parsing_error": None,
+                "parsed": AnswerCheck(claims=[]), "parsing_error": None,
             }]
 
         async def ainvoke(self, messages, config=None):
@@ -498,15 +495,15 @@ def test_model_retries_are_separate_attempts_of_the_same_operation():
         client = LLMClient(provider=Provider(), retry_delay=0)
         with trace_scope(ctx, sink):
             async with span("step", "decide"):
-                return await client.structured([], ClaimProbe, Budget())
-    assert run(scenario()).request is None
+                return await client.structured([], AnswerCheck, Budget())
+    assert run(scenario()).claims == []
 
     models = [e for e in sink.events if e.kind == "model_call"]
     assert [(e.status, e.details["attempt"]) for e in models] == [
         ("running", 1), ("timeout", 1), ("running", 2), ("ok", 2)]
     assert models[0].span_id == models[1].span_id != models[2].span_id == models[3].span_id
     assert {e.operation_id for e in sink.events} == {"op-1"} and {e.turn_id for e in sink.events} == {"t-1"}
-    assert {e.name for e in models} == {"ClaimProbe"}
+    assert {e.name for e in models} == {"AnswerCheck"}
     assert models[3].input_tokens == 3 and models[0].parent_id == sink.events[0].span_id
 
 
@@ -521,7 +518,7 @@ class AgentProvider:
 
     def __init__(self):
         self.rounds = [
-            [("read_candidate_memory", {}), ("SECRET-TOOL-name", {}), ("search_cv_jd", {})],
+            [("search_question_bank", {"focus_query": "index"}), ("SECRET-TOOL-name", {}), ("revise_plan", {})],
             [("submit_decision", DECISION)],
         ]
 
@@ -563,31 +560,30 @@ def agent_turn(tmp_path, **options):
             await h.seed(owner, consent, "s-1")
             response = await h.post_turn(client, auth, "s-1", "turn-1")
             assert response.status_code == 200, response.text
-            read = await h.read(client, auth, "s-1", "turn-1")
-            return read.text, await h.store.get_owned("s-1", owner)
+            return (await h.read(client, auth, "s-1", "turn-1")).text
 
     try:
-        body, state = run(scenario())
+        body = run(scenario())
     finally:
         set_active_sink(None)
-    return h, json.loads(body)["events"], body, state
+    return h, json.loads(body)["events"], body
 
 
 def test_agent_loop_steps_tools_and_model_calls_are_traced(tmp_path):
-    _h, events, body, _ = agent_turn(tmp_path)
+    _h, events, body = agent_turn(tmp_path)
     spans = folded(events)
     by_name = {e["name"]: e for e in spans}
-    for step in ("answer", "guard", "compact_context", "retrieve_context", "agent_reason",
+    for step in ("answer", "guard", "build_context", "retrieve_context", "agent_reason",
                  "agent_tools", "finalize"):
         assert by_name[step]["status"] == "ok", step
     models = [e for e in spans if e["type"] == "model"]
     assert sorted((e["name"], e["status"]) for e in models) == [("AnswerCheck", "ok"), *[("agent_model", "ok")] * 2]
-    assert by_name["read_candidate_memory"]["status"] == "ok"
+    assert by_name["search_question_bank"]["status"] == "ok"
     # A name invented by the model is never shown, and a tool that reports its failure as a
     # result (without raising) is still a failed step.
     assert (by_name["unknown_tool"]["status"], by_name["unknown_tool"]["error_code"]) == ("error", "UNKNOWN_TOOL")
-    assert (by_name["search_cv_jd"]["status"], by_name["search_cv_jd"]["error_code"]) == ("error", "INVALID_TOOL_ARGS")
-    for name in ("read_candidate_memory", "unknown_tool", "search_cv_jd"):
+    assert (by_name["revise_plan"]["status"], by_name["revise_plan"]["error_code"]) == ("error", "INVALID_TOOL_ARGS")
+    for name in ("search_question_bank", "unknown_tool", "revise_plan"):
         assert by_name[name]["type"] == "tool" and by_name[name]["parent_id"] == by_name["agent_tools"]["span_id"]
     assert "SECRET" not in body
     assert "running" not in {e["status"] for e in spans}
@@ -596,17 +592,13 @@ def test_agent_loop_steps_tools_and_model_calls_are_traced(tmp_path):
 def test_span_events_stay_out_of_usage_accounting(tmp_path):
     (tmp_path / "with").mkdir()
     (tmp_path / "without").mkdir()
-    h, events, _, state = agent_turn(tmp_path / "with")
-    plain, _, _, untraced = agent_turn(tmp_path / "without", trace=None)
+    h, events, _ = agent_turn(tmp_path / "with")
+    plain, _, _ = agent_turn(tmp_path / "without", trace=None)
 
     assert events and not any(isinstance(e, SpanEvent) for e in h.usage.events)
     assert {e.status for e in h.usage.events} <= {"ok", "error"}
     assert sum(e.kind == "model_call" for e in h.usage.events) == 3
-    assert (state.api_call_count, state.total_input_tokens, state.total_output_tokens) == (3, 21, 9)
-    assert (untraced.api_call_count, untraced.total_input_tokens, untraced.total_output_tokens) == (3, 21, 9)
     # Sorted: the answer check runs next to the agent, so either may be logged first.
-    logged = lambda s: sorted((log.kind, log.name, log.status) for log in s.api_logs)
-    assert logged(state) == logged(untraced)
     assert sorted((e.kind, e.name) for e in h.usage.events) == sorted((e.kind, e.name) for e in plain.usage.events)
 
 
@@ -636,27 +628,6 @@ def test_trace_tool_reports_once_on_each_channel_and_span_ignores_the_active_sin
     for channel in (collected, usage.events):
         assert [(e.name, e.status) for e in channel] == [("search_profile_evidence", "ok")]
     assert active.events == []
-
-
-def test_claim_check_retrieval_is_traced_on_the_fallback_path(tmp_path):
-    class NoHits:
-        async def search(self, ctx, scope, query, limit):
-            return []
-
-    h = Harness(tmp_path, context=FullHistoryContext(), search=NoHits())
-
-    async def scenario():
-        async with h.client() as client:
-            auth, owner, consent = await h.new_owner(client)
-            await h.seed(owner, consent, "s-1")
-            response = await h.post_turn(client, auth, "s-1", "turn-1",
-                                         answer="Em đã thiết kế và vận hành hệ thống PostgreSQL cho nhóm 5 người.")
-            assert response.status_code == 200
-            return folded((await h.read(client, auth, "s-1", "turn-1")).json()["events"])
-
-    spans = {e["name"]: e for e in run(scenario())}
-    assert spans["search_profile_evidence"]["type"] == "tool"
-    assert spans["search_profile_evidence"]["parent_id"] == spans["fallback_decide"]["span_id"]
 
 
 class NoMail:

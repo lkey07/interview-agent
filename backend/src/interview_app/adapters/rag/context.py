@@ -2,6 +2,7 @@
 
 from interview_core.context import FullHistoryContext, profile_documents
 from interview_core.errors import CoreError
+from interview_core.ports import ProfileSearchPort
 from interview_core.telemetry import record_event
 
 
@@ -10,13 +11,13 @@ def _key(chunk):
 
 
 class RetrievedContext:
-    def __init__(self, search, keep_last_n_turns: int = 4):
+    def __init__(self, search: ProfileSearchPort):
         self.search = search
-        self.fallback = FullHistoryContext(keep_last_n_turns=keep_last_n_turns)
+        self.fallback = FullHistoryContext()
 
-    async def build(self, state, ctx, budget, *, keep_last_n_turns: int | None = None):
+    async def build(self, state, ctx, budget):
         if profile_documents(state):
-            return await self.fallback.build(state, ctx, budget, keep_last_n_turns=keep_last_n_turns)
+            return await self.fallback.build(state, ctx, budget)
         recent = next((turn.text for turn in reversed(state.transcript) if turn.role == "user"), "")
         hits = []
         if recent and state.source_scope.sources:
@@ -40,4 +41,4 @@ class RetrievedContext:
         if chunks != list(state.chunks):
             state = state.model_copy(deep=True)
             state.chunks = chunks
-        return await self.fallback.build(state, ctx, budget, keep_last_n_turns=keep_last_n_turns)
+        return await self.fallback.build(state, ctx, budget)

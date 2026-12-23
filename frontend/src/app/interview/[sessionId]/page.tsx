@@ -2,7 +2,6 @@
 
 import { LanguageProvider, useRoomMessages, useTranslator, type Translate } from '@/lib/i18n';
 import { use, useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ContextStatusBadge } from '@/components/interview/ContextStatusBadge';
 import Link from 'next/link';
 import { AlertCircle, Award, Eye, EyeOff, MessageSquareText } from 'lucide-react';
 import { InterviewReport } from '@/components/interview/InterviewReport';
@@ -998,7 +997,6 @@ export default function InterviewSessionPage({
                     {t('Tạm dừng')}
                   </button>
                 )}
-                {isAdmin && <ContextStatusBadge status={view?.context_status} />}
                 {/* At the table only what the interview needs; the rooms have their own light. */}
                 {!atTable && sessionLanguage === 'vi' && <LanguageToggle />}
                 {!inRoom && !coding && <ThemeToggle variant="inline" />}

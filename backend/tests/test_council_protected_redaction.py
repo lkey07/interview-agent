@@ -9,7 +9,6 @@ from interview_app.adapters.grading.protected import (
     restore_quotes,
 )
 from interview_core.contracts import (
-    ClaimCheck,
     CompetencyScore,
     Evidence,
     GradeQuestion,
@@ -121,8 +120,6 @@ def _request():
                  text="Em 22 tuổi, quê ở Nghệ An. Index là cấu trúc B-tree giúp tìm kiếm nhanh hơn."),
         ],
         language="vi",
-        claim_checks=[ClaimCheck(claim="Em 22 tuổi, quê ở Nghệ An", turn_id="u1",
-                                 status="insufficient_evidence", reason="CV không nêu quê ở Nghệ An")],
     )
 
 
@@ -134,7 +131,7 @@ def test_grade_request_is_redacted_everywhere_graders_read():
     assert "B-tree" in dumped
     # The question and its first assistant turn stay identical, so follow-ups are still told apart.
     assert redacted.questions[0].text == redacted.transcript[0].text
-    assert counts["name"] == 2 and counts["hometown"] >= 2
+    assert counts["name"] == 2 and counts["hometown"] == 1
 
 
 def test_quotes_are_restored_to_unmasked_spans_of_the_stored_answer():

@@ -27,7 +27,6 @@ from interview_core.ports import (
     MemoryPort,
     ModelPort,
     PrivacyPort,
-    ProfileSearchPort,
     PromptGuardPort,
     ReadmePort,
     ReferencePort,
@@ -221,7 +220,6 @@ def create_application(
     clock: Clock | None = None,
     intake: IntakePort | None = None,
     source: SourcePort | None = None,
-    search: ProfileSearchPort | None = None,
     knowledge: KnowledgePort | None = None,
     readme: ReadmePort | None = None,
     code: CodePort | None = None,
@@ -290,7 +288,7 @@ def create_application(
         privacy = LocalPrivacy(identity)
 
     dependencies = CoreDependencies(
-        store=store, privacy=privacy, clock=clock, source=source, search=search,
+        store=store, privacy=privacy, clock=clock, source=source,
         knowledge=knowledge, model=model, grader=grader, context=context, trace=trace,
         memory=memory, feedback=feedback, readme=readme, code=code, reference=reference, turn_trace=turn_trace,
         prompt_guard=prompt_guard, usage=usage,

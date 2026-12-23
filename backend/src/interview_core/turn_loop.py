@@ -1,15 +1,15 @@
 """One candidate turn: guard, context, the agent's tool loop, and the final decision."""
 
 import asyncio
-import inspect
 import json
 import logging
+from contextlib import nullcontext
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from typing import TypedDict
 from uuid import uuid4
 
-from langchain_core.messages import AIMessage, BaseMessage, HumanMessage, ToolMessage
+from langchain_core.messages import BaseMessage, HumanMessage, ToolMessage
 from langgraph.graph import END, START, StateGraph
 from pydantic import ValidationError
 
@@ -23,25 +23,19 @@ from .answer_check import asks_about, doubtful_words, result_of
 from .answers import (
     answer_kind,
     ends_question,
-    find_self_claim,
     is_clarification_request,
     is_skip_answer,
 )
-from .compactor import count_tokens, generate_compaction_checkpoint, should_compact
-from .config import CompactorSettings
 from .context import FullHistoryContext, profile_documents
-from .contracts import AnswerAssessment, ClaimRequest, Turn, TurnDecision
+from .contracts import AnswerAssessment, Turn, TurnDecision
 from .decisions import (
     ANSWER_KIND_TASK,
-    CLAIM_FOLLOW_UP_TASK,
     FOLLOW_UP_TASK,
     advance,
     allowed_actions,
     answer_signals,
     apply_decision,
-    claim_follow_up,
     clarification_fallback,
-    contradicted_claim,
     section_budget_seconds,
     time_expired_decision,
     validate_decision,
@@ -56,7 +50,6 @@ from .prompting import ensure_budget
 from .sessions import elapsed
 from .stories import next_story_step
 from .telemetry import record_event, span
-from .verification import verify_claim
 
 logger = logging.getLogger(__name__)
 
@@ -93,8 +86,7 @@ class TurnLoop:
         self.user_turn = user_turn
         self.redactor = Redactor(self.d.privacy)
         self.holder: dict = {}
-        self.cfg = getattr(self.settings, 'compactor', CompactorSettings())
-        self.context = self.d.context or FullHistoryContext(keep_last_n_turns=self.cfg.keep_last_n_turns)
+        self.context = self.d.context or FullHistoryContext()
         self.trace = getattr(self.d, 'trace', None)
         self.appended = False
         self.bank_question_ids: set[str] = set()  # Found this turn; a new question may be based on them.
@@ -103,13 +95,12 @@ class TurnLoop:
             state.transcript[-1] if state.transcript and state.transcript[-1].role == 'user' else None)
         self.tools = build_interview_tools(state, self.d, self.latest_user, answer)
         self.max_steps = max(1, int(getattr(self.settings, 'max_agent_steps', 4)))
-        self.max_context_tokens = max(1000, self.settings.input_tokens - self.settings.output_reserve)
 
     async def run(self) -> GuardBlockResult | None:
         graph = StateGraph(InterviewPayload)
         graph.add_node('guard', self.traced('guard', self.guard_node))
         graph.add_node('read_story', self.traced('read_story', self.story_node))
-        graph.add_node('compact_context', self.traced('compact_context', self.compact_node))
+        graph.add_node('build_context', self.traced('build_context', self.context_node))
         graph.add_node('agent_reason', self.traced('agent_reason', self.agent_reason))
         graph.add_node('agent_tools', self.traced('agent_tools', self.agent_tools))
         graph.add_node('fallback_decide', self.traced('fallback_decide', self.fallback_decide))
@@ -119,10 +110,10 @@ class TurnLoop:
         graph.add_conditional_edges(
             'guard',
             lambda p: p['next_route'],
-            {'blocked': END, 'finalize': 'finalize', 'compact_context': 'compact_context', 'read_story': 'read_story'},
+            {'blocked': END, 'finalize': 'finalize', 'build_context': 'build_context', 'read_story': 'read_story'},
         )
         graph.add_edge('read_story', 'finalize')
-        graph.add_edge('compact_context', 'agent_reason')
+        graph.add_edge('build_context', 'agent_reason')
         graph.add_conditional_edges(
             'agent_reason',
             lambda p: p['next_route'],
@@ -187,24 +178,15 @@ class TurnLoop:
             self.state.transcript.append(self.user_turn)
             self.appended = True
 
-    async def build_messages(self, *, essential=False, reuse_chunks=False):
+    async def build_messages(self, *, essential=False):
+        """The prompt of this turn. ``essential``: only what was said about the current question."""
         snapshot = self.state.model_copy(deep=True)
         if essential:
-            operation = FullHistoryContext(keep_last_n_turns=self.cfg.keep_last_n_turns).build(
-                snapshot, self.ctx, self.budget, include_chunks=False,
-            )
-        elif reuse_chunks:
-            operation = FullHistoryContext(keep_last_n_turns=self.cfg.keep_last_n_turns).build(
-                snapshot, self.ctx, self.budget, include_chunks=True,
-            )
-        elif 'keep_last_n_turns' in inspect.signature(self.context.build).parameters:
-            operation = self.context.build(snapshot, self.ctx, self.budget, keep_last_n_turns=self.cfg.keep_last_n_turns)
+            operation = FullHistoryContext().build(snapshot, self.ctx, self.budget, include_chunks=False)
         else:
             operation = self.context.build(snapshot, self.ctx, self.budget)
-        retrieving = (not essential and not reuse_chunks and self.d.context is not None
-                      and not profile_documents(self.state))
-        async with span('tool_call' if retrieving else 'step',
-                        'retrieve_context' if retrieving else 'build_context'):
+        retrieving = not essential and self.d.context is not None and not profile_documents(self.state)
+        async with span('tool_call', 'retrieve_context') if retrieving else nullcontext():
             messages = await external(operation, self.budget)
         for message in messages:
             if isinstance(message.content, str):
@@ -348,7 +330,7 @@ class TurnLoop:
             self.holder['answer_kind'] = kind
             self.holder['decision'] = advance(self.state)
             return {'decision': self.holder['decision'], 'guard_route': kind, 'next_route': 'finalize'}
-        return {'decision': None, 'next_route': 'read_story' if self.behavioral else 'compact_context'}
+        return {'decision': None, 'next_route': 'read_story' if self.behavioral else 'build_context'}
 
     async def story_node(self, payload):
         if not self.d.model:
@@ -357,132 +339,14 @@ class TurnLoop:
         self.holder['decision'], self.holder['answer_kind'] = decision, kind
         return {'decision': decision}
 
-    async def compact_node(self, payload):
+    async def context_node(self, payload):
         if not self.d.model:
             raise CoreError('MODEL_UNAVAILABLE', status=503, retryable=True)
+        return {'messages': await self.build_messages()}
 
-        user_turns = [t for t in self.state.transcript if t.role == 'user']
-        current_turn = len(user_turns)
-        cfg = getattr(self.settings, 'compactor', CompactorSettings())
-
-        safe_budget = min(cfg.context_budget, max(1000, self.settings.input_tokens - self.settings.output_reserve))
-        full_messages = await self.build_messages()
-        tokens = count_tokens(full_messages)
-        self.state.current_context_tokens = tokens
-
-        curr_comp = self.state.current_question.competency_id if self.state.current_question else None
-        prev_comp = self.state.previous_competency_id
-
-        if 0 < self.state.last_compacted_turn <= len(user_turns):
-            last_compacted_id = user_turns[self.state.last_compacted_turn - 1].turn_id
-            cut_idx = next(
-                (i + 1 for i, t in enumerate(self.state.transcript) if t.turn_id == last_compacted_id),
-                0,
-            )
-            uncompacted_transcript = self.state.transcript[cut_idx:]
-        else:
-            uncompacted_transcript = self.state.transcript
-        uncompacted_messages: list[BaseMessage] = [
-            HumanMessage(content=t.text) if t.role == 'user' else AIMessage(content=t.text)
-            for t in uncompacted_transcript
-        ]
-
-        compacted = False
-        if should_compact(
-            full_messages,
-            context_budget=safe_budget,
-            threshold=cfg.token_threshold_ratio,
-            max_uncompacted_turns=cfg.max_uncompacted_turns,
-            current_turn=current_turn,
-            last_compacted_turn=self.state.last_compacted_turn,
-            bloat_messages=uncompacted_messages,
-            current_competency_id=curr_comp,
-            previous_competency_id=prev_comp,
-            settings=cfg,
-        ):
-            chat_messages: list[BaseMessage] = [
-                HumanMessage(content=t.text) if t.role == 'user' else AIMessage(content=t.text)
-                for t in self.state.transcript
-            ]
-            now = self.d.clock.now()
-            current_qid = self.state.current_question.question_id if self.state.current_question else None
-            prior_completed = [
-                t.question_id for t in self.state.transcript
-                if t.question_id and t.question_id != current_qid
-            ]
-            hard_state = {
-                'goal': f"Technical Interview: {self.state.config.role} ({self.state.config.level})",
-                'completed_questions': prior_completed,
-                'do_not_repeat': (self.state.checkpoint.do_not_repeat if self.state.checkpoint else []) + prior_completed,
-                'turn_counter': current_turn,
-                'time_left_s': max(0, int(self.state.config.duration_min * 60 - elapsed(self.state, now))),
-                'language': self.state.config.language,
-                'current_question_id': current_qid,
-                'current_competency_id': curr_comp,
-                'follow_ups_used': self.state.followup_count,
-                'pending_risks': [{'type': w, 'turn_id': current_turn} for w in self.state.warnings],
-            }
-            async with span('step', 'compaction'):
-                new_cp = await generate_compaction_checkpoint(
-                    model=self.d.model,
-                    messages_to_compact=uncompacted_messages or chat_messages,
-                    previous_checkpoint=self.state.checkpoint,
-                    hard_state=hard_state,
-                    settings=cfg,
-                    budget=self.budget,
-                )
-            self.state.checkpoint = new_cp
-            self.state.last_compacted_turn = current_turn
-            full_messages = await self.build_messages(reuse_chunks=True)
-            self.state.current_context_tokens = count_tokens(full_messages)
-            compacted = True
-
-        self.state.previous_competency_id = curr_comp
-        await record_event(
-            "step",
-            "compact_context",
-            session_id=self.ctx.session_id,
-            run_id=self.ctx.run_id,
-            details={
-                "compacted": compacted,
-                "checkpoint_version": self.state.checkpoint.meta.version if self.state.checkpoint and self.state.checkpoint.meta else 0,
-                "context_tokens": self.state.current_context_tokens,
-            },
-            sink=self.trace,
-        )
-        return {'messages': full_messages}
-
-    async def run_claim_check(self, claim_text: str, query_text: str) -> None:
-        if self.latest_user is None:
-            return
-        if any(c.turn_id == self.latest_user.turn_id and c.claim == claim_text for c in self.state.claim_checks):
-            return
-        try:
-            check = await verify_claim(
-                ClaimRequest(claim=claim_text, turn_id=self.latest_user.turn_id, query=query_text),
-                self.state, self.ctx, self.budget, self.settings, self.d,
-            )
-            self.state.claim_checks.append(check)
-        except CoreError as err:
-            if err.code not in (*MODEL_AWAY, 'INVALID_CLAIM', 'INVALID_CLAIM_EVIDENCE', 'CONTEXT_BUDGET_EXCEEDED',
-                                'TOOL_BUDGET_EXCEEDED', 'MODEL_BUDGET_EXCEEDED'):
-                raise
-
-    async def ensure_turn_claim_checked(self) -> None:
-        if self.latest_user is None or is_clarification_request(self.answer):
-            return
-        if any(c.turn_id == self.latest_user.turn_id for c in self.state.claim_checks):
-            return
-        claim = find_self_claim(self.latest_user.text)
-        if (claim and self.budget.tools < self.budget.max_tools
-                and self.budget.requests + 2 <= self.budget.max_requests and self.budget.remaining > 8):
-            await self.run_claim_check(claim, claim[:300])
-
-    async def build_decision_instructions(self):
+    async def decision_instructions(self) -> list[HumanMessage]:
         actions = allowed_actions(self.state, self.answer)
         asks_clarification = 'clarify' in actions and is_clarification_request(self.answer)
-        # A background claim the CV contradicts is asked about before moving on.
-        contradicted = None if asks_clarification or 'follow_up' not in actions else contradicted_claim(self.state)
         instructions = [
             HumanMessage(content='Allowed actions: ' + ', '.join(sorted(actions))),
             HumanMessage(content=ANSWER_KIND_TASK),
@@ -513,31 +377,19 @@ class TurnLoop:
                 'it. Choose clarify: restate the same question more concretely, resolve the ambiguity the '
                 'candidate raised, and keep the same question_id and competency_id. Do not give hints '
                 'toward the answer.')))
-        if 'follow_up' in actions and not asks_clarification and not contradicted:
+        if 'follow_up' in actions and not asks_clarification:
             instructions.append(HumanMessage(content=FOLLOW_UP_TASK))
-        if contradicted:
-            instructions.append(HumanMessage(content=await self.d.privacy.redact_text(
-                CLAIM_FOLLOW_UP_TASK.format(claim=contradicted.claim))))
-        return actions, asks_clarification, contradicted, instructions
+        return instructions
 
     def deterministic_fallback_decision(self):
-        actions = allowed_actions(self.state, self.answer)
-        asks_clarification = 'clarify' in actions and is_clarification_request(self.answer)
-        contradicted = None if asks_clarification or 'follow_up' not in actions else contradicted_claim(self.state)
         self.holder['answer_kind'] = answer_kind(self.answer)
-        return (
-            clarification_fallback(self.state) if asks_clarification else
-            (contradicted and self.holder['answer_kind'] == 'answer'
-             and claim_follow_up(self.state, self.answer, contradicted.claim))
-            or advance(self.state)
-        )
+        if 'clarify' in allowed_actions(self.state, self.answer) and is_clarification_request(self.answer):
+            return clarification_fallback(self.state)
+        return advance(self.state)
 
-    async def finalize_decision(self, raw_decision: TurnDecision, *, allow_claim_safety_net: bool) -> TurnDecision:
+    async def finalize_decision(self, raw_decision: TurnDecision) -> TurnDecision:
         actions = allowed_actions(self.state, self.answer)
         asks_clarification = 'clarify' in actions and is_clarification_request(self.answer)
-        if allow_claim_safety_net and not asks_clarification:
-            await self.ensure_turn_claim_checked()
-        contradicted = None if asks_clarification or 'follow_up' not in actions else contradicted_claim(self.state)
         decision = TurnDecision.model_validate(await self.redactor.structure(raw_decision.model_dump()))
         self.holder['answer_kind'] = kind = answer_kind(self.answer, decision.answer_kind)
         # Kept on the session, not on the decision that clients can see.
@@ -561,8 +413,6 @@ class TurnLoop:
         elif kind != 'answer' and final.action in ('follow_up', 'clarify'):
             # Nothing to probe in a skip or an "I don't know".
             final = advance(self.state)
-        elif contradicted and kind == 'answer' and final.action not in ('follow_up', 'clarify'):
-            final = claim_follow_up(self.state, self.answer, contradicted.claim) or final
         self.holder['decision'] = final
         return final
 
@@ -599,10 +449,10 @@ class TurnLoop:
             )
             return {'loop_messages': loop_messages, 'steps': steps, 'next_route': 'fallback_decide'}
         if not loop_messages:
-            _, _, _, instructions = await self.build_decision_instructions()
-            loop_messages = await self.fit_messages(payload['messages'], TurnDecision, *instructions)
+            loop_messages = await self.fit_messages(
+                payload['messages'], TurnDecision, *await self.decision_instructions())
         if (steps >= self.max_steps or self.budget.requests >= self.budget.max_requests - 1
-                or self.budget.remaining < 8 or count_tokens(loop_messages) >= self.max_context_tokens):
+                or self.budget.remaining < 8):
             await record_event(
                 "step", "agent_reason", session_id=self.ctx.session_id, run_id=self.ctx.run_id,
                 details={'step': steps, 'route': 'fallback_decide', 'reason': 'loop_bound'}, sink=self.trace,
@@ -701,10 +551,7 @@ class TurnLoop:
                         # Its own question is fine unless it leaves a false statement for something else.
                         false = [doubt for doubt in doubtful if doubt.false]
                         span = redacted_copy.referenced_answer_span
-                        if contradicted_claim(self.state) or any(
-                                asks_about(span, doubt.words, self.answer) for doubt in false):
-                            false = []
-                        doubtful = false
+                        doubtful = [] if any(asks_about(span, doubt.words, self.answer) for doubt in false) else false
                     if doubtful:
                         raise CoreError('ANSWER_NOT_SETTLED')
             except (ValidationError, CoreError) as exc:
@@ -767,8 +614,7 @@ class TurnLoop:
     async def run_tool(self, call: dict) -> ToolMessage:
         content = await execute_action_tool(
             call.get('name', ''), call.get('args') or {}, state=self.state, ctx=self.ctx, budget=self.budget,
-            settings=self.settings, dependencies=self.d, latest_user_turn=self.latest_user,
-            answer=self.answer, trace=self.trace, bank_question_ids=self.bank_question_ids,
+            dependencies=self.d, answer=self.answer, trace=self.trace, bank_question_ids=self.bank_question_ids,
         )
         return ToolMessage(tool_call_id=call.get('id') or str(uuid4()), content=content)
 
@@ -811,8 +657,7 @@ class TurnLoop:
     async def fallback_decide(self, payload):
         await record_event("step", "fallback_decide", session_id=self.ctx.session_id, run_id=self.ctx.run_id, sink=self.trace)
         if self.budget.requests < self.budget.max_requests and self.budget.remaining > 3:
-            await self.ensure_turn_claim_checked()
-            _, _, _, instructions = await self.build_decision_instructions()
+            instructions = await self.decision_instructions()
             try:
                 messages = await self.fit_messages(payload['messages'], TurnDecision, *instructions)
                 self.holder['raw_decision'] = await external(self.d.model.structured(messages, TurnDecision, self.budget), self.budget)
@@ -830,7 +675,7 @@ class TurnLoop:
         if self.holder.get('decision') is not None:
             final = self.holder['decision']
         else:
-            final = await self.finalize_decision(self.holder['raw_decision'], allow_claim_safety_net=True)
+            final = await self.finalize_decision(self.holder['raw_decision'])
         # Include model latency in the final time-limit and section-budget checks so trace matches applied state.
         now = self.d.clock.now()
         spent = elapsed(self.state, now)

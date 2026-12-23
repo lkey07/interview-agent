@@ -247,8 +247,8 @@ def _without_instructions(text: str, counts: Counter) -> str:
 
 
 def redact_grade_request(request: GradeRequest) -> tuple[GradeRequest, Counter]:
-    """The request as graders see it: transcript, questions and claim checks without protected
-    values, and candidate answers without sentences that instruct the grader."""
+    """The request as graders see it: transcript and questions without protected values, and
+    candidate answers without sentences that instruct the grader."""
     counts: Counter = Counter()
 
     def clean(value: str) -> str:
@@ -263,8 +263,6 @@ def redact_grade_request(request: GradeRequest) -> tuple[GradeRequest, Counter]:
     redacted = request.model_copy(deep=True, update={
         "transcript": [turn.model_copy(update={"text": clean_turn(turn)}) for turn in request.transcript],
         "questions": [question.model_copy(update={"text": clean(question.text)}) for question in request.questions],
-        "claim_checks": [check.model_copy(update={"claim": clean(check.claim), "reason": clean(check.reason)})
-                         for check in request.claim_checks],
         "fact_checks": [check.model_copy(update={"claim": clean(check.claim), "explanation": clean(check.explanation)})
                         for check in request.fact_checks],
     })

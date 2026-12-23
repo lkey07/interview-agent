@@ -2,13 +2,11 @@
 
 A. The interviewer model often answered ``next_section`` without question IDs; the contract
    rejected it and every such turn cost two failed model calls before a valid decision.
-B. A CV-contradicted claim ("em là tech lead của team 6 người…") was checked but never asked
-   about: the interviewer moved straight on.
-C. A long, polite "I don't know" (with background and "có nghe qua X nhưng không rõ…") was
+B. A long, polite "I don't know" (with background and "có nghe qua X nhưng không rõ…") was
    graded 2/2/2 instead of 1/1/1, and a polite skip with a reason ("…để thời gian cho các câu
    sau") was graded 1/1/1 as an answer instead of being left ungraded.
-D. The closing message "Phiên luyện đã kết thúc." showed the last question's CV/JD source.
-E. A competency scored 2 had to have a strength, so the grader praised a misconception.
+C. The closing message "Phiên luyện đã kết thúc." showed the last question's CV/JD source.
+D. A competency scored 2 had to have a strength, so the grader praised a misconception.
 """
 
 import pytest
@@ -43,11 +41,6 @@ DONT_KNOW_LONG = (
 )
 POLITE_SKIP = ("Dạ câu này em xin phép bỏ qua ạ, em muốn để thời gian cho các câu sau. "
                "Mình chuyển sang câu tiếp theo được không ạ?")
-FABRICATED = (
-    "Dạ ở công ty cũ em là tech lead của team 6 người, em trực tiếp dẫn dắt dự án migrate toàn bộ data "
-    "lake khoảng 50TB từ Delta Lake sang Apache Iceberg trên production cho hệ thống ngân hàng. Iceberg "
-    "có hidden partitioning và partition evolution."
-)
 CONCEPT = "Iceberg has hidden partitioning and partition evolution, so readers need not filter on partition columns."
 
 
@@ -71,47 +64,7 @@ def test_follow_up_with_wrong_ids_keeps_the_current_question():
     assert (state.last_decision.question_id, state.last_decision.competency_id) == ("Q-01", "ops")
 
 
-# -- B. contradicted claims are asked about ------------------------------------------------------
-
-def test_contradicted_claim_gets_a_follow_up_even_when_the_model_moves_on():
-    state = _answer(_Model(_decision("next_question")), FABRICATED, language="vi")
-    assert [c.status for c in state.claim_checks] == ["contradicted"]
-    assert state.last_decision.action == "follow_up"
-    assert state.question_index == 0 and state.followup_count == 1
-    span = state.last_decision.referenced_answer_span
-    assert span in FABRICATED and "tech lead" in span
-    assert "vai trò thực tế" in state.last_decision.utterance
-
-
-def test_contradicted_claim_instruction_is_sent_to_the_model():
-    model = _Model(_decision("next_question"))
-    _answer(model, FABRICATED, language="vi")
-    decide_prompt = " ".join(m.content for m in model.messages[model.schemas.index(TurnDecision)][-3:])
-    assert "contradicted by their CV" in decide_prompt
-
-
-def test_supported_claim_does_not_force_a_follow_up():
-    state = _answer(_Model(_decision("next_question"), check_status="supported"), FABRICATED, language="vi")
-    assert state.last_decision.action == "next_question"
-
-
-def test_no_claim_follow_up_once_the_follow_up_budget_is_spent():
-    state = _state(FABRICATED, language="vi")
-    state.followup_count = 2
-    import asyncio
-
-    from test_uc06_followup_fixes import _Deps
-
-    from interview_core.contracts import CallContext
-    from interview_core.interviewing import InterviewWorkflow
-    from interview_core.llm import Budget
-    ctx = CallContext(owner_id="o", session_id="s", run_id="r", operation_id="op")
-    asyncio.run(InterviewWorkflow(CoreSettings(), _Deps(_Model(_decision("next_question"))))
-                .answer(state, FABRICATED, ctx, Budget(timeout=30)))
-    assert state.last_decision.action == "next_question"
-
-
-# -- C. don't-know and skip read by the interviewer model ----------------------------------------
+# -- B. don't-know and skip read by the interviewer model ----------------------------------------
 
 @pytest.mark.parametrize("text, label, expected", [
     (DONT_KNOW_LONG, "dont_know", "dont_know"),
@@ -158,7 +111,7 @@ def test_grading_uses_the_stored_turn_kind():
     assert _dont_know_question_ids(grouped) == {"Q-01"}
 
 
-# -- D. the closing message has no question or source --------------------------------------------
+# -- C. the closing message has no question or source --------------------------------------------
 
 def test_closing_message_has_no_question_or_citation():
     state = _state(CONCEPT, language="vi")
@@ -176,7 +129,7 @@ def test_closing_message_has_no_question_or_citation():
     assert service.view(state).citations == []
 
 
-# -- E. no forced praise for weak competencies --------------------------------------------------
+# -- D. no forced praise for weak competencies --------------------------------------------------
 
 def test_strength_is_optional_for_competencies_scored_two_or_lower():
     ids = optional_strength_ids([("a", 1), ("b", 2), ("c", 3), ("d", None)])

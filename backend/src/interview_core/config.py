@@ -3,41 +3,6 @@ from dataclasses import dataclass, field
 
 
 @dataclass(frozen=True)
-class CompactorSettings:
-    context_budget: int = 32000
-    token_threshold_ratio: float = 0.8
-    max_uncompacted_turns: int = 20
-    keep_last_n_turns: int = 4
-    max_code_lines: int = 16
-    max_tool_output_chars: int = 2000
-    tool_bloat_char_threshold: int = 10000
-    max_tool_outputs_before_compact: int = 8
-    compact_on_milestone: bool = False
-    compactor_temperature: float = 0.0
-    max_checkpoint_retries: int = 2
-
-    @classmethod
-    def from_env(cls) -> 'CompactorSettings':
-        def _env_bool(name: str, default: bool) -> bool:
-            val = os.getenv(name)
-            return val.strip().lower() in {'1', 'true', 'yes', 'on'} if val is not None else default
-
-        return cls(
-            context_budget=int(os.getenv('COMPACTOR_CONTEXT_BUDGET', '32000')),
-            token_threshold_ratio=float(os.getenv('COMPACTOR_TOKEN_THRESHOLD_RATIO', '0.8')),
-            max_uncompacted_turns=int(os.getenv('COMPACTOR_MAX_UNCOMPACTED_TURNS', '20')),
-            keep_last_n_turns=int(os.getenv('COMPACTOR_KEEP_LAST_N_TURNS', '4')),
-            max_code_lines=int(os.getenv('COMPACTOR_MAX_CODE_LINES', '16')),
-            max_tool_output_chars=int(os.getenv('COMPACTOR_MAX_TOOL_OUTPUT_CHARS', '2000')),
-            tool_bloat_char_threshold=int(os.getenv('COMPACTOR_TOOL_BLOAT_CHAR_THRESHOLD', '10000')),
-            max_tool_outputs_before_compact=int(os.getenv('COMPACTOR_MAX_TOOL_OUTPUTS', '8')),
-            compact_on_milestone=_env_bool('COMPACTOR_ON_MILESTONE', False),
-            compactor_temperature=float(os.getenv('COMPACTOR_TEMPERATURE', '0.0')),
-            max_checkpoint_retries=int(os.getenv('COMPACTOR_MAX_RETRIES', '2')),
-        )
-
-
-@dataclass(frozen=True)
 class PromptGuardSettings:
     enabled: bool = True
     model_id: str = 'gravitee-io/Llama-Prompt-Guard-2-86M-onnx'
@@ -95,9 +60,7 @@ class CoreSettings:
     max_requests: int = 10
     max_tools: int = 4
     council_max_requests: int = 24
-    agent_loop_enabled: bool = True
     max_agent_steps: int = 4
-    compactor: CompactorSettings = CompactorSettings()
     token_budgets: dict[str, int] = field(default_factory=lambda: DEFAULT_TOKEN_BUDGETS.copy())
 
     @classmethod
@@ -123,10 +86,6 @@ class CoreSettings:
                 # Three graders, a correction or justification and the moderator need at least this.
                 raise ValueError('COUNCIL_MAX_REQUESTS must be at least 6')
             kwargs['council_max_requests'] = value
-        if 'agent_loop_enabled' not in kwargs:
-            flag = os.getenv('INTERVIEW_AGENT_LOOP')
-            if flag is not None:
-                kwargs['agent_loop_enabled'] = flag.strip().lower() in {'1', 'true', 'yes', 'on'}
         return cls(
             base_url=os.getenv('LLM_BASE_URL', '').strip(),
             api_key=chat_env['LLM_API_KEY'],

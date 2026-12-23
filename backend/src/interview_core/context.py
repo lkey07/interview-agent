@@ -16,40 +16,13 @@ def profile_documents(state) -> dict[str, list]:
 
 
 class FullHistoryContext:
-    def __init__(self, keep_last_n_turns: int = 4):
-        self.keep_last_n_turns = keep_last_n_turns
-
-    async def build(self, state, ctx, budget, *, include_chunks=True, keep_last_n_turns: int | None = None):
+    async def build(self, state, ctx, budget, *, include_chunks=True):
         question = state.current_question
-        keep_n = self.keep_last_n_turns if keep_last_n_turns is None else keep_last_n_turns
-        if not include_chunks:
-            transcript = [turn for turn in state.transcript if turn.question_id == question.question_id]
-        elif state.checkpoint is None:
-            transcript = list(state.transcript)
-        else:
-            compacted_turn = state.last_compacted_turn or (
-                state.checkpoint.meta.compacted_up_to_turn if state.checkpoint.meta else 0
-            )
-            user_turns = [turn for turn in state.transcript if turn.role == 'user']
-            if 0 < compacted_turn <= len(user_turns):
-                compacted_id = user_turns[compacted_turn - 1].turn_id
-                cut_idx = next(
-                    (i + 1 for i, turn in enumerate(state.transcript) if turn.turn_id == compacted_id),
-                    len(state.transcript),
-                )
-            else:
-                cut_idx = len(state.transcript)
-            start_idx = max(0, cut_idx - max(0, keep_n))
-            transcript = state.transcript[start_idx:]
-        turn_ids = {turn.turn_id for turn in transcript}
-
+        transcript = (state.transcript if include_chunks
+                      else [turn for turn in state.transcript if turn.question_id == question.question_id])
         static_data = {
             'config': state.config.model_dump(exclude={'consent_ref'}),
         }
-        if include_chunks and state.checkpoint is not None:
-            static_data['checkpoint'] = state.checkpoint.model_dump(mode='json')
-            static_data['do_not_repeat'] = list(state.checkpoint.do_not_repeat)
-
         documents = profile_documents(state) if include_chunks else {}
         chunks = state.chunks[:5]
         if documents:
@@ -76,7 +49,6 @@ class FullHistoryContext:
             'question_index': state.question_index,
             'followups_used': state.followup_count,
             'clarifications_used': state.clarifications,
-            'claim_checks': [c.model_dump() for c in state.claim_checks if c.turn_id in turn_ids],
         }
 
         return prompt_messages('interviewer', static_data, dynamic_data)
