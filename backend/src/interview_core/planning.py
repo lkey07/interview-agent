@@ -394,7 +394,7 @@ class PreparationWorkflow:
                 return payload
             if state.config.kind != 'technical':
                 plan_other = plan_stories if state.config.kind == 'behavioral' else plan_live_code
-                warnings = await plan_other(state, holder['bundle'], holder['memory'], ctx, budget, self.settings,
+                warnings = await plan_other(state, holder['bundle'], holder['memory'], budget, self.settings,
                                             self.d, redactor, holder['earlier'])
                 state.status, state.warnings = 'READY', [*holder['memory_warnings'], *warnings]
                 return {'status': 'ready'}
@@ -512,7 +512,7 @@ class PreparationWorkflow:
                 about={'role': config.role, 'level': config.level, **({'wishes': wishes} if wishes else {})},
                 already_asked=[*(q.text for questions in from_bank.values() for q in questions),
                                *(q.text for q in earlier[:EARLIER_QUESTIONS])],
-                ctx=ctx, budget=budget, settings=self.settings, dependencies=self.d, redactor=redactor) if slots else {}
+                budget=budget, settings=self.settings, dependencies=self.d, redactor=redactor) if slots else {}
             lost = Counter(topics[0] if slot.competency_id in lines else slot.competency_id
                            for slot in slots if slot.slot not in written)
             if lost:

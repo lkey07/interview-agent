@@ -114,7 +114,7 @@ def _ask(state, part: str, text: str | None) -> TurnDecision:
                         question_id=question.question_id, competency_id=question.competency_id)
 
 
-async def next_story_step(state, answer: str, ctx, settings, budget, dependencies) -> tuple[TurnDecision, str]:
+async def next_story_step(state, answer: str, settings, budget, dependencies) -> tuple[TurnDecision, str]:
     """The interviewer's reaction to an answer, and how that answer counts (see answers.answer_kind).
 
     The answer is already in the transcript; a skip never gets here.
@@ -174,7 +174,7 @@ def story_coverage(question_id: str, told: list[str], language: str) -> PartCove
         _MISSING[language][part] for part in ('situation', 'action', 'result') if part not in told])
 
 
-async def check_stories(state, questions, ctx, settings, dependencies) -> list[PartCoverage]:
+async def check_stories(state, questions, settings, dependencies) -> list[PartCoverage]:
     """The missing parts of every story told, reading again only what the interviewer has not read."""
     running = asyncio.Semaphore(PARALLEL_CHECKS)
     language = state.config.language

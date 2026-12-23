@@ -273,7 +273,7 @@ async def grade_again(state, question_id: str, answer: Turn, ctx, budget, settin
     # Its own story_parts: what was told in the interview says nothing about this answer.
     alone = SimpleNamespace(transcript=transcript, config=state.config, story_parts={})
     check = check_stories if state.config.kind == 'behavioral' else check_parts
-    coverage = await check(alone, [question], ctx, settings, dependencies)
+    coverage = await check(alone, [question], settings, dependencies)
     request = GradeRequest(questions=[question], competency_ids=[question.competency_id], transcript=transcript,
                            language=state.config.language, kind=state.config.kind, role=state.config.role,
                            level=state.config.level, competency_descriptions=state.scenario_topics,
@@ -299,11 +299,11 @@ class AssessmentService:
         behavioral = state.config.kind == 'behavioral'
         if state.fact_checks is None and behavioral:
             # Nobody can look up what happened to the candidate.
-            state.fact_checks, state.part_coverage = [], await check_stories(state, questions, ctx, self.settings, self.d)
+            state.fact_checks, state.part_coverage = [], await check_stories(state, questions, self.settings, self.d)
         elif state.fact_checks is None:
             state.fact_checks, state.part_coverage = await asyncio.gather(
                 check_facts(state, questions, ctx, self.settings, self.d),
-                check_parts(state, questions, ctx, self.settings, self.d))
+                check_parts(state, questions, self.settings, self.d))
         competencies = {q.competency_id for q in questions}
         request = GradeRequest(questions=questions, competency_ids=sorted(competencies),
                                transcript=state.transcript, language=state.config.language, kind=state.config.kind,
@@ -438,7 +438,7 @@ class AssessmentService:
             state.report.summary = final_conclusion(conclusion, state.config.language)
 
         if outcome.status == 'ready':
-            await self._remember(state, ctx, budget, warnings)
+            await self._remember(state, budget, warnings)
         state.status, state.warnings = 'COMPLETED', warnings
         return 200
 
@@ -462,11 +462,11 @@ class AssessmentService:
         ).model_dump()))
         warnings = list(grading.warnings)
         if grading.status == 'scored':
-            await self._remember(state, ctx, budget, warnings)
+            await self._remember(state, budget, warnings)
         state.status, state.warnings = 'COMPLETED', warnings
         return 200
 
-    async def _remember(self, state, ctx, budget, warnings: list[str]) -> None:
+    async def _remember(self, state, budget, warnings: list[str]) -> None:
         """Add the graded interview to the candidate's long-term memory."""
         memory_port = getattr(self.d, 'memory', None)
         if memory_port is None:

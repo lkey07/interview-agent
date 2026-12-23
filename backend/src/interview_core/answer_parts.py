@@ -34,7 +34,7 @@ class _Parts(BaseModel):
     parts: list[_Part] = Field(max_length=6)
 
 
-async def check_parts(state, questions, ctx, settings, dependencies) -> list[PartCoverage]:
+async def check_parts(state, questions, settings, dependencies) -> list[PartCoverage]:
     """The questions with several parts, and the parts without an answer. Optional, like the fact check."""
     answers: dict[str, list[str]] = {}
     for turn in state.transcript:

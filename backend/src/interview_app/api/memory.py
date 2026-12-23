@@ -208,14 +208,6 @@ def register_memory_routes(
         memory = await memory_store.memory_read(principal.owner_id)
         return build_progress_dashboard(memory, principal.owner_id).model_dump(mode="json")
 
-    @app.post("/api/v1/memory/purge-expired")
-    async def purge_expired_memories(request: Request):
-        principal = await resolve_principal(request)
-        if principal.role != "admin":
-            raise CoreError("ADMIN_REQUIRED", status=403)
-        purged = await memory_store.purge_expired()
-        return {"purged_count": purged}
-
     @app.post("/api/v1/memory/schedule-practice")
     async def create_practice_schedule(body: PracticeScheduleRequest, request: Request):
         principal = await resolve_principal(request)

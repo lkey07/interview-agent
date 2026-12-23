@@ -26,7 +26,6 @@ from interview_core.answer_parts import check_parts
 from interview_core.answers import feedback_coverage_ok, optional_strength_ids
 from interview_core.config import CoreSettings
 from interview_core.contracts import (
-    CallContext,
     Evidence,
     GradeQuestion,
     GradeRequest,
@@ -310,8 +309,7 @@ def _check_parts(reply, question="How do you find and fix a slow query?"):
     questions = [GradeQuestion(question_id=q.question_id, based_on=None, competency_id=q.competency_id, text=question)
                  for q in state.questions]
     model = Model()
-    ctx = CallContext(owner_id="o", session_id="s", run_id="r", operation_id="op")
-    found = asyncio.run(check_parts(state, questions, ctx, CoreSettings(),
+    found = asyncio.run(check_parts(state, questions, CoreSettings(),
                                     SimpleNamespace(model=model, privacy=SimpleNamespace(redact_text=same))))
     return found, model
 

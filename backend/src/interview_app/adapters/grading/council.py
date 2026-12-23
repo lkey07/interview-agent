@@ -1077,7 +1077,7 @@ class _CouncilRun:
 
         for qid in answered_question_ids:
             evaluations[qid] = self._question_evaluation(questions_by_id[qid], valid)
-        scores = [self._competency_score(item, valid, request.language) for item in council]
+        scores = [self._competency_score(item, request.language) for item in council]
         feedback = self._feedback(moderation, council, valid, ctx["no_strength_competencies"])
         if not self._feedback_covers(feedback, council, ctx):
             # The scores are valid without it, so the report shows them and leaves this part out.
@@ -1237,7 +1237,7 @@ class _CouncilRun:
             evidence=_merge_evidence(chosen.evidence), **dims,
         )
 
-    def _competency_score(self, item: CouncilCompetency, valid, language) -> CompetencyScore:
+    def _competency_score(self, item: CouncilCompetency, language) -> CompetencyScore:
         if item.final_score is None:
             return CompetencyScore(competency_id=item.competency_id, status="insufficient_evidence",
                                    rubric_version=self._score_rubric_version(item.competency_id),

@@ -28,7 +28,7 @@ def choose_problems(level: str, count: int, *, done: list[str], seed: str) -> li
     return sorted(chosen, key=lambda item: order.index(item.difficulty))
 
 
-async def plan_live_code(state, bundle, memory, ctx, budget, settings, dependencies, redactor, earlier) -> list[str]:
+async def plan_live_code(state, bundle, memory, budget, settings, dependencies, redactor, earlier) -> list[str]:
     """Fill the profile, scenario and problems of a live-coding session; returns the warnings."""
     config, language = state.config, state.config.language
     jd = [chunk for document in bundle.documents if document.source.kind == 'jd' for chunk in document.chunks]

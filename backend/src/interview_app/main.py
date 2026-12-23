@@ -64,7 +64,6 @@ from .features.auth.service import (
     seed_admin_from_env,
 )
 from .features.feedback import InterviewFeedbackService
-from .features.knowledge.signals import QuestionSignalsStore
 from .features.speech.api import register_speech_routes
 from .features.speech.settings import SpeechSettings, describe
 from .retention import lifespan
@@ -219,12 +218,7 @@ def create_application(
             else InMemoryCandidateMemoryStore(clock=clock)
         )
     if feedback is None and model is not None:
-        signals_store = (
-            QuestionSignalsStore(engine=pg_engine)
-            if pg_engine is not None
-            else QuestionSignalsStore()
-        )
-        feedback = InterviewFeedbackService(model, signals_store=signals_store, settings=settings)
+        feedback = InterviewFeedbackService(model, settings=settings)
     if auth is None:
         auth_store = PostgresAuthStore(pg_engine) if pg_engine is not None else InMemoryAuthStore()
         auth = AuthService(auth_store, identity, mail or SmtpMailService.from_env(), clock)
@@ -263,11 +257,7 @@ def create_application(
         delete_owner = getattr(store, "delete_owner", None)
         if delete_owner is not None:
             await asyncio.to_thread(delete_owner, owner_id)
-        delete_mem_all = getattr(memory, "delete_owner_all", None)
-        if delete_mem_all is not None:
-            await delete_mem_all(owner_id)
-        else:
-            await memory.memory_delete(owner_id)
+        await memory.memory_delete(owner_id)
         if turn_trace is not None and hasattr(turn_trace, "delete_owner"):
             await turn_trace.delete_owner(owner_id)
         if pg_engine is not None:

@@ -235,7 +235,7 @@ class TurnLoop:
     async def story_node(self, payload):
         if not self.d.model:
             raise CoreError('MODEL_UNAVAILABLE', status=503, retryable=True)
-        decision, kind = await next_story_step(self.state, self.answer, self.ctx, self.settings, self.budget, self.d)
+        decision, kind = await next_story_step(self.state, self.answer, self.settings, self.budget, self.d)
         self.holder['decision'], self.holder['answer_kind'] = decision, kind
         return {'decision': decision}
 
@@ -336,7 +336,7 @@ class TurnLoop:
 
         if steps == 0 and self.state.followup_count == 0 and 'follow_up' in allowed_actions(self.state, self.answer):
             self.check = asyncio.create_task(
-                doubtful_words(self.state, self.answer, self.ctx, self.settings, self.d))
+                doubtful_words(self.state, self.answer, self.settings, self.d))
         try:
             ai_msg = await external(self.d.model.invoke_tools(loop_messages, self.tools, self.budget), self.budget)
         except CoreError as exc:

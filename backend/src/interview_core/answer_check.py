@@ -39,7 +39,7 @@ class Doubt(NamedTuple):
     false: bool  # Else a result without proof.
 
 
-async def doubtful_words(state, answer: str, ctx, settings, dependencies) -> list[Doubt]:
+async def doubtful_words(state, answer: str, settings, dependencies) -> list[Doubt]:
     """The words of the answer that are false, and then a result without proof."""
     try:
         found = await structured(dependencies.model, 'answer_check', {

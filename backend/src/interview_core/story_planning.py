@@ -98,7 +98,7 @@ def story_questions(chosen: list[StoryTopic], personal: dict[str, tuple[str, Sou
     return questions
 
 
-async def plan_stories(state, bundle, memory, ctx, budget, settings, dependencies, redactor, earlier) -> list[str]:
+async def plan_stories(state, bundle, memory, budget, settings, dependencies, redactor, earlier) -> list[str]:
     """Fill the profile and scenario of a behavioural session; returns the warnings."""
     config = state.config
     language = config.language
