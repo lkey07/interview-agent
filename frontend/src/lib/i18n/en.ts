@@ -938,6 +938,8 @@ export const en = {
   'Phân tích câu trả lời': 'Analysed your answer',
   'Đang kiểm chứng nhận định…': 'Verifying a statement…',
   'Kiểm chứng nhận định': 'Verified a statement',
+  'Đang đọc lại câu trả lời…': 'Reading the answer again…',
+  'Đọc lại câu trả lời': 'Read the answer again',
   'Đang tạo câu hỏi tiếp theo…': 'Writing the next question…',
   'Tạo câu hỏi tiếp theo': 'Wrote the next question',
   'Đang tóm tắt hội thoại…': 'Summarising the conversation…',

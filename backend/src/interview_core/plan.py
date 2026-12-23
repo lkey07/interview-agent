@@ -22,10 +22,14 @@ from .sources import has_protected_attribute_question
 
 MAX_ADDED_QUESTIONS = 3
 MIN_SECONDS_TO_ADD = 120
+# The questions written for this CV and JD come last, so they are the ones an eager interviewer drops.
+MAX_DROPPED_QUESTIONS = 2
+SECONDS_PER_QUESTION = 240
 
 PLAN_TASK = (
-    'Before you decide, compare the latest answer with every upcoming question in the plan. '
-    '(1) Already answered convincingly: drop that question. '
+    'Most answers need no change of plan. '
+    '(1) Drop an upcoming question only when the candidate has already answered that very question, correctly '
+    'and with the mechanism; the same topic or a good answer to another question is no reason. '
     '(2) You are about to leave this competency, time is left, and your belief is not settled: add one '
     'question that would settle it. Make it harder if the candidate did well (a failure case, scale, a '
     'trade-off they did not mention), or more basic if they struggled (the single idea underneath), and '
@@ -128,6 +132,8 @@ def reason_problem(state, reason: str) -> str | None:
 
 def revise_plan(state, args: RevisePlanArgs, *, remaining_seconds: float, bank_question_ids=frozenset()) -> None:
     """Apply one revision completely, or raise PlanRejected and leave the plan as it was."""
+    if state.config.language == 'vi':  # "Ứng viên đã nêu…" says the same to the candidate as "Bạn đã nêu…".
+        args.reason = re.sub(r'(?i)\bứng viên\b', lambda m: 'Bạn' if m[0][0].isupper() else 'bạn', args.reason)
     if problem := reason_problem(state, args.reason):
         raise PlanRejected(problem)
     later = upcoming(state)
@@ -160,11 +166,18 @@ def revise_plan(state, args: RevisePlanArgs, *, remaining_seconds: float, bank_q
         unheard = sorted({by_id[key].competency_id for key in dropped} - heard)
         if unheard:
             raise PlanRejected('Nothing was heard yet about: ' + ', '.join(unheard) + '. Keep its questions.')
-        weak = sorted({by_id[key].competency_id for key in dropped
-                       if (belief := state.assessments.get(by_id[key].competency_id)) and belief.level == 'weak'})
-        if weak:
-            raise PlanRejected('You rate the candidate weak on: ' + ', '.join(weak) + '. A question can only be '
-                               'dropped when its answer is already known; keep it as another chance.')
+        time_for_all = remaining_seconds >= SECONDS_PER_QUESTION * len(later)
+        unproven = sorted({by_id[key].competency_id for key in dropped
+                           if (belief := state.assessments.get(by_id[key].competency_id))
+                           and (belief.level == 'weak'
+                                or (time_for_all and belief.level != 'strong'))})
+        if unproven:
+            raise PlanRejected('You do not rate the candidate strong on: ' + ', '.join(unproven) + '. A question can '
+                               'only be dropped when its answer is already known; keep it as another chance.')
+        already = sum(change.kind == 'drop' for change in state.plan_changes)
+        if time_for_all and already + len(dropped) > MAX_DROPPED_QUESTIONS:
+            raise PlanRejected(f'There is time for every question left, and at most {MAX_DROPPED_QUESTIONS} may be '
+                               'dropped in one interview.')
         asked_ids = {t.question_id for t in state.transcript if t.role == 'assistant'}
         asked = [q for q in state.questions if q.question_id in asked_ids]
         uncovered = ({q.competency_id for q in later}

@@ -35,6 +35,7 @@ from evals.uc03.metrics import (
 )
 from evals.uc03.simulator import CandidateSimulator
 from interview_app.adapters.rag.redaction import redact_pii
+from interview_core.answer_check import AnswerCheck
 from interview_core.config import CoreSettings
 from interview_core.context import FullHistoryContext
 from interview_core.contracts import (
@@ -165,6 +166,9 @@ class _ScriptedInterviewerModel:
 
     async def count_tokens(self, messages: list[Any]) -> int:
         return sum(len(str(getattr(m, "content", ""))) for m in messages) // 4
+
+    async def structured(self, messages: list[Any], schema: Any, budget: Budget) -> AnswerCheck:
+        return AnswerCheck(claims=[])
 
     async def invoke_tools(self, messages: list[Any], tools: list[Any], budget: Budget) -> AIMessage:
         budget.model_request()

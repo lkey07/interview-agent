@@ -28,6 +28,7 @@ from interview_app.features.auth.service import (
 from interview_app.main import create_application
 from interview_app.utils.trace_log import LoggingTraceSink
 from interview_core import telemetry
+from interview_core.answer_check import AnswerCheck
 from interview_core.config import CoreSettings
 from interview_core.context import FullHistoryContext
 from interview_core.contracts import (
@@ -539,8 +540,16 @@ class AgentProvider:
 
         return Runnable()
 
-    def with_structured_output(self, **kwargs):
-        raise AssertionError("the agent loop must not need the structured fallback here")
+    def with_structured_output(self, *, schema, **kwargs):
+        assert schema is AnswerCheck, "the agent loop must not need the structured fallback here"
+
+        class Runnable:
+            async def ainvoke(self, messages, config=None):
+                usage = {"input_tokens": 7, "output_tokens": 3, "total_tokens": 10}
+                return {"raw": SimpleNamespace(usage_metadata=usage), "parsed": AnswerCheck(claims=[]),
+                        "parsing_error": None}
+
+        return Runnable()
 
 
 def agent_turn(tmp_path, **options):
@@ -572,7 +581,7 @@ def test_agent_loop_steps_tools_and_model_calls_are_traced(tmp_path):
                  "agent_tools", "finalize"):
         assert by_name[step]["status"] == "ok", step
     models = [e for e in spans if e["type"] == "model"]
-    assert [(e["name"], e["status"]) for e in models] == [("agent_model", "ok")] * 2
+    assert sorted((e["name"], e["status"]) for e in models) == [("AnswerCheck", "ok"), *[("agent_model", "ok")] * 2]
     assert by_name["read_candidate_memory"]["status"] == "ok"
     # A name invented by the model is never shown, and a tool that reports its failure as a
     # result (without raising) is still a failed step.
@@ -592,12 +601,13 @@ def test_span_events_stay_out_of_usage_accounting(tmp_path):
 
     assert events and not any(isinstance(e, SpanEvent) for e in h.usage.events)
     assert {e.status for e in h.usage.events} <= {"ok", "error"}
-    assert sum(e.kind == "model_call" for e in h.usage.events) == 2
-    assert (state.api_call_count, state.total_input_tokens, state.total_output_tokens) == (2, 14, 6)
-    assert (untraced.api_call_count, untraced.total_input_tokens, untraced.total_output_tokens) == (2, 14, 6)
-    logged = lambda s: [(log.kind, log.name, log.status) for log in s.api_logs]
+    assert sum(e.kind == "model_call" for e in h.usage.events) == 3
+    assert (state.api_call_count, state.total_input_tokens, state.total_output_tokens) == (3, 21, 9)
+    assert (untraced.api_call_count, untraced.total_input_tokens, untraced.total_output_tokens) == (3, 21, 9)
+    # Sorted: the answer check runs next to the agent, so either may be logged first.
+    logged = lambda s: sorted((log.kind, log.name, log.status) for log in s.api_logs)
     assert logged(state) == logged(untraced)
-    assert [(e.kind, e.name) for e in h.usage.events] == [(e.kind, e.name) for e in plain.usage.events]
+    assert sorted((e.kind, e.name) for e in h.usage.events) == sorted((e.kind, e.name) for e in plain.usage.events)
 
 
 def test_trace_tool_reports_once_on_each_channel_and_span_ignores_the_active_sink():

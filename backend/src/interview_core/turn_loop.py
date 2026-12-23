@@ -1,5 +1,6 @@
 """One candidate turn: guard, context, the agent's tool loop, and the final decision."""
 
+import asyncio
 import inspect
 import json
 import logging
@@ -18,6 +19,7 @@ from .agent_tools import (
     build_interview_tools,
     execute_action_tool,
 )
+from .answer_check import doubtful_words, result_of
 from .answers import (
     answer_kind,
     ends_question,
@@ -96,6 +98,7 @@ class TurnLoop:
         self.trace = getattr(self.d, 'trace', None)
         self.appended = False
         self.bank_question_ids: set[str] = set()  # Found this turn; a new question may be based on them.
+        self.check: asyncio.Task | None = None  # The separate reading of the answer, until it is used.
         self.latest_user = user_turn or (
             state.transcript[-1] if state.transcript and state.transcript[-1].role == 'user' else None)
         self.tools = build_interview_tools(state, self.d, self.latest_user, answer)
@@ -138,10 +141,14 @@ class TurnLoop:
         graph.add_edge('fallback_decide', 'finalize')
         graph.add_edge('finalize', END)
 
-        await graph.compile().ainvoke(
-            {'decision': None, 'steps': 0, 'tools_used': []},
-            config={'recursion_limit': max(25, self.max_steps * 4 + 10)},
-        )
+        try:
+            await graph.compile().ainvoke(
+                {'decision': None, 'steps': 0, 'tools_used': []},
+                config={'recursion_limit': max(25, self.max_steps * 4 + 10)},
+            )
+        finally:
+            if self.check:
+                self.check.cancel()
         if self.holder.get('blocked') is not None:
             return self.holder['blocked']
         decision = self.holder['decision']
@@ -611,6 +618,9 @@ class TurnLoop:
                 )
             return {'loop_messages': loop_messages, 'steps': steps, 'next_route': 'fallback_decide'}
 
+        if steps == 0 and self.state.followup_count == 0 and 'follow_up' in allowed_actions(self.state, self.answer):
+            self.check = asyncio.create_task(
+                doubtful_words(self.state, self.answer, self.ctx, self.settings, self.d))
         ai_msg = await external(self.d.model.invoke_tools(loop_messages, self.tools, self.budget), self.budget)
         loop_messages = [*loop_messages, ai_msg]
         steps += 1
@@ -636,7 +646,9 @@ class TurnLoop:
             for tc in revisions:
                 loop_messages.append(await self.run_tool(tc))
                 tools_used.append(REVISE_PLAN_TOOL)
-            if len(self.state.plan_changes) > before:
+            wanted_new = any((tc.get('args') or {}).get('add_question') for tc in revisions)
+            if len(self.state.plan_changes) > before or not wanted_new:
+                # A refused drop or move changes nothing about this turn: the plan simply stays as it was.
                 tool_calls = [submit]
             else:
                 loop_messages.append(self.deferred_submit(submit))
@@ -651,13 +663,15 @@ class TurnLoop:
             tc_id = tool_calls[0].get('id') or str(uuid4())
             tc_args = tool_calls[0].get('args') or {}
             can_retry = steps < self.max_steps and self.budget.requests < self.budget.max_requests - 1 and self.budget.remaining >= 8
-            raw_decision = None
+            raw_decision = doubtful = sent_back = None
             try:
                 raw_decision = TurnDecision.model_validate(tc_args)
                 redacted_copy = TurnDecision.model_validate(await self.redactor.structure(raw_decision.model_dump()))
                 actions = allowed_actions(self.state, self.answer)
-                if REVISE_PLAN_TOOL in tools_used and redacted_copy.action not in (*actions, 'follow_up', 'clarify'):
-                    # The revised plan changed which way forward is valid; the intent is still "move on".
+                moves_on = {'next_question', 'next_section', *(['end'] if REVISE_PLAN_TOOL in tools_used else [])}
+                if redacted_copy.action in moves_on - actions:
+                    # The scenario (or the plan just revised) decides which way forward is valid; the
+                    # intent is still "move on".
                     raw_decision = advance(self.state).model_copy(update={
                         'reason': raw_decision.reason, 'assessment': raw_decision.assessment,
                         'answer_kind': raw_decision.answer_kind})
@@ -669,12 +683,24 @@ class TurnLoop:
                         and too_long_to_hear(redacted_copy.utterance)):
                     self.holder['shortened'] = True  # Once: a long question is still better than none.
                     raise CoreError('FOLLOW_UP_TOO_LONG')
+                if (self.check and can_retry and 'follow_up' in actions
+                        and redacted_copy.action not in ('follow_up', 'clarify')
+                        and answer_kind(self.answer, redacted_copy.answer_kind) == 'answer'):
+                    check, self.check = self.check, None  # Once: then the interviewer may still move on.
+                    if doubtful := await result_of(check):
+                        raise CoreError('ANSWER_NOT_SETTLED')
             except (ValidationError, CoreError) as exc:
                 err_code = exc.code if isinstance(exc, CoreError) else 'INVALID_DECISION_SCHEMA'
+                detail = str(exc)[:300]
+                if err_code == 'ANSWER_NOT_SETTLED':
+                    detail = (f'These words of the answer look wrong or unproven: "{doubtful[:300]}". '
+                              'Call submit_decision again with action follow_up and these words as '
+                              'referenced_answer_span, and ask about them neutrally. Move on only if you are sure '
+                              'they are fine.')
                 if err_code not in {
                     'INVALID_DECISION_SCHEMA', 'INVALID_DECISION', 'INVALID_DECISION_SPAN',
                     'INVALID_DECISION_SOURCE', 'INVALID_DECISION_LANGUAGE', 'INVALID_DECISION_REPEAT',
-                    'FOLLOW_UP_TOO_LONG',
+                    'FOLLOW_UP_TOO_LONG', 'ANSWER_NOT_SETTLED',
                 }:
                     raise
                 if can_retry:
@@ -682,11 +708,11 @@ class TurnLoop:
                         tool_call_id=tc_id,
                         content=json.dumps({
                             'error': err_code,
-                            'detail': str(exc)[:300],
+                            'detail': detail,
                             'allowed_actions': sorted(allowed_actions(self.state, self.answer)),
                         }, ensure_ascii=False),
                     ))
-                    route = 'agent_reason'
+                    route, sent_back = 'agent_reason', err_code
                 elif raw_decision is not None:
                     self.holder['raw_decision'] = raw_decision
                     route = 'finalize'
@@ -697,7 +723,8 @@ class TurnLoop:
                 route = 'finalize'
             await record_event(
                 "step", "agent_reason", session_id=self.ctx.session_id, run_id=self.ctx.run_id,
-                details={'step': steps, 'route': route, 'tool_calls': names}, sink=self.trace,
+                details={'step': steps, 'route': route, 'tool_calls': names,
+                         **({'sent_back': sent_back} if sent_back else {})}, sink=self.trace,
             )
             return {'loop_messages': loop_messages, 'steps': steps, 'tools_used': tools_used, 'next_route': route}
 

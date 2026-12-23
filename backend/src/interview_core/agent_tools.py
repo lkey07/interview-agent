@@ -281,6 +281,8 @@ async def _run_action_tool(name, args, *, handle, state, ctx, budget, settings, 
                 payload = {'ok': True, 'upcoming_question_ids': [q.question_id for q in upcoming(state)],
                            'allowed_actions': sorted(allowed_actions(state, answer))}
             except PlanRejected as exc:
+                status, error_text = 'error', 'PLAN_REJECTED'
+                handle.fail(error_text)
                 payload = {'error': 'PLAN_REJECTED', 'message': str(exc)}
         else:
             status = 'error'
