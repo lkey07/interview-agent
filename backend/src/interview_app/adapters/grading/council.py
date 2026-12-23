@@ -1040,7 +1040,12 @@ class _CouncilRun:
         await self._log("moderation", MODERATOR_ID, "council", "moderation_result",
                         competency_ids=note_ids, payload=draft.model_dump(),
                         status="error" if errors else "ok", detail="; ".join(errors[:5]) or None)
-        return None if errors else draft
+        # One bad note or quote must not cost the candidate the rest: only that part is replaced.
+        draft.competencies = [item for item in draft.competencies if not self._language_errors(
+            [(item.competency_id, item.moderator_note)], ctx)]
+        draft.feedback = [item for item in draft.feedback if item.competency_id in ctx["answered_competencies"]
+                          and not self._feedback_errors([item], ctx, require_coverage=False)]
+        return draft
 
     def _grade_stories(self) -> None:
         """Stories have their own scale: no factual errors to cap, no rubric per competency."""
@@ -1217,27 +1222,18 @@ class _CouncilRun:
             self._finalize(item, degraded)
         moderation = (await self._moderate(base, council, ctx)
                       if self._deadline - time.monotonic() > MODERATOR_KEEP_SECONDS + 5 else None)
-        if moderation is not None:
-            notes = {note.competency_id: note.moderator_note for note in moderation.competencies}
-            for item in council:
-                item.moderator_note = notes.get(item.competency_id, "")
-        else:
-            for item in council:
-                item.moderator_note = self._fallback_note(item, request.language)
+        notes = {note.competency_id: note.moderator_note for note in moderation.competencies} if moderation else {}
+        for item in council:
+            item.moderator_note = notes.get(item.competency_id) or self._fallback_note(item, request.language)
 
         for qid in answered_question_ids:
             evaluations[qid] = self._question_evaluation(questions_by_id[qid], valid)
         scores = [self._competency_score(item, valid, request.language) for item in council]
         feedback = self._feedback(moderation, council, valid, ctx["no_strength_competencies"])
-        if moderation is not None and not self._feedback_covers(feedback, council, ctx):
-            feedback = self._feedback(None, council, valid, ctx["no_strength_competencies"])
         if not self._feedback_covers(feedback, council, ctx):
-            # The core would reject the whole outcome as INVALID_PUBLIC_FEEDBACK (not retryable);
-            # grading again later is the better outcome for the candidate.
+            # The scores are valid without it, so the report shows them and leaves this part out.
             await self._log("moderation", "council", "core", "error", status="error",
                             detail="public feedback does not cover every answered competency")
-            return GradingOutcome(status="unavailable", code="INVALID_PUBLIC_FEEDBACK", retryable=True,
-                                  council=self._summary(runs, council, rounds))
         return GradingOutcome(
             status="ready",
             scores=scores,
@@ -1429,39 +1425,47 @@ class _CouncilRun:
         )
 
     def _feedback(self, moderation, council, valid, no_strength=frozenset()) -> list[PublicFeedbackItem]:
-        if moderation is not None:
-            source = {cid: [f for f in moderation.feedback if f.competency_id == cid]
-                      for cid in (item.competency_id for item in council)}
-        else:
-            source = {}
-            by_id = {run.persona.grader_id: run for run in valid}
-            for item in council:
-                target = item.final_score
-                ranked = sorted(item.grader_scores, key=lambda s: abs((s.final_score or 0) - (target or 0)))
-                # Take each kind from the closest grader that wrote it: a grader that scored the
-                # competency 1 may have omitted the strength while the council score is higher.
-                picked = []
-                for kind in ("strength", "improvement"):
-                    if kind == "strength" and target is not None and target <= OPTIONAL_STRENGTH_MAX_SCORE:
-                        ranked_kind = [s for s in ranked if (s.final_score or 0) <= OPTIONAL_STRENGTH_MAX_SCORE] or ranked
-                    else:
-                        ranked_kind = ranked
-                    for score in ranked_kind:
-                        match = next((f for f in by_id[score.grader_id].draft.feedback
-                                      if f.competency_id == item.competency_id and f.kind == kind), None)
-                        if match is not None:
-                            picked.append(match)
-                            break
-                    else:
-                        if kind == "strength" and target != 1 and item.competency_id not in no_strength:
-                            strength = self._strength_from_signals(item, by_id)
-                            if strength is not None:
-                                picked.append(strength)
-                        elif kind == "improvement":
-                            improvement = self._improvement_from_signals(item, by_id, self._language)
-                            if improvement is not None:
-                                picked.append(improvement)
-                source[item.competency_id] = picked
+        """What the moderator wrote; the closest grader's words where the moderator's are missing."""
+        written = {}
+        for f in moderation.feedback if moderation is not None else []:
+            written.setdefault((f.competency_id, f.kind), f)
+        by_id = {run.persona.grader_id: run for run in valid}
+        source = {}
+        for item in council:
+            target = item.final_score
+            low = target is not None and target <= OPTIONAL_STRENGTH_MAX_SCORE
+            ranked = sorted(item.grader_scores, key=lambda s: abs((s.final_score or 0) - (target or 0)))
+            # Take each kind from the closest grader that wrote it: a grader that scored the
+            # competency 1 may have omitted the strength while the council score is higher.
+            picked = []
+            for kind in ("strength", "improvement"):
+                if kind == "strength" and item.competency_id in no_strength:
+                    continue
+                if (item.competency_id, kind) in written:
+                    picked.append(written[item.competency_id, kind])
+                    continue
+                if kind == "strength" and low and moderation is not None:
+                    continue  # The moderator may leave it out when there is nothing honest to praise.
+                if kind == "strength" and low:
+                    ranked_kind = [s for s in ranked if (s.final_score or 0) <= OPTIONAL_STRENGTH_MAX_SCORE] or ranked
+                else:
+                    ranked_kind = ranked
+                for score in ranked_kind:
+                    match = next((f for f in by_id[score.grader_id].draft.feedback
+                                  if f.competency_id == item.competency_id and f.kind == kind), None)
+                    if match is not None:
+                        picked.append(match)
+                        break
+                else:
+                    if kind == "strength" and target != 1:
+                        strength = self._strength_from_signals(item, by_id, self._language)
+                        if strength is not None:
+                            picked.append(strength)
+                    elif kind == "improvement":
+                        improvement = self._improvement_from_signals(item, by_id, self._language)
+                        if improvement is not None:
+                            picked.append(improvement)
+            source[item.competency_id] = picked
         return [
             PublicFeedbackItem(competency_id=f.competency_id, kind=f.kind, text=f.text,
                                evidence=_merge_evidence(f.evidence), basis="answer_evidence")
@@ -1470,7 +1474,7 @@ class _CouncilRun:
 
     @staticmethod
     def _feedback_covers(feedback, council, ctx) -> bool:
-        """The core's own check (assessment.validate_grades) on the public feedback."""
+        """Whether the public feedback says everything it should about every answered competency."""
         lowest = optional_strength_ids((item.competency_id, item.final_score) for item in council)
         keys = [(item.competency_id, item.kind) for item in feedback]
         return feedback_coverage_ok(keys, ctx["answered_competencies"],
@@ -1498,14 +1502,18 @@ class _CouncilRun:
         return None
 
     @staticmethod
-    def _strength_from_signals(item, by_id):
-        """Fallback strength when no grader wrote one: the closest grader's observed signals."""
+    def _strength_from_signals(item, by_id, language):
+        """Fallback strength when no grader wrote one: what the closest grader found in the answers."""
         for score in sorted(item.grader_scores, key=lambda s: abs((s.final_score or 0) - (item.final_score or 0))):
             draft = by_id[score.grader_id].draft
             competency = next((c for c in draft.competencies if c.competency_id == item.competency_id), None)
-            if competency and competency.signals_found and competency.evidence:
+            if competency is None or not competency.evidence:
+                continue
+            found = competency.signals_found or [p.point for p in score.key_points if p.coverage == "covered"]
+            if found:
+                lead = "Đã nêu được: " if language == "vi" else "Covered: "
                 return _FeedbackDraft(competency_id=item.competency_id, kind="strength",
-                                      text="; ".join(competency.signals_found[:3])[:800],
+                                      text=(lead + "; ".join(found[:3]))[:800],
                                       evidence=competency.evidence[:3])
         return None
 

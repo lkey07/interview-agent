@@ -8,9 +8,7 @@ from .answer_parts import check_parts
 from .answers import (
     answers_question,
     dont_know_only_competencies,
-    feedback_coverage_ok,
     is_skip_turn,
-    optional_strength_ids,
 )
 from .contracts import (
     CompetencyScore,
@@ -207,9 +205,8 @@ def validate_grades(outcome, request, answered_ids, answered_question_ids, no_st
             if not turn or evidence.quote not in turn.text or question_competencies.get(turn.question_id) != score.competency_id:
                 raise CoreError('INVALID_GRADING_EVIDENCE', status=502)
     feedback_keys = [(item.competency_id, item.kind) for item in outcome.public_feedback]
-    lowest = optional_strength_ids((s.competency_id, s.score) for s in outcome.scores)
-    if not feedback_coverage_ok(feedback_keys, answered_ids, no_strength_ids=no_strength_ids,
-                                optional_strength_ids=lowest):
+    # Feedback may be missing for a topic (its score still stands), but never doubled or invented praise.
+    if len(feedback_keys) != len(set(feedback_keys)) or any((cid, 'strength') in feedback_keys for cid in no_strength_ids):
         raise CoreError('INVALID_PUBLIC_FEEDBACK', status=502)
     for item in outcome.public_feedback:
         if item.competency_id not in answered_ids or not item.evidence:
