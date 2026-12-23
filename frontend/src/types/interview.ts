@@ -459,17 +459,6 @@ export interface JobReadiness {
   items: ReadinessItem[];
 }
 
-export interface TokenUsageSummary {
-  today_input_tokens: number;
-  today_output_tokens: number;
-  today_total_tokens: number;
-  today_model_calls: number;
-  total_input_tokens: number;
-  total_output_tokens: number;
-  total_tokens: number;
-  total_model_calls: number;
-}
-
 export interface AvailableCompetency {
   competency_id: string;
   title: string;
@@ -483,7 +472,6 @@ export interface MemoryResponse {
   exists: boolean;
   memory: CandidateMemory | null;
   dashboard: ProgressDashboard;
-  usage?: TokenUsageSummary | null;
   sanitized_pii_types?: string[];
   available_competencies?: AvailableCompetency[];
   /** Topics of behavioural interviews. */
@@ -497,20 +485,6 @@ export interface MemoryResponse {
 }
 
 export type PracticeRecurrence = 'none' | 'daily' | 'weekly';
-
-export interface PracticeScheduleRequest {
-  title?: string | null;
-  start_at: string;
-  duration_min: number;
-  timezone: string;
-  recurrence: PracticeRecurrence;
-  occurrences: number;
-  reminder_minutes: 0 | 15 | 30 | 60;
-  focus_competencies?: string[];
-  notes?: string | null;
-  session_id?: string | null;
-  approved: boolean;
-}
 
 export interface PracticeScheduleResult {
   event_uid: string;

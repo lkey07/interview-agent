@@ -35,7 +35,7 @@ from .practice import with_hint_penalty
 from .privacy import Redactor
 from .stories import check_stories, own_story
 from .story_topics import is_story_topic, story_signals
-from .telemetry import trace_tool
+from .telemetry import span
 
 
 def _unique_phrases(items) -> list[str]:
@@ -279,8 +279,7 @@ async def grade_again(state, question_id: str, answer: Turn, ctx, budget, settin
                            level=state.config.level, competency_descriptions=state.scenario_topics,
                            part_coverage=coverage)
     request = GradeRequest.model_validate(await redactor.structure(request.model_dump()))
-    async with trace_tool('grade_answer_again', session_id=ctx.session_id, run_id=ctx.run_id,
-                          sink=getattr(dependencies, 'trace', None)):
+    async with span('tool_call', 'grade_answer_again'):
         outcome = GradingOutcome.model_validate(await external(dependencies.grader.grade(ctx, request), budget))
     evaluation = next((item for item in outcome.question_evaluations if item.question_id == question_id), None)
     if outcome.status != 'ready' or evaluation is None or evaluation.status != 'scored':
@@ -328,8 +327,7 @@ class AssessmentService:
             budget.tool_execution()
             try:
                 tool = 'get_grading_result' if state.grading_job_id else 'grade_interview'
-                async with trace_tool(tool, session_id=ctx.session_id, run_id=ctx.run_id,
-                                      sink=getattr(self.d, 'trace', None)):
+                async with span('tool_call', tool):
                     if state.grading_job_id:
                         raw = await external(self.d.grader.get_result(ctx, state.grading_job_id), budget)
                     else:
@@ -409,9 +407,8 @@ class AssessmentService:
                 competency_descriptions=state.scenario_topics,
             )
             try:
-                practice_feedback = await external(
-                    feedback_port.generate_feedback(ctx, feedback_req), budget,
-                )
+                async with span('step', 'write_feedback'):
+                    practice_feedback = await external(feedback_port.generate_feedback(ctx, feedback_req), budget)
             except Exception:
                 warnings.append('PRACTICE_FEEDBACK_UNAVAILABLE')
         for item in practice_feedback.question_feedbacks if practice_feedback else []:
@@ -508,7 +505,7 @@ class AssessmentService:
             # The plan steers the next technical interview; an empty one leaves it as it is.
             plan_text = '' if state.config.kind != 'technical' else '\n'.join(plan_parts)
             try:
-                async with trace_tool('memory_read', session_id=ctx.session_id, run_id=ctx.run_id, sink=self.d.trace):
+                async with span('tool_call', 'memory_read'):
                     existing_mem = await external(memory_port.memory_read(state.owner_id), budget)
                 updated_mem = merge_session_into_memory(
                     existing_mem,
@@ -518,7 +515,7 @@ class AssessmentService:
                     now_ts=now_ts,
                     job_target=_job_target(state, session_rec.date),
                 )
-                async with trace_tool('memory_write', session_id=ctx.session_id, run_id=ctx.run_id, sink=self.d.trace):
+                async with span('tool_call', 'memory_write'):
                     await external(memory_port.memory_write(state.owner_id, updated_mem), budget)
             except Exception:
                 warnings.append('MEMORY_WRITE_FAILED')

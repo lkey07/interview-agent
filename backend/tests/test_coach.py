@@ -593,7 +593,7 @@ async def store_interview(sessions, state):
 
 def service(sessions, *responses, structured=None):
     memories, plans = PostgresMemoryStore(sessions.engine), CoachStore(sessions.engine)
-    deps = SimpleNamespace(model=Model(*responses, structured=structured), privacy=SimpleNamespace(redact_text=same), trace=None,
+    deps = SimpleNamespace(model=Model(*responses, structured=structured), privacy=SimpleNamespace(redact_text=same), runs=None,
                            clock=SimpleNamespace(now=lambda: 1.0), coding_sandbox=Sandbox())
     return CoachService(plans, sessions, memories, CoreSettings(), deps), memories, plans
 

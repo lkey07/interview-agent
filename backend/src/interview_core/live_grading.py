@@ -26,7 +26,7 @@ from .privacy import Redactor
 from .prompt_guard import wrap_candidate_response
 from .prompting import structured
 from .quotes import locate_quote
-from .telemetry import record_event
+from .telemetry import record_error
 
 RUBRIC_VERSION = 'live-code-rubric-v1'
 JUDGE_WAIT_S = 60
@@ -182,8 +182,7 @@ async def grade_live(state, ctx, settings, budget, dependencies) -> LiveGrading:
     except CoreError as exc:
         if exc.retryable or exc.code == 'DEADLINE_EXCEEDED':
             raise
-        await record_event('error', 'live_grade', session_id=ctx.session_id, run_id=ctx.run_id, status='error',
-                           error=exc.code, sink=dependencies.trace)
+        record_error('live_grade', exc)
         return without_scores('unavailable', 'GRADING_UNAVAILABLE')
 
     places = [*((turn.turn_id, turn.text) for turn in said), *((CODE_TURN, task.code) for task in live.tasks if task.code)]

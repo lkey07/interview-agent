@@ -1,8 +1,7 @@
 """HTTP routes for server-side speech (SPEECH_STT / SPEECH_TTS not 'browser').
 
-Both routes need a signed-in candidate whose latest consent allowed voice (spec 4.1: speech
-tools are enabled only with consent). Every call is traced with its provider, model, duration,
-size and tokens, never with audio or text.
+Both routes need a signed-in candidate whose latest consent allowed voice. Every call is logged
+with its provider, model, duration, size and tokens, never with audio or text.
 """
 
 from __future__ import annotations
@@ -14,8 +13,8 @@ from typing import Literal
 from fastapi import FastAPI, Query, Request, Response
 from pydantic import BaseModel, Field
 
+from interview_app.utils.logging_config import get_logger
 from interview_core.errors import CoreError
-from interview_core.telemetry import record_event
 
 from .common import (
     MAX_AUDIO_BYTES,
@@ -25,6 +24,8 @@ from .common import (
     Transcriber,
 )
 from .live import GeminiLive, Voice
+
+logger = get_logger(__name__)
 
 
 class SynthesizeInput(BaseModel):
@@ -41,7 +42,7 @@ class LiveInput(BaseModel):
 
 
 def register_speech_routes(app: FastAPI, *, transcriber: Transcriber | None, synthesizer: Synthesizer | None,
-                           identity, privacy, trace=None, usage=None, live: GeminiLive | None = None) -> None:
+                           identity, privacy, usage=None, live: GeminiLive | None = None) -> None:
     async def allowed_principal(request: Request):
         authorization = request.headers.get("Authorization", "")
         if not authorization.startswith("Bearer "):
@@ -59,19 +60,19 @@ def register_speech_routes(app: FastAPI, *, transcriber: Transcriber | None, syn
         if language not in provider.languages:
             raise CoreError("SPEECH_LANGUAGE_UNSUPPORTED", status=400)
 
-    async def traced(name, provider, principal, session_id, operation, size):
-        details = {"provider": provider.provider, "bytes": size}
+    def log(name, provider, session_id, outcome, *, failed=False):
+        """How a call went. The browser chooses the session id, so control characters in it are escaped."""
+        (logger.warning if failed else logger.info)(
+            "%s by %s, session %r: %s", name, provider.provider, (session_id or "-")[:8], outcome)
+
+    async def logged(name, provider, session_id, operation, size):
         try:
             value, result = await operation
         except CoreError as exc:
-            await record_event("tool_call", name, user_id=principal.owner_id, session_id=session_id or "speech",
-                               status="error", error=exc.code, details=details, sink=trace)
+            log(name, provider, session_id, f"{exc.code}, size {size}", failed=True)
             raise
-        await record_event("tool_call", name, user_id=principal.owner_id, session_id=session_id or "speech",
-                           duration_ms=result.duration_ms, input_tokens=result.input_tokens,
-                           output_tokens=result.output_tokens,
-                           details={**details, "model": result.model, "cached": result.duration_ms == 0},
-                           sink=trace)
+        log(name, provider, session_id, f"{result.model}, {result.duration_ms:.0f} ms, size {size}, "
+                                        f"{result.input_tokens}+{result.output_tokens} tokens")
         return value
 
     def _decode_prompt(header_value: str | None, query_prompt: str) -> str:
@@ -91,14 +92,12 @@ def register_speech_routes(app: FastAPI, *, transcriber: Transcriber | None, syn
             principal = await allowed_principal(request)
             if usage is not None:
                 await usage.take(principal, "speech")
-            details = {"provider": live.provider, "model": live.models[body.kind], "live": True}
-            event = {"user_id": principal.owner_id, "session_id": body.session_id or "speech", "details": details, "sink": trace}
             try:
                 connection = await live.connection(body.kind, body.language, body.voice)
             except CoreError as exc:
-                await record_event("tool_call", f"live_{body.kind}", status="error", error=exc.code, **event)
+                log(f"live_{body.kind}", live, body.session_id, exc.code, failed=True)
                 raise
-            await record_event("tool_call", f"live_{body.kind}", **event)
+            log(f"live_{body.kind}", live, body.session_id, live.models[body.kind])
             response.headers["Cache-Control"] = "private, no-store"
             return connection
 
@@ -123,7 +122,7 @@ def register_speech_routes(app: FastAPI, *, transcriber: Transcriber | None, syn
                     raise CoreError("AUDIO_TOO_LARGE", status=413)
                 chunks.append(chunk)
             audio = b"".join(chunks)
-            text = await traced("speech_to_text", transcriber, principal, session_id,
+            text = await logged("speech_to_text", transcriber, session_id,
                                 transcriber.transcribe(audio, language, resolved_prompt), size)
             del audio, chunks  # Nothing keeps the recording after this request.
             return {"text": text}
@@ -135,7 +134,7 @@ def register_speech_routes(app: FastAPI, *, transcriber: Transcriber | None, syn
             supported(synthesizer, body.language)
             if usage is not None:
                 await usage.take(principal, "speech")
-            audio = await traced("text_to_speech", synthesizer, principal, body.session_id,
+            audio = await logged("text_to_speech", synthesizer, body.session_id,
                                  synthesizer.synthesize(body.text, body.language), len(body.text))
             return Response(content=audio, media_type="audio/wav",
                             headers={"Cache-Control": "private, no-store"})

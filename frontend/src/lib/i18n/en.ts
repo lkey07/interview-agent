@@ -254,8 +254,6 @@ export const en = {
   'Tự xoá nếu không luyện trong': 'Delete automatically after no practice for',
   '{0} ngày': '{0} days',
   Lưu: 'Save',
-  'AI đã xử lý {0} token cho bạn, hôm nay {1}.':
-    'The AI has processed {0} tokens for you, {1} today.',
   'Xoá tiến bộ': 'Delete progress',
   'Xoá điểm, chủ đề cần luyện và lộ trình. Các buổi phỏng vấn vẫn còn trong Lịch sử.':
     'Deletes scores, topics to practise and the plan. Your interviews stay in History.',
@@ -947,7 +945,7 @@ export const en = {
   'Cần luyện thêm': 'Needs more practice',
   'Cần ôn lại từ nền tảng': 'Go back to the basics',
   // components/AuthStatusNav.tsx
-  'Giám sát': 'Monitoring',
+  'Theo dõi': 'Monitoring',
   // components/interview/room, lib/voice
   'Bạn đã đồng ý với thông báo về dữ liệu.': 'You agreed to the data notice.',
   'Ở bước sau bạn chọn nói chuyện hoặc gõ chữ; micro chỉ bật khi bạn cho phép.':

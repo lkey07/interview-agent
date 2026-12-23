@@ -1,10 +1,11 @@
-"""Server-side speech: consent, limits, providers, quota handling, no audio or text kept in traces.
+"""Server-side speech: consent, limits, providers, quota handling, no audio or text in the log.
 
 Providers are replaced by an httpx MockTransport, so these tests never reach the network.
 """
 
 import base64
 import json
+import logging
 
 import httpx
 import pytest
@@ -92,6 +93,16 @@ def local(monkeypatch):
     return fake
 
 
+@pytest.fixture
+def log():
+    """What the speech routes logged."""
+    records, handler, logger = [], logging.Handler(), logging.getLogger("interview_app.features.speech.api")
+    handler.emit = records.append
+    logger.addHandler(handler)
+    yield records
+    logger.removeHandler(handler)
+
+
 def _wav(seconds=1.0):
     return pcm_to_wav(b"\x00\x00" * int(16000 * seconds), rate=16000)
 
@@ -113,23 +124,21 @@ async def _false():
 
 # -- Gemini ----------------------------------------------------------------------------------
 
-def test_transcribe_returns_text_and_traces_the_call_without_content(tmp_path, gemini):
+def test_transcribe_returns_text_and_logs_the_call_without_content(tmp_path, gemini, log):
     h = Harness(tmp_path, speech_settings=GEMINI)
 
     async def scenario():
         async with h.client() as client:
-            auth, owner, _ = await h.new_owner(client)
+            auth, _, _ = await h.new_owner(client)
             response = await _transcribe(client, auth, _wav(), prompt=QUESTION)
             assert response.status_code == 200 and response.json() == {"text": SPOKEN}
             path, key, body = gemini.calls[0]
             assert path.endswith("/gemini-3.5-transcribe:generateContent") and key == "test-key"
             instruction = body["contents"][0]["parts"][0]["text"]
             assert "Vietnamese" in instruction and QUESTION in instruction
-            event = next(e for e in h.usage.events if e.name == "speech_to_text")
-            assert event.kind == "tool_call" and event.user_id == owner and event.session_id == "s-1"
-            assert event.input_tokens == 163 and event.details["model"] == "gemini-3.5-transcribe"
-            assert event.details["provider"] == "gemini"
-            assert SPOKEN not in json.dumps([e.model_dump() for e in h.usage.events], ensure_ascii=False)
+            [line] = [record.getMessage() for record in log]
+            assert line.startswith("speech_to_text by gemini, session 's-1': gemini-3.5-transcribe, ")
+            assert " 163+" in line and SPOKEN not in line and QUESTION not in line
     run(scenario())
 
 
@@ -153,7 +162,7 @@ def test_transcribe_refuses_bad_audio_large_audio_and_missing_consent(tmp_path, 
     run(scenario())
 
 
-def test_provider_errors_are_reported_without_echoing_the_provider_message(tmp_path, monkeypatch):
+def test_provider_errors_are_reported_without_echoing_the_provider_message(tmp_path, monkeypatch, log):
     fake = FakeGemini(status=500)
     _answer_with(monkeypatch, fake)
     h = Harness(tmp_path, speech_settings=GEMINI)
@@ -164,8 +173,9 @@ def test_provider_errors_are_reported_without_echoing_the_provider_message(tmp_p
             response = await _transcribe(client, auth, _wav())
             assert response.status_code == 503 and response.json()["code"] == "SPEECH_UNAVAILABLE"
             assert SPOKEN not in response.text
-            event = next(e for e in h.usage.events if e.name == "speech_to_text")
-            assert event.status == "error" and event.error == "SPEECH_UNAVAILABLE"
+            [record] = log
+            assert record.levelname == "WARNING" and "SPEECH_UNAVAILABLE" in record.getMessage()
+            assert SPOKEN not in record.getMessage()
     run(scenario())
 
 
@@ -250,7 +260,7 @@ def test_retry_delay_parsing_and_gate():
 
 # -- Local servers with OpenAI's audio API -----------------------------------------------------
 
-def test_local_stt_gets_the_wav_language_and_question_as_multipart(tmp_path, local):
+def test_local_stt_gets_the_wav_language_and_question_as_multipart(tmp_path, local, log):
     h = Harness(tmp_path, speech_settings=LOCAL)
 
     async def scenario():
@@ -264,8 +274,7 @@ def test_local_stt_gets_the_wav_language_and_question_as_multipart(tmp_path, loc
             assert 'name="file"; filename="answer.wav"' in body and "RIFF" in body
             assert 'name="language"\r\n\r\nvi' in body and 'name="model"\r\n\r\ngipformer-1.5' in body
             assert QUESTION.encode().decode("latin-1") in body
-            event = next(e for e in h.usage.events if e.name == "speech_to_text")
-            assert event.details["provider"] == "openai" and event.details["model"] == "gipformer-1.5"
+            assert "speech_to_text by openai, session 's-1': gipformer-1.5, " in log[0].getMessage()
     run(scenario())
 
 

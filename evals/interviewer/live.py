@@ -36,7 +36,7 @@ from interview_core.contracts import (
 from interview_core.errors import MODEL_AWAY
 from interview_core.interviewing import InterviewWorkflow
 from interview_core.llm import Budget, LLMClient
-from interview_core.telemetry import MemoryTraceSink
+from interview_core.telemetry import collect_events
 
 DATA = json.loads((Path(__file__).parent / "answers.json").read_text(encoding="utf-8"))
 # Share of answers that get a follow-up: at least this much, or for good answers at most this much. The sets are
@@ -80,14 +80,14 @@ def state_for(row) -> SessionState:
 
 async def one_turn(row, settings, model) -> dict:
     state = state_for(row)
-    trace = MemoryTraceSink()
     deps = SimpleNamespace(model=model, privacy=Privacy(), clock=LocalClock(), context=FullHistoryContext(),
-                           trace=trace, search=None, knowledge=None, memory=None, prompt_guard=None)
+                           search=None, knowledge=None, memory=None, prompt_guard=None)
     budget, started = Budget(timeout=55, max_requests=10), time.time()
-    await InterviewWorkflow(settings, deps).answer(
-        state, row["answer"], CallContext(owner_id="eval", session_id="eval", run_id="r", operation_id="o", turn_id="a"),
-        budget, user_turn=Turn(turn_id="a", role="user", question_id=row["question_id"], text=row["answer"]))
-    if away := next((event for event in trace.events if event.error in MODEL_AWAY), None):
+    with collect_events() as events:
+        await InterviewWorkflow(settings, deps).answer(
+            state, row["answer"], CallContext(owner_id="eval", session_id="eval", run_id="r", operation_id="o", turn_id="a"),
+            budget, user_turn=Turn(turn_id="a", role="user", question_id=row["question_id"], text=row["answer"]))
+    if away := next((event for event in events if event.error in MODEL_AWAY), None):
         # The interview went on without the model: that says nothing about the interviewer.
         raise RuntimeError(f"{away.name}: {away.error}")
     decision = state.last_decision

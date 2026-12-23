@@ -8,7 +8,7 @@ from .live_code import new_live_state, opening
 from .live_problems import DIFFICULTIES, LIVE_PROBLEMS, LIVE_SIDES, LiveProblem
 from .prompting import structured
 from .story_planning import RequirementLines, requirement_profile
-from .telemetry import record_event
+from .telemetry import record_error
 
 # From this length on there is time for a second problem.
 TWO_PROBLEMS_MIN = 60
@@ -44,8 +44,7 @@ async def plan_live_code(state, bundle, memory, ctx, budget, settings, dependenc
             raise
         # Without the lines the readiness map cannot show them after this interview.
         warnings.append('JOB_REQUIREMENTS_UNREAD')
-        await record_event('error', 'live_requirements', session_id=ctx.session_id, run_id=ctx.run_id, status='error',
-                           error=exc.code, sink=dependencies.trace)
+        record_error('live_requirements', exc)
     state.profile = requirement_profile(lines, jd, {topic['topic_id']}, config)
 
     done = [problem_id for session in (memory.sessions if memory else []) for problem_id in session.problems]

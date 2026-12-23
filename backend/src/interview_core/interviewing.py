@@ -15,7 +15,6 @@ from .decisions import (
 )
 from .errors import CoreError
 from .sessions import fingerprint
-from .telemetry import trace_scope
 from .turn_loop import GuardBlockResult, TurnLoop
 
 __all__ = [
@@ -61,6 +60,4 @@ class InterviewWorkflow:
         await graph.compile().ainvoke({'scenario_digest': scenario_digest})
 
     async def answer(self, state, answer, ctx, budget, *, user_turn: Turn | None = None) -> GuardBlockResult | None:
-        # The service already opened a turn-trace scope; direct callers get one on the same sink.
-        with trace_scope(ctx, getattr(self.d, 'turn_trace', None), reuse=True):
-            return await TurnLoop(self.settings, self.d, state, answer, ctx, budget, user_turn=user_turn).run()
+        return await TurnLoop(self.settings, self.d, state, answer, ctx, budget, user_turn=user_turn).run()

@@ -30,7 +30,7 @@ from interview_core.errors import CoreError
 from interview_core.job_lines import job_line_id
 from interview_core.llm import Budget
 from interview_core.planning import PreparationWorkflow
-from interview_core.telemetry import MemoryTraceSink
+from interview_core.telemetry import collect_events
 
 CV = "Built REST services for a shop.\nCut a report from 9 s to 400 ms.\nWrote tests with pytest."
 JD = ("Build APIs for payments.\nTest every service.\nKeep the services running.\nRun Kafka consumers.\n"
@@ -92,7 +92,7 @@ def preparation(*, rows=ROWS, profile=PROFILE, change=None, cv=CV, jd=JD, budget
                 "complete": True, "redacted": True}
 
     dependencies = SimpleNamespace(
-        privacy=SimpleNamespace(redact_text=AsyncMock(side_effect=lambda text: text)), trace=MemoryTraceSink(),
+        privacy=SimpleNamespace(redact_text=AsyncMock(side_effect=lambda text: text)),
         source=SimpleNamespace(load_sources=AsyncMock(return_value={
             "status": "ready", "documents": [document("cv", cv), document("jd", jd)]})),
         knowledge=SimpleNamespace(get_competencies=AsyncMock(return_value=FRAMEWORK),
@@ -298,7 +298,8 @@ def test_a_question_the_second_reader_rejects_is_replaced_by_the_bank_in_the_end
                     item.update(ok=False, problem="It implies that the candidate led a team.")
 
     prepared = preparation(change=change)
-    prepared.run()
+    with collect_events() as events:
+        prepared.run()
     assert [[slot["slot"] for slot in call["slots"]] for call in prepared.calls["write_questions"]] == [
         [1, 2, 3, 4, 5, 6], [3, 6], [3, 6]]
     asked = prepared.state.scenario.questions
@@ -309,7 +310,7 @@ def test_a_question_the_second_reader_rejects_is_replaced_by_the_bank_in_the_end
     assert prepared.state.warnings == ["SCENARIO_BANK_FALLBACK:c0"]
     assert "Run Kafka consumers." in {line.quote for line in prepared.state.profile.other_requirements}
     assert KAFKA not in prepared.state.scenario_topics
-    rejections = [event for event in prepared.dependencies.trace.events if event.name == "question_rejected"]
+    rejections = [event for event in events if event.name == "question_rejected"]
     assert len(rejections) == 6 and rejections[0].details["problem"].startswith("It implies")
 
 

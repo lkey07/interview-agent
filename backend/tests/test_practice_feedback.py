@@ -231,11 +231,11 @@ def reminder(**fields):
     request = PracticeScheduleRequest(**{"start_at": "2026-12-01T19:00:00", "timezone": "Asia/Ho_Chi_Minh", **fields})
     memory = practised({"BEJ-DATA": 2, "BEJ-API": 5}).model_copy(update={
         "improvement_plan": "Ôn EXPLAIN. Liên hệ an.nguyen@example.com. Kết quả phỏng vấn: trúng tuyển."})
-    return asyncio.run(schedule_practice(request, memory=memory, clock=Clock(), owner_id="o"))
+    return asyncio.run(schedule_practice(request, memory=memory, clock=Clock()))
 
 
 def test_a_reminder_is_a_calendar_file_and_two_links_without_personal_data():
-    result = reminder(recurrence="weekly", occurrences=4, reminder_minutes=15, session_id="s-secret")
+    result = reminder(recurrence="weekly", occurrences=4, reminder_minutes=15)
     lines = result.ics_content.split("\r\n")
     assert (lines[0], lines[-2], lines[-1]) == ("BEGIN:VCALENDAR", "END:VCALENDAR", "")
     assert {"DTSTART:20261201T120000Z", "DTEND:20261201T123000Z", "RRULE:FREQ=WEEKLY;COUNT=4", "TRIGGER:-PT15M"} <= set(lines)

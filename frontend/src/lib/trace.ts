@@ -7,7 +7,7 @@ import type {
   TraceType,
 } from '@/types/interview';
 
-const LABELS: Record<string, { running: Message; done: Message }> = {
+export const LABELS: Record<string, { running: Message; done: Message }> = {
   answer: { running: 'Đang xử lý câu trả lời…', done: 'Xử lý câu trả lời' },
   guard: { running: 'Đang kiểm tra câu trả lời…', done: 'Kiểm tra câu trả lời' },
   speech_to_text: {

@@ -4,11 +4,8 @@ import asyncio
 import os
 import re
 import time
-from collections.abc import Mapping
 from dataclasses import dataclass, field
 from typing import Any
-from urllib.parse import urlsplit
-from uuid import uuid4
 
 from pydantic import ValidationError
 
@@ -56,6 +53,14 @@ class Budget:
         self.corrections += 1
 
 
+def _misfit(exc: Exception) -> str:
+    """Where an output does not fit its schema, without the output itself."""
+    if isinstance(exc, ValidationError):
+        first = exc.errors(include_url=False, include_context=False, include_input=False)[0]
+        return f"{'.'.join(map(str, first['loc']))}:{first['type']}"
+    return type(exc).__name__
+
+
 def _estimated_tokens(messages) -> int:
     """For a provider that does not count them."""
     return sum(len(str(getattr(m, 'content', ''))) for m in messages) // 4
@@ -96,162 +101,40 @@ def is_transient_error(exc) -> bool:
             or 'openrouter' in text or 'provider' in text)
 
 
-def _model_failure_reason(exc, http_status: int | None) -> str:
-    if isinstance(exc, TimeoutError) or http_status in (408, 504):
+# A provider that asks for a longer pause than this has no quota left for today.
+QUOTA_SPENT_S = 600.0
+_RETRY_DELAY = re.compile(r"retry[_ ]?delay['\"]?\s*[:=]\s*['\"]?(\d+(?:\.\d+)?)s", re.IGNORECASE)
+
+
+def asked_delay(exc) -> float:
+    """Seconds the provider asks to wait: under a minute for a limit per minute, hours for a spent daily quota."""
+    match = _RETRY_DELAY.search(str(exc))
+    return float(match.group(1)) if match else 0.0
+
+
+def failure_reason(exc: BaseException) -> str:
+    """Why a model call failed, in one word for the monitoring page."""
+    while not isinstance(_status(exc), int) and exc.__cause__ is not None:
+        exc = exc.__cause__  # The provider's own error, inside the one of its library.
+    status, message = _status(exc), str(exc).lower()
+    if isinstance(exc, TimeoutError) or status in (408, 504):
         return 'timeout'
-    message = str(exc).lower()
-    if 'quota' in message:
-        return 'quota'
-    if any(marker in message for marker in ('overloaded', 'high demand', 'capacity')):
+    if status == 429 or 'quota' in message:
+        return 'quota' if asked_delay(exc) > QUOTA_SPENT_S or 'insufficient_quota' in message else 'rate_limit'
+    if status == 503 or any(marker in message for marker in ('overloaded', 'high demand', 'capacity')):
         return 'overloaded'
-    if http_status == 429:
-        return 'rate_limit'
-    if http_status == 503:
-        return 'unavailable'
-    if http_status in (401, 403):
+    if status in (401, 403) or 'api key not valid' in message:
         return 'access_denied'
-    if http_status == 404:
-        return 'not_found'
-    if http_status is not None:
-        return 'provider_error' if http_status >= 500 else 'request_rejected'
-    if isinstance(exc, ConnectionError):
-        return 'connection'
-    return 'unknown'
+    if isinstance(status, int):
+        return 'provider_error' if status >= 500 else 'rejected'
+    return 'connection' if isinstance(exc, ConnectionError) else 'unknown'
 
 
-# Provider bodies can contain prompts and credentials. Only recognized diagnostics reach the dashboard.
-_PROVIDER_CODES = frozenset({
-    'ABORTED', 'DEADLINE_EXCEEDED', 'FAILED_PRECONDITION', 'INTERNAL', 'INVALID_ARGUMENT',
-    'NOT_FOUND', 'PERMISSION_DENIED', 'RESOURCE_EXHAUSTED', 'UNAUTHENTICATED', 'UNAVAILABLE',
-    'content_policy_violation', 'context_length_exceeded', 'insufficient_quota', 'invalid_api_key',
-    'model_not_found', 'rate_limit_exceeded', 'server_error',
-})
-_PROVIDER_HINTS = (
-    ('high demand', ('high demand',)),
-    ('context length exceeded', ('context_length_exceeded', 'maximum context length')),
-    ('insufficient quota', ('insufficient_quota', 'exceeded your current quota')),
-    ('invalid API key', ('invalid_api_key', 'api key not valid')),
-    ('model overloaded', ('overloaded',)),
-)
-_REQUEST_ID = re.compile(r'[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}')
-_GENERATION_ID = re.compile(r'gen-[A-Za-z0-9_-]{1,120}')
-_MODEL_ID = re.compile(r'[A-Za-z0-9][A-Za-z0-9_.:/-]{0,255}')
-
-
-def usage_count(value) -> int | None:
-    return value if type(value) is int and value >= 0 else None
-
-
-def _identifier(value, pattern=_REQUEST_ID) -> str | None:
-    return value if isinstance(value, str) and pattern.fullmatch(value) else None
-
-
-def _response_accounting(raw, provider: str | None) -> dict:
-    usage = getattr(raw, 'usage_metadata', None)
-    usage = usage if isinstance(usage, Mapping) else {}
-    metadata = getattr(raw, 'response_metadata', None)
-    metadata = metadata if isinstance(metadata, Mapping) else {}
-    headers = metadata.get('headers')
-    headers = headers if isinstance(headers, Mapping) else {}
-    original_usage = metadata.get('token_usage')
-    cached_tokens: int | None = None
-    reasoning_tokens: int | None = None
-    if isinstance(original_usage, Mapping):
-        input_tokens = usage_count(original_usage.get('prompt_tokens'))
-        output_tokens = usage_count(original_usage.get('completion_tokens'))
-        prompt_details = original_usage.get('prompt_tokens_details')
-        completion_details = original_usage.get('completion_tokens_details')
-        if isinstance(prompt_details, Mapping):
-            cached_tokens = usage_count(prompt_details.get('cached_tokens'))
-        if cached_tokens is None:
-            input_details = usage.get('input_token_details')
-            if isinstance(input_details, Mapping):
-                cached_tokens = usage_count(input_details.get('cache_read'))
-                if cached_tokens is None:
-                    cached_tokens = usage_count(input_details.get('cached_tokens'))
-        if isinstance(completion_details, Mapping):
-            reasoning_tokens = usage_count(completion_details.get('reasoning_tokens'))
-    else:
-        input_tokens = usage_count(usage.get('input_tokens'))
-        output_tokens = usage_count(usage.get('output_tokens'))
-        input_details = usage.get('input_token_details')
-        output_details = usage.get('output_token_details')
-        if isinstance(input_details, Mapping):
-            cached_tokens = usage_count(input_details.get('cache_read'))
-            if cached_tokens is None:
-                cached_tokens = usage_count(input_details.get('cached_tokens'))
-        if cached_tokens is None:
-            meta_usage = metadata.get('usage_metadata')
-            if isinstance(meta_usage, Mapping):
-                cached_tokens = usage_count(meta_usage.get('cached_content_token_count'))
-        if isinstance(output_details, Mapping):
-            reasoning_tokens = usage_count(output_details.get('reasoning'))
-        # Gemini's SDK fills omitted fields with zero. Its nonzero total can verify a zero component.
-        if provider == 'Gemini API':
-            total_tokens = usage_count(usage.get('total_tokens'))
-            in_plus_out = (input_tokens or 0) + (output_tokens or 0)
-            in_plus_out_reasoning = in_plus_out + (reasoning_tokens or 0)
-            if not total_tokens or total_tokens not in (in_plus_out, in_plus_out_reasoning):
-                input_tokens = input_tokens or None
-                output_tokens = output_tokens or None
-    return {
-        'reported_input_tokens': input_tokens,
-        'reported_output_tokens': output_tokens,
-        'reported_reasoning_tokens': reasoning_tokens,
-        'reported_cached_tokens': cached_tokens,
-        'request_id': _identifier(headers.get('x-request-id') or headers.get('x-goog-request-id')),
-        'generation_id': (_identifier(getattr(raw, 'id', None), _GENERATION_ID)
-                          or _identifier(metadata.get('id'), _GENERATION_ID)),
-        'provider_model': _identifier(metadata.get('model_name') or metadata.get('model'), _MODEL_ID),
-    }
-
-
-def _provider_diagnostics(exc: BaseException) -> dict:
-    chain = [exc]
-    while chain[-1].__cause__ is not None and chain[-1].__cause__ not in chain:
-        chain.append(chain[-1].__cause__)
-    provider_error = next((error for error in chain if isinstance(_status(error), int)), chain[-1])
-    status = _status(provider_error)
-    http_status = int(status) if isinstance(status, int) and 400 <= status <= 599 else None
-    payload = getattr(provider_error, 'body', None)
-    payload = payload if isinstance(payload, Mapping) else {}
-    body = payload.get('error', payload)
-    usage = payload.get('usage')
-    usage = usage if isinstance(usage, Mapping) else {}
-    code = getattr(provider_error, 'code', None)
-    if not isinstance(code, str):
-        code = getattr(provider_error, 'status', None)
-    if not isinstance(code, str) and isinstance(body, Mapping):
-        code = body.get('code')
-    headers = getattr(getattr(provider_error, 'response', None), 'headers', None) or {}
-    request_id = (getattr(provider_error, 'request_id', None) or headers.get('x-request-id')
-                  or headers.get('x-goog-request-id'))
-    message = str(provider_error).lower()
-    return {
-        'http_status': http_status,
-        'provider_code': code if isinstance(code, str) and code in _PROVIDER_CODES else None,
-        'provider_hint': next((hint for hint, markers in _PROVIDER_HINTS if any(m in message for m in markers)), None),
-        'request_id': _identifier(request_id),
-        'generation_id': (_identifier(payload.get('id'), _GENERATION_ID)
-                          or _identifier(payload.get('generation_id'), _GENERATION_ID)),
-        'reported_input_tokens': usage_count(usage.get('prompt_tokens')),
-        'reported_output_tokens': usage_count(usage.get('completion_tokens')),
-        'reason': ('cancelled' if isinstance(exc, asyncio.CancelledError)
-                   else _model_failure_reason(provider_error, http_status)),
-        'exception_type': type(provider_error).__name__,
-    }
-
-
-def _provider_name(settings: Any, injected: bool) -> str | None:
-    base_url = getattr(settings, 'base_url', '')
-    if not base_url:
-        return None if injected else 'Gemini API'
-    endpoint = urlsplit(base_url)
-    if endpoint.hostname == 'openrouter.ai' and endpoint.scheme == 'https':
-        return 'OpenRouter'
-    if endpoint.hostname == 'api.openai.com':
-        return 'OpenAI'
-    return 'API tương thích OpenAI'
+def token_counts(message) -> tuple[int, int, int]:
+    """Input tokens, output tokens, and how many of the input the provider had cached, as it reports them."""
+    usage = getattr(message, 'usage_metadata', None) or {}
+    cached = (usage.get('input_token_details') or {}).get('cache_read')
+    return usage.get('input_tokens') or 0, usage.get('output_tokens') or 0, cached or 0
 
 
 def fallback_model_ids(model_id: str, settings: Any = None) -> list[str]:
@@ -288,17 +171,6 @@ _cooldown_until: dict[str, float] = {}
 _overload_strikes: dict[str, int] = {}
 # When the primary model is cooling down, calls start on the model that answered most recently.
 _last_success: dict[str, float] = {}
-
-
-# A provider that asks for a longer pause than this has no quota left for today.
-QUOTA_SPENT_S = 600.0
-_RETRY_DELAY = re.compile(r"retry[_ ]?delay['\"]?\s*[:=]\s*['\"]?(\d+(?:\.\d+)?)s", re.IGNORECASE)
-
-
-def asked_delay(exc) -> float:
-    """Seconds the provider asks to wait: under a minute for a limit per minute, hours for a spent daily quota."""
-    match = _RETRY_DELAY.search(str(exc))
-    return float(match.group(1)) if match else 0.0
 
 
 def overload_cooldown(exc, strikes: int = 1) -> float:
@@ -367,7 +239,6 @@ class LLMClient:
 
     def __init__(self, settings: Any = None, *, provider: Any = None, retry_delay: float = 0.25,
                  fallback_providers: list[Any] | None = None):
-        self.provider_name = _provider_name(settings, provider is not None)
         model_id = ((getattr(settings, "model_id", None) if settings else None)
                     or os.getenv("LLM_MODEL") or "gemini-2.5-flash")
         if provider is None:
@@ -384,7 +255,6 @@ class LLMClient:
         self._settings = settings
         self.request_timeout = _request_timeout(settings)
         self.retry_delay = retry_delay
-        self.usage = {'input_tokens': 0, 'output_tokens': 0}
 
     def _provider_chain(self):
         yield self.model_id, self.provider
@@ -397,13 +267,12 @@ class LLMClient:
                 self._fallbacks[index] = (name, provider)
             yield name, provider
 
-    async def _invoke(self, runnable_for, messages, budget: Budget, *, step: str | None = None,
-                      invocation_id: str | None = None):
-        """Call the model; on overload switch to the next fallback model instead of waiting it out.
+    async def _invoke(self, runnable_for, messages, budget: Budget, *, step: str = 'agent_model'):
+        """The model's result and the name of the model; on overload another model is asked instead of waiting.
 
         ``runnable_for`` maps a provider to the runnable to call (a runnable is also accepted).
         """
-        from .telemetry import record_event, span
+        from .telemetry import span
         if hasattr(runnable_for, 'ainvoke'):
             fixed = runnable_for
             runnable_for = lambda _provider: fixed
@@ -416,16 +285,8 @@ class LLMClient:
         model_name, provider = chain[0]
         runnables = {}
         busy: dict[str, float] = {}  # Models that refused this call, and until when they asked to be left alone.
-        invocation_id = invocation_id or uuid4().hex
         attempts = self.MAX_ATTEMPTS + len(self._fallbacks)
         for attempt in range(attempts):
-            started = time.monotonic()
-            calling_provider = False
-            details = {
-                'invocation_id': invocation_id, 'attempt': attempt + 1,
-                'model': model_name, 'provider': self.provider_name, 'step': step,
-                'started_at': time.time(),
-            }
             try:
                 budget.model_request()
             except CoreError:
@@ -435,61 +296,22 @@ class LLMClient:
                 # request that can never succeed, so the caller may try again later.
                 raise CoreError('MODEL_UNAVAILABLE', status=503, retryable=True) from None
             try:
-                runnable = runnables.get(model_name)
-                if runnable is None:
-                    runnable = runnables[model_name] = runnable_for(provider)
-                # One turn-trace span per attempt: a retry or fallback is its own start/end pair.
-                async with span('model_call', step or 'agent_model', details={'attempt': attempt + 1}) as handle:
-                    async with asyncio.timeout(min(self.request_timeout, budget.request_timeout, budget.remaining)):
-                        calling_provider = True
-                        result = await runnable.ainvoke(messages, config={'callbacks': []})
-                    usage = getattr(result.get('raw') if isinstance(result, dict) else result,
-                                    'usage_metadata', None)
-                    if isinstance(usage, Mapping):
-                        handle.tokens(usage_count(usage.get('input_tokens')) or 0,
-                                      usage_count(usage.get('output_tokens')) or 0)
-                raw = result.get('raw') if isinstance(result, dict) else result
-                accounting = _response_accounting(raw, self.provider_name)
-                in_tok = accounting['reported_input_tokens']
-                out_tok = accounting['reported_output_tokens']
-                estimated_usage = in_tok is None or out_tok is None
-                if in_tok is None:
-                    in_tok = _estimated_tokens(messages)
-                if out_tok is None:
-                    parsed = result.get('parsed') if isinstance(result, dict) else result
-                    out_tok = max(1, len(str(parsed)) // 4)
+                # One span per attempt: a retry or fallback is its own start and end.
+                async with span('model_call', step, model=model_name, attempt=attempt + 1) as call:
+                    try:
+                        if model_name not in runnables:
+                            runnables[model_name] = runnable_for(provider)
+                        async with asyncio.timeout(min(self.request_timeout, budget.request_timeout, budget.remaining)):
+                            result = await runnables[model_name].ainvoke(messages, config={'callbacks': []})
+                    except Exception as exc:
+                        call.details['reason'] = failure_reason(exc)
+                        raise
+                    call.input_tokens, call.output_tokens, call.details['cached_tokens'] = token_counts(
+                        result.get('raw') if isinstance(result, dict) else result)
                 mark_answered(model_name)
-                self.usage['input_tokens'] += in_tok
-                self.usage['output_tokens'] += out_tok
-                await record_event(
-                    kind="model_call",
-                    name="llm_invoke",
-                    duration_ms=(time.monotonic() - started) * 1000,
-                    input_tokens=in_tok,
-                    output_tokens=out_tok,
-                    status="ok",
-                    details={**details, **accounting, 'estimated_usage': estimated_usage, 'attempted': True},
-                )
-                return result
-            except (Exception, asyncio.CancelledError) as exc:
-                cancelled = isinstance(exc, asyncio.CancelledError)
-                if cancelled and not calling_provider:
-                    raise
-                retryable = not cancelled and is_transient_error(exc)
-                diagnostics = _provider_diagnostics(exc)
-                if not calling_provider:
-                    diagnostics.update(reason='setup', reported_input_tokens=0, reported_output_tokens=0)
-                await record_event(
-                    kind="error",
-                    name="model_call_error",
-                    duration_ms=(time.monotonic() - started) * 1000,
-                    status="error",
-                    error=str(exc),
-                    details={**details, **diagnostics, 'retryable': retryable,
-                             'attempted': calling_provider},
-                )
-                if cancelled:
-                    raise
+                return result, model_name
+            except Exception as exc:
+                retryable = is_transient_error(exc)
                 if not retryable or attempt == attempts - 1:
                     raise CoreError('MODEL_UNAVAILABLE', status=503, retryable=retryable) from None
                 # With other models to try, a request that hangs until its timeout is treated like an
@@ -523,34 +345,17 @@ class LLMClient:
         from .telemetry import record_event
         history = list(messages)
         for correction in range(3):
-            invocation_id = uuid4().hex
-            result = await self._invoke(runnable, history, budget, step=schema.__name__,
-                                        invocation_id=invocation_id)
+            result, model = await self._invoke(runnable, history, budget, step=schema.__name__)
             parsing_error = result.get('parsing_error')
             try:
                 if parsing_error or result.get('parsed') is None:
                     raise ValueError(str(parsing_error or 'no structured output returned'))
-                parsed = schema.model_validate(result['parsed'])
-                if correction:
-                    await record_event('step', 'structured_output_recovered')
-                return parsed
+                return schema.model_validate(result['parsed'])
             except (ValueError, TypeError) as exc:
                 # Tell the model what was wrong; a generic retry tends to repeat the same mistake.
                 reason = ' '.join(str(exc).split())[:600]
-                validation_error = parsing_error or exc
-                error_type = type(validation_error).__name__
-                if isinstance(validation_error, ValidationError):
-                    codes = dict.fromkeys(item['type'] for item in validation_error.errors(
-                        include_url=False, include_context=False, include_input=False,
-                    ))
-                    error_type = ', '.join(list(codes)[:3])
-                elif not parsing_error and result.get('parsed') is None:
-                    error_type = 'EmptyOutput'
-                await record_event(kind='error', name='structured_output_invalid', status='error',
-                                   error=reason, details={
-                                       'schema': schema.__name__, 'attempt': correction + 1,
-                                       'invocation_id': invocation_id, 'validation_error': error_type,
-                                   })
+                record_event('error', 'invalid_output', error='INVALID_OUTPUT', model=model, schema=schema.__name__,
+                             problem=_misfit(parsing_error or exc) if parsing_error or result.get('parsed') else 'empty')
                 if correction == 2:
                     # The model, not the client request, produced the invalid data.
                     raise CoreError('INVALID_MODEL_OUTPUT', status=502, retryable=True) from None
@@ -564,7 +369,7 @@ class LLMClient:
         def runnable(provider):
             return provider.bind_tools(tools)
 
-        return await self._invoke(runnable, list(messages), budget)
+        return (await self._invoke(runnable, list(messages), budget))[0]
 
     async def count_tokens(self, messages) -> int:
         try:

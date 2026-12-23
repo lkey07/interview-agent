@@ -65,7 +65,7 @@ def build_service(*, catalog, knowledge, engine: Engine, guidance=None, rubrics=
 
 
 def build_kb_runtime(*, knowledge, engine: Engine, catalog=None, guidance=None, rubrics=None,
-                     url: str | None = None, sink=None) -> KbRuntime:
+                     url: str | None = None) -> KbRuntime:
     """Agent-side wiring. ``knowledge`` is the backing KnowledgePort (pgvector in Docker)."""
     url = (url if url is not None else os.getenv(URL_ENV, "")).strip()
     registry, tokens = TokenRegistry.from_env(ephemeral_builtins=not url)
@@ -85,7 +85,7 @@ def build_kb_runtime(*, knowledge, engine: Engine, catalog=None, guidance=None, 
 
     def bound_server(env: str):
         identity = registry.resolve(tokens[env])
-        return build_kb_server(service, audit, bound=identity, transport="in-process", sink=sink)
+        return build_kb_server(service, audit, bound=identity, transport="in-process")
 
     return KbRuntime(
         service=service, audit=audit, submissions=submissions, registry=registry,

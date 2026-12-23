@@ -14,7 +14,7 @@ from .privacy import Redactor
 from .prompt_guard import wrap_candidate_response
 from .prompting import structured
 from .quotes import locate_quote
-from .telemetry import record_event
+from .telemetry import record_error
 
 # Its own small budget: when the model is overloaded the interviewer needs its retries for itself.
 MAX_REQUESTS = 4
@@ -47,9 +47,7 @@ async def doubtful_words(state, answer: str, ctx, settings, dependencies) -> lis
             'question': state.pending_question, 'answer': wrap_candidate_response(answer),
         }, AnswerCheck, settings, Budget(max_requests=MAX_REQUESTS, timeout=TIMEOUT_S), Redactor(dependencies.privacy))
     except Exception as exc:
-        await record_event('error', 'check_answer', session_id=ctx.session_id, run_id=ctx.run_id, status='error',
-                           error=getattr(exc, 'code', None) or type(exc).__name__,
-                           sink=getattr(dependencies, 'trace', None))
+        record_error('check_answer', exc)
         return []
     doubts = [*(Doubt(claim.words, True) for claim in found.claims if claim.false),
               Doubt(found.unproven_result or '', False)]

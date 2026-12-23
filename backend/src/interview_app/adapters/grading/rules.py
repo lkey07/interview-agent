@@ -8,9 +8,7 @@ from pathlib import Path
 from interview_core.answers import answers_question, could_not_answer, is_skip_turn
 from interview_core.contracts import GradeRequest, QuestionEvaluation
 
-SKILL_NAME = "rubric-grading"
-SKILL_REL_PATH = f"skills/{SKILL_NAME}/SKILL.md"
-SKILL_PATH = Path(__file__).resolve().parents[5] / "skills" / SKILL_NAME / "SKILL.md"
+SKILL_PATH = Path(__file__).resolve().parents[5] / "skills" / "rubric-grading" / "SKILL.md"
 
 
 @lru_cache(maxsize=2)

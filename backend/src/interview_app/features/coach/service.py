@@ -1,16 +1,15 @@
 """Runs the coach after an interview, in the background, and checks practice answers."""
 
 import asyncio
-from contextlib import contextmanager
 from uuid import uuid4
 
 from interview_app.utils.logging_config import get_logger
 from interview_core.coaching import check_answer, review
 from interview_core.contracts import CallContext, CandidateMemory, CoachPlan
 from interview_core.errors import CoreError
+from interview_core.observability import observe
 from interview_core.ports import MemoryPort, SessionStore
 from interview_core.service import CoreDependencies
-from interview_core.telemetry import record_event, start_trace_scope, stop_trace_scope
 
 from .store import CoachStore, find_exercise
 
@@ -31,14 +30,10 @@ class CoachService:
         self._failed: set[str] = set()
         self._checking: set[str] = set()
 
-    @contextmanager
-    def _trace(self, owner_id: str, session_id: str):
+    @staticmethod
+    def _context(owner_id: str, session_id: str) -> CallContext:
         run_id = f"coach-{uuid4()}"
-        token = start_trace_scope(user_id=owner_id, session_id=session_id, run_id=run_id)
-        try:
-            yield CallContext(owner_id=owner_id, session_id=session_id, run_id=run_id, operation_id=run_id)
-        finally:
-            stop_trace_scope(token)
+        return CallContext(owner_id=owner_id, session_id=session_id, run_id=run_id, operation_id=run_id)
 
     # -- reviews -------------------------------------------------------------------------------
 
@@ -54,11 +49,9 @@ class CoachService:
             # An interview can finish while the coach is still busy with the one before.
             while (memory := await self.memory.memory_read(owner_id)) and await self._review(owner_id, memory):
                 pass
-        except Exception as exc:
+        except Exception:
             self._failed.add(owner_id)
             logger.warning("The coach could not update a plan", exc_info=True)
-            await record_event("error", "coach_review", session_id="coach", run_id="coach", status="error",
-                               error=getattr(exc, "code", None) or type(exc).__name__, sink=self.d.trace)
 
     async def _review(self, owner_id: str, memory: CandidateMemory) -> bool:
         """Learn from the unseen interviews; False when there are none."""
@@ -68,8 +61,9 @@ class CoachService:
             return False
         states = [state for session_id in unseen if (state := await self._load(owner_id, session_id)) and state.report]
         if states:
-            with self._trace(owner_id, states[-1].session_id) as ctx:
-                plan = await review(plan, states, memory, ctx, self.settings, self.d,
+            latest = states[-1].session_id
+            async with observe(self.d.runs, owner_id, latest, "coach"):
+                plan = await review(plan, states, memory, self._context(owner_id, latest), self.settings, self.d,
                                     load=lambda session_id: self._load(owner_id, session_id))
         plan.reviewed = list(dict.fromkeys([*plan.reviewed, *unseen]))
         await self.store.save(owner_id, plan)
@@ -118,8 +112,10 @@ class CoachService:
         self._checking.add(exercise_id)
         try:
             # The sandbox queue belongs to an interview, so practice code runs under the latest one.
-            with self._trace(owner_id, plan.reviewed[-1]) as ctx:
-                result = await check_answer(exercise, answer, plan.language, ctx, self.settings, self.d)
+            latest = plan.reviewed[-1]
+            async with observe(self.d.runs, owner_id, latest, "exercise"):
+                result = await check_answer(exercise, answer, plan.language, self._context(owner_id, latest),
+                                            self.settings, self.d)
             saved = await self.store.add_attempt(owner_id, plan.role, plan.level, exercise_id, result)
         finally:
             self._checking.discard(exercise_id)

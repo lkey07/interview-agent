@@ -58,7 +58,7 @@ from .sources import (
     whole_lines,
 )
 from .story_planning import plan_stories
-from .telemetry import record_event, trace_tool
+from .telemetry import record_error, span
 
 
 class PreparationPayload(TypedDict):
@@ -243,7 +243,7 @@ class PreparationWorkflow:
 
         async def invoke_tool(name, operation, *args):
             budget.tool_execution()
-            async with trace_tool(name, session_id=ctx.session_id, run_id=ctx.run_id, sink=self.d.trace):
+            async with span('tool_call', name):
                 return await external(operation(*args), budget)
 
         async def attach_readme(focus) -> list[str]:
@@ -266,9 +266,6 @@ class PreparationWorkflow:
             except Exception as exc:
                 if isinstance(exc, CoreError) and exc.code == 'DEADLINE_EXCEEDED':
                     raise
-                await record_event('error', 'readme_selection', session_id=ctx.session_id, run_id=ctx.run_id,
-                                   status='error', error=getattr(exc, 'code', None) or type(exc).__name__,
-                                   sink=self.d.trace)
                 return ['README_UNAVAILABLE']
             return []
 
@@ -341,8 +338,7 @@ class PreparationWorkflow:
             try:
                 plan = await external(coach.load(ctx.owner_id, state.config.role, state.config.level), budget)
             except Exception as exc:
-                await record_event('error', 'coach_plan', session_id=ctx.session_id, run_id=ctx.run_id, status='error',
-                                   error=getattr(exc, 'code', None) or type(exc).__name__, sink=self.d.trace)
+                record_error('coach_plan', exc)
                 return [], state.config.language
             return ([focus for focus in plan.active if focus.competency_id in weak], plan.language) if plan else (
                 [], state.config.language)
@@ -355,9 +351,7 @@ class PreparationWorkflow:
             try:
                 return await external(store.asked_questions(ctx.owner_id, state.config.kind), budget)
             except Exception as exc:
-                await record_event('error', 'earlier_questions', session_id=ctx.session_id, run_id=ctx.run_id,
-                                   status='error', error=getattr(exc, 'code', None) or type(exc).__name__,
-                                   sink=self.d.trace)
+                record_error('earlier_questions', exc)
                 return []
 
         async def load(payload):
@@ -383,7 +377,7 @@ class PreparationWorkflow:
             holder['memory_warnings'] = []
             if memory_port is not None:
                 try:
-                    async with trace_tool('memory_read', session_id=ctx.session_id, run_id=ctx.run_id, sink=self.d.trace):
+                    async with span('tool_call', 'memory_read'):
                         holder['memory'] = await external(memory_port.memory_read(ctx.owner_id), budget)
                 except Exception:
                     holder['memory_warnings'] = ['MEMORY_UNAVAILABLE']
@@ -448,21 +442,7 @@ class PreparationWorkflow:
                 raise CoreError('INVALID_QUESTION_BANK') from None
             validate_bank(questions, state.config, competency_ids)
             # Stories of the past have their own kind of interview.
-            questions = [q for q in questions if q.type != 'behavioral']
-            await record_event(
-                'step',
-                'search_questions_summary',
-                session_id=ctx.session_id,
-                run_id=ctx.run_id,
-                details={
-                    'competency_ids': list(competency_ids),
-                    'level': state.config.level,
-                    'language': language,
-                    'returned_count': len(questions),
-                },
-                sink=self.d.trace,
-            )
-            return questions
+            return [q for q in questions if q.type != 'behavioral']
 
         async def plan_questions() -> list[str]:
             """Fill the scenario; returns the warnings."""
@@ -577,14 +557,6 @@ class PreparationWorkflow:
             state.scenario_topics = {key: title for key, title in titles.items() if key in asked or key not in lines}
             if config.duration_min < 2 * len(state.scenario.questions):
                 warnings.append('SCENARIO_TIME_TIGHT')
-            await record_event(
-                'step', 'question_plan', session_id=ctx.session_id, run_id=ctx.run_id,
-                details={'topics': len(asked & set(topics)), 'job_lines': len(asked & set(lines)),
-                         'from_bank': sum(map(len, from_bank.values())),
-                         **Counter(slot.source for slot in slots if slot.slot in written),
-                         'not_written': [slot.competency for slot in slots if slot.slot not in written]},
-                sink=self.d.trace,
-            )
             return warnings
 
         graph = StateGraph(PreparationPayload)

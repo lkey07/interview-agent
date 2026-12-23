@@ -16,7 +16,7 @@ from .llm import Budget
 from .privacy import Redactor
 from .prompting import structured
 from .quotes import locate_quote
-from .telemetry import record_event, span
+from .telemetry import record_error, span
 
 TIMEOUT_S = 25
 PARALLEL = 3
@@ -53,8 +53,7 @@ async def check_parts(state, questions, ctx, settings, dependencies) -> list[Par
                                          _Parts, settings, Budget(max_requests=2, timeout=TIMEOUT_S),
                                          Redactor(dependencies.privacy))
         except Exception as exc:
-            await record_event('error', 'check_parts', session_id=ctx.session_id, run_id=ctx.run_id, status='error',
-                               error=getattr(exc, 'code', None) or type(exc).__name__, sink=getattr(dependencies, 'trace', None))
+            record_error('check_parts', exc)
             return None
         if len(reply.parts) < 2:
             return None

@@ -24,7 +24,7 @@ An AI platform for practising technical interviews. Upload a CV and a job descri
 - **Grading council:** two graders score independently, and a third decides only where they differ, which gives the same median with fewer calls. A moderator writes the feedback and flags large disagreements for human review.
 - **Long-term coach agent:** after each interview it names the weak points behind the low scores, quotes the answers that show them, and writes exercises with links to official documentation. Code exercises are only given once their solution passes its tests in the sandbox. The next interview asks about every weak point again and the independent graders score it; when practice did not help, the coach has to switch to another way of working on it.
 - **Progress tracking:** editable long-term memory, per-skill progress charts, and a practice schedule exported as `.ics`.
-- **Guardrails and observability:** PII redaction before LLM calls, prompt-injection detection, and an admin dashboard for traces, tokens, cost and latency.
+- **Guardrails and observability:** PII redaction before LLM calls, prompt-injection detection, and an admin page with every run of the agents: its steps, what failed and why, tokens and waiting times.
 
 ## Architecture
 
@@ -78,7 +78,7 @@ Open <http://localhost:3000> and sign in with `ADMIN_EMAIL` and `ADMIN_PASSWORD`
 
 ## Database
 
-The backend applies pending [Alembic](https://alembic.sqlalchemy.org/) migrations when it starts, also on databases created before migrations were introduced. To add one, run `alembic revision -m "what changes"` in `backend/`. Interviews and the CV text they use are deleted after 90 days, agent traces after 30.
+The backend applies pending [Alembic](https://alembic.sqlalchemy.org/) migrations when it starts, also on databases created before migrations were introduced. To add one, run `alembic revision -m "what changes"` in `backend/`. Interviews and the CV text they use are deleted after 90 days, the runs of the monitoring page after 30.
 
 ## Reference documentation
 

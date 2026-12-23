@@ -94,7 +94,7 @@ def prepare(model, *, memory=None, jd=JD, session_id="s", **changes):
 
     state = SessionState(session_id=session_id, owner_id="o", config=config(**changes))
     dependencies = SimpleNamespace(source=SimpleNamespace(load_sources=load_sources), knowledge=None, model=model,
-                                   privacy=NoopPrivacy(), memory=SimpleNamespace(memory_read=memory_read), trace=None,
+                                   privacy=NoopPrivacy(), memory=SimpleNamespace(memory_read=memory_read),
                                    code=object())
     status = asyncio.run(PreparationWorkflow(CoreSettings(), dependencies).prepare(state, CTX, Budget()))
     assert status == "ready" and state.status == "READY"
@@ -196,7 +196,7 @@ def started(**changes):
 def answer(state, text, *replies):
     model = Model(_StoryTurn=replies)
     turn = Turn(turn_id=f"u-{len(state.transcript)}", role="user", question_id=state.current_question.question_id, text=text)
-    dependencies = SimpleNamespace(model=model, privacy=NoopPrivacy(), context=None, trace=None, memory=None,
+    dependencies = SimpleNamespace(model=model, privacy=NoopPrivacy(), context=None, memory=None,
                                    knowledge=None, search=None, prompt_guard=None,
                                    clock=SimpleNamespace(now=lambda: 1.0))
     asyncio.run(TurnLoop(CoreSettings(), dependencies, state, text, CTX, Budget(), user_turn=turn).run())
@@ -319,7 +319,7 @@ def test_the_session_is_graded_as_stories_and_kept_apart_in_memory():
     model = Model(_StoryTurn=[story(situation="Khi làm API đặt lịch", action="tự viết thêm")])
     dependencies = SimpleNamespace(
         grader=GradingCouncil(ScriptedModerator(), SimpleNamespace(timeout=30), models=panel), model=model,
-        privacy=NoopPrivacy(), clock=SimpleNamespace(now=lambda: 1_800_000_000.0), trace=None, feedback=None,
+        privacy=NoopPrivacy(), clock=SimpleNamespace(now=lambda: 1_800_000_000.0), feedback=None,
         memory=SimpleNamespace(memory_read=memory_read, memory_write=memory_write))
     assert asyncio.run(AssessmentService(CoreSettings(), dependencies).finish(state, CTX, Budget())) == 200
     [scored] = [item for item in state.report.question_evaluations if item.status == "scored"]

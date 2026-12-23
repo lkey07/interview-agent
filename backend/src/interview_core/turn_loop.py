@@ -2,10 +2,8 @@
 
 import asyncio
 import json
-import logging
 from contextlib import nullcontext
 from dataclasses import dataclass
-from datetime import UTC, datetime
 from typing import TypedDict
 from uuid import uuid4
 
@@ -49,25 +47,22 @@ from .prompt_guard import blocked_user_message
 from .prompting import ensure_budget
 from .sessions import elapsed
 from .stories import next_story_step
-from .telemetry import record_event, span
-
-logger = logging.getLogger(__name__)
+from .telemetry import span
 
 
 @dataclass(frozen=True)
 class GuardBlockResult:
-    blocked: bool
+    """An answer that was refused: ``message`` is for the candidate, the rest for the monitoring page."""
     reason: str
     message: str
-    malicious_score: float | None = None
+    text: str = ''
+    score: float | None = None
     threshold: float | None = None
-    model_id: str | None = None
 
 
 class InterviewPayload(TypedDict, total=False):
     decision: TurnDecision | None
     blocked: bool
-    guard_route: str | None
     messages: list[BaseMessage] | None
     loop_messages: list[BaseMessage] | None
     steps: int
@@ -87,7 +82,6 @@ class TurnLoop:
         self.redactor = Redactor(self.d.privacy)
         self.holder: dict = {}
         self.context = self.d.context or FullHistoryContext()
-        self.trace = getattr(self.d, 'trace', None)
         self.appended = False
         self.bank_question_ids: set[str] = set()  # Found this turn; a new question may be based on them.
         self.check: asyncio.Task | None = None  # The separate reading of the answer, until it is used.
@@ -207,121 +201,21 @@ class TurnLoop:
     async def guard_node(self, payload):
         now = self.d.clock.now()
         spent = elapsed(self.state, now)
-        signals = answer_signals(self.answer)
-        self.holder['signals'] = signals
-
-        async def emit_guard(flag_name=None, *, blocked=False, extra_details: dict | None = None):
-            details = {
-                "question_id": self.state.current_question.question_id,
-                "question": await self.d.privacy.redact_text(self.state.current_question.text),
-                "answer": await self.d.privacy.redact_text(self.answer),
-                "flag": flag_name,
-                "blocked": blocked,
-                "signals": signals,
-                "remaining_seconds": max(0, int(self.state.config.duration_min * 60 - spent)),
-                "section_remaining_seconds": max(
-                    0, int(section_budget_seconds(self.state) - (spent - self.state.section_started_seconds))
-                ),
-            }
-            if extra_details:
-                details.update(extra_details)
-            await record_event(
-                "step",
-                "guard",
-                session_id=self.ctx.session_id,
-                run_id=self.ctx.run_id,
-                details=details,
-                sink=self.trace,
-            )
-
+        self.holder['signals'] = answer_signals(self.answer)
         if spent >= self.state.config.duration_min * 60:
             self.append_user_turn()
-            await emit_guard('time_expired')
             self.holder['decision'] = time_expired_decision(self.state)
-            return {'decision': self.holder['decision'], 'guard_route': 'time_expired', 'next_route': 'finalize'}
+            return {'decision': self.holder['decision'], 'next_route': 'finalize'}
         if spent - self.state.section_started_seconds >= section_budget_seconds(self.state):
             self.append_user_turn()
-            await emit_guard('section_time_expired')
             self.holder['decision'] = advance(self.state, section=True)
-            return {'decision': self.holder['decision'], 'guard_route': 'section_time_expired', 'next_route': 'finalize'}
+            return {'decision': self.holder['decision'], 'next_route': 'finalize'}
 
         if not self.answer.strip():
-            msg = blocked_user_message('empty_answer', self.state.config.language)
-            detected_at = datetime.now(UTC).isoformat()
-            await emit_guard(
-                'empty_answer',
-                blocked=True,
-                extra_details={
-                    'reason': 'empty_answer',
-                    'user_id': self.ctx.owner_id,
-                    'session_id': self.ctx.session_id,
-                    'detected_at': detected_at,
-                    'blocked_text': '',
-                },
-            )
-            self.holder['blocked'] = GuardBlockResult(blocked=True, reason='empty_answer', message=msg)
-            return {'decision': None, 'blocked': True, 'next_route': 'blocked'}
-
+            return self.block('empty_answer')
         prompt_guard = getattr(self.d, 'prompt_guard', None)
-        if prompt_guard is not None:
-            verdict = await prompt_guard.check(self.answer)
-            score_val = round(float(verdict.malicious_score), 4)
-            if verdict.blocked:
-                redacted_answer = await self.d.privacy.redact_text(self.answer)
-                detected_at = datetime.now(UTC).isoformat()
-                reason = verdict.reason or 'prompt_injection'
-                msg = blocked_user_message(reason, self.state.config.language)
-                logger.warning(
-                    'Prompt injection blocked',
-                    extra={
-                        'session_id': self.ctx.session_id,
-                        'user_id': self.ctx.owner_id,
-                        'question_id': self.state.current_question.question_id,
-                        'malicious_score': score_val,
-                        'threshold': verdict.threshold,
-                        'reason': reason,
-                        'model_id': verdict.model_id,
-                        'detected_at': detected_at,
-                    },
-                )
-                await emit_guard(
-                    reason,
-                    blocked=True,
-                    extra_details={
-                        'reason': reason,
-                        'malicious_score': score_val,
-                        'threshold': verdict.threshold,
-                        'model_id': verdict.model_id,
-                        'user_id': self.ctx.owner_id,
-                        'session_id': self.ctx.session_id,
-                        'detected_at': detected_at,
-                        'blocked_text': redacted_answer,
-                        'answer': redacted_answer,
-                    },
-                )
-                self.holder['blocked'] = GuardBlockResult(
-                    blocked=True,
-                    reason=reason,
-                    message=msg,
-                    malicious_score=score_val,
-                    threshold=verdict.threshold,
-                    model_id=verdict.model_id,
-                )
-                return {'decision': None, 'blocked': True, 'next_route': 'blocked'}
-            await emit_guard(
-                None,
-                blocked=False,
-                extra_details={
-                    'malicious_score': score_val,
-                    'threshold': verdict.threshold,
-                    'model_id': verdict.model_id,
-                    'user_id': self.ctx.owner_id,
-                    'session_id': self.ctx.session_id,
-                    'detected_at': datetime.now(UTC).isoformat(),
-                },
-            )
-        else:
-            await emit_guard(None, blocked=False)
+        if prompt_guard is not None and (verdict := await prompt_guard.check(self.answer)).blocked:
+            return self.block(verdict.reason or 'prompt_injection', verdict)
 
         self.append_user_turn()
         # A candidate without a story for this question is asked for a similar one first.
@@ -329,8 +223,14 @@ class TurnLoop:
             kind = answer_kind(self.answer)
             self.holder['answer_kind'] = kind
             self.holder['decision'] = advance(self.state)
-            return {'decision': self.holder['decision'], 'guard_route': kind, 'next_route': 'finalize'}
+            return {'decision': self.holder['decision'], 'next_route': 'finalize'}
         return {'decision': None, 'next_route': 'read_story' if self.behavioral else 'build_context'}
+
+    def block(self, reason: str, verdict=None) -> dict:
+        self.holder['blocked'] = GuardBlockResult(
+            reason=reason, message=blocked_user_message(reason, self.state.config.language), text=self.answer,
+            **({'score': verdict.malicious_score, 'threshold': verdict.threshold} if verdict else {}))
+        return {'decision': None, 'blocked': True, 'next_route': 'blocked'}
 
     async def story_node(self, payload):
         if not self.d.model:
@@ -411,56 +311,27 @@ class TurnLoop:
         self.holder['decision'] = final
         return final
 
-    async def decision_details(self, final: TurnDecision, payload=None) -> dict:
-        details = {
-            'action': final.action,
-            'reason': await self.d.privacy.redact_text(final.reason),
-            'referenced_answer_span': (
-                await self.d.privacy.redact_text(final.referenced_answer_span)
-                if final.referenced_answer_span else None
-            ),
-            'utterance': await self.d.privacy.redact_text(final.utterance),
-        }
-        if payload is not None:
-            details['agent_steps'] = payload.get('steps', 0)
-            details['tools_used'] = list(payload.get('tools_used') or [])
-            if payload.get('guard_route'):
-                details['guard_route'] = payload['guard_route']
-        return details
-
     def traced(self, name, node):
         async def run(payload):
-            async with span('step', name):
-                return await node(payload)
+            async with span('step', name) as self.step:
+                result = await node(payload)
+                if 'next_route' in result:
+                    self.step.details['route'] = result['next_route']
+                return result
         return run
 
     async def agent_reason(self, payload):
         steps = payload.get('steps', 0)
         loop_messages = list(payload.get('loop_messages') or [])
         if not hasattr(self.d.model, 'invoke_tools'):
-            await record_event(
-                "step", "agent_reason", session_id=self.ctx.session_id, run_id=self.ctx.run_id,
-                details={'step': steps, 'route': 'fallback_decide', 'reason': 'no_tool_binding'}, sink=self.trace,
-            )
+            self.step.details['reason'] = 'no_tool_binding'
             return {'loop_messages': loop_messages, 'steps': steps, 'next_route': 'fallback_decide'}
         if not loop_messages:
             loop_messages = await self.fit_messages(
                 payload['messages'], TurnDecision, *await self.decision_instructions())
         if (steps >= self.max_steps or self.budget.requests >= self.budget.max_requests - 1
                 or self.budget.remaining < 8):
-            await record_event(
-                "step", "agent_reason", session_id=self.ctx.session_id, run_id=self.ctx.run_id,
-                details={'step': steps, 'route': 'fallback_decide', 'reason': 'loop_bound'}, sink=self.trace,
-            )
-            if steps >= self.max_steps or self.budget.requests >= self.budget.max_requests - 1:
-                await record_event(
-                    "step", "budget_guardrail_triggered", session_id=self.ctx.session_id, run_id=self.ctx.run_id,
-                    details={
-                        'steps': steps, 'max_steps': self.max_steps,
-                        'requests': self.budget.requests, 'max_requests': self.budget.max_requests,
-                    },
-                    sink=self.trace,
-                )
+            self.step.details['reason'] = 'loop_bound'
             return {'loop_messages': loop_messages, 'steps': steps, 'next_route': 'fallback_decide'}
 
         if steps == 0 and self.state.followup_count == 0 and 'follow_up' in allowed_actions(self.state, self.answer):
@@ -473,8 +344,7 @@ class TurnLoop:
                 raise
             # The interview does not stop at a busy model: it goes on as planned, and the answer is graded
             # with the others.
-            await record_event("error", "agent_reason", session_id=self.ctx.session_id, run_id=self.ctx.run_id,
-                               status="error", error=exc.code, sink=self.trace)
+            self.step.error = exc.code
             self.holder['decision'] = self.deterministic_fallback_decision()
             return {'loop_messages': loop_messages, 'steps': steps, 'next_route': 'finalize'}
         loop_messages = [*loop_messages, ai_msg]
@@ -482,14 +352,11 @@ class TurnLoop:
         tool_calls = list(getattr(ai_msg, 'tool_calls', None) or [])
 
         if not tool_calls:
-            await record_event(
-                "step", "agent_reason", session_id=self.ctx.session_id, run_id=self.ctx.run_id,
-                details={'step': steps, 'route': 'fallback_decide', 'reason': 'no_tool_calls'}, sink=self.trace,
-            )
+            self.step.details['reason'] = 'no_tool_calls'
             return {'loop_messages': loop_messages, 'steps': steps, 'next_route': 'fallback_decide'}
 
         tools_used = list(payload.get('tools_used') or [])
-        names = [tc.get('name', '') for tc in tool_calls]
+        names = self.step.details['tools'] = [tc.get('name', '') for tc in tool_calls]
         if names.count(SUBMIT_DECISION_TOOL) == 1 and len(names) > 1 and self.budget.tools < self.budget.max_tools and (
                 set(names) == {SUBMIT_DECISION_TOOL, REVISE_PLAN_TOOL}):
             # Changing the plan needs no reading of results: run it now and take the decision from
@@ -507,10 +374,6 @@ class TurnLoop:
                 tool_calls = [submit]
             else:
                 loop_messages.append(self.deferred_submit(submit))
-                await record_event(
-                    "step", "agent_reason", session_id=self.ctx.session_id, run_id=self.ctx.run_id,
-                    details={'step': steps, 'route': 'agent_reason', 'tool_calls': names}, sink=self.trace,
-                )
                 return {'loop_messages': loop_messages, 'steps': steps, 'tools_used': tools_used,
                         'next_route': 'agent_reason'}
 
@@ -518,7 +381,7 @@ class TurnLoop:
             tc_id = tool_calls[0].get('id') or str(uuid4())
             tc_args = tool_calls[0].get('args') or {}
             can_retry = steps < self.max_steps and self.budget.requests < self.budget.max_requests - 1 and self.budget.remaining >= 8
-            raw_decision = doubtful = sent_back = None
+            raw_decision = doubtful = None
             try:
                 raw_decision = TurnDecision.model_validate(tc_args)
                 redacted_copy = TurnDecision.model_validate(await self.redactor.structure(raw_decision.model_dump()))
@@ -572,7 +435,8 @@ class TurnLoop:
                             'allowed_actions': sorted(allowed_actions(self.state, self.answer)),
                         }, ensure_ascii=False),
                     ))
-                    route, sent_back = 'agent_reason', err_code
+                    route = 'agent_reason'
+                    self.step.details['sent_back'] = err_code
                 elif raw_decision is not None:
                     self.holder['raw_decision'] = raw_decision
                     route = 'finalize'
@@ -581,24 +445,12 @@ class TurnLoop:
             else:
                 self.holder['raw_decision'] = raw_decision
                 route = 'finalize'
-            await record_event(
-                "step", "agent_reason", session_id=self.ctx.session_id, run_id=self.ctx.run_id,
-                details={'step': steps, 'route': route, 'tool_calls': names,
-                         **({'sent_back': sent_back} if sent_back else {})}, sink=self.trace,
-            )
             return {'loop_messages': loop_messages, 'steps': steps, 'tools_used': tools_used, 'next_route': route}
 
         if self.budget.tools >= self.budget.max_tools:
-            await record_event(
-                "step", "agent_reason", session_id=self.ctx.session_id, run_id=self.ctx.run_id,
-                details={'step': steps, 'route': 'fallback_decide', 'reason': 'tool_budget_exhausted'}, sink=self.trace,
-            )
+            self.step.details['reason'] = 'tool_budget_exhausted'
             return {'loop_messages': loop_messages, 'steps': steps, 'next_route': 'fallback_decide'}
 
-        await record_event(
-            "step", "agent_reason", session_id=self.ctx.session_id, run_id=self.ctx.run_id,
-            details={'step': steps, 'route': 'agent_tools', 'tool_calls': names}, sink=self.trace,
-        )
         return {
             'loop_messages': loop_messages,
             'steps': steps,
@@ -609,7 +461,7 @@ class TurnLoop:
     async def run_tool(self, call: dict) -> ToolMessage:
         content = await execute_action_tool(
             call.get('name', ''), call.get('args') or {}, state=self.state, ctx=self.ctx, budget=self.budget,
-            dependencies=self.d, answer=self.answer, trace=self.trace, bank_question_ids=self.bank_question_ids,
+            dependencies=self.d, answer=self.answer, bank_question_ids=self.bank_question_ids,
         )
         return ToolMessage(tool_call_id=call.get('id') or str(uuid4()), content=content)
 
@@ -638,10 +490,6 @@ class TurnLoop:
             tools_used.append(tc.get('name', ''))
             loop_messages.append(message)
 
-        await record_event(
-            "step", "agent_tools", session_id=self.ctx.session_id, run_id=self.ctx.run_id,
-            details={'tools': tools_used, 'budget_exhausted': hit_budget}, sink=self.trace,
-        )
         return {
             'loop_messages': loop_messages,
             'tools_used': tools_used,
@@ -650,7 +498,6 @@ class TurnLoop:
         }
 
     async def fallback_decide(self, payload):
-        await record_event("step", "fallback_decide", session_id=self.ctx.session_id, run_id=self.ctx.run_id, sink=self.trace)
         if self.budget.requests < self.budget.max_requests and self.budget.remaining > 3:
             instructions = await self.decision_instructions()
             try:
@@ -661,8 +508,7 @@ class TurnLoop:
                 if exc.code not in (*MODEL_AWAY, 'INVALID_MODEL_OUTPUT', 'MODEL_BUDGET_EXCEEDED',
                                     'TOOL_BUDGET_EXCEEDED', 'CONTEXT_BUDGET_EXCEEDED'):
                     raise
-                await record_event("error", "decide_fallback", session_id=self.ctx.session_id, run_id=self.ctx.run_id,
-                                   status="error", error=exc.code, sink=self.trace)
+                self.step.error = exc.code
         self.holder['raw_decision'] = self.deterministic_fallback_decision()
         return {}
 
@@ -679,8 +525,5 @@ class TurnLoop:
         elif final.action != 'end' and spent - self.state.section_started_seconds >= section_budget_seconds(self.state):
             final = advance(self.state, section=True)
         self.holder['decision'] = final
-        await record_event(
-            "step", "finalize", session_id=self.ctx.session_id, run_id=self.ctx.run_id,
-            details=await self.decision_details(final, payload), sink=self.trace,
-        )
+        self.step.details['action'] = final.action
         return {'decision': final}

@@ -1,5 +1,5 @@
 import os
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 
 
 @dataclass(frozen=True)
@@ -30,15 +30,6 @@ class PromptGuardSettings:
         )
 
 
-DEFAULT_TOKEN_BUDGETS = {
-    'prepare': 128_000,
-    'answer': 128_000,
-    'live': 64_000,
-    'finish': 256_000,
-    'coding_review': 64_000,
-}
-
-
 @dataclass(frozen=True)
 class CoreSettings:
     mode: str = 'integrated'
@@ -61,7 +52,6 @@ class CoreSettings:
     max_tools: int = 4
     council_max_requests: int = 24
     max_agent_steps: int = 4
-    token_budgets: dict[str, int] = field(default_factory=lambda: DEFAULT_TOKEN_BUDGETS.copy())
 
     @classmethod
     def from_chat_env(cls, **kwargs) -> 'CoreSettings':
@@ -72,14 +62,6 @@ class CoreSettings:
         missing = [name for name, value in chat_env.items() if not value]
         if missing:
             raise ValueError(f"Missing chat configuration: {', '.join(missing)}")
-        if 'token_budgets' not in kwargs:
-            budgets = {
-                action: int(os.getenv(f'OBSERVABILITY_{action.upper()}_TOKEN_BUDGET') or default)
-                for action, default in DEFAULT_TOKEN_BUDGETS.items()
-            }
-            if any(budget <= 0 for budget in budgets.values()):
-                raise ValueError('Observability token budgets must be positive')
-            kwargs['token_budgets'] = budgets
         if 'council_max_requests' not in kwargs and os.getenv('COUNCIL_MAX_REQUESTS', '').strip():
             value = int(os.getenv('COUNCIL_MAX_REQUESTS'))
             if value < 6:

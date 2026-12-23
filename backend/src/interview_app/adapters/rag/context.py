@@ -3,7 +3,7 @@
 from interview_core.context import FullHistoryContext, profile_documents
 from interview_core.errors import CoreError
 from interview_core.ports import ProfileSearchPort
-from interview_core.telemetry import record_event
+from interview_core.telemetry import record_error
 
 
 def _key(chunk):
@@ -28,8 +28,7 @@ class RetrievedContext:
                     raise
                 # Per-answer retrieval only refreshes context. When embeddings are rate limited,
                 # keep the CV/JD chunks selected during preparation instead of rejecting the turn.
-                await record_event("error", "context_retrieval_fallback", session_id=ctx.session_id,
-                                   run_id=ctx.run_id, status="error", error=exc.code)
+                record_error("context_retrieval_fallback", exc)
                 hits = []
         # The chunks the current question cites come first, so a follow-up still sees the
         # passage the question was built on (e.g. a README section retrieval does not cover).

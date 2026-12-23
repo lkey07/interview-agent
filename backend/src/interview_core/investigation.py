@@ -24,7 +24,7 @@ from .contracts import (
 )
 from .prompt_guard import neutralize_injection
 from .prompting import prompt
-from .telemetry import record_event, span
+from .telemetry import span
 
 MAX_STEPS = 8
 MAX_FINDINGS = 4
@@ -226,7 +226,6 @@ async def investigate(state, framework, bundle, ctx, budget, settings, dependenc
                                  for c in framework.competencies],
                 'job_description': text.get('jd', '')[:3000], 'cv': text.get('cv', '')[:4000],
             }, budget)
-    except Exception as exc:
-        await record_event('error', 'investigate_code', session_id=ctx.session_id, run_id=ctx.run_id, status='error',
-                           error=getattr(exc, 'code', None) or type(exc).__name__, sink=dependencies.trace)
+    except Exception:
+        pass  # The span keeps the reason.
     return await investigator.evidence() if investigator else ([], {})

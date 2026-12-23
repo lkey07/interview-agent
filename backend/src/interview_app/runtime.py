@@ -26,7 +26,6 @@ from interview_app.adapters.rag.vector import ScopedProfileSearch, VectorGateway
 from interview_app.adapters.storage.memory_store import PostgresMemoryStore
 from interview_app.adapters.storage.postgres import PostgresSessionStore
 from interview_app.adapters.storage.trace import SqlTraceStore
-from interview_app.adapters.storage.trace_store import PostgresTraceSink
 from interview_app.database import upgrade
 from interview_app.features.feedback import InterviewFeedbackService
 from interview_app.features.interview_kb.wiring import build_kb_runtime
@@ -41,7 +40,6 @@ from interview_core.config import CoreSettings, PromptGuardSettings
 from interview_core.errors import CoreError
 from interview_core.llm import LLMClient
 from interview_core.prompt_guard import OnnxPromptGuard
-from interview_core.telemetry import set_active_sink
 
 logger = get_logger(__name__)
 
@@ -154,20 +152,12 @@ def build_app():
     store = PostgresSessionStore(engine)
     memory = PostgresMemoryStore(engine)
     signals_store = QuestionSignalsStore(vector_store=question_store)
-    trace = PostgresTraceSink(engine)
-    set_active_sink(trace)
     feedback_model = LLMClient(replace(settings, request_timeout=max(60.0, settings.request_timeout)))
-    feedback = InterviewFeedbackService(
-        feedback_model,
-        signals_store=signals_store,
-        settings=settings,
-        trace=trace,
-    )
+    feedback = InterviewFeedbackService(feedback_model, signals_store=signals_store, settings=settings)
     identity = LocalIdentity(require_strong_secret=True)
     source = IngestedSourcePort(engine)
     search = ScopedProfileSearch(source, VectorGateway(vector_store))
     readmes = ReadmeRepository(engine, store)
-    # The live per-turn view is a separate channel from ``trace`` above.
     try:
         turn_store = SqlTraceStore(engine)
     except Exception:
@@ -192,7 +182,6 @@ def build_app():
         memory=memory,
         feedback=feedback,
         context=RetrievedContext(search),
-        trace=trace,
         turn_trace=LoggingTraceSink(turn_store),
         prompt_guard=prompt_guard,
         settings=settings,

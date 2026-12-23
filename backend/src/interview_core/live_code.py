@@ -32,7 +32,6 @@ from .privacy import Redactor
 from .prompt_guard import blocked_user_message, wrap_candidate_response
 from .prompting import structured
 from .sessions import elapsed, stop_clock
-from .telemetry import record_event
 from .turn_loop import GuardBlockResult
 
 # How long each step may take in 45 minutes for one problem; other lengths are in proportion.
@@ -264,9 +263,8 @@ class LiveCodeTurn:
         if verdict is None or not verdict.blocked:
             return None
         reason = verdict.reason or 'prompt_injection'
-        await record_event('step', 'guard', session_id=self.ctx.session_id, run_id=self.ctx.run_id,
-                           details={'blocked': True, 'reason': reason, 'answer': self.text}, sink=self.d.trace)
-        return GuardBlockResult(blocked=True, reason=reason, message=blocked_user_message(reason, self.language))
+        return GuardBlockResult(reason=reason, message=blocked_user_message(reason, self.language), text=self.text,
+                                score=verdict.malicious_score, threshold=verdict.threshold)
 
     def hear(self, kind: Literal['answer', 'thinking']) -> None:
         if self.body.event == 'say' and self.text.strip():
@@ -304,11 +302,8 @@ class LiveCodeTurn:
             'certainly_to_you': self.body.asked or task.step != 'code',
             'asks_for_help_with_the_code': wants_help,
         }
-        reading = await structured(self.d.model, 'live_turn', data, LiveReading, self.settings, self.within(seconds),
-                                   Redactor(self.d.privacy))
-        await record_event('step', 'live_reading', session_id=self.ctx.session_id, run_id=self.ctx.run_id,
-                           details={'step': task.step, **reading.model_dump()}, sink=self.d.trace)
-        return reading
+        return await structured(self.d.model, 'live_turn', data, LiveReading, self.settings, self.within(seconds),
+                                Redactor(self.d.privacy))
 
     def note(self, reading: LiveReading) -> None:
         """Keep what the grade is based on."""

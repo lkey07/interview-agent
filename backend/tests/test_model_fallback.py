@@ -36,8 +36,8 @@ def _fresh_cooldowns(monkeypatch):
 def test_overload_switches_to_the_fallback_model():
     primary, fallback = _Provider("primary", [OVERLOADED]), _Provider("fallback", [])
     client = LLMClient(provider=primary, fallback_providers=[fallback])
-    result = asyncio.run(client._invoke(lambda p: p, [], Budget(max_requests=8)))
-    assert result["parsed"] == {"ok": "fallback"}
+    result, model = asyncio.run(client._invoke(lambda p: p, [], Budget(max_requests=8)))
+    assert result["parsed"] == {"ok": "fallback"} and model == "fallback-0"
     assert (primary.calls, fallback.calls) == (1, 1)
 
 
@@ -77,7 +77,7 @@ PER_DAY = Exception("429 RESOURCE_EXHAUSTED {'retryDelay': '65767s'}")
 def test_busy_models_are_asked_again_when_the_provider_says_so(waits):
     primary, fallback = _Provider("primary", [PER_MINUTE]), _Provider("fallback", [PER_DAY] * 9)
     client = LLMClient(provider=primary, fallback_providers=[fallback])
-    result = asyncio.run(client._invoke(lambda p: p, [], Budget(max_requests=8)))
+    result, _ = asyncio.run(client._invoke(lambda p: p, [], Budget(max_requests=8)))
     assert result["parsed"] == {"ok": "primary"}
     assert waits == [37] and (primary.calls, fallback.calls) == (2, 1)
 

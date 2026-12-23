@@ -458,12 +458,10 @@ function CompetencyCard({
 
 export function InterviewReport({
   report,
-  sessionId,
   onRegrade,
   answerAgain,
 }: {
   report: CoreReport;
-  sessionId: string;
   onRegrade: () => void;
   /** Lets each question be answered again; left out where that is not possible. */
   answerAgain?: Omit<
@@ -739,7 +737,6 @@ export function InterviewReport({
             <div className="[&>section]:bg-surface">
               <PracticeSchedulerCard
                 defaultCollapsed
-                sessionId={sessionId}
                 targetRole=""
                 weakCompetencies={plan.priority_competencies.map(titleOf)}
                 improvementPlan={[

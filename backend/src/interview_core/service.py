@@ -1,10 +1,8 @@
 import asyncio
-import logging
-import time
 from collections.abc import Callable
 from contextlib import suppress
 from dataclasses import dataclass
-from uuid import NAMESPACE_URL, uuid4, uuid5
+from uuid import uuid4
 
 from .answers import answers_question
 from .config import CoreSettings
@@ -21,7 +19,7 @@ from .contracts import (
 from .errors import CoreError
 from .fact_checking import TIMEOUT_S as FACT_CHECK_TIMEOUT_S
 from .live_code import live_view
-from .observability import RUN_ACTIONS, RunMeasurement
+from .observability import observe
 from .ports import (
     NOTHING_PRINTED,
     SANDBOX_BUSY,
@@ -39,23 +37,15 @@ from .ports import (
     PromptGuardPort,
     ReadmePort,
     ReferencePort,
+    RunStore,
     SessionStore,
     SourcePort,
     TraceSink,
     UsagePort,
 )
 from .sessions import elapsed, fingerprint, stop_clock
-from .telemetry import (
-    TraceView,
-    span,
-    start_event_collection,
-    start_trace_scope,
-    stop_event_collection,
-    stop_trace_scope,
-    trace_scope,
-)
-
-logger = logging.getLogger(__name__)
+from .telemetry import TraceView, span, trace_scope
+from .turn_loop import GuardBlockResult
 
 # Each question of a finished interview can be answered again this often.
 MAX_RETRIES = 3
@@ -70,7 +60,6 @@ class CoreDependencies:
     knowledge: KnowledgePort | None = None
     grader: GradingPort | None = None
     model: ModelPort | None = None
-    trace: TraceSink | None = None
     context: ContextPort | None = None
     memory: MemoryPort | None = None
     feedback: FeedbackPort | None = None
@@ -83,8 +72,9 @@ class CoreDependencies:
     # Results of the coding exercises older interviews had, by session.
     past_coding: Callable[[str], list[dict]] | None = None
     coding_sandbox: CodingSandboxPort | None = None
-    # Receives the live per-turn spans (and may offer ``read``, see ports.TraceReader). Separate
-    # from ``trace``, which gets one event per operation for usage accounting.
+    # The runs of the monitoring page.
+    runs: RunStore | None = None
+    # The steps a candidate sees while their answer is read (and may offer ``read``, see ports.TraceReader).
     turn_trace: TraceSink | None = None
     prompt_guard: PromptGuardPort | None = None
     usage: UsagePort | None = None
@@ -112,8 +102,7 @@ class CoreService:
         # Leave time to commit the receipt before the operation lease expires.
         return total - min(5, total / 4)
 
-    def view(self, state, *, blocked: bool = False, block_reason: str | None = None,
-             block_message: str | None = None):
+    def view(self, state, refused: GuardBlockResult | None = None):
         preview = None
         decision = state.last_decision
         utterance = state.pending_question
@@ -164,7 +153,8 @@ class CoreService:
                            citations=citations, transcript=state.transcript,
                            plan_change_count=len(state.plan_changes),
                            plan_changes=state.plan_changes if state.status == 'COMPLETED' else [],
-                           blocked=blocked, block_reason=block_reason, block_message=block_message,
+                           blocked=refused is not None, block_reason=refused and refused.reason,
+                           block_message=refused and refused.message,
                            kind=state.config.kind, live=live_view(state, now),
                            **self._practice_view(state, asking))
 
@@ -198,100 +188,37 @@ class CoreService:
                 await op.commit(state, result)
                 return result
 
-    async def _mutate(self, principal, sid, action, body, key, callback, *, timeout=None,
-                      view_extra: dict | None = None, any_revision=False):
+    async def _mutate(self, principal, sid, action, body, key, callback, *, timeout=None, any_revision=False):
+        """Change a session once. ``callback`` returns an HTTP status, an answer it refused, or nothing."""
         expected = None if any_revision else body.expected_revision
-        save_run = getattr(self.d.store, 'save_observability_run', None)
-        measurement = None
-        collected = []
-        try:
-            async with self.d.store.operation(principal.owner_id, sid, action, key, fingerprint(body), expected) as op:
-                if op.cached_result:
-                    return op.cached_result
-                state = op.state
-                before = state.model_copy(deep=True)
-                started = time.monotonic()
-                ctx = CallContext(owner_id=principal.owner_id, session_id=sid, run_id=str(uuid4()),
-                                  operation_id=op.operation_id, turn_id=getattr(body, 'client_turn_id', None))
-                if save_run and action in RUN_ACTIONS and not (
-                    (action == 'finish' and state.status == 'COMPLETED')
-                    or (action == 'prepare' and state.status != 'PREPARING')
-                ):
-                    # Preparation and grading are logical runs that can span several requests.
-                    run_id = ctx.run_id if action in ('answer', 'live') else str(uuid5(NAMESPACE_URL, f'interview-agent/{action}/{sid}'))
-                    measurement = RunMeasurement(
-                        run_id, action, time.time(), token_budget=self.settings.token_budgets[action],
-                    )
-                    ctx = ctx.model_copy(update={'run_id': run_id})
-                work_timeout = self._work_timeout(timeout) if timeout else self.work_timeout
-                deadline = asyncio.get_running_loop().time() + work_timeout
-                # Turn trace, beside the event collection below. Spans are only opened for work
-                # that really runs: a replayed receipt returned above.
-                with trace_scope(ctx, self.d.turn_trace, deadline=deadline):
-                    async with span('step', action):
-                        collected, collector_token = start_event_collection()
-                        scope_token = start_trace_scope(user_id=principal.owner_id, session_id=sid, run_id=ctx.run_id)
-                        try:
-                            async with asyncio.timeout(work_timeout):
-                                status = await callback(state, ctx)
-                        except TimeoutError:
-                            if action == 'finish' and before.status == 'FINISHING':
-                                # Closing was already committed; return its revision even if the
-                                # outer deadline fires before the provider's own timeout handler.
-                                state = before
-                                state.warnings = ['GRADING_PENDING']
-                                status = 202
-                            else:
-                                raise CoreError('DEPENDENCY_TIMEOUT', status=503, retryable=True, run_id=ctx.run_id) from None
-                        finally:
-                            stop_trace_scope(scope_token)
-                            stop_event_collection(collector_token)
-                        if action == 'live' and not any(event.kind == 'model_call' for event in collected):
-                            measurement = None  # A thought that was only written down is no run of the agent.
-                        if measurement:
-                            measurement.error_code = None
-                            if status == 202:
-                                measurement.status = 'pending'
-                            elif any(event.name == 'guard' and event.details.get('blocked') for event in collected):
-                                measurement.status = 'blocked'
-                            elif action == 'finish' and 'GRADING_UNAVAILABLE' in state.warnings:
-                                measurement.status, measurement.error_code = 'error', 'GRADING_UNAVAILABLE'
-                            else:
-                                measurement.status = 'success'
-                        state.revision = op.base_revision + 1
-                        result = CommandResult(
-                            http_status=status or 200,
-                            body=self.view(state, **(view_extra or {})).model_dump(mode='json'),
-                        )
-                        await op.commit(state, result)
-                        if self.d.trace:
-                            from .telemetry import TraceEvent
-                            # Logging must not invalidate an already committed operation.
-                            try:
-                                await self.d.trace.emit(TraceEvent(user_id=principal.owner_id, session_id=sid, run_id=ctx.run_id, node=action,
-                                                                  status='ok', duration_ms=(time.monotonic() - started) * 1000))
-                            except Exception:
-                                pass
-                return result
-        except asyncio.CancelledError:
-            if measurement:
-                measurement.status, measurement.error_code = 'error', 'REQUEST_CANCELLED'
-            raise
-        except CoreError as exc:
-            if measurement:
-                measurement.status, measurement.error_code = 'error', exc.code
-            raise
-        except Exception:
-            if measurement:
-                measurement.status, measurement.error_code = 'error', 'INTERNAL_ERROR'
-            raise
-        finally:
-            if measurement:
-                try:
-                    ended_at = measurement.started_at + (time.monotonic() - started)
-                    await save_run(principal.owner_id, sid, measurement.summarize(collected, ended_at))
-                except Exception:
-                    logger.warning('Could not persist observability run', exc_info=True)
+        async with (observe(self.d.runs, principal.owner_id, sid, action) as run,
+                    self.d.store.operation(principal.owner_id, sid, action, key, fingerprint(body), expected) as op):
+            if op.cached_result:
+                return op.cached_result
+            state = op.state
+            ctx = CallContext(owner_id=principal.owner_id, session_id=sid, run_id=str(uuid4()),
+                              operation_id=op.operation_id, turn_id=getattr(body, 'client_turn_id', None))
+            work_timeout = self._work_timeout(timeout) if timeout else self.work_timeout
+            deadline = asyncio.get_running_loop().time() + work_timeout
+            # Only work that really runs has steps: a replayed receipt returned above.
+            with trace_scope(ctx, self.d.turn_trace, deadline=deadline):
+                async with span('step', action):
+                    try:
+                        async with asyncio.timeout(work_timeout):
+                            outcome = await callback(state, ctx)
+                    except TimeoutError:
+                        raise CoreError('DEPENDENCY_TIMEOUT', status=503, retryable=True, run_id=ctx.run_id) from None
+                    refused = outcome if isinstance(outcome, GuardBlockResult) else None
+                    if refused:
+                        run.status, run.blocked = 'blocked', {'text': refused.text, 'reason': refused.reason,
+                                                              'score': refused.score, 'threshold': refused.threshold}
+                    elif outcome == 202:
+                        run.status = 'pending'
+                    state.revision = op.base_revision + 1
+                    result = CommandResult(http_status=200 if refused else outcome or 200,
+                                           body=self.view(state, refused).model_dump(mode='json'))
+                    await op.commit(state, result)
+            return result
 
     async def start(self, principal, sid, body, key):
         from .interviewing import InterviewWorkflow
@@ -343,13 +270,11 @@ class CoreService:
         from .contracts import Turn
         from .interviewing import InterviewWorkflow
         from .practice import redo_point
-        from .telemetry import span
         if body.input_mode == 'voice':
             # Speech input needs its own consent. Adapters that do not track it allow it.
             check = getattr(self.d.privacy, 'check_speech_consent', None)
             if check is not None and not await check(principal):
                 raise CoreError('SPEECH_CONSENT_REQUIRED', status=403)
-        view_extra: dict = {}
 
         async def apply(state, ctx):
             if state.status != 'ACTIVE' or not state.current_question or state.live:
@@ -362,7 +287,7 @@ class CoreService:
             if body.input_mode == 'voice':
                 # The answer was transcribed before it was sent (by the browser, or by the speech
                 # route, which traces its own provider call); the turn trace shows that step.
-                async with span('tool_call', 'speech_to_text', details={'source': 'client_transcript'}):
+                async with span('tool_call', 'speech_to_text'):
                     pass
             user_turn = Turn(turn_id=body.client_turn_id, role='user',
                              question_id=body.answer_to_question_id, text=answer,
@@ -370,7 +295,7 @@ class CoreService:
             point = redo_point(state) if state.config.mode == 'practice' else None
             budget = self.budget(min(TURN_TIMEOUT_S, self.settings.timeout))
             budget.request_timeout = TURN_REQUEST_TIMEOUT_S
-            block_result = await InterviewWorkflow(self.settings, self.d).answer(
+            refused = await InterviewWorkflow(self.settings, self.d).answer(
                 state, answer, ctx, budget, user_turn=user_turn,
             )
             if body.input_mode == 'voice' and body.timing and any(
@@ -379,11 +304,8 @@ class CoreService:
             if point is not None and any(t.turn_id == user_turn.turn_id for t in state.transcript):
                 # Only the last answer can be taken back, and only while the interview goes on.
                 state.redo_point = point if state.status == 'ACTIVE' else None
-            if block_result is not None and block_result.blocked:
-                view_extra['blocked'] = True
-                view_extra['block_reason'] = block_result.reason
-                view_extra['block_message'] = block_result.message
-        return await self._mutate(principal, sid, 'answer', body, key, apply, view_extra=view_extra)
+            return refused
+        return await self._mutate(principal, sid, 'answer', body, key, apply)
 
     async def live(self, principal, sid, body, key):
         """Something happened in a live-coding interview: speech, finished code, or a silence."""
@@ -391,7 +313,6 @@ class CoreService:
         check = getattr(self.d.privacy, 'check_speech_consent', None)
         if check is not None and not await check(principal):
             raise CoreError('SPEECH_CONSENT_REQUIRED', status=403)
-        view_extra: dict = {}
 
         async def apply(state, ctx):
             if state.status != 'ACTIVE' or not state.live:
@@ -402,10 +323,8 @@ class CoreService:
                 raise CoreError('MODEL_UNAVAILABLE', status=503, retryable=True)
             budget = self.budget()
             text = await self.d.privacy.redact_text(body.text)
-            blocked = await LiveCodeTurn(self.settings, self.d, state, body, text, ctx, budget).run()
-            if blocked is not None:
-                view_extra.update(blocked=True, block_reason=blocked.reason, block_message=blocked.message)
-        return await self._mutate(principal, sid, 'live', body, key, apply, any_revision=True, view_extra=view_extra)
+            return await LiveCodeTurn(self.settings, self.d, state, body, text, ctx, budget).run()
+        return await self._mutate(principal, sid, 'live', body, key, apply, any_revision=True)
 
     async def live_run(self, principal, sid, body, key):
         """Run the candidate's program. It takes seconds, so the interview goes on meanwhile."""
@@ -532,31 +451,15 @@ class CoreService:
                     operation_id = op.operation_id
 
                 # Run LLM grading outside the store/DB lock, so the session can be read meanwhile.
-                save_run = getattr(self.d.store, 'save_observability_run', None)
-                run_id = str(uuid5(NAMESPACE_URL, f'interview-agent/finish/{sid}'))
-                ctx = CallContext(
-                    owner_id=principal.owner_id,
-                    session_id=sid,
-                    run_id=run_id,
-                    operation_id=operation_id,
-                    turn_id=getattr(body, 'client_turn_id', None),
-                )
-                measurement = (
-                    RunMeasurement(run_id, 'finish', time.time(), token_budget=self.settings.token_budgets['finish'])
-                    if save_run else None
-                )
-                started = time.monotonic()
-                collected = []
+                ctx = CallContext(owner_id=principal.owner_id, session_id=sid, run_id=str(uuid4()), operation_id=operation_id)
                 # Facts are checked first, so grading keeps the time it had.
                 total = self.settings.timeout + FACT_CHECK_TIMEOUT_S
                 work_timeout = self._work_timeout(total)
                 deadline = asyncio.get_running_loop().time() + work_timeout
                 before = snapshot.model_copy(deep=True)
-                try:
+                async with observe(self.d.runs, principal.owner_id, sid, 'finish') as run:
                     with trace_scope(ctx, self.d.turn_trace, deadline=deadline):
                         async with span('step', 'finish'):
-                            collected, collector_token = start_event_collection()
-                            scope_token = start_trace_scope(user_id=principal.owner_id, session_id=sid, run_id=run_id)
                             try:
                                 async with asyncio.timeout(work_timeout):
                                     status = await AssessmentService(self.settings, self.d).finish(
@@ -568,9 +471,6 @@ class CoreService:
                                 snapshot = before
                                 snapshot.warnings = ['GRADING_PENDING']
                                 status = 202
-                            finally:
-                                stop_trace_scope(scope_token)
-                                stop_event_collection(collector_token)
 
                     # Merge only grading outputs onto the latest committed state so other changes stay intact.
                     async with self.d.store.operation(principal.owner_id, sid, 'finish', key, fp, None) as op:
@@ -586,14 +486,10 @@ class CoreService:
                             state.part_coverage = snapshot.part_coverage
                         else:
                             status = 200
-                        if measurement:
-                            measurement.error_code = None
-                            if status == 202:
-                                measurement.status = 'pending'
-                            elif 'GRADING_UNAVAILABLE' in state.warnings:
-                                measurement.status, measurement.error_code = 'error', 'GRADING_UNAVAILABLE'
-                            else:
-                                measurement.status = 'success'
+                        if status == 202:
+                            run.status = 'pending'
+                        elif 'GRADING_UNAVAILABLE' in state.warnings:
+                            run.fail('GRADING_UNAVAILABLE')
                         state.revision = op.base_revision + 1
                         result = CommandResult(
                             http_status=status or 200,
@@ -601,37 +497,9 @@ class CoreService:
                         )
                         await op.commit(state, result)
 
-                    if state.status == 'COMPLETED' and self.d.on_graded:
-                        self.d.on_graded(principal.owner_id)
-                    if self.d.trace:
-                        from .telemetry import TraceEvent
-                        try:
-                            await self.d.trace.emit(TraceEvent(
-                                user_id=principal.owner_id, session_id=sid, run_id=run_id, node='finish',
-                                status='ok', duration_ms=(time.monotonic() - started) * 1000,
-                            ))
-                        except Exception:
-                            pass
-                    return result
-                except asyncio.CancelledError:
-                    if measurement:
-                        measurement.status, measurement.error_code = 'error', 'REQUEST_CANCELLED'
-                    raise
-                except CoreError as exc:
-                    if measurement:
-                        measurement.status, measurement.error_code = 'error', exc.code
-                    raise
-                except Exception:
-                    if measurement:
-                        measurement.status, measurement.error_code = 'error', 'INTERNAL_ERROR'
-                    raise
-                finally:
-                    if measurement:
-                        try:
-                            ended_at = measurement.started_at + (time.monotonic() - started)
-                            await save_run(principal.owner_id, sid, measurement.summarize(collected, ended_at))
-                        except Exception:
-                            logger.warning('Could not persist observability run', exc_info=True)
+                if state.status == 'COMPLETED' and self.d.on_graded:
+                    self.d.on_graded(principal.owner_id)
+                return result
         finally:
             if not session_lock.locked() and self._grading_locks.get(sid) is session_lock:
                 self._grading_locks.pop(sid, None)

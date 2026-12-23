@@ -187,7 +187,7 @@ def test_grading_saves_the_requirements_of_the_sessions_job_description():
         memories = InMemoryCandidateMemoryStore()
         council = GradingCouncil(ScriptedModerator(), SimpleNamespace(timeout=30), models=graders())
         deps = SimpleNamespace(grader=council, privacy=NoopPrivacy(),
-                               memory=memories, clock=SimpleNamespace(now=lambda: 1_800_000_000), trace=None)
+                               memory=memories, clock=SimpleNamespace(now=lambda: 1_800_000_000))
         ctx = CallContext(owner_id=state.owner_id, session_id=state.session_id, run_id="run", operation_id="op")
         await AssessmentService(SimpleNamespace(), deps).finish(state, ctx, Budget(max_tools=4, timeout=60))
         return await memories.memory_read(state.owner_id)

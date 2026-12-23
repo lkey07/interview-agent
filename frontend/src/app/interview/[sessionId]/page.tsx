@@ -1154,7 +1154,6 @@ export default function InterviewSessionPage({
                     <>
                       <InterviewReport
                         report={report}
-                        sessionId={sessionId}
                         onRegrade={() => {
                           setReport(null);
                           void control('finish');

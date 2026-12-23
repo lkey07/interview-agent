@@ -30,7 +30,7 @@ from interview_core.config import CoreSettings
 from interview_core.contracts import CallContext, SessionConfig, SessionState
 from interview_core.llm import Budget, LLMClient
 from interview_core.planning import PreparationWorkflow
-from interview_core.telemetry import MemoryTraceSink
+from interview_core.telemetry import collect_events
 
 PAIRS = json.loads((Path(__file__).parent / "pairs.json").read_text(encoding="utf-8"))
 MINUTES = 45
@@ -61,21 +61,22 @@ def mentioned(subjects: dict[str, str], questions: list[str]) -> list[str]:
 
 
 async def prepare(key, settings, model, knowledge) -> dict:
-    pair, trace = PAIRS[key], MemoryTraceSink()
+    pair = PAIRS[key]
     state = SessionState(session_id=key, owner_id="eval", config=SessionConfig(
         cv_id="cv", jd_id="jd", role=pair["role"], level=pair["level"], language=pair["language"],
         duration_min=MINUTES, consent_ref="eval"))
-    deps = SimpleNamespace(source=sources(pair), knowledge=knowledge, model=model, privacy=Privacy(), trace=trace)
+    deps = SimpleNamespace(source=sources(pair), knowledge=knowledge, model=model, privacy=Privacy())
     budget, started = Budget(timeout=240, max_requests=16, max_tools=15), time.time()
-    await PreparationWorkflow(settings, deps).prepare(
-        state, CallContext(owner_id="eval", session_id=key, run_id="r", operation_id="o"), budget)
+    with collect_events() as events:
+        await PreparationWorkflow(settings, deps).prepare(
+            state, CallContext(owner_id="eval", session_id=key, run_id="r", operation_id="o"), budget)
     questions = [{"text": q.text, "topic": state.scenario_topics.get(q.competency_id, q.competency_id),
                   "bank": q.source != "generated", "about": q.source_refs[0].quote if q.source_refs else None,
                   "answer_points": state.answer_points.get(q.question_id, [])} for q in state.scenario.questions]
     evidence = [[item.competency_id, item.strength, item.source_ref.quote] for item in state.profile.evidence_in_cv]
     return {"pair": key, "questions": questions, "evidence": evidence, "warnings": state.warnings, "calls": budget.requests,
             "seconds": round(time.time() - started, 1),
-            "rejected": [event.details for event in trace.events if event.name == "question_rejected"]}
+            "rejected": [event.details for event in events if event.name == "question_rejected"]}
 
 
 async def run(keys, concurrency) -> list[dict]:

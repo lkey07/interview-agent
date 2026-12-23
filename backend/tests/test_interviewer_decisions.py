@@ -68,7 +68,7 @@ class _Clock:
 class _Deps:
     def __init__(self, model):
         self.model, self.privacy, self.clock = model, _Privacy(), _Clock()
-        self.context, self.trace = FullHistoryContext(), None
+        self.context = FullHistoryContext()
 
 
 def _state(answer, language="en"):

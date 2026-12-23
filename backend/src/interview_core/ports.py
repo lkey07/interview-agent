@@ -135,12 +135,22 @@ class ContextPort(Protocol):
     async def build(self, state: SessionState, ctx: CallContext, budget) -> list[BaseMessage]: ...
 
 
+class RunStore(Protocol):
+    """Keeps the runs of the monitoring page (observability.Run)."""
+    async def save(self, owner_id: str, session_id: str, run) -> None: ...
+    async def overview(self, days: int, offset_min: int) -> dict: ...
+    async def page(self, days: int, offset_min: int, *, show: str, action: str | None, session_id: str | None,
+                   page: int) -> dict: ...
+    async def get(self, run_id: int) -> dict | None: ...
+
+
 class TraceSink(Protocol):
+    """Gets the start and the end of every span of a turn while it runs."""
     async def emit(self, event) -> None: ...
 
 
 class TraceReader(Protocol):
-    """Optional capability of a turn-trace sink: read back one turn's display events by cursor.
+    """Optional capability of such a sink: read back one turn's display events by cursor.
 
     A sink that stores events should also offer ``async delete_owner(owner_id)``, called when
     the account is deleted.

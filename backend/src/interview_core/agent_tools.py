@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import json
-import time
 from typing import Any, Literal
 
 from langchain_core.tools import StructuredTool
@@ -19,7 +18,7 @@ from .plan import PlanRejected, RevisePlanArgs, revise_plan, upcoming
 from .privacy import Redactor
 from .sessions import elapsed
 from .sources import validate_bank
-from .telemetry import record_event, span
+from .telemetry import span
 
 SUBMIT_DECISION_TOOL = 'submit_decision'
 REVISE_PLAN_TOOL = 'revise_plan'
@@ -82,24 +81,19 @@ async def execute_action_tool(
     budget,
     dependencies,
     answer: str,
-    trace=None,
     bank_question_ids: set[str] | None = None,
 ) -> str:
     """Execute one action tool under budget, scope, PII redaction, truncation, and telemetry."""
     # The name comes from the model, so the turn trace only repeats names of known tools.
-    async with span('tool_call', name if name in _TRACED_TOOLS else 'unknown_tool') as handle:
+    async with span('tool_call', name if name in _TRACED_TOOLS else 'unknown_tool') as step:
         return await _run_action_tool(
-            name, args, handle=handle, state=state, ctx=ctx, budget=budget,
-            dependencies=dependencies, answer=answer, trace=trace,
+            name, args, step=step, state=state, ctx=ctx, budget=budget,
+            dependencies=dependencies, answer=answer,
             bank_question_ids=bank_question_ids if bank_question_ids is not None else set(),
         )
 
 
-async def _run_action_tool(name, args, *, handle, state, ctx, budget, dependencies, answer, trace,
-                           bank_question_ids) -> str:
-    started = time.monotonic()
-    status = 'ok'
-    error_text: str | None = None
+async def _run_action_tool(name, args, *, step, state, ctx, budget, dependencies, answer, bank_question_ids) -> str:
     redactor = Redactor(dependencies.privacy)
 
     try:
@@ -155,14 +149,11 @@ async def _run_action_tool(name, args, *, handle, state, ctx, budget, dependenci
                 payload = {'ok': True, 'upcoming_question_ids': [q.question_id for q in upcoming(state)],
                            'allowed_actions': sorted(allowed_actions(state, answer))}
             except PlanRejected as exc:
-                status, error_text = 'error', 'PLAN_REJECTED'
-                handle.fail(error_text)
-                payload = {'error': 'PLAN_REJECTED', 'message': str(exc)}
+                step.error = 'PLAN_REJECTED'
+                payload = {'error': step.error, 'message': str(exc)}
         else:
-            status = 'error'
-            error_text = 'UNKNOWN_TOOL'
-            handle.fail(error_text)
-            payload = {'error': 'UNKNOWN_TOOL', 'tool': name}
+            step.error = 'UNKNOWN_TOOL'
+            payload = {'error': step.error, 'tool': name}
 
         redacted = await redactor.structure(payload)
         serialized = json.dumps(redacted, ensure_ascii=False)
@@ -170,26 +161,11 @@ async def _run_action_tool(name, args, *, handle, state, ctx, budget, dependenci
             serialized = serialized[:MAX_OUTPUT_CHARS - 3] + '...'
         return serialized
     except CoreError as exc:
-        status = 'error'
-        error_text = exc.code
         if exc.code in _FATAL_ERRORS:
             raise
-        # Reported to the model as a result, so the turn trace has to be told it failed.
-        handle.fail(exc.code)
+        # Reported to the model as a result, so the trace has to be told it failed.
+        step.error = exc.code
         return json.dumps({'error': exc.code}, ensure_ascii=False)
     except ValidationError as exc:
-        status = 'error'
-        error_text = 'INVALID_TOOL_ARGS'
-        handle.fail(error_text)
-        return json.dumps({'error': 'INVALID_TOOL_ARGS', 'detail': str(exc)[:300]}, ensure_ascii=False)
-    finally:
-        await record_event(
-            'tool_call',
-            name,
-            session_id=ctx.session_id,
-            run_id=ctx.run_id,
-            status=status,
-            duration_ms=(time.monotonic() - started) * 1000,
-            error=error_text,
-            sink=trace,
-        )
+        step.error = 'INVALID_TOOL_ARGS'
+        return json.dumps({'error': step.error, 'detail': str(exc)[:300]}, ensure_ascii=False)

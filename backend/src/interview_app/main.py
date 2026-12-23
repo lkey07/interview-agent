@@ -52,6 +52,7 @@ from .adapters.storage.memory_store import (
     PostgresMemoryStore,
 )
 from .adapters.storage.postgres import PostgresSessionStore
+from .adapters.storage.runs import RunStore
 from .api.auth import register_auth_routes
 from .api.memory import register_memory_routes
 from .database import upgrade
@@ -66,7 +67,7 @@ from .features.feedback import InterviewFeedbackService
 from .features.knowledge.signals import QuestionSignalsStore
 from .features.speech.api import register_speech_routes
 from .features.speech.settings import SpeechSettings, describe
-from .usage_reconciliation import usage_lifespan
+from .retention import lifespan
 
 
 class IntakePort(Protocol):
@@ -93,6 +94,8 @@ def _delete_pg_owner_artifacts_sync(engine, owner_id: str) -> None:
     from sqlalchemy import text
 
     with engine.begin() as db:
+        # The coach also runs after its interview is deleted, so not every run went with a session.
+        db.execute(text("DELETE FROM interview_runs WHERE owner_id = :owner_id"), {"owner_id": owner_id})
         if db.execute(text("SELECT to_regclass('public.langchain_pg_embedding')")).scalar():
             db.execute(
                 text("DELETE FROM langchain_pg_embedding WHERE cmetadata->>'owner_id' = :owner_id"),
@@ -182,7 +185,6 @@ def create_application(
     memory: MemoryPort | None = None,
     feedback: FeedbackPort | None = None,
     context: ContextPort | None = None,
-    trace: TraceSink | None = None,
     turn_trace: TraceSink | None = None,
     prompt_guard: PromptGuardPort | None = None,
     settings: CoreSettings | None = None,
@@ -240,12 +242,13 @@ def create_application(
 
     dependencies = CoreDependencies(
         store=store, privacy=privacy, clock=clock, source=source,
-        knowledge=knowledge, model=model, grader=grader, context=context, trace=trace,
-        memory=memory, feedback=feedback, readme=readme, code=code, reference=reference, turn_trace=turn_trace,
+        knowledge=knowledge, model=model, grader=grader, context=context,
+        memory=memory, feedback=feedback, readme=readme, code=code, reference=reference,
+        runs=RunStore(pg_engine) if pg_engine is not None else None, turn_trace=turn_trace,
         prompt_guard=prompt_guard, usage=usage,
     )
     service = CoreService(settings, dependencies)
-    app = FastAPI(title="Interview Agent Backend", version="0.1.0", lifespan=partial(usage_lifespan, store, settings, memory=memory))
+    app = FastAPI(title="Interview Agent Backend", version="0.1.0", lifespan=partial(lifespan, pg_engine, memory))
     app.mount("/core", create_core_app(settings, service, identity))
     catalog = getattr(getattr(kb, "service", None), "catalog", None) or getattr(knowledge, "catalog", None)
     register_memory_routes(
@@ -253,7 +256,6 @@ def create_application(
         memory_store=memory,
         identity=identity,
         clock=clock,
-        trace=trace,
         catalog=catalog,
     )
 
@@ -266,8 +268,6 @@ def create_application(
             await delete_mem_all(owner_id)
         else:
             await memory.memory_delete(owner_id)
-        if trace is not None and hasattr(trace, "delete_owner"):
-            await trace.delete_owner(owner_id)
         if turn_trace is not None and hasattr(turn_trace, "delete_owner"):
             await turn_trace.delete_owner(owner_id)
         if pg_engine is not None:
@@ -285,7 +285,7 @@ def create_application(
     live = speech_settings.build_live()
     if transcriber is not None or synthesizer is not None or live is not None:
         register_speech_routes(app, transcriber=transcriber, synthesizer=synthesizer, identity=identity,
-                               privacy=privacy, trace=trace, usage=usage, live=live)
+                               privacy=privacy, usage=usage, live=live)
 
     if isinstance(store, PostgresSessionStore):
         from .features.coding.past import past_coding

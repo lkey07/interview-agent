@@ -79,6 +79,10 @@
   /* The top of the pages that belong to no room. */
   --band: #ffd45e;
   --band-foreground: #221a33;
+  /* Charts: two series that also differ for colour-blind eyes, and what failed. */
+  --chart-1: #5147a8;
+  --chart-2: #d9730d;
+  --chart-bad: #dc3c3d;
 }
 
 .dark,
@@ -115,6 +119,8 @@
   --focus-ring: color-mix(in srgb, var(--k-light) 30%, transparent);
   --band: #43350f;
   --band-foreground: #ffe7a9;
+  --chart-1: #8f84ea;
+  --chart-2: #d9801f;
 }
 
 @layer base {

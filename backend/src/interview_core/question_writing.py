@@ -15,7 +15,7 @@ from .errors import CoreError
 from .language import MAX_QUESTION_WORDS
 from .prompting import structured
 from .sources import locate, question_problem
-from .telemetry import record_event
+from .telemetry import record_error, record_event
 
 ROUNDS = 3
 
@@ -105,8 +105,7 @@ async def write_questions(slots: list[Slot], passages: dict[str, list[EvidenceCh
         rejected = [{'slot': key, 'question': written[key].question if key in written else None, 'problem': problem}
                     for key, problem in problems.items()]
         for item in rejected:
-            await record_event('error', 'question_rejected', session_id=ctx.session_id, run_id=ctx.run_id, status='error',
-                               error='QUESTION_REJECTED', details={'attempt': attempt + 1, **item}, sink=dependencies.trace)
+            record_event('error', 'question_rejected', error='QUESTION_REJECTED', attempt=attempt + 1, **item)
         open_slots = [slot for slot in open_slots if slot.slot in problems]
         if not open_slots:
             break
@@ -151,7 +150,6 @@ async def _check(drafts: dict[int, WrittenQuestion], slots, data, ctx, budget, s
     except CoreError as exc:
         if exc.code == 'DEADLINE_EXCEEDED':
             raise
-        await record_event('error', 'check_questions', session_id=ctx.session_id, run_id=ctx.run_id, status='error',
-                           error=exc.code, sink=dependencies.trace)
+        record_error('check_questions', exc)
         return {}
     return {item.slot: item.problem for item in reply.questions if not item.ok and item.slot in drafts}

@@ -41,7 +41,6 @@ from interview_core.contracts import (
 from interview_core.errors import CoreError
 from interview_core.llm import Budget
 from interview_core.service import CoreService
-from interview_core.telemetry import start_event_collection, stop_event_collection
 
 
 def test_council_requires_three_distinct_graders():
@@ -230,27 +229,20 @@ def test_council_loads_skill_md_and_invents_no_reference_answer():
     assert state.scenario.sections[0].questions[0].bank_question_id is None
 
     graders = {gid: ScriptedGrader({"DATABASE": 4}) for gid in (TECH, BEHAV, CRITIC)}
-    events, token = start_event_collection()
-    try:
-        council = GradingCouncil(
-            ScriptedModerator(), models=graders, reference_answers=lambda key: f"answer of {key}" if key else None,
-        )
-        deps = SimpleNamespace(grader=council, privacy=NoopPrivacy())
-        ctx = CallContext(owner_id=state.owner_id, session_id=state.session_id, run_id="r", operation_id="op")
-        status = asyncio.run(AssessmentService(SimpleNamespace(), deps).finish(state, ctx, Budget(max_tools=6, timeout=60)))
-    finally:
-        stop_event_collection(token)
+    council = GradingCouncil(
+        ScriptedModerator(), models=graders, reference_answers=lambda key: f"answer of {key}" if key else None,
+    )
+    deps = SimpleNamespace(grader=council, privacy=NoopPrivacy())
+    ctx = CallContext(owner_id=state.owner_id, session_id=state.session_id, run_id="r", operation_id="op")
+    status = asyncio.run(AssessmentService(SimpleNamespace(), deps).finish(state, ctx, Budget(max_tools=6, timeout=60)))
 
     assert status == 200
-    # The rules of SKILL.md are in the prompt of every grader, and the trace says so.
+    # The rules of SKILL.md are in the prompt of every grader.
     for gid in (TECH, BEHAV, CRITIC):
         system_msg = graders[gid].raw_messages[0][0]["content"]
         assert "Skill contract constraints (skills/rubric-grading/SKILL.md):" in system_msg
         _, payload = graders[gid].calls[0]
         assert not payload["question_answers"][0].get("reference_answer")
-    skill_events = [e for e in events if e.kind == "skill" and e.name == "rubric-grading"]
-    assert len(skill_events) == 3
-    assert all(e.details.get("skill_loaded") for e in skill_events)
 
 
 def test_quote_from_another_answer_does_not_void_the_grading():

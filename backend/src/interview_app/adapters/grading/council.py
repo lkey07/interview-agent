@@ -27,6 +27,7 @@ import math
 import statistics
 import time
 from collections.abc import Callable
+from contextlib import suppress
 from dataclasses import dataclass
 from typing import Any, Literal
 
@@ -66,12 +67,7 @@ from interview_core.prompt_guard import (
     wrap_candidate_response,
 )
 from interview_core.quotes import locate_quote
-from interview_core.telemetry import (
-    current_event_collection,
-    record_event,
-    start_event_collection,
-    stop_event_collection,
-)
+from interview_core.telemetry import collect_events, record_event, span
 
 from .protected import redact_grade_request, restore_quotes
 from .rules import (
@@ -81,8 +77,6 @@ from .rules import (
     RUBRIC_LEVELS,
     RUBRIC_VERSION,
     SELF_CLAIM_RULE,
-    SKILL_NAME,
-    SKILL_REL_PATH,
     STORY_RUBRIC,
     STORY_RUBRIC_VERSION,
     STORY_RULE,
@@ -453,8 +447,8 @@ class _CouncilRun:
 
     # -- observability -------------------------------------------------------------------
 
-    async def _log(self, round_, sender, recipient, kind, *, competency_ids=(), payload=None,
-                   contains_peer_scores=False, status="ok", detail=None):
+    def _log(self, round_, sender, recipient, kind, *, competency_ids=(), payload=None,
+             contains_peer_scores=False, status="ok", detail=None):
         entry = CouncilTraceEntry(
             seq=len(self._trace), round=round_, sender=sender, recipient=recipient, kind=kind,
             competency_ids=sorted(set(competency_ids)),
@@ -463,55 +457,51 @@ class _CouncilRun:
             elapsed_ms=round((time.monotonic() - self._started) * 1000, 1),
         )
         self._trace.append(entry)
-        await record_event(kind="step" if status == "ok" else "error", name=f"council.{kind}",
-                           status=status, details=entry.model_dump(exclude={"elapsed_ms"}))
+        if status != "ok" and kind.endswith("_result"):
+            record_event("error", kind.replace("_result", "_rejected"), error="INVALID_OUTPUT")
 
     async def _call(self, agent_id: str, messages, schema, *, keep_requests: int = 0, keep_seconds: float = 0):
         """Call one agent's model, attributing tokens and latency to that agent.
 
         ``keep_requests`` and ``keep_seconds`` are left for later rounds: this call may not use them.
         """
-        remaining = self._deadline - time.monotonic() - keep_seconds
-        if remaining <= 1:
-            raise CoreError("DEADLINE_EXCEEDED", status=503, retryable=True)
-        limit = self.max_total_requests - keep_requests
-        if self._total_requests_used >= limit:
-            await self._log(
-                "budget", MODERATOR_ID, agent_id, "request_budget_exceeded", status="error",
-                detail=f"used={self._total_requests_used}/{self.max_total_requests} (kept {keep_requests})",
-            )
-            raise CoreError("MODEL_BUDGET_EXCEEDED", status=503, retryable=True)
-
         run_state = self
+        async with span("step", agent_id):
+            remaining = self._deadline - time.monotonic() - keep_seconds
+            if remaining <= 1:
+                raise CoreError("DEADLINE_EXCEEDED", status=503, retryable=True)
+            limit = self.max_total_requests - keep_requests
+            if self._total_requests_used >= limit:
+                self._log(
+                    "budget", MODERATOR_ID, agent_id, "request_budget_exceeded", status="error",
+                    detail=f"used={self._total_requests_used}/{self.max_total_requests} (kept {keep_requests})",
+                )
+                raise CoreError("MODEL_BUDGET_EXCEEDED", status=503, retryable=True)
 
-        class _SharedBudget(Budget):
-            def model_request(self) -> None:
-                _ = self.remaining
-                if self.requests >= self.max_requests or run_state._total_requests_used >= limit:
-                    raise CoreError("MODEL_BUDGET_EXCEEDED", status=503, retryable=True)
-                self.requests += 1
-                run_state._total_requests_used += 1
+            class _SharedBudget(Budget):
+                def model_request(self) -> None:
+                    _ = self.remaining
+                    if self.requests >= self.max_requests or run_state._total_requests_used >= limit:
+                        raise CoreError("MODEL_BUDGET_EXCEEDED", status=503, retryable=True)
+                    self.requests += 1
+                    run_state._total_requests_used += 1
 
-        remaining_requests = max(1, limit - self._total_requests_used)
-        budget = _SharedBudget(max_requests=min(self.requests_per_call, remaining_requests), timeout=remaining)
-        model = self.models.get(agent_id, self.model)
-        parent = current_event_collection()
-        events, token = start_event_collection()
-        started = time.monotonic()
-        try:
-            return schema.model_validate(await external(model.structured(messages, schema, budget), budget))
-        finally:
-            stop_event_collection(token)
-            if budget.requests == 0:
-                self._total_requests_used += 1
-            if parent is not None:
-                parent.extend(events)
-            usage = self._usage.setdefault(agent_id, CouncilAgentUsage(agent_id=agent_id))
-            model_events = [event for event in events if event.kind == "model_call"]
-            usage.model_calls += max(1, len(model_events))
-            usage.input_tokens += sum(event.input_tokens for event in model_events)
-            usage.output_tokens += sum(event.output_tokens for event in model_events)
-            usage.latency_ms = round(usage.latency_ms + (time.monotonic() - started) * 1000, 1)
+            remaining_requests = max(1, limit - self._total_requests_used)
+            budget = _SharedBudget(max_requests=min(self.requests_per_call, remaining_requests), timeout=remaining)
+            model = self.models.get(agent_id, self.model)
+            started = time.monotonic()
+            with collect_events() as events:
+                try:
+                    return schema.model_validate(await external(model.structured(messages, schema, budget), budget))
+                finally:
+                    if budget.requests == 0:
+                        self._total_requests_used += 1
+                    usage = self._usage.setdefault(agent_id, CouncilAgentUsage(agent_id=agent_id))
+                    answered = [event for event in events if event.kind == "model_call" and event.status == "ok"]
+                    usage.model_calls += max(1, len(answered))
+                    usage.input_tokens += sum(event.input_tokens for event in answered)
+                    usage.output_tokens += sum(event.output_tokens for event in answered)
+                    usage.latency_ms = round(usage.latency_ms + (time.monotonic() - started) * 1000, 1)
 
     # -- independent round ------------------------------------------------------------------
 
@@ -731,16 +721,6 @@ class _CouncilRun:
     async def _run_grader(self, persona: GraderPersona, messages: list, ctx: dict) -> _GraderRun:
         """``messages``: the request logged as grade_request, sent unchanged."""
         run = _GraderRun(persona=persona)
-        await record_event(
-            kind="skill",
-            name=SKILL_NAME,
-            details={
-                "grader_id": persona.grader_id,
-                "rubric_version": self.rubric_version,
-                "skill_path": SKILL_REL_PATH,
-                "skill_loaded": bool(self._skill_rules),
-            },
-        )
         for attempt in range(2):
             try:
                 draft = await self._call(persona.grader_id, messages, GraderDraft,
@@ -752,8 +732,8 @@ class _CouncilRun:
                 run.status = "invalid_output" if model_fault else "unavailable"
                 run.retryable = isinstance(exc, CoreError) and exc.retryable
                 run.error_code = code
-                await self._log("independent" if attempt == 0 else "correction", persona.grader_id,
-                                MODERATOR_ID, "error", status="error", detail=code)
+                self._log("independent" if attempt == 0 else "correction", persona.grader_id,
+                          MODERATOR_ID, "error", status="error", detail=code)
                 return run
             moved, checked = self._repair_grader_draft(draft, ctx)
             if attempt:
@@ -761,13 +741,13 @@ class _CouncilRun:
             round_ = "independent" if attempt == 0 else "correction"
             if moved:
                 # Repaired, not judged: kept apart so the raw citation accuracy can be reported.
-                await self._log(round_, persona.grader_id, MODERATOR_ID, "evidence_relocated",
-                                detail=f"moved={moved} of {checked}")
+                self._log(round_, persona.grader_id, MODERATOR_ID, "evidence_relocated",
+                          detail=f"moved={moved} of {checked}")
             errors = self._validate_grader(draft, ctx)
-            await self._log(round_, persona.grader_id, MODERATOR_ID, "grade_result",
-                            competency_ids=[item.competency_id for item in draft.competencies],
-                            payload=draft.model_dump(), status="error" if errors else "ok",
-                            detail="; ".join(errors[:5]) or None)
+            self._log(round_, persona.grader_id, MODERATOR_ID, "grade_result",
+                      competency_ids=[item.competency_id for item in draft.competencies],
+                      payload=draft.model_dump(), status="error" if errors else "ok",
+                      detail="; ".join(errors[:5]) or None)
             if not errors:
                 run.status, run.draft, run.error_code = "ok", draft, None
                 return run
@@ -776,19 +756,19 @@ class _CouncilRun:
                 run.corrections += 1
                 correction = {"validation_errors": errors[:20],
                               "instruction": "Return the full structured output again, fixing every error."}
-                await self._log("correction", MODERATOR_ID, persona.grader_id, "correction_request",
-                                payload=correction)
+                self._log("correction", MODERATOR_ID, persona.grader_id, "correction_request",
+                          payload=correction)
                 messages = messages + [HumanMessage(content=json.dumps(correction, ensure_ascii=False))]
         return run
 
-    async def _log_request(self, persona: GraderPersona, messages: list, ctx: dict) -> None:
+    def _log_request(self, persona: GraderPersona, messages: list, ctx: dict) -> None:
         """Log the exact request, which is then sent unchanged, and check it for peer data."""
         sent = [{"role": message.type, "content": message.content} for message in messages]
         peer_ids = {p.grader_id for p in self.panel} - {persona.grader_id}
         serialized = json.dumps(sent, ensure_ascii=False)
-        await self._log("independent", MODERATOR_ID, persona.grader_id, "grade_request",
-                        competency_ids=ctx["answered_competencies"], payload=sent,
-                        contains_peer_scores=any(peer in serialized for peer in peer_ids))
+        self._log("independent", MODERATOR_ID, persona.grader_id, "grade_request",
+                  competency_ids=ctx["answered_competencies"], payload=sent,
+                  contains_peer_scores=any(peer in serialized for peer in peer_ids))
 
     @staticmethod
     def _disputed(runs: list[_GraderRun], competencies: set[str]) -> set[str]:
@@ -824,9 +804,9 @@ class _CouncilRun:
             "grader_id": persona.grader_id,
             "disagreements": cases,
         }
-        await self._log("justification", MODERATOR_ID, persona.grader_id, "justification_request",
-                        competency_ids=[case["competency_id"] for case in cases], payload=payload,
-                        contains_peer_scores=True)
+        self._log("justification", MODERATOR_ID, persona.grader_id, "justification_request",
+                  competency_ids=[case["competency_id"] for case in cases], payload=payload,
+                  contains_peer_scores=True)
         messages = [SystemMessage(content=_JUSTIFY_SYSTEM),
                     HumanMessage(content=json.dumps(payload, ensure_ascii=False))]
         try:
@@ -834,8 +814,8 @@ class _CouncilRun:
                                      keep_requests=self.reserved_for_moderator)
         except (CoreError, ValidationError) as exc:
             code = exc.code if isinstance(exc, CoreError) else "INVALID_JUSTIFICATION_SCHEMA"
-            await self._log("justification", persona.grader_id, MODERATOR_ID, "error",
-                            competency_ids=[case["competency_id"] for case in cases], status="error", detail=code)
+            self._log("justification", persona.grader_id, MODERATOR_ID, "error",
+                      competency_ids=[case["competency_id"] for case in cases], status="error", detail=code)
             return {}
         requested = {case["competency_id"] for case in cases}
         accepted, errors, moves = {}, [], []
@@ -855,13 +835,13 @@ class _CouncilRun:
             accepted[item.competency_id] = item
         missing = requested - accepted.keys()
         if any(moves):
-            await self._log("justification", persona.grader_id, MODERATOR_ID, "evidence_relocated",
-                            detail=f"moved={sum(moves)} of {len(moves)}")
-        await self._log("justification", persona.grader_id, MODERATOR_ID, "justification_result",
-                        competency_ids=list(accepted), payload=draft.model_dump(),
-                        status="error" if errors or missing else "ok",
-                        detail="; ".join(errors[:5] + [f"no valid justification for {cid}" for cid in sorted(missing)])
-                        or None)
+            self._log("justification", persona.grader_id, MODERATOR_ID, "evidence_relocated",
+                      detail=f"moved={sum(moves)} of {len(moves)}")
+        self._log("justification", persona.grader_id, MODERATOR_ID, "justification_result",
+                  competency_ids=list(accepted), payload=draft.model_dump(),
+                  status="error" if errors or missing else "ok",
+                  detail="; ".join(errors[:5] + [f"no valid justification for {cid}" for cid in sorted(missing)])
+                  or None)
         return accepted
 
     # -- moderator --------------------------------------------------------------------------------
@@ -894,9 +874,9 @@ class _CouncilRun:
                 for item in council
             ],
         }
-        await self._log("moderation", "council", MODERATOR_ID, "moderation_request",
-                        competency_ids=[item.competency_id for item in council], payload=payload,
-                        contains_peer_scores=True)
+        self._log("moderation", "council", MODERATOR_ID, "moderation_request",
+                  competency_ids=[item.competency_id for item in council], payload=payload,
+                  contains_peer_scores=True)
         messages = [SystemMessage(content=_MODERATOR_SYSTEM.replace(_MODERATOR_STRENGTH_RULE, STORY_RULE + "\n")
                                   if self.stories else _MODERATOR_SYSTEM),
                     HumanMessage(content=json.dumps(payload, ensure_ascii=False))]
@@ -905,7 +885,7 @@ class _CouncilRun:
             draft = await self._call(MODERATOR_ID, messages, ModeratorDraft, keep_seconds=MODERATOR_KEEP_SECONDS)
         except (CoreError, ValidationError) as exc:
             code = exc.code if isinstance(exc, CoreError) else "INVALID_MODERATOR_SCHEMA"
-            await self._log("moderation", MODERATOR_ID, "council", "error", status="error", detail=code)
+            self._log("moderation", MODERATOR_ID, "council", "error", status="error", detail=code)
             return None
         errors = self._feedback_errors(draft.feedback, ctx, council)
         note_ids = [item.competency_id for item in draft.competencies]
@@ -913,9 +893,9 @@ class _CouncilRun:
             errors.append("moderator notes must cover each competency once")
         errors += self._language_errors(
             [(f"moderator note {item.competency_id}", item.moderator_note) for item in draft.competencies], ctx)
-        await self._log("moderation", MODERATOR_ID, "council", "moderation_result",
-                        competency_ids=note_ids, payload=draft.model_dump(),
-                        status="error" if errors else "ok", detail="; ".join(errors[:5]) or None)
+        self._log("moderation", MODERATOR_ID, "council", "moderation_result",
+                  competency_ids=note_ids, payload=draft.model_dump(),
+                  status="error" if errors else "ok", detail="; ".join(errors[:5]) or None)
         # One bad note or quote must not cost the candidate the rest: only that part is replaced.
         draft.competencies = [item for item in draft.competencies if not self._language_errors(
             [(item.competency_id, item.moderator_note)], ctx)]
@@ -934,11 +914,7 @@ class _CouncilRun:
     async def grade(self, ctx_call, request: GradeRequest) -> GradingOutcome:
         # No grader or moderator sees protected attributes. The council grades the
         # redacted request; quotes are then pointed back at the stored transcript for the core.
-        redacted, counts = redact_grade_request(request)
-        if counts:
-            # Categories and counts only, never the values.
-            await record_event(kind="step", name="council.redact_protected",
-                               details={"categories": dict(sorted(counts.items()))})
+        redacted, _ = redact_grade_request(request)
         outcome = await self._grade_redacted(ctx_call, redacted)
         return restore_quotes(outcome, request, redacted)
 
@@ -1024,7 +1000,7 @@ class _CouncilRun:
         first = [p for p in self.panel if p.grader_id in self.first_round]
         requests = [(persona, self._grader_messages(persona, base)) for persona in first]
         for persona, messages in requests:
-            await self._log_request(persona, messages, ctx)
+            self._log_request(persona, messages, ctx)
         runs = list(await asyncio.gather(*(self._run_grader(persona, messages, ctx) for persona, messages in requests)))
         rest = [p for p in self.panel if p not in first]
         disputed = self._disputed(runs, answered_competencies) if rest else set()
@@ -1032,7 +1008,7 @@ class _CouncilRun:
             sub_base, sub_ctx = self._only(disputed, base, ctx)
             for persona in rest:
                 messages = self._grader_messages(persona, sub_base)
-                await self._log_request(persona, messages, sub_ctx)
+                self._log_request(persona, messages, sub_ctx)
                 runs.append(await self._run_grader(persona, messages, sub_ctx))
         valid = [run for run in runs if run.status == "ok"]
         if not valid:
@@ -1105,8 +1081,8 @@ class _CouncilRun:
         feedback = self._feedback(moderation, council, valid, ctx["no_strength_competencies"])
         if not self._feedback_covers(feedback, council, ctx):
             # The scores are valid without it, so the report shows them and leaves this part out.
-            await self._log("moderation", "council", "core", "error", status="error",
-                            detail="public feedback does not cover every answered competency")
+            self._log("moderation", "council", "core", "error", status="error",
+                      detail="public feedback does not cover every answered competency")
         return GradingOutcome(
             status="ready",
             scores=scores,
@@ -1124,43 +1100,28 @@ class _CouncilRun:
                    if q.question_id in answered_question_ids and q.bank_question_id]
             self._prefetched = {}
             if ids:
-                try:
-                    self._prefetched = await asyncio.wait_for(
-                        self.rubric_source.reference_answers(ctx_call, ids, request.language),
-                        timeout=max(5.0, min(30.0, self._deadline - time.monotonic() - 10)))
-                    await record_event(kind="step", name="council.reference_answers",
-                                       details={"requested": len(set(ids)), "found": len(self._prefetched),
-                                                "source": "interview-kb"})
-                except Exception as exc:
-                    # Same as an unset guidance file: grade without references, but say so in the trace.
-                    await record_event(kind="step", name="council.reference_answers", status="error",
-                                       error=getattr(exc, "code", type(exc).__name__),
-                                       details={"requested": len(set(ids)), "source": "interview-kb"})
+                # Without them the council still grades, as for a question that has none.
+                with suppress(Exception):
+                    async with span("tool_call", "reference_answers", requested=len(set(ids))) as call:
+                        self._prefetched = await asyncio.wait_for(
+                            self.rubric_source.reference_answers(ctx_call, ids, request.language),
+                            timeout=max(5.0, min(30.0, self._deadline - time.monotonic() - 10)))
+                        call.details["found"] = len(self._prefetched)
 
     async def _prefetch_rubrics(self, ctx_call, request: GradeRequest, answered_competencies) -> None:
         """Read the rubric of every answered competency once per run."""
         if self.stories:
             return
         ids = [cid for cid in request.competency_ids if cid in answered_competencies]
-        source = None
         if self.rubric_source is not None and hasattr(self.rubric_source, "competency_rubrics"):
-            try:
-                self._rubrics = await asyncio.wait_for(
-                    self.rubric_source.competency_rubrics(ctx_call, ids, request.language),
-                    timeout=max(5.0, min(30.0, self._deadline - time.monotonic() - 10)))
-                source = "interview-kb"
-            except Exception as exc:
-                await record_event(kind="step", name="council.competency_rubrics", status="error",
-                                   error=getattr(exc, "code", type(exc).__name__),
-                                   details={"requested": len(ids), "source": "interview-kb"})
-                self._rubrics = {}
+            with suppress(Exception):
+                async with span("tool_call", "competency_rubrics", requested=len(ids)) as call:
+                    self._rubrics = await asyncio.wait_for(
+                        self.rubric_source.competency_rubrics(ctx_call, ids, request.language),
+                        timeout=max(5.0, min(30.0, self._deadline - time.monotonic() - 10)))
+                    call.details["found"] = len(self._rubrics)
         elif self.competency_rubrics is not None:
             self._rubrics = {cid: view for cid in ids if (view := self.competency_rubrics.grader_view(cid))}
-            source = "local"
-        if source is not None:
-            await record_event(kind="step", name="council.competency_rubrics",
-                               details={"requested": len(ids), "found": len(self._rubrics), "source": source,
-                                        "versions": sorted({str(v.get("rubric_version")) for v in self._rubrics.values()})})
 
     def _grader_rubric(self, competency_id: str) -> dict:
         view = self._rubrics[competency_id]
