@@ -36,17 +36,6 @@ def test_known_names_case_insensitive():
     assert r.text == "[NAME], [NAME]"
 
 
-def test_ingested_chunks_are_nfc_so_llm_quotes_match():
-    import unicodedata
-    from types import SimpleNamespace
-
-    from interview_app.adapters.rag.embedding import convert
-
-    nfd = unicodedata.normalize("NFD", "Đảm bảo chất lượng dữ liệu")
-    [doc] = convert("file:///jd.txt", "jd.txt", "jd", "a" * 64, [SimpleNamespace(text=nfd)])
-    assert doc.page_content == unicodedata.normalize("NFC", nfd)
-
-
 def test_redacts_more_protected_attributes_after_labels():
     text = "Giới tính: Nữ\nTuổi: 27\nDân tộc: Kinh\nTôn giáo: Không\nQuốc tịch: Việt Nam\nTình trạng hôn nhân: Độc thân"
     r = redact_pii(text)

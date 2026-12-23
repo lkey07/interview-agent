@@ -326,23 +326,12 @@ class AssessmentService:
         else:
             budget.tool_execution()
             try:
-                tool = 'get_grading_result' if state.grading_job_id else 'grade_interview'
-                async with span('tool_call', tool):
-                    if state.grading_job_id:
-                        raw = await external(self.d.grader.get_result(ctx, state.grading_job_id), budget)
-                    else:
-                        raw = await external(self.d.grader.grade(ctx, request), budget)
-                outcome = GradingOutcome.model_validate(raw)
-                if state.grading_job_id and outcome.job_id and state.grading_job_id != outcome.job_id:
-                    raise CoreError('GRADING_JOB_MISMATCH', status=502)
+                async with span('tool_call', 'grade_interview'):
+                    outcome = await external(self.d.grader.grade(ctx, request), budget)
                 outcome = GradingOutcome.model_validate(await redactor.structure(outcome.model_dump()))
             except CoreError as exc:
                 if not exc.retryable:
                     raise
-                state.warnings = ['GRADING_PENDING']
-                return 202
-            if outcome.status == 'pending':
-                state.grading_job_id = outcome.job_id
                 state.warnings = ['GRADING_PENDING']
                 return 202
             if outcome.status == 'unavailable' and outcome.retryable:

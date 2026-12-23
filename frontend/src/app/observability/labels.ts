@@ -52,7 +52,6 @@ const STEPS: Record<string, string> = {
   _Statements: 'Chọn ý cần kiểm chứng',
   _Reviews: 'Soát kết luận kiểm chứng',
   grade_interview: 'Hội đồng chấm điểm',
-  get_grading_result: 'Lấy kết quả chấm',
   grade_answer_again: 'Chấm câu trả lời lại',
   grader_technical: 'Người chấm kỹ thuật',
   grader_behavioral: 'Người chấm hành vi',

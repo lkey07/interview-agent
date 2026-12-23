@@ -16,7 +16,8 @@ def profile_documents(state) -> dict[str, list]:
 
 
 class FullHistoryContext:
-    async def build(self, state, ctx, budget, *, include_chunks=True):
+    async def build(self, state, ctx, budget, *, include_chunks=True, nearest=None):
+        """``nearest``: what to show of a CV and JD that are too long to show whole."""
         question = state.current_question
         transcript = (state.transcript if include_chunks
                       else [turn for turn in state.transcript if turn.question_id == question.question_id])
@@ -24,16 +25,19 @@ class FullHistoryContext:
             'config': state.config.model_dump(exclude={'consent_ref'}),
         }
         documents = profile_documents(state) if include_chunks else {}
-        chunks = state.chunks[:5]
+        cited = {ref.chunk_id for ref in question.source_refs}
         if documents:
             static_data['untrusted_documents'] = {
                 kind: {'source_id': passages[0].ref.source_id, 'version': passages[0].ref.version,
                        'passages': [{'chunk_id': c.ref.chunk_id, 'text': c.text} for c in passages]}
                 for kind, passages in documents.items()}
             # Only what the current question cites beyond them, such as a passage of code.
-            cited = {ref.chunk_id for ref in question.source_refs}
             shown = {c.ref.chunk_id for passages in documents.values() for c in passages}
             chunks = [c for c in state.chunks if c.ref.chunk_id in cited - shown]
+        else:
+            # What the question cites comes first, so a follow-up still sees what the question was built on.
+            chunks = [c for c in state.chunks if c.ref.chunk_id in cited]
+            chunks = (chunks + [c for c in nearest or state.chunks if c.ref.chunk_id not in cited])[:5]
 
         dynamic_data = {
             'transcript': [

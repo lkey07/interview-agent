@@ -1,43 +1,25 @@
-"""ContextPort that retrieves CV/JD evidence for each answer when the documents are too long to send whole."""
+"""ContextPort that looks up the passages nearest to each answer when the CV and JD are too long to send whole."""
 
+import asyncio
+
+from interview_app.adapters.rag.sources import stored_passage
 from interview_core.context import FullHistoryContext, profile_documents
-from interview_core.errors import CoreError
-from interview_core.ports import ProfileSearchPort
 from interview_core.telemetry import record_error
 
 
-def _key(chunk):
-    return chunk.ref.source_id, chunk.ref.version, chunk.ref.chunk_id
-
-
-class RetrievedContext:
-    def __init__(self, search: ProfileSearchPort):
-        self.search = search
-        self.fallback = FullHistoryContext()
+class RetrievedContext(FullHistoryContext):
+    def __init__(self, vector_store):
+        self.vector_store = vector_store
 
     async def build(self, state, ctx, budget):
-        if profile_documents(state):
-            return await self.fallback.build(state, ctx, budget)
-        recent = next((turn.text for turn in reversed(state.transcript) if turn.role == "user"), "")
-        hits = []
-        if recent and state.source_scope.sources:
+        nearest = None
+        answer = next((turn.text for turn in reversed(state.transcript) if turn.role == "user"), "")
+        if answer.strip() and not profile_documents(state):
             try:
-                hits = await self.search.search(ctx, state.source_scope, recent[:500], 5)
-            except CoreError as exc:
-                if exc.code != "RETRIEVAL_UNAVAILABLE":
-                    raise
-                # Per-answer retrieval only refreshes context. When embeddings are rate limited,
-                # keep the CV/JD chunks selected during preparation instead of rejecting the turn.
+                hits = await asyncio.to_thread(self.vector_store.similarity_search, answer[:500], k=5, filter={
+                    "owner_id": ctx.owner_id, "source_id": {"$in": [state.config.cv_id, state.config.jd_id]}})
+                nearest = [stored_passage(hit.page_content, hit.metadata) for hit in hits]
+            except Exception as exc:
+                # The passages chosen during preparation still serve when the search is rate limited.
                 record_error("context_retrieval_fallback", exc)
-                hits = []
-        # The chunks the current question cites come first, so a follow-up still sees the
-        # passage the question was built on (e.g. a README section retrieval does not cover).
-        question = getattr(state, "current_question", None)
-        cited_keys = {(ref.source_id, ref.version, ref.chunk_id)
-                      for ref in (question.source_refs if question else [])}
-        cited = [chunk for chunk in state.chunks if _key(chunk) in cited_keys]
-        chunks = cited + [chunk for chunk in (hits or state.chunks) if _key(chunk) not in cited_keys]
-        if chunks != list(state.chunks):
-            state = state.model_copy(deep=True)
-            state.chunks = chunks
-        return await self.fallback.build(state, ctx, budget)
+        return await super().build(state, ctx, budget, nearest=nearest)

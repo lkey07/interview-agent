@@ -87,7 +87,7 @@ def config(**changes):
 
 def prepare(model, *, memory=None, jd=JD, session_id="s", **changes):
     async def load_sources(ctx, cv_id, jd_id):
-        return SourceBundle(status="ready", documents=[document("cv", CV), document("jd", jd)])
+        return SourceBundle(documents=[document("cv", CV), document("jd", jd)])
 
     async def memory_read(owner_id):
         return memory
@@ -96,8 +96,8 @@ def prepare(model, *, memory=None, jd=JD, session_id="s", **changes):
     dependencies = SimpleNamespace(source=SimpleNamespace(load_sources=load_sources), knowledge=None, model=model,
                                    privacy=NoopPrivacy(), memory=SimpleNamespace(memory_read=memory_read),
                                    code=object())
-    status = asyncio.run(PreparationWorkflow(CoreSettings(), dependencies).prepare(state, CTX, Budget()))
-    assert status == "ready" and state.status == "READY"
+    asyncio.run(PreparationWorkflow(CoreSettings(), dependencies).prepare(state, CTX, Budget()))
+    assert state.status == "READY"
     return state
 
 

@@ -9,6 +9,8 @@ from uuid import NAMESPACE_URL, uuid5
 
 from sqlalchemy import text
 
+from interview_app.adapters.rag.sources import stored_document
+
 from .fetch import FetchedReadme
 from .markdown import ReadmeChunk, citation_url
 
@@ -197,37 +199,8 @@ class ReadmeRepository:
         return chunks
 
     def load_cv_text(self, owner_id: str, cv_id: str) -> str:
-        """Read the owner's indexed CV; only the redacted canonical CV is eligible."""
-        with self.engine.connect() as connection:
-            rows = connection.execute(text("""
-                SELECT document, cmetadata FROM langchain_pg_embedding
-                WHERE cmetadata->>'owner_id'=:owner_id
-                  AND cmetadata->>'source_id'=:cv_id
-                  AND cmetadata->>'document_type'='cv'
-            """), {"owner_id": owner_id, "cv_id": cv_id}).mappings().all()
-        if not rows:
+        """The owner's CV as it was stored, without personal data."""
+        document = stored_document(self.engine, owner_id, cv_id, "cv")
+        if document is None:
             raise ValueError("CV_NOT_FOUND_OR_NOT_OWNED")
-        versions = set()
-        counts = set()
-        ordered = {}
-        for row in rows:
-            metadata = row["cmetadata"]
-            if isinstance(metadata, str):
-                metadata = json.loads(metadata)
-            if not isinstance(metadata, dict) or metadata.get("redacted") is not True:
-                raise ValueError("CV_INCOMPLETE")
-            index, count = metadata.get("chunk_index"), metadata.get("chunk_count")
-            version = metadata.get("version")
-            if (not isinstance(index, int) or isinstance(index, bool) or index < 0
-                    or not isinstance(count, int) or isinstance(count, bool) or count < 1
-                    or not isinstance(version, str) or not version
-                    or metadata.get("source_sha256") != version
-                    or not isinstance(row["document"], str) or not row["document"].strip()
-                    or index in ordered):
-                raise ValueError("CV_INCOMPLETE")
-            ordered[index] = row["document"]
-            versions.add(version)
-            counts.add(count)
-        if len(versions) != 1 or len(counts) != 1 or set(ordered) != set(range(next(iter(counts)))):
-            raise ValueError("CV_INCOMPLETE")
-        return "\n".join(ordered[index] for index in sorted(ordered))
+        return "\n".join(chunk.text for chunk in document.chunks)

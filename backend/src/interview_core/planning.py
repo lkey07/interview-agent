@@ -11,9 +11,7 @@ import math
 from collections import Counter
 from collections.abc import Sequence
 from itertools import zip_longest
-from typing import TypedDict
 
-from langgraph.graph import END, START, StateGraph
 from pydantic import ValidationError
 
 from .contracts import (
@@ -59,11 +57,6 @@ from .sources import (
 )
 from .story_planning import plan_stories
 from .telemetry import record_error, span
-
-
-class PreparationPayload(TypedDict):
-    status: str
-
 
 FOCUS_MAX_CHARS = 800
 # README chunks are optional context: a slow GitHub/embedding lookup must not use up the session budget.
@@ -354,14 +347,9 @@ class PreparationWorkflow:
                 record_error('earlier_questions', exc)
                 return []
 
-        async def load(payload):
+        async def load():
             raw = SourceBundle.model_validate(await invoke_tool(
                 'load_sources', self.d.source.load_sources, ctx, state.config.cv_id, state.config.jd_id))
-            if raw.status != 'ready':
-                if raw.status == 'pending':
-                    state.warnings = ['SOURCE_PENDING']
-                    return {'status': 'pending'}
-                raise CoreError('SOURCE_UNAVAILABLE', status=503, retryable=raw.retryable)
             validate_sources(raw, state.config)
             bundle = SourceBundle.model_validate(await redactor.structure(raw.model_dump(mode='json')))
             state.source_scope = validate_sources(bundle, state.config)
@@ -387,20 +375,16 @@ class PreparationWorkflow:
                     state, holder['framework'], bundle.model_copy(deep=True), ctx,
                     Budget(max_requests=MAX_STEPS + 1, max_tools=40, timeout=INVESTIGATION_TIMEOUT_S),
                     self.settings, self.d))
-            return {'status': 'loaded'}
 
-        async def plan(payload):
-            if payload['status'] == 'pending':
-                return payload
+        async def plan():
             if state.config.kind != 'technical':
                 plan_other = plan_stories if state.config.kind == 'behavioral' else plan_live_code
                 warnings = await plan_other(state, holder['bundle'], holder['memory'], budget, self.settings,
                                             self.d, redactor, holder['earlier'])
                 state.status, state.warnings = 'READY', [*holder['memory_warnings'], *warnings]
-                return {'status': 'ready'}
+                return
             state.warnings = [*holder['memory_warnings'], *await read_documents(), *await plan_questions()]
             state.status = 'READY'
-            return {'status': 'ready'}
 
         async def read_documents() -> list[str]:
             """Fill the profile: what the job needs and what the CV shows about it; returns the warnings."""
@@ -559,14 +543,9 @@ class PreparationWorkflow:
                 warnings.append('SCENARIO_TIME_TIGHT')
             return warnings
 
-        graph = StateGraph(PreparationPayload)
-        graph.add_node('load_sources', load)
-        graph.add_node('plan', plan)
-        graph.add_edge(START, 'load_sources')
-        graph.add_edge('load_sources', 'plan')
-        graph.add_edge('plan', END)
         try:
-            return (await graph.compile().ainvoke({'status': 'new'}))['status']
+            await load()
+            await plan()
         finally:
             if 'investigation' in holder:
                 holder['investigation'].cancel()

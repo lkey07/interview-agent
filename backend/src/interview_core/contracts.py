@@ -78,10 +78,7 @@ class SourceDocument(Contract):
 
 
 class SourceBundle(Contract):
-    status: Literal['ready', 'pending', 'unavailable']
-    documents: list[SourceDocument] = Field(default_factory=list)
-    code: str | None = None
-    retryable: bool = False
+    documents: list[SourceDocument]
 
 
 class ReferencePassage(Contract):
@@ -730,20 +727,13 @@ class CouncilSummary(Contract):
 
 
 class GradingOutcome(Contract):
-    status: Literal['ready', 'pending', 'unavailable']
+    status: Literal['ready', 'unavailable']
     scores: list[CompetencyScore] = Field(default_factory=list)
     question_evaluations: list[QuestionEvaluation] = Field(default_factory=list)
-    job_id: str | None = None
     code: str | None = None
     retryable: bool = False
     public_feedback: list[PublicFeedbackItem] = Field(default_factory=list)
     council: CouncilSummary | None = None
-
-    @model_validator(mode='after')
-    def pending_job(self):
-        if self.status == 'pending' and not self.job_id:
-            raise ValueError('pending requires job id')
-        return self
 
 
 class PublicScore(Contract):
@@ -1099,7 +1089,7 @@ class ProgressDashboard(Contract):
 _REMOVED_FIELDS = frozenset({
     'coding_paused', 'coding_deadline', 'coding_paused_at', 'claim_checks', 'checkpoint', 'last_compacted_turn',
     'current_context_tokens', 'previous_competency_id', 'api_call_count', 'total_input_tokens', 'total_output_tokens',
-    'api_logs'})
+    'api_logs', 'grading_job_id'})
 
 
 class SessionState(Contract):
@@ -1124,7 +1114,6 @@ class SessionState(Contract):
     section_started_seconds: float = 0
     pending_question: str | None = None
     warnings: list[str] = Field(default_factory=list)
-    grading_job_id: str | None = None
     grading_operation_id: str | None = None
     report: FeedbackReport | None = None
     last_decision: TurnDecision | None = None
@@ -1175,7 +1164,7 @@ class SessionState(Contract):
     @classmethod
     def _forget_removed_fields(cls, data):
         """What older sessions still carry: the clock of a coding part, checks of claims against the CV, summaries
-        of long conversations and a log of model calls."""
+        of long conversations, a log of model calls and the number of a grading job."""
         if not isinstance(data, dict):
             return data
         return {key: value for key, value in data.items() if key not in _REMOVED_FIELDS}

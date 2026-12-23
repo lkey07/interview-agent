@@ -189,7 +189,7 @@ class CoreService:
                 return result
 
     async def _mutate(self, principal, sid, action, body, key, callback, *, timeout=None, any_revision=False):
-        """Change a session once. ``callback`` returns an HTTP status, an answer it refused, or nothing."""
+        """Change a session once. ``callback`` may return an answer that it refused."""
         expected = None if any_revision else body.expected_revision
         async with (observe(self.d.runs, principal.owner_id, sid, action) as run,
                     self.d.store.operation(principal.owner_id, sid, action, key, fingerprint(body), expected) as op):
@@ -205,18 +205,14 @@ class CoreService:
                 async with span('step', action):
                     try:
                         async with asyncio.timeout(work_timeout):
-                            outcome = await callback(state, ctx)
+                            refused = await callback(state, ctx)
                     except TimeoutError:
                         raise CoreError('DEPENDENCY_TIMEOUT', status=503, retryable=True, run_id=ctx.run_id) from None
-                    refused = outcome if isinstance(outcome, GuardBlockResult) else None
                     if refused:
                         run.status, run.blocked = 'blocked', {'text': refused.text, 'reason': refused.reason,
                                                               'score': refused.score, 'threshold': refused.threshold}
-                    elif outcome == 202:
-                        run.status = 'pending'
                     state.revision = op.base_revision + 1
-                    result = CommandResult(http_status=200 if refused else outcome or 200,
-                                           body=self.view(state, refused).model_dump(mode='json'))
+                    result = CommandResult(body=self.view(state, refused).model_dump(mode='json'))
                     await op.commit(state, result)
             return result
 
@@ -226,7 +222,7 @@ class CoreService:
         digest = getattr(body, 'scenario_digest', None)
 
         async def apply(state, ctx):
-            await InterviewWorkflow(self.settings, self.d).start(state, digest)
+            InterviewWorkflow(self.settings, self.d).start(state, digest)
 
         # Requests from existing callers retain the original receipt fingerprint.
         request = body if digest is not None else ControlInput(expected_revision=body.expected_revision)
@@ -261,8 +257,7 @@ class CoreService:
                 raise CoreError('ADAPTER_UNAVAILABLE', status=503, retryable=True)
             if self.d.usage:
                 await self.d.usage.take(principal, 'prepare')
-            status = await PreparationWorkflow(self.settings, self.d).prepare(state, ctx, self.budget(total))
-            return 202 if status == 'pending' else 200
+            await PreparationWorkflow(self.settings, self.d).prepare(state, ctx, self.budget(total))
         total = self.settings.prepare_timeout or self.settings.timeout
         return await self._mutate(principal, sid, 'prepare', body, key, apply, timeout=total)
 
@@ -421,7 +416,7 @@ class CoreService:
                 raise CoreError('INVALID_TRANSITION', status=409)
             if state.status == 'COMPLETED' and 'GRADING_UNAVAILABLE' in state.warnings:
                 # The graders failed last time; the answers are still there, so they can try again.
-                state.status, state.report, state.warnings, state.grading_job_id = 'FINISHING', None, [], None
+                state.status, state.report, state.warnings = 'FINISHING', None, []
             if state.status != 'COMPLETED':
                 now = self.d.clock.now()
                 if state.status == 'ACTIVE' and elapsed(state, now) >= state.config.duration_min * 60:
@@ -430,7 +425,6 @@ class CoreService:
                     stop_clock(state, now)
                 state.status, state.pending_question = 'FINISHING', None
                 state.grading_operation_id = state.grading_operation_id or grading_id(state)
-            return 202 if state.status == 'FINISHING' else 200
 
         await self._mutate(principal, sid, 'finish_close', body, key, close)
 
@@ -481,7 +475,6 @@ class CoreService:
                             state.status = snapshot.status
                             state.report = snapshot.report
                             state.warnings = snapshot.warnings
-                            state.grading_job_id = snapshot.grading_job_id
                             state.fact_checks = snapshot.fact_checks
                             state.part_coverage = snapshot.part_coverage
                         else:

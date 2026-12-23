@@ -408,9 +408,6 @@ class GradingCouncil:
         # concurrent sessions sharing this adapter never mix their traces.
         return await _CouncilRun(self).grade(ctx, request)
 
-    async def get_result(self, ctx, job_id: str) -> GradingOutcome:
-        return GradingOutcome(status="unavailable", code="GRADING_JOB_NOT_FOUND")
-
 
 class _CouncilRun:
     """State and logic of a single council grading run."""

@@ -11,7 +11,6 @@ from .contracts import (
     CoachPlan,
     CommandResult,
     CompetencyFramework,
-    EvidenceChunk,
     FeedbackRequest,
     GradeRequest,
     GradingOutcome,
@@ -23,7 +22,6 @@ from .contracts import (
     ReferencePassage,
     SessionState,
     SourceBundle,
-    SourceScope,
 )
 from .prompt_guard import PromptGuardResult
 
@@ -47,10 +45,6 @@ class ReadmePort(Protocol):
     # the session's CV. focus: competency_id -> search text (see KnowledgePort.search_questions).
     async def select_readme(self, ctx: CallContext, cv_id: str,
                             focus: dict[str, str]) -> ReadmeSelection: ...
-
-
-class ProfileSearchPort(Protocol):
-    async def search(self, ctx: CallContext, scope: SourceScope, query: str, limit: int) -> list[EvidenceChunk]: ...
 
 
 class CodePort(Protocol):
@@ -79,7 +73,6 @@ class KnowledgePort(Protocol):
 
 class GradingPort(Protocol):
     async def grade(self, ctx: CallContext, request: GradeRequest) -> GradingOutcome: ...
-    async def get_result(self, ctx: CallContext, job_id: str) -> GradingOutcome: ...
 
 
 class MemoryPort(Protocol):

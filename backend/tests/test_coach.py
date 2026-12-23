@@ -534,7 +534,7 @@ def test_prepared_interview_asks_the_coachs_question_early(coach_language):
     prepared.dependencies.coach = SimpleNamespace(load=lambda *key: same(
         CoachPlan(role="Backend", level="junior", language=coach_language, focuses=[weak]) if key == (
             "owner", "Backend", "junior") else None))
-    assert prepared.run() == "ready"
+    prepared.run()
     state = prepared.state
     # The weak topic opens the interview: the candidate's own work first, then the question of the coach.
     assert [q.competency_id for q in state.scenario.questions[:2]] == ["c1", "c1"]

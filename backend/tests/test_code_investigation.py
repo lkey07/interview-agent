@@ -98,7 +98,7 @@ def run(*responses, repositories=(REPO,), max_tools=40):
     framework = CompetencyFramework(version="1", competencies=[
         CompetencyDefinition(competency_id="API", level="junior", description="APIs")])
     documents, findings = asyncio.run(investigate(
-        make_state(), framework, SourceBundle(status="ready", documents=[document("cv"), document("jd")]), CTX,
+        make_state(), framework, SourceBundle(documents=[document("cv"), document("jd")]), CTX,
         Budget(max_requests=9, max_tools=max_tools, timeout=20), CoreSettings(), deps))
     return documents, findings, model
 

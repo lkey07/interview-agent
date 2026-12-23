@@ -15,8 +15,8 @@ Nếu ứng dụng gọi Gemini qua `interview_core.llm.LLMClient`, cài thêm p
 Khởi tạo `CoreService(settings, dependencies)` từ `CoreSettings` và `CoreDependencies`. Ứng dụng backend cung cấp `store`, `privacy`, `clock` và các adapter cần thiết cho luồng phỏng vấn.
 
 - `SourcePort.load_sources` nạp CV/JD đã xử lý theo ID và quyền của chủ phiên.
-- `KnowledgePort` cung cấp khung năng lực và câu hỏi khi có ngân hàng phù hợp. Nếu không có ngân hàng, adapter tích hợp cung cấp khung năng lực để model tự lập câu hỏi có dẫn chiếu CV/JD. `ProfileSearchPort.search` tìm dẫn chứng trong phạm vi nguồn của phiên.
-- `GradingPort` chấm hoặc trả trạng thái tác vụ chấm. Dùng `operation_id` để tránh tạo trùng tác vụ.
+- `KnowledgePort` cung cấp khung năng lực và câu hỏi khi có ngân hàng phù hợp. Nếu không có ngân hàng, adapter tích hợp cung cấp khung năng lực để model tự lập câu hỏi có dẫn chiếu CV/JD.
+- `GradingPort.grade` chấm các câu trả lời của một phiên.
 - `SessionStore` lưu trạng thái, revision và kết quả idempotency trong cùng một thao tác nguyên tử.
 
 Xem [các interface adapter](./ports.py) và [schema dữ liệu](./contracts.py).
@@ -29,7 +29,7 @@ Xem [các interface adapter](./ports.py) và [schema dữ liệu](./contracts.py
 | --- | --- | --- |
 | GET | `/health` | 200, trạng thái ứng dụng core; không kiểm tra khả dụng của các adapter ngoài |
 | POST | `/v1/sessions` | 201, phiên ở `PREPARING` với revision 0 |
-| POST | `/v1/sessions/{session_id}/prepare` | 200 khi xử lý xong bước hiện tại, 202 nếu nguồn còn chờ |
+| POST | `/v1/sessions/{session_id}/prepare` | 200 khi soạn xong, phiên ở `READY` |
 | POST | `/v1/sessions/{session_id}/start` | 200, xác nhận kịch bản bằng `expected_revision`, chuyển `READY` sang `ACTIVE` và trả câu hỏi đầu. Có thể gửi thêm `scenario_digest` từ bản tóm tắt để kiểm tra đúng bản kịch bản. |
 | POST | `/v1/sessions/{session_id}/turns` | 200, trả phản hồi tiếp theo hoặc chuyển `FINISHING` |
 | POST | `/v1/sessions/{session_id}/pause` | 200, chuyển `ACTIVE` sang `PAUSED` |
@@ -77,8 +77,8 @@ Các thao tác prepare, start, pause, resume và finish nhận body dạng `{"ex
 
 Phản hồi phiên cung cấp `session_id`, `revision`, `status`, `question_id`, `utterance` và `warnings`. Dùng `question_id` hiện tại cho `answer_to_question_id` và tạo `client_turn_id` mới cho mỗi lượt trả lời.
 
-Sau `prepare`, kiểm tra `status` và `warnings`; HTTP 200 không tự bảo đảm phiên đã ở trạng thái `READY`. Khi `turns` trả `FINISHING`, gọi `finish` để xử lý báo cáo. Nếu `prepare` hoặc `finish` còn chờ, tiếp tục bằng khóa idempotency mới và `revision` mới nhất. GET chỉ đọc trạng thái hoặc báo cáo.
+Khi `turns` trả `FINISHING`, gọi `finish` để xử lý báo cáo. Nếu `finish` còn chờ, tiếp tục bằng khóa idempotency mới và `revision` mới nhất. GET chỉ đọc trạng thái hoặc báo cáo.
 
 ## Lỗi
 
-API trả các trường `code`, `message`, `retryable` và `run_id`. Client nên dựa vào `code` để xử lý lỗi. Khi gặp xung đột `revision` hoặc trạng thái, đọc lại phiên trước khi gửi thao tác mới.
+API trả các trường `code`, `message`, `retryable` và `run_id`. `message` là câu tiếng Việt cho người dùng, hoặc `null` khi lỗi không dành cho họ. Client nên dựa vào `code` để xử lý lỗi. Khi gặp xung đột `revision` hoặc trạng thái, đọc lại phiên trước khi gửi thao tác mới.

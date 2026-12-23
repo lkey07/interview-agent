@@ -94,7 +94,7 @@ def preparation(*, rows=ROWS, profile=PROFILE, change=None, cv=CV, jd=JD, budget
     dependencies = SimpleNamespace(
         privacy=SimpleNamespace(redact_text=AsyncMock(side_effect=lambda text: text)),
         source=SimpleNamespace(load_sources=AsyncMock(return_value={
-            "status": "ready", "documents": [document("cv", cv), document("jd", jd)]})),
+            "documents": [document("cv", cv), document("jd", jd)]})),
         knowledge=SimpleNamespace(get_competencies=AsyncMock(return_value=FRAMEWORK),
                                   search_questions=AsyncMock(side_effect=search)),
         model=SimpleNamespace(count_tokens=AsyncMock(return_value=1), structured=structured))
@@ -112,7 +112,7 @@ def cited(question):
 
 def test_an_interview_is_about_the_candidates_work_the_job_and_general_knowledge():
     prepared = preparation()
-    assert prepared.run() == "ready"
+    prepared.run()
     state = prepared.state
     assert (state.status, state.warnings) == ("READY", [])
     assert [(section.competency_id, section.title, [(q.question_id, cited(q)) for q in section.questions])
@@ -231,7 +231,8 @@ def test_one_requirement_that_stays_wrong_does_not_cost_the_interview():
             reply["required_competencies"][1]["quote"] = "Ten years of Go."
 
     prepared = preparation(change=invent)
-    assert prepared.run() == "ready" and len(prepared.calls["profile"]) == 3
+    prepared.run()
+    assert len(prepared.calls["profile"]) == 3
     assert "c1" not in {section.competency_id for section in prepared.state.scenario.sections}
 
 
@@ -325,7 +326,7 @@ def test_what_was_written_survives_a_model_that_stops_answering(failing, rounds)
             raise CoreError("MODEL_UNAVAILABLE", retryable=True)
 
     prepared = preparation(change=change)
-    assert prepared.run() == "ready"
+    prepared.run()
     assert len(prepared.calls["write_questions"]) == rounds and len(prepared.state.scenario.questions) == 9
 
 
@@ -361,7 +362,8 @@ def test_a_readme_only_helps_to_understand_the_cv():
 def test_an_interview_does_not_wait_for_a_readme_that_cannot_be_read():
     prepared = preparation()
     prepared.dependencies.readme = SimpleNamespace(select_readme=AsyncMock(side_effect=RuntimeError("GitHub is down")))
-    assert prepared.run() == "ready" and prepared.state.warnings == ["README_UNAVAILABLE"]
+    prepared.run()
+    assert prepared.state.warnings == ["README_UNAVAILABLE"]
 
 
 def test_code_of_the_candidate_is_shown_with_its_question(monkeypatch):
@@ -468,7 +470,8 @@ def test_a_question_in_both_languages_is_one_question():
 def test_an_unreadable_past_does_not_stop_the_interview():
     prepared = preparation()
     prepared.dependencies.store = SimpleNamespace(asked_questions=AsyncMock(side_effect=OSError("database")))
-    assert prepared.run() == "ready" and prepared.state.warnings == []
+    prepared.run()
+    assert prepared.state.warnings == []
 
 
 @pytest.mark.parametrize("role, wishes", [("backend ", "Ask me about caching."), ("Data Engineer", None)])

@@ -51,7 +51,7 @@ def sources(pair):
                       for n, text in enumerate(split_passages(redact(pair[kind])))]
             return {"source": {"source_id": kind, "version": "1", "kind": kind}, "chunks": chunks,
                     "complete": True, "redacted": True}
-        return {"status": "ready", "documents": [document("cv"), document("jd")]}
+        return {"documents": [document("cv"), document("jd")]}
     return SimpleNamespace(load_sources=load_sources)
 
 
