@@ -1,4 +1,4 @@
-"""The ``interview-kb`` MCP server (UC-11): question bank, rubric and hidden tests behind scopes.
+"""The ``interview-kb`` MCP server: question bank and rubrics behind scopes.
 
 One middleware sees every request before the SDK validates it. For ``tools/call`` and
 ``resources/read`` it
@@ -54,7 +54,7 @@ META_RUN = "interview-kb/run_id"
 FORBIDDEN = -32003  # JSON-RPC server error range: caller lacks a scope
 UNAUTHENTICATED = -32001
 
-INSTRUCTIONS = """Interview knowledge base of the SE373 interview agent.
+INSTRUCTIONS = """Interview knowledge base of an app to practise job interviews.
 Scopes: questions:read (question text and metadata, competency frameworks, roles),
 rubric:read (rubric, expected_signals, follow_up_hints),
 questions:write (propose a question; it waits for administrator review).
@@ -327,7 +327,7 @@ def build_kb_server(service: KnowledgeBankService, audit, *, bound: ClientIdenti
         return identity
 
     @server.tool(description="Search the question bank. Needs questions:read. Returns question text and metadata "
-                             "only, never expected_signals, rubric or hidden tests. Give competency_ids (with "
+                             "only, never expected_signals or rubric. Give competency_ids (with "
                              "level), or role and level.")
     async def search_questions(
         query: Annotated[str, Field(max_length=500, description="Free-text topic used for ranking")] = "",

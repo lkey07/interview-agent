@@ -11,8 +11,7 @@ and ``INTERVIEW_KB_GRADER_TOKEN``.
 from __future__ import annotations
 
 import os
-from dataclasses import dataclass, field
-from typing import Any
+from dataclasses import dataclass
 
 from sqlalchemy import create_engine
 from sqlalchemy.engine import Engine
@@ -39,7 +38,6 @@ class KbRuntime:
     interviewer: McpKnowledgePort
     rubric_source: McpRubricSource
     transport: str
-    extra: dict[str, Any] = field(default_factory=dict)
 
 
 def default_engine() -> Engine:
@@ -59,8 +57,8 @@ def build_service(*, catalog, knowledge, engine: Engine, guidance=None, rubrics=
     audit = AuditLog(engine)
     submissions = SubmissionQueue(engine)
     service = KnowledgeBankService(catalog, knowledge, guidance if guidance is not None else QuestionGuidance.from_env(),
-                                   submissions, approved=ApprovedQuestions(engine),
-                                   rubrics=rubrics if rubrics is not None else CompetencyRubrics.from_env())
+                                   submissions, ApprovedQuestions(engine),
+                                   rubrics if rubrics is not None else CompetencyRubrics.from_env())
     return service, audit, submissions
 
 

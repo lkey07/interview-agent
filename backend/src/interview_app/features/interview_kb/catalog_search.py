@@ -1,8 +1,8 @@
 """KnowledgePort over the catalog alone, ranked by word overlap (no pgvector, no embeddings).
 
 The backend serves ``search_questions`` from pgvector. A stand-alone ``interview-kb`` process
-started for an external client (stdio, laptop without the database) and the evals use this
-instead, with the same filters and the same error codes.
+started for an external client (stdio, laptop without the database) uses this instead, with the
+same filters and the same error codes.
 """
 from __future__ import annotations
 
@@ -55,12 +55,6 @@ class CatalogKnowledgePort:
         removed = len(set(self.overlay) - set(wanted))
         self.overlay = wanted
         return {"indexed": len(wanted), "removed": removed, "active": len(wanted)}
-
-    async def similar_questions(self, text, competency_id, level, k=3):
-        """(question_id, distance = 1 - word overlap), nearest first."""
-        rows = [(q.question_id, 1.0 - word_overlap(text, q.text)) for q in self._questions()
-                if q.competency_id == competency_id and q.level == level]
-        return sorted(rows, key=lambda row: (row[1], row[0]))[:k]
 
     async def get_competencies(self, ctx, role, level):
         name = canonical_role(role)

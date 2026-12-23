@@ -2,8 +2,8 @@
 
 The MCP middleware checks scopes before a call gets here; every method checks them again, so
 a wiring mistake cannot open confidential material (defence in depth). Output models only
-carry public fields: rubric material (``expected_signals``, ``follow_up_hints``, hidden tests)
-exists only in ``RubricView``, which a ``rubric:read`` tool returns.
+carry public fields: rubric material (``expected_signals``, ``follow_up_hints``) exists only in
+``RubricView``, which a ``rubric:read`` tool returns.
 """
 from __future__ import annotations
 
@@ -15,6 +15,7 @@ from typing import Any, Literal
 
 from pydantic import BaseModel, Field
 
+from interview_app.adapters.grading.rules import RUBRIC_LEVELS, RUBRIC_VERSION
 from interview_core.contracts import CallContext
 from interview_core.errors import CoreError
 
@@ -30,6 +31,7 @@ APPROVED_BANK_VERSION = "kb-approved-v1"
 # Word overlap at or above this marks a submission as a likely duplicate of a bank question.
 DUPLICATE_OVERLAP = 0.6
 SIMILAR_MIN = 0.15
+SYNC_INTERVAL_S = 5.0
 logger = logging.getLogger(__name__)
 # The only question fields any search/get result may contain.
 PUBLIC_FIELDS = ("question_id", "competency_id", "role", "level", "type", "language", "difficulty", "text",
@@ -96,7 +98,7 @@ class CompetencyView(BaseModel):
 
 
 class CompetencyRubricView(BaseModel):
-    """Rubric of one competency (data/knowledge/rubrics, spec 2.1): levels 1-5 and calibration answers."""
+    """Rubric of one competency (data/knowledge/rubrics): levels 1-5 and calibration answers."""
     competency_id: str
     rubric_version: str | None = None
     levels: dict[str, str]
@@ -135,8 +137,7 @@ class SubmissionReceipt(BaseModel):
     message: str
 
 
-# Fields an administrator may correct before approving, and the metadata every bank question
-# must have (spec 2.1: expected_signals and follow_up_hints are part of a question's metadata).
+# Fields an administrator may correct before approving.
 EDITABLE = ("text", "type", "difficulty", "expected_signals", "follow_up_hints")
 
 
@@ -157,14 +158,9 @@ def _project(view: QuestionView, fields: list[str] | None) -> tuple[QuestionView
 
 
 class KnowledgeBankService:
-    def __init__(self, catalog, knowledge, guidance, submissions, *, approved=None,
-                 rubric_version: str | None = None, scale: dict[str, dict[int, str]] | None = None,
-                 sync_interval: float = 5.0, rubrics=None):
-        from interview_app.adapters.grading.competency_rubrics import CompetencyRubrics
-
+    def __init__(self, catalog, knowledge, guidance, submissions, approved, rubrics):
         self.catalog = catalog
-        # Per-competency rubrics (rubric:read), served by get_rubric.
-        self.rubrics = rubrics if rubrics is not None else CompetencyRubrics()
+        self.rubrics = rubrics  # Of the competencies.
         self.knowledge = knowledge
         self.guidance = guidance
         self.submissions = submissions
@@ -173,25 +169,13 @@ class KnowledgeBankService:
         self.overlay: dict[str, Any] = {}
         self._marker: tuple[int, float] | None = None
         self._checked = 0.0
-        self._sync_interval = sync_interval
         self._sync_lock = asyncio.Lock()
-        if rubric_version is None or scale is None:
-            from interview_app.adapters.grading.council import (
-                RUBRIC_LEVELS,
-                RUBRIC_VERSION,
-            )
-            rubric_version = rubric_version or RUBRIC_VERSION
-            scale = scale or RUBRIC_LEVELS
-        self.rubric_version = rubric_version
-        self.scale = scale
 
     # -- helpers -----------------------------------------------------------------------------
 
     @staticmethod
-    def call_context(caller: ClientIdentity, call: dict[str, Any] | None = None) -> CallContext:
-        call = call or {}
-        return CallContext(owner_id=f"mcp:{caller.client_id}", session_id=call.get("session_id") or "mcp",
-                           run_id=call.get("run_id") or "mcp", operation_id=call.get("call_id") or "mcp")
+    def call_context(caller: ClientIdentity) -> CallContext:
+        return CallContext(owner_id=f"mcp:{caller.client_id}", session_id="mcp", run_id="mcp", operation_id="mcp")
 
     def _catalog_view(self, question) -> QuestionView:
         return QuestionView(question_id=question.question_id, competency_id=question.competency_id,
@@ -213,14 +197,11 @@ class KnowledgeBankService:
     async def sync(self, force: bool = False) -> bool:
         """Bring the searchable approved questions in line with the database.
 
-        Cheap when nothing changed (one COUNT/MAX query, at most every ``sync_interval`` seconds),
+        Cheap when nothing changed (one COUNT/MAX query, at most every SYNC_INTERVAL_S),
         so a separate interview-kb process sees an approval or a retirement within seconds.
         Returns False when indexing failed; the next call retries.
         """
-        if self.approved is None:
-            return True
-        now = time.monotonic()
-        if not force and now - self._checked < self._sync_interval:
+        if not force and time.monotonic() - self._checked < SYNC_INTERVAL_S:
             return True
         async with self._sync_lock:
             self._checked = time.monotonic()
@@ -229,10 +210,8 @@ class KnowledgeBankService:
                 return True
             rows = await self.approved.list("active")
             questions = [self._as_catalog_question(row) for row in rows]
-            apply = getattr(self.knowledge, "apply_overlay", None)
             try:
-                if apply is not None:
-                    await apply(questions)
+                await self.knowledge.apply_overlay(questions)
             except Exception:
                 logger.exception("Indexing approved questions failed; retrying on the next call")
                 self._marker = None
@@ -256,8 +235,7 @@ class KnowledgeBankService:
                                level: str | None = None, competency_ids: list[str] | None = None,
                                language: str = "en", question_type: str | None = None,
                                difficulty: str | None = None, limit: int = 10,
-                               focus: dict[str, str] | None = None, fields: list[str] | None = None,
-                               call: dict[str, Any] | None = None) -> SearchResult:
+                               focus: dict[str, str] | None = None, fields: list[str] | None = None) -> SearchResult:
         _require(caller, QUESTIONS_READ)
         await self.sync()
         ids = list(dict.fromkeys(competency_ids or []))
@@ -281,7 +259,7 @@ class KnowledgeBankService:
             ranking = {cid: f"{ranking.get(cid, '')} {query}".strip() for cid in ids}
         try:
             rows = await self.knowledge.search_questions(
-                self.call_context(caller, call), ids, level, language, limit,
+                self.call_context(caller), ids, level, language, limit,
                 difficulty=difficulty, question_type=question_type, focus=ranking or None)
         except CoreError as exc:
             raise self._wrap(exc) from exc
@@ -300,8 +278,7 @@ class KnowledgeBankService:
         return SearchResult(questions=projected, bank_version=self.catalog.version, competency_ids=ids,
                             withheld_fields=sorted(withheld))
 
-    async def get_question(self, caller: ClientIdentity, *, question_id: str, fields: list[str] | None = None,
-                           call: dict[str, Any] | None = None) -> QuestionResult:
+    async def get_question(self, caller: ClientIdentity, *, question_id: str, fields: list[str] | None = None) -> QuestionResult:
         _require(caller, QUESTIONS_READ)
         await self.sync()
         stored = self._bank_question(question_id)  # a retired question is no longer served here
@@ -329,13 +306,12 @@ class KnowledgeBankService:
                                     for lv, n in sorted(item["levels"].items(), key=lambda kv: order.get(kv[0], 9))]}
                 for _, item in sorted(summary.items())]
 
-    async def framework(self, caller: ClientIdentity, role: str, level: str,
-                        call: dict[str, Any] | None = None) -> dict[str, Any]:
+    async def framework(self, caller: ClientIdentity, role: str, level: str) -> dict[str, Any]:
         _require(caller, QUESTIONS_READ)
         if level not in ("intern", "junior", "middle", "senior"):
             raise KbError("INVALID_PARAMS", status=422, detail={"level": level})
         try:
-            framework = await self.knowledge.get_competencies(self.call_context(caller, call), role, level)
+            framework = await self.knowledge.get_competencies(self.call_context(caller), role, level)
         except CoreError as exc:
             raise self._wrap(exc) from exc
         return {"role": role, "level": level, **framework.model_dump(mode="json")}
@@ -343,12 +319,10 @@ class KnowledgeBankService:
     # -- rubric:read -------------------------------------------------------------------------
 
     async def get_rubric(self, caller: ClientIdentity, *, question_id: str | None = None,
-                         competency_id: str | None = None, language: str = "vi",
-                         call: dict[str, Any] | None = None) -> RubricView:
+                         competency_id: str | None = None, language: str = "vi") -> RubricView:
         """Rubric by question_id (its competency's rubric and the question's expected_signals) or
-        by competency_id alone (generated questions, legacy ids of the gold set)."""
+        by competency_id alone (generated questions)."""
         _require(caller, RUBRIC_READ)
-        scale = self.scale.get(language) or self.scale["en"]
         if not question_id:
             if not competency_id:
                 raise KbError("INVALID_PARAMS", status=422, detail={"reason": "give question_id or competency_id"})
@@ -359,8 +333,8 @@ class KnowledgeBankService:
             return RubricView(
                 question_id=None, competency=self._competency_view(competency),
                 level=competency.level if competency is not None else None, language=language,
-                rubric_version=self.rubric_version, dimensions=["accuracy", "completeness", "explanation"],
-                scale={str(k): v for k, v in sorted(scale.items())}, expected_signals=[], follow_up_hints=[],
+                rubric_version=RUBRIC_VERSION, dimensions=["accuracy", "completeness", "explanation"],
+                scale={str(k): v for k, v in sorted(RUBRIC_LEVELS[language].items())}, expected_signals=[], follow_up_hints=[],
                 has_reference=False, competency_rubric=rubric)
         stored = self.catalog.questions.get(question_id)
         if stored is not None:
@@ -369,7 +343,7 @@ class KnowledgeBankService:
             hints = self.guidance.follow_up_hints(question_id)
         else:
             # Approved questions, retired ones included: old sessions that asked them are still graded.
-            row = await self.approved.get(question_id) if self.approved is not None else None
+            row = await self.approved.get(question_id)
             if row is None:
                 raise KbError("QUESTION_NOT_FOUND", status=404, detail={"question_id": question_id})
             competency = self.catalog.competencies.get(row["competency_id"])
@@ -379,9 +353,9 @@ class KnowledgeBankService:
             stored.competency_id if stored is not None else row["competency_id"])
         return RubricView(
             question_id=question_id, competency=self._competency_view(competency),
-            level=level, language=language, rubric_version=self.rubric_version,
+            level=level, language=language, rubric_version=RUBRIC_VERSION,
             dimensions=["accuracy", "completeness", "explanation"],
-            scale={str(k): v for k, v in sorted(scale.items())},
+            scale={str(k): v for k, v in sorted(RUBRIC_LEVELS[language].items())},
             expected_signals=signals, follow_up_hints=hints, has_reference=bool(signals),
             competency_rubric=self._competency_rubric(competency_id or own))
 
@@ -404,7 +378,7 @@ class KnowledgeBankService:
     async def submit_question(self, caller: ClientIdentity, *, text: str, competency_id: str, level: str,
                               language: str, type: str = "technical", difficulty: str = "medium",
                               expected_signals: list[str] | None = None, follow_up_hints: list[str] | None = None,
-                              rationale: str = "", call: dict[str, Any] | None = None) -> SubmissionReceipt:
+                              rationale: str = "") -> SubmissionReceipt:
         _require(caller, QUESTIONS_WRITE)
         competency = self.catalog.competencies.get(competency_id)
         if competency is None or competency.level != level:
@@ -453,7 +427,7 @@ class KnowledgeBankService:
         result = [SimilarQuestion(question_id=qid, text=self._bank_question(qid).text, similarity=round(score, 4))
                   for qid, score in words[:3]]
         nearest = getattr(self.knowledge, "similar_questions", None)
-        if nearest is not None and getattr(self.knowledge, "semantic", False):
+        if nearest is not None:
             seen = {item.question_id for item in result}
             for question_id, distance in await nearest(text, competency_id, level, 3):
                 question = self._bank_question(question_id or "")
@@ -493,8 +467,6 @@ class KnowledgeBankService:
     async def approve(self, reviewer: str, submission_id: str, edits: dict[str, Any] | None = None,
                       note: str = "") -> dict[str, Any]:
         """Publish a pending question (with the reviewer's corrections) and make it searchable."""
-        if self.approved is None:
-            raise KbError("APPROVAL_UNAVAILABLE", status=503)
         submission = await self.submissions.get(submission_id)
         if submission is None:
             raise KbError("SUBMISSION_NOT_FOUND", status=404)
@@ -518,8 +490,6 @@ class KnowledgeBankService:
 
     async def retire(self, reviewer: str, question_id: str, reason: str = "") -> dict[str, Any]:
         """Take an approved question out of search; grading of sessions that asked it still works."""
-        if self.approved is None:
-            raise KbError("QUESTION_NOT_FOUND", status=404)
         result = await self.approved.retire(question_id, reviewer, reason)
         if isinstance(result, str):
             raise KbError(result, status=404 if result.endswith("NOT_FOUND") else 409)
@@ -528,7 +498,7 @@ class KnowledgeBankService:
 
     async def export_approved(self) -> dict[str, Any]:
         """Active approved questions as rows of question_bank.json, to be added to it."""
-        rows = await self.approved.list("active", with_guidance=True) if self.approved is not None else []
+        rows = await self.approved.list("active", with_guidance=True)
         fields = ("question_id", "role", "level", "competency_id", "type", "language", "difficulty", "text",
                   "expected_signals", "follow_up_hints")
         return {"version": self.catalog.version, "questions": [{key: row[key] for key in fields} for row in rows]}

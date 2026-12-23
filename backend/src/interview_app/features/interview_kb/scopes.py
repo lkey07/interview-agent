@@ -1,9 +1,8 @@
-"""Scopes and client identities of the ``interview-kb`` MCP server (UC-11).
+"""Scopes and client identities of the ``interview-kb`` MCP server.
 
 Every client authenticates with a bearer token. The token maps to one client identity and the
 scopes it was granted; nothing in a request can widen them. The tool and resource scope table
-below is the single source of truth used by the server middleware, the interface document and
-the evals.
+below is the single source of truth.
 """
 from __future__ import annotations
 
@@ -31,7 +30,7 @@ TOOL_SCOPES: dict[str, tuple[str, ...]] = {
 RESOURCE_SCOPES: tuple[str, ...] = (QUESTIONS_READ,)
 
 # Built-in clients: who gets which scopes. Interviewer and grader are separate identities so the
-# interviewer can never reach rubric:read material (spec 2.1, 4.1).
+# interviewer can never reach rubric:read material.
 BUILTIN_CLIENTS: dict[str, tuple[str, tuple[str, ...]]] = {
     # env var holding the token -> (client_id, scopes)
     "INTERVIEW_KB_INTERVIEWER_TOKEN": ("interviewer-agent", (QUESTIONS_READ,)),

@@ -1,6 +1,6 @@
-"""UC-11: interview-kb MCP server wiring with the grading council, token registry and admin API.
+"""The interview-kb server inside the app: the grading council, the clients' tokens and the review page.
 
-The protocol-level cases (scopes, schema, external clients, audit) live in evals/uc11/suite.py.
+What a client may ask and gets is in test_interview_kb_server.py.
 """
 
 import asyncio
@@ -44,7 +44,7 @@ from interview_core.contracts import CallContext, Principal
 from interview_core.errors import CoreError
 from interview_core.job_lines import job_line_id
 
-FIXTURES = ROOT / "evals" / "uc11" / "fixtures"
+FIXTURES = Path(__file__).parent / "data" / "interview_kb"
 QUESTIONS = [
     ("FX-BE-API-001", "be_junior_api", "What is the difference between PUT and PATCH in a REST API?"),
     ("FX-BE-SQL-002", "be_junior_sql", "Explain the N+1 query problem and two ways to avoid it."),
@@ -109,7 +109,7 @@ def test_council_reads_reference_answers_through_mcp(kb):
         from interview_core.llm import Budget
 
         deps = NS(grader=council, privacy=NoopPrivacy())
-        ctx = CallContext(owner_id=state.owner_id, session_id=state.session_id, run_id="run-uc11", operation_id="op")
+        ctx = CallContext(owner_id=state.owner_id, session_id=state.session_id, run_id="run-1", operation_id="op")
         status = await AssessmentService(NS(), deps).finish(state, ctx, Budget(max_tools=4, timeout=60))
         return status, await kb.audit.recent(50)
     status, audit = asyncio.run(go())
@@ -120,7 +120,7 @@ def test_council_reads_reference_answers_through_mcp(kb):
     assert "reference_answer" not in by_id["FX-BE-SQL-002"]  # no guidance for this question
     rubric_calls = [row for row in audit if row["target"] == "get_rubric"]
     assert {row["client_id"] for row in rubric_calls} == {"grader-agent"}
-    assert all(row["session_id"] == state.session_id and row["run_id"] == "run-uc11" for row in rubric_calls)
+    assert all(row["session_id"] == state.session_id and row["run_id"] == "run-1" for row in rubric_calls)
     # The audit keeps counts only, never the expected signals.
     assert "PUT replaces" not in json.dumps(audit)
 

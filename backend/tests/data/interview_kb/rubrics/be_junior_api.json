@@ -3,7 +3,7 @@
   "role": "Backend Engineer",
   "level": "junior",
   "title": "REST API design",
-  "rubric_version": "uc11-fixture-rubric-v1",
+  "rubric_version": "fixture-rubric-v1",
   "levels": {
     "1": "FIXTURE-LEVEL-1 cannot name HTTP methods or status codes.",
     "2": "FIXTURE-LEVEL-2 names methods but mixes up status codes and skips validation.",

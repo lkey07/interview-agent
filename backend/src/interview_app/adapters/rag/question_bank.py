@@ -31,7 +31,6 @@ class VectorKnowledgePort:
         # UC-11: questions an administrator approved through the interview-kb review queue. They
         # live in the database, not in the catalog files, and are indexed next to them.
         self.overlay = {}
-        self.semantic = True  # similar_questions ranks by embedding distance
         # PGVector uses a primary key shared across collections.
         self.namespace = getattr(vector_store, "collection_name", "interview_knowledge_v2")
         for kind, records in [("competency", self.catalog.competencies), ("question", self.catalog.questions)]:

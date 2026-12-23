@@ -1,5 +1,5 @@
 {
-  "version": "uc11-fixture-v1",
+  "version": "fixture-v1",
   "questions": [
     {
       "question_id": "FX-BE-API-001",
