@@ -15,7 +15,7 @@ from pydantic import BaseModel
 
 from interview_core.api import create_app as create_core_app
 from interview_core.config import CoreSettings
-from interview_core.contracts import ControlInput, Principal
+from interview_core.contracts import Principal
 from interview_core.errors import CoreError
 from interview_core.ports import (
     Clock,
@@ -36,7 +36,6 @@ from interview_core.ports import (
     UsagePort,
 )
 from interview_core.service import CoreDependencies, CoreService
-from interview_core.telemetry import record_event
 
 from .adapters.grading import GradingCouncil
 from .adapters.grading.competency_rubrics import CompetencyRubrics
@@ -68,9 +67,6 @@ from .features.knowledge.signals import QuestionSignalsStore
 from .features.speech.api import register_speech_routes
 from .features.speech.settings import SpeechSettings, describe
 from .usage_reconciliation import usage_lifespan
-from .utils.logging_config import get_logger
-
-logger = get_logger(__name__)
 
 
 class IntakePort(Protocol):
@@ -91,11 +87,6 @@ class ConsentInput(BaseModel):
     accepted: bool
     consent_ref: str | None = None
     consent_speech_to_text: bool = False
-
-
-class ResumeLinkInput(BaseModel):
-    resume_token: str
-    expected_revision: int = 0
 
 
 def _delete_pg_owner_artifacts_sync(engine, owner_id: str) -> None:
@@ -367,65 +358,6 @@ def create_application(
         lister = getattr(store, "list_owned", None)
         sessions = await lister(principal.owner_id) if lister is not None else []
         return {"sessions": sessions}
-
-    @app.post("/api/v1/sessions/{session_id}/resume-link")
-    async def create_resume_link(session_id: str, request: Request):
-        authorization = request.headers.get("Authorization", "")
-        if not authorization.startswith("Bearer "):
-            raise CoreError("UNAUTHORIZED", status=401)
-        principal = await identity.resolve(authorization[7:])
-        await service.get(principal, session_id)
-        issued = identity.issue_resume_token(session_id, principal.owner_id, now=clock.now())
-        token = str(issued["resume_token"])
-        return {
-            "session_id": session_id,
-            "resume_token": token,
-            "resume_url": f"/interview/{session_id}?resume_token={token}",
-            "expires_at": issued["expires_at"],
-            "ttl_seconds": issued["ttl_seconds"],
-        }
-
-    @app.post("/api/v1/sessions/{session_id}/resume-via-link")
-    async def resume_session_via_link(session_id: str, body: ResumeLinkInput, request: Request):
-        authorization = request.headers.get("Authorization", "")
-        if not authorization.startswith("Bearer "):
-            raise CoreError("UNAUTHORIZED", status=401)
-        principal = await identity.resolve(authorization[7:])
-        try:
-            identity.verify_resume_token(
-                body.resume_token,
-                session_id=session_id,
-                owner_id=principal.owner_id,
-                now=clock.now(),
-            )
-        except CoreError as exc:
-            logger.warning(
-                "Rejected resume link for session=%s reason=%s",
-                session_id,
-                exc.code,
-            )
-            await record_event(
-                "error",
-                "resume_link_rejected",
-                session_id=session_id,
-                status="error",
-                error=exc.code,
-                details={"reason": exc.code, "category": "security"},
-                sink=trace,
-            )
-            raise
-
-        view = await service.get(principal, session_id)
-        if view.status == "PAUSED":
-            idempotency_key = request.headers.get("Idempotency-Key") or f"resume-link-{session_id}-{view.revision}"
-            result = await service.resume(
-                principal,
-                session_id,
-                ControlInput(expected_revision=body.expected_revision or view.revision),
-                idempotency_key,
-            )
-            return JSONResponse(result.body, status_code=result.http_status)
-        return view.model_dump(mode="json")
 
     @app.post("/api/v1/intake")
     async def receive_documents(request: Request):

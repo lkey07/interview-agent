@@ -47,9 +47,6 @@ class ClientIdentity:
     client_id: str
     scopes: frozenset[str] = field(default_factory=frozenset)
 
-    def has(self, *needed: str) -> bool:
-        return all(scope in self.scopes for scope in needed)
-
     def missing(self, needed: tuple[str, ...]) -> list[str]:
         return [scope for scope in needed if scope not in self.scopes]
 

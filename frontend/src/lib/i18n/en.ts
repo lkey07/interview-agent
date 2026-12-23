@@ -102,10 +102,6 @@ export const en = {
   'Kết quả': 'Result',
   'Bài lập trình': 'Coding',
   'Không thể tải kết quả.': 'Could not load the result.',
-  'Liên kết tiếp tục phiên đã hết hạn (quá 24 giờ).': 'This link has expired (after 24 hours).',
-  'Liên kết tiếp tục không hợp lệ hoặc không thuộc tài khoản của bạn.':
-    'This link is not valid or does not belong to your account.',
-  'Không thể tiếp tục phiên qua liên kết.': 'Could not continue the session from the link.',
   'Không thể tải phiên.': 'Could not load the session.',
   'Không thể xử lý phiên.': 'Could not process the session.',
   'Chưa chấm xong vì dịch vụ AI đang quá tải. Câu trả lời của bạn vẫn được lưu.':
@@ -114,7 +110,6 @@ export const en = {
   'Câu trả lời chứa nội dung không phù hợp với quy tắc phỏng vấn. Vui lòng nhập lại câu trả lời chuyên môn.':
     'Your answer contains something the interview rules do not allow. Please write a technical answer.',
   'Không thể gửi câu trả lời.': 'Could not send your answer.',
-  'Không thể tạo liên kết tiếp tục.': 'Could not create the link.',
   'Thời gian phỏng vấn còn lại': 'Interview time left',
   Còn: 'Time left',
   'Kết thúc phỏng vấn sớm?': 'End the interview early?',
@@ -127,14 +122,9 @@ export const en = {
   'Đang tạm dừng': 'Paused',
   'Đồng hồ đã dừng và câu trả lời của bạn đã được lưu. Bạn có thể rời đi rồi mở lại từ trang Lịch sử.':
     'The clock has stopped and your answers are saved. You can leave and reopen the interview from History.',
-  'Đã sao chép liên kết tiếp tục (hiệu lực 24 giờ):': 'Link copied (valid for 24 hours):',
-  'Liên kết tiếp tục phiên (hiệu lực 24 giờ):': 'Link to continue (valid for 24 hours):',
-  'Liên kết tiếp tục phiên 24 giờ': 'Link to continue the session, valid for 24 hours',
   'Đang tiếp tục…': 'Continuing…',
   'Tiếp tục': 'Continue',
   'Rời đi, làm tiếp sau': 'Leave and continue later',
-  'Đang tạo liên kết…': 'Creating the link…',
-  'Lấy liên kết để làm tiếp trên máy khác': 'Get a link to continue on another device',
   'Tạm dừng và rời phòng phỏng vấn': 'Pause and leave the interview room',
   'Interview Agent, về trang chủ': 'Interview Agent, back to home',
   'Câu {0}/{1}': 'Question {0}/{1}',

@@ -37,7 +37,6 @@ from .turn_loop import GuardBlockResult
 
 # How long each step may take in 45 minutes for one problem; other lengths are in proportion.
 STEP_MINUTES: dict[LiveStep, int] = {'clarify': 7, 'approach': 8, 'code': 20, 'test': 5, 'follow_up': 5}
-STEPS: tuple[LiveStep, ...] = tuple(STEP_MINUTES)
 # After the reminder that the time for the code is over.
 EXTRA_CODE_SECONDS = 120
 MAX_NUDGES = 2

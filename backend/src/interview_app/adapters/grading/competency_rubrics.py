@@ -112,10 +112,4 @@ class CompetencyRubrics:
             },
         }
 
-    def level_text(self, competency_id: str | None, score: int | None) -> str | None:
-        rubric = self.get(competency_id)
-        if rubric is None or score is None:
-            return None
-        return rubric["levels"].get(str(score))
-
     __call__ = grader_view

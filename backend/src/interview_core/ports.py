@@ -1,5 +1,5 @@
 from contextlib import AbstractAsyncContextManager
-from typing import TYPE_CHECKING, Any, Protocol, TypeVar
+from typing import TYPE_CHECKING, Protocol, TypeVar
 
 from langchain_core.messages import BaseMessage
 from pydantic import BaseModel
@@ -122,10 +122,6 @@ class PromptGuardPort(Protocol):
     async def check(self, text: str) -> PromptGuardResult: ...
 
 
-class IdentityProvider(Protocol):
-    async def resolve(self, bearer_token: str) -> Principal: ...
-
-
 class Clock(Protocol):
     def now(self) -> float: ...
 
@@ -133,10 +129,6 @@ class Clock(Protocol):
 class ModelPort(Protocol):
     async def structured(self, messages: list[BaseMessage], schema: type[T], budget) -> T: ...
     async def count_tokens(self, messages: list[BaseMessage]) -> int: ...
-
-
-class ToolCallingModelPort(ModelPort, Protocol):
-    async def invoke_tools(self, messages: list[BaseMessage], tools: list[Any], budget) -> BaseMessage: ...
 
 
 class ContextPort(Protocol):

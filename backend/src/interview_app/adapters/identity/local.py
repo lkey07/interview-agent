@@ -17,7 +17,6 @@ from interview_core.contracts import Principal
 from interview_core.errors import CoreError
 
 PLACEHOLDER_SECRETS = {"replace-with-a-long-random-secret", "changeme", "secret"}
-DEFAULT_RESUME_LINK_TTL_SECONDS = 24 * 60 * 60
 
 
 def is_strong_secret(value: str | None) -> bool:
@@ -99,57 +98,6 @@ class LocalIdentity:
         payload = self.resolve_payload(bearer_token)
         return Principal(owner_id=payload["owner"])
 
-    def issue_resume_token(
-        self,
-        session_id: str,
-        owner_id: str,
-        *,
-        ttl_seconds: int = DEFAULT_RESUME_LINK_TTL_SECONDS,
-        now: float | None = None,
-    ) -> dict[str, str | int]:
-        ts = int(time.time() if now is None else now)
-        expiry = ts + ttl_seconds
-        token = self.sign({
-            "kind": "resume_link",
-            "sid": session_id,
-            "owner": owner_id,
-            "exp": expiry,
-        })
-        return {
-            "resume_token": token,
-            "expires_at": expiry,
-            "ttl_seconds": ttl_seconds,
-        }
-
-    def verify_resume_token(
-        self,
-        token: str,
-        *,
-        session_id: str,
-        owner_id: str,
-        now: float | None = None,
-    ) -> dict:
-        try:
-            raw, signature = token.split(".", 1)
-            expected = hmac.new(self.secret, raw.encode(), hashlib.sha256).hexdigest()
-            if not hmac.compare_digest(signature, expected):
-                raise CoreError("RESUME_LINK_INVALID", status=403)
-            payload = json.loads(base64.urlsafe_b64decode(raw + "=" * (-len(raw) % 4)))
-            if not isinstance(payload, dict) or payload.get("kind") != "resume_link":
-                raise CoreError("RESUME_LINK_INVALID", status=403)
-            exp = payload["exp"]
-        except CoreError:
-            raise
-        except (ValueError, KeyError, TypeError, UnicodeDecodeError, binascii.Error) as exc:
-            raise CoreError("RESUME_LINK_INVALID", status=403) from exc
-
-        current_ts = time.time() if now is None else now
-        if exp < current_ts:
-            raise CoreError("RESUME_LINK_EXPIRED", status=410)
-        if payload.get("sid") != session_id or payload.get("owner") != owner_id:
-            raise CoreError("RESUME_LINK_FORBIDDEN", status=403)
-        return payload
-
 
 class UserIdentity:
     """DB-backed user identity verifying token signature, verification status, and token_version."""
@@ -185,36 +133,6 @@ class UserIdentity:
 
     def resolve_payload(self, bearer_token: str) -> dict:
         return self.local.resolve_payload(bearer_token)
-
-    def issue_resume_token(
-        self,
-        session_id: str,
-        owner_id: str,
-        *,
-        ttl_seconds: int = DEFAULT_RESUME_LINK_TTL_SECONDS,
-        now: float | None = None,
-    ) -> dict[str, str | int]:
-        return self.local.issue_resume_token(
-            session_id,
-            owner_id,
-            ttl_seconds=ttl_seconds,
-            now=now,
-        )
-
-    def verify_resume_token(
-        self,
-        token: str,
-        *,
-        session_id: str,
-        owner_id: str,
-        now: float | None = None,
-    ) -> dict:
-        return self.local.verify_resume_token(
-            token,
-            session_id=session_id,
-            owner_id=owner_id,
-            now=now,
-        )
 
     async def resolve(self, bearer_token: str) -> Principal:
         payload = self.local.resolve_payload(bearer_token)

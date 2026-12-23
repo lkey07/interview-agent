@@ -141,12 +141,6 @@ export default function InterviewSessionPage({
     else dialog?.close();
   }, [paused]);
   const [notice, setNotice] = useState<string | null>(null);
-  const [resumeLink, setResumeLink] = useState<{
-    url: string;
-    expiresAt?: string;
-    copied: boolean;
-  } | null>(null);
-  const [creatingLink, setCreatingLink] = useState(false);
   const [guardWarning, setGuardWarning] = useState<string | null>(null);
   const [confirmingFinish, setConfirmingFinish] = useState(false);
   const [isAdmin, setIsAdmin] = useState(false);
@@ -327,38 +321,10 @@ export default function InterviewSessionPage({
       .finally(() => setSpeechKnown(true));
     const load = async () => {
       try {
-        const resumeToken = new URLSearchParams(window.location.search).get('resume_token');
-        let current: CoreSessionView | null = null;
-        if (resumeToken) {
-          const linkRes = await fetch(`${base}/resume-via-link`, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ resume_token: resumeToken, expected_revision: 0 }),
-            cache: 'no-store',
-          });
-          const linkData = await linkRes.json();
-          window.history.replaceState({}, '', window.location.pathname);
-          if (linkRes.ok) {
-            current = linkData as CoreSessionView;
-          } else {
-            const code = typeof linkData?.code === 'string' ? linkData.code : '';
-            const linkErr =
-              code === 'RESUME_LINK_EXPIRED'
-                ? t('Liên kết tiếp tục phiên đã hết hạn (quá 24 giờ).')
-                : code === 'RESUME_LINK_FORBIDDEN' || code === 'RESUME_LINK_INVALID'
-                  ? t('Liên kết tiếp tục không hợp lệ hoặc không thuộc tài khoản của bạn.')
-                  : t.server(linkData, 'Không thể tiếp tục phiên qua liên kết.');
-            setNotice(linkErr);
-            const fallbackRes = await fetch(base, { cache: 'no-store' });
-            if (!fallbackRes.ok) return;
-            current = (await fallbackRes.json()) as CoreSessionView;
-          }
-        } else {
-          const response = await fetch(base, { cache: 'no-store' });
-          const data = await response.json();
-          if (!response.ok) throw new Error(t.server(data, 'Không thể tải phiên.'));
-          current = data as CoreSessionView;
-        }
+        const response = await fetch(base, { cache: 'no-store' });
+        const data = await response.json();
+        if (!response.ok) throw new Error(t.server(data, 'Không thể tải phiên.'));
+        const current = data as CoreSessionView;
         setView(current);
         setMessages(syncMessagesFromView(current, t));
         if (current.status === 'FINISHING' || current.status === 'COMPLETED')
@@ -495,7 +461,6 @@ export default function InterviewSessionPage({
         ]);
       }
       if (action === 'pause' || action === 'resume') pauseChannel.current?.postMessage('refresh');
-      if (action === 'resume') setResumeLink(null);
     } catch (error) {
       if (action === 'prepare') setPrepareNeedsRetry(true);
       setNotice(error instanceof Error ? error.message : t('Không thể xử lý phiên.'));
@@ -714,38 +679,6 @@ export default function InterviewSessionPage({
     }
   };
 
-  const createResumeLink = async () => {
-    if (creatingLink) return;
-    setCreatingLink(true);
-    setNotice(null);
-    try {
-      const response = await fetch(`${base}/resume-link`, { method: 'POST' });
-      const data = await response.json();
-      if (!response.ok) {
-        throw new Error(t.server(data, 'Không thể tạo liên kết tiếp tục.'));
-      }
-      const fullUrl = `${window.location.origin}${data.resume_url}`;
-      let copied = false;
-      try {
-        if (navigator.clipboard?.writeText) {
-          await navigator.clipboard.writeText(fullUrl);
-          copied = true;
-        }
-      } catch {
-        copied = false;
-      }
-      setResumeLink({
-        url: fullUrl,
-        expiresAt: typeof data.expires_at === 'string' ? data.expires_at : undefined,
-        copied,
-      });
-    } catch (error) {
-      setNotice(error instanceof Error ? error.message : t('Không thể tạo liên kết tiếp tục.'));
-    } finally {
-      setCreatingLink(false);
-    }
-  };
-
   const [clockHidden, setClockHidden] = useState(false);
 
   const timeLow = remainingSeconds !== null && remainingSeconds <= 60;
@@ -863,23 +796,6 @@ export default function InterviewSessionPage({
               {notice}
             </p>
           )}
-          {resumeLink && (
-            <div className="mt-3 space-y-1.5 rounded-xl border border-border-strong bg-background p-3 text-xs">
-              <p className="font-medium text-foreground">
-                {resumeLink.copied
-                  ? t('Đã sao chép liên kết tiếp tục (hiệu lực 24 giờ):')
-                  : t('Liên kết tiếp tục phiên (hiệu lực 24 giờ):')}
-              </p>
-              <input
-                type="text"
-                readOnly
-                value={resumeLink.url}
-                aria-label={t('Liên kết tiếp tục phiên 24 giờ')}
-                onFocus={(event) => event.currentTarget.select()}
-                className="w-full rounded-lg border border-border-strong bg-surface px-2.5 py-1.5 font-mono text-[11px] text-foreground"
-              />
-            </div>
-          )}
           <div className="mt-5 flex flex-wrap gap-2">
             <button
               type="button"
@@ -894,18 +810,6 @@ export default function InterviewSessionPage({
               <Link href="/interview/resume" className="ui-btn ui-btn-secondary">
                 {t('Rời đi, làm tiếp sau')}
               </Link>
-            )}
-            {view?.status === 'PAUSED' && (
-              <button
-                type="button"
-                disabled={busy || creatingLink}
-                onClick={() => void createResumeLink()}
-                className="min-h-9 rounded text-[13px] text-muted underline underline-offset-4 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
-              >
-                {creatingLink
-                  ? t('Đang tạo liên kết…')
-                  : t('Lấy liên kết để làm tiếp trên máy khác')}
-              </button>
             )}
           </div>
         </dialog>

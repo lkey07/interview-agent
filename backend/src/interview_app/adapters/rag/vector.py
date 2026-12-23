@@ -6,8 +6,6 @@ status before PostgreSQL and embedding credentials are configured.
 
 import os
 
-from langchain_core.documents import Document
-
 from interview_core.contracts import EvidenceChunk
 from interview_core.errors import CoreError
 
@@ -36,34 +34,6 @@ class VectorGateway:
             except Exception as exc:
                 raise VectorUnavailable("Không kết nối được PostgreSQL/pgvector hoặc dịch vụ embedding.") from exc
         return self._vectorstore
-
-    async def index_bundle(self, owner_id, intake_id, bundle):
-        vectorstore = self.get()
-        documents = [
-            Document(
-                page_content=chunk.text,
-                metadata={
-                    "application_id": intake_id,
-                    "owner_id": owner_id,
-                    "document_type": doc.source.kind,
-                    "source_id": doc.source.source_id,
-                    "version": doc.source.version,
-                    "chunk_id": chunk.ref.chunk_id,
-                },
-            )
-            for doc in bundle.documents
-            for chunk in doc.chunks
-        ]
-        try:
-            return vectorstore.add_documents(documents)
-        except Exception as exc:
-            if getattr(exc, "status_code", None) == 401:
-                raise VectorUnavailable("GEMINI_EMBEDDING_API_KEY bị từ chối. Hãy kiểm tra khóa và khởi động lại backend.") from exc
-            raise VectorUnavailable("Không thể tạo embedding hoặc lưu CV/JD vào pgvector.") from exc
-
-    async def delete_ids(self, ids):
-        if ids:
-            self.get().delete(ids=ids)
 
     async def search(self, query, metadata_filter, limit):
         try:

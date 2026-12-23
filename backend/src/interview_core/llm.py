@@ -576,7 +576,3 @@ class LLMClient:
             raise
         except Exception:
             return _estimated_tokens(messages)
-
-
-# Alias for backward-compatible naming
-GeminiClient = LLMClient

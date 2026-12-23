@@ -154,7 +154,8 @@ def test_a_problem_agrees_with_its_hidden_tests(problem):
         if group != "large":
             assert judged.solve(*values) == judged.slow(*values), (group, values)
         json.dumps(values)  # The sandbox gets them as JSON.
-    assert problem.simple.cost != problem.best.cost and len(problem.hints) == 3 and len(problem.follow_ups) >= 2
+    simple = next(item for item in problem.approaches if not item.good)
+    assert simple.cost != problem.best.cost and len(problem.hints) == 3 and len(problem.follow_ups) >= 2
 
 
 @pytest.mark.parametrize("problem", LIVE_PROBLEMS, ids=lambda item: item.problem_id)

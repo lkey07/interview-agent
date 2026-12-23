@@ -8,7 +8,7 @@ Thực hiện từ thư mục gốc của repo với Python 3.12 trở lên.
 python -m pip install -e ./backend
 ```
 
-Nếu ứng dụng sử dụng `interview_core.llm.GeminiClient`, cài thêm phần phụ thuộc bằng `python -m pip install -e "./backend[gemini]"`.
+Nếu ứng dụng gọi Gemini qua `interview_core.llm.LLMClient`, cài thêm phần phụ thuộc bằng `python -m pip install -e "./backend[gemini]"`.
 
 ## Tích hợp backend
 
