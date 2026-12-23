@@ -7,12 +7,16 @@ from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from uuid import uuid4
 
+from pydantic import ValidationError
 from sqlalchemy import text
 from sqlalchemy.engine import Connection, Engine
 
+from interview_app.utils.logging_config import get_logger
 from interview_core.contracts import CommandResult, Question, SessionState
 from interview_core.errors import CoreError
 from interview_core.observability import RunAction, RunAttempt
+
+logger = get_logger(__name__)
 
 # A new interview brings other questions than this many before it.
 REMEMBERED_INTERVIEWS = 10
@@ -394,14 +398,19 @@ class PostgresSessionStore:
     def _list_owned_sync(self, owner_id: str, limit: int) -> list[dict]:
         with self.engine.connect() as db:
             rows = db.execute(text("""
-                SELECT state, created_at FROM interview_sessions
+                SELECT id, state, created_at FROM interview_sessions
                 WHERE owner_id = :owner_id
                 ORDER BY created_at DESC
                 LIMIT :limit
             """), {"owner_id": owner_id, "limit": limit}).all()
         items: list[dict] = []
-        for raw_state, raw_created in rows:
-            state = SessionState.model_validate(raw_state)
+        for session_id, raw_state, raw_created in rows:
+            try:
+                state = SessionState.model_validate(raw_state)
+            except ValidationError as exc:
+                # The list still opens. The log names no content: the state holds the candidate's words.
+                logger.error("Left session %s out of the list: %d unreadable fields", session_id, exc.error_count())
+                continue
             if isinstance(raw_created, (int, float)):
                 created_iso = datetime.fromtimestamp(float(raw_created), tz=UTC).isoformat()
             elif hasattr(raw_created, "isoformat"):

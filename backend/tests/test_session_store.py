@@ -80,6 +80,18 @@ def test_earlier_questions_are_the_ones_really_asked_the_latest_first(memory_sto
     assert asyncio.run(run()) == [["three", "one", "two"], ["story"], []]
 
 
+def test_one_unreadable_session_does_not_hide_the_others(memory_store):
+    async def run():
+        for name in ("s1", "s2", "s3"):
+            await create(memory_store, name)
+        with memory_store.engine.begin() as db:
+            db.execute(text("UPDATE interview_sessions SET state = state || CAST(:extra AS jsonb) WHERE id = 's2'"),
+                       {"extra": json.dumps({"written_by_another_version": 1})})
+        return [item["session_id"] for item in await memory_store.list_owned("ana")]
+
+    assert asyncio.run(run()) == ["s3", "s1"]
+
+
 def test_no_connection_is_held_while_the_agent_works(memory_store):
     async def run():
         await create(memory_store, "s1")
