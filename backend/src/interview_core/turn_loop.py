@@ -207,7 +207,7 @@ class TurnLoop:
     async def guard_node(self, payload):
         now = self.d.clock.now()
         spent = elapsed(self.state, now)
-        signals = answer_signals(self.answer, question_text=self.state.current_question.text if self.state.current_question else '')
+        signals = answer_signals(self.answer)
         self.holder['signals'] = signals
 
         async def emit_guard(flag_name=None, *, blocked=False, extra_details: dict | None = None):
@@ -365,11 +365,6 @@ class TurnLoop:
                 'referenced_answer_span to probe how it works, concrete steps, or trade-offs. Only follow up '
                 'when the message attempts to answer the question; if the candidate is asking about or '
                 'commenting on the question itself, choose clarify instead.'
-            )))
-        if 'off_topic' in self.holder.get('signals', ()):
-            instructions.append(HumanMessage(content=(
-                'The latest candidate answer appears off-topic (rambling tangent). Do not chase the '
-                'tangent; use clarify or a focused follow_up to steer back to the current question.'
             )))
         if asks_clarification:
             instructions.append(HumanMessage(content=(

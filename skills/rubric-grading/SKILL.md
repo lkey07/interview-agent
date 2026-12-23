@@ -1,17 +1,17 @@
 ---
 name: rubric-grading
-version: council-rubric-v4
+version: council-rubric-v5
 used_by: [UC-05, UC-06]
 implementation:
   - backend/src/interview_app/adapters/grading/council.py
-  - backend/src/interview_app/adapters/grading/basic.py
+  - backend/src/interview_app/adapters/grading/rules.py
 ---
 
 # Skill: rubric-grading
 
 ## Mô tả
 
-Chấm câu trả lời phỏng vấn theo rubric thang 1–5, có dẫn chứng trích nguyên văn từ câu trả lời của ứng viên. Trong UC-06, skill này được ba grader của hội đồng dùng độc lập (kỹ thuật, hành vi, phản biện). Mỗi grader áp dụng cùng rubric nhưng có trọng tâm riêng. Grader đơn (`basic.py`, `GRADING_MODE=basic`) dùng cùng nguồn rubric và đáp án tham chiếu, chấm theo ba tiêu chí rồi lấy trung bình.
+Chấm câu trả lời phỏng vấn theo rubric thang 1–5, có dẫn chứng trích nguyên văn từ câu trả lời của ứng viên. Skill này được ba grader của hội đồng dùng độc lập (kỹ thuật, hành vi, phản biện). Mỗi grader áp dụng cùng rubric nhưng có trọng tâm riêng.
 
 ## Khi nào dùng
 

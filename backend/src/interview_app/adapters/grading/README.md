@@ -1,23 +1,21 @@
-# Grader cơ bản
+# Chấm điểm
 
-API báo cáo trả `conclusion` dưới dạng JSON để giao diện trình bày riêng từng phần: `status`, `scored_count`, `total_count`, `insufficient_evidence_count`, `unavailable_count`, `average_score`, `strength` và `improvement`. Hai nhận xét cuối giữ mã năng lực cùng trích dẫn từ câu trả lời. `average_score` là `null` khi chưa có năng lực được chấm. Trường `summary` vẫn là chuỗi văn bản để tương thích với nơi đang dùng API cũ. Khi đọc báo cáo đã lưu trước thay đổi này, API tự tạo lại `conclusion` từ điểm và nhận xét đã được kiểm tra.
+`GradingCouncil` (`council.py`) triển khai `GradingPort`. Core gọi nó ở bước `finish`, sau khi đóng phiên, trên bản ghi đã lưu và đã che thông tin cá nhân. Nếu không có model hoặc cả hội đồng không chấm được, báo cáo ghi rõ điều đó và không tạo điểm giả.
 
-`BasicGrader` triển khai `GradingPort` bằng `ModelPort.structured`. `create_application` tự tạo grader này khi được truyền `model` mà không truyền grader riêng; có thể truyền grader tùy chỉnh để thay thế.
+## Ba grader và một moderator
 
-Core gọi grader trong bước `finish`, sau khi đóng phiên và dùng transcript đã lưu. Các lượt trả lời của ứng viên cùng `question_id` được gom thành một câu trả lời; lượt hỏi sâu vì vậy được xét cùng câu trả lời chính. Câu trả lời chỉ có nội dung bỏ qua/dừng phiên, hoặc câu hỏi chưa có câu trả lời (ví dụ hết giờ trước khi trả lời), được ghi `insufficient_evidence` và không đưa vào tính điểm. Riêng câu trả lời "không biết" ("tôi không biết", "I don't know"…) không phải bỏ qua: đó là bằng chứng ứng viên chưa trả lời được, nên câu đó được chấm 1 ở cả ba tiêu chí và năng lực chứa nó tối đa 3 điểm. Việc nhận diện không so khớp nguyên văn: câu ngắn có cụm thừa nhận ("em không biết ạ", "I'm not sure", "em chưa học phần này"…) và không cố trả lời tiếp ("nhưng", "maybe", "em nghĩ"…) được coi là "không biết"; cách nói lạ hơn được prompt grader xử lý cùng luật. Câu "bỏ qua" cũng nhận nhiều biến thể ("bỏ qua câu này ạ", "skip this one"). Năng lực chỉ có câu "không biết" không có điểm mạnh; năng lực bị chấm 1 được phép bỏ điểm mạnh thay vì bịa ra.
+- Hai grader (hành vi, phản biện) chấm độc lập trước. Grader kỹ thuật chỉ chấm năng lực mà hai người lệch điểm, hoặc thay người bị lỗi.
+- Năng lực lệch từ 2 điểm trở lên có một vòng giải trình kèm dẫn chứng. Nếu vẫn lệch thì gắn `needs_human_review`. Điểm cuối là trung vị của các grader hợp lệ.
+- Grader trả kết quả sai khuôn hoặc trích dẫn bịa được yêu cầu sửa một lần, sau đó bị loại.
+- `COUNCIL_AGENT_MODELS` cho từng agent một model riêng, ví dụ `grader_critic=gemini-2.5-flash`.
 
-Rubric `basic-v2` (mặc định; `basic-v1` giữ để so sánh) chấm từng câu theo ba tiêu chí từ 1 đến 5: độ chính xác, mức độ đủ ý và khả năng giải thích. Kỳ vọng được điều chỉnh theo vai trò và cấp độ: thực tập sinh tập trung nền tảng, junior tập trung hiểu biết cơ bản và giải thích cách làm hợp lý, middle tập trung tính độc lập và đánh đổi, senior tập trung lập luận hệ thống và các tình huống lỗi. Điểm năng lực là trung bình các điểm thành phần theo những câu đã trả lời, làm tròn đến số nguyên gần nhất. Từ `basic-v2` (UC-05), grader còn nhận `expected_signals` của câu hỏi làm đáp án tham chiếu (mật, không được trích) và rubric của năng lực trong `data/knowledge/rubrics` (5 mức, hai câu hiệu chỉnh mức 2 và 4), qua `get_rubric` của MCP server `interview-kb` khi app chạy với MCP, hoặc từ file khi không; với mỗi năng lực nó trả thêm `signals_found`, `signals_missing`, `confidence`. `rubric_level_matched` là mô tả mức của rubric năng lực đó và `rubric_version` ghi `basic-v2+kb-rubric-v1`.
+## Luật do chương trình áp, không để model quyết
 
-Báo cáo giữ điểm ba tiêu chí, nhận xét và trích dẫn nguyên văn theo từng câu. Với mỗi năng lực có dữ liệu, báo cáo có một điểm làm tốt và một điểm cần cải thiện, đều kèm trích dẫn từ transcript. Core kiểm tra mã câu hỏi, mã năng lực và từng trích dẫn phải khớp câu trả lời đã lưu trước khi công bố.
+Nằm ở `rules.py` (văn bản rubric, gom câu trả lời) và `council.py` (sửa và kiểm tra bản chấm):
 
-Phần **Kết luận cuối phiên** tổng hợp số năng lực đã chấm, điểm trung bình của những năng lực đó, một điểm làm tốt và một ưu tiên cải thiện từ nhận xét đã được kiểm tra. Năng lực bỏ qua hoặc chưa thể chấm được nêu riêng và không tính vào điểm trung bình. Khi không có câu trả lời được chấm, kết luận ghi rõ chưa đủ dữ liệu hoặc grader không khả dụng. API cũng tổng hợp kết luận khi đọc báo cáo cũ đã lưu trước thay đổi này.
+- Các lượt trả lời cùng một câu hỏi, kể cả câu hỏi sâu, được chấm chung. Câu bỏ qua hoặc chưa trả lời ghi `insufficient_evidence` và không tính vào điểm.
+- "Em không biết" là bằng chứng: câu đó được 1 điểm ở cả ba tiêu chí, năng lực chứa nó tối đa 3 điểm.
+- Câu có lỗi kiến thức được tối đa 3 điểm chính xác. Mức đủ ý bị giới hạn theo số ý chính mà grader trích được từ câu trả lời.
+- Mọi trích dẫn phải có thật trong câu trả lời. Năng lực có nhiều câu hỏi thì điểm nằm quanh trung bình các câu đó.
 
-Đây là phản hồi phục vụ luyện tập, không phải quyết định tuyển dụng. Nếu không có model hoặc grader, báo cáo ghi rõ grader không khả dụng và không tạo điểm giả. Không cần cơ sở dữ liệu riêng; report được lưu cùng trạng thái phiên hiện tại.
-
-Trước khi chấm, `BasicGrader` che thuộc tính được bảo vệ (họ tên, tuổi, quê quán…) bằng cùng bộ che với hội đồng, rồi trỏ trích dẫn về câu trả lời đã lưu.
-
-# Hội đồng chấm điểm (UC-06)
-
-`GradingCouncil` (`council.py`) cũng triển khai `GradingPort`. Ba grader agent (kỹ thuật, hành vi, phản biện) chấm độc lập và song song cùng một transcript đã che PII. Moderator tính độ lệch từng năng lực. Năng lực lệch từ 2 điểm trở lên được mở một vòng giải trình có dẫn chứng; nếu vẫn lệch thì gắn `needs_human_review`. Điểm cuối là trung vị các grader hợp lệ. Grader trả output sai schema hoặc trích dẫn bịa được yêu cầu sửa một lần, sau đó bị loại. Kết quả trả thêm `council` (điểm từng grader, độ lệch, coordination trace, chi phí) và được lưu trong báo cáo.
-
-Chọn grader bằng biến môi trường `GRADING_MODE`: `council` (mặc định ở runtime) hoặc `basic`. `COUNCIL_RUBRIC_VERSION` chọn rubric (`council-rubric-v5` mặc định: như v4, thêm quy tắc cho câu hỏi nhiều phần và giữ điểm năng lực quanh trung bình các câu; `council-rubric-v4`: như v3 cộng rubric theo từng năng lực trong `data/knowledge/rubrics` (`competency_rubrics.py`, `INTERVIEW_RUBRIC_DIR`), chỉ grader nhận; `council-rubric-v3`: như v2 cộng key points giới hạn completeness và quy tắc claim; `council-rubric-v2` có bước kiểm tra lỗi kiến thức và giới hạn độ chính xác; `council-rubric-v1` để so sánh). `COUNCIL_AGENT_MODELS` cho từng agent một model riêng, ví dụ `grader_critic=gemini-2.5-flash`. Grader của hội đồng được đọc đáp án tham chiếu (`expected_signals` trong `data/knowledge/question_bank.json`) qua `QuestionGuidance` (`rubric.py`); interviewer không có quyền này. Thiết kế chi tiết, interface và cách chạy eval: [docs/uc06-grading-council.md](../../../../../docs/uc06-grading-council.md). Contract của skill: [skills/rubric-grading/SKILL.md](../../../../../skills/rubric-grading/SKILL.md).
+Grader được đọc đáp án tham chiếu và rubric của từng năng lực (`data/knowledge`), qua MCP server `interview-kb` hoặc trực tiếp từ file; người phỏng vấn không có quyền này. Contract của skill: [skills/rubric-grading/SKILL.md](../../../../../skills/rubric-grading/SKILL.md).

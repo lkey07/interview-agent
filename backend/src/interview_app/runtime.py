@@ -196,7 +196,6 @@ def build_app():
         turn_trace=LoggingTraceSink(turn_store),
         prompt_guard=prompt_guard,
         settings=settings,
-        grading_mode=os.getenv("GRADING_MODE", "council"),
         require_auth=True,
         kb=kb,
         usage=UsageLimits.from_env(engine),

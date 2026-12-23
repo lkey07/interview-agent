@@ -3,10 +3,10 @@ answer can be taken back and given again. The real mode has neither."""
 
 import asyncio
 
+from council_fakes import GOOD_ANSWERS, make_state, run_council
 from test_answer_again import finished, graders, harness, save
 from test_turn_trace import FakeModel, Harness, run
 
-from evals.uc06.cases import GOOD_ANSWERS, make_state, run_council
 from interview_core.contracts import Hint
 
 

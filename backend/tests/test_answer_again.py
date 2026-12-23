@@ -3,18 +3,18 @@
 import asyncio
 from types import SimpleNamespace
 
-from test_turn_trace import Harness
-
-from evals.uc06.cases import (
+from council_fakes import (
     BEHAV,
     CRITIC,
     GOOD_ANSWERS,
     TECH,
+    ScriptedGrader,
     ScriptedModerator,
     make_state,
     run_council,
 )
-from evals.uc06.fakes import ScriptedGrader
+from test_turn_trace import Harness
+
 from interview_app.adapters.grading.council import GradingCouncil
 from interview_core.contracts import CommandResult
 

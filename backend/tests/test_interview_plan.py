@@ -216,10 +216,11 @@ def submit(action, **extra):
     return ("submit_decision", {"action": action, "reason": "r", "utterance": "Thank you for your time.", **extra})
 
 
-def answer(state, *responses, text=ANSWER, knowledge=None, check=None):
+def answer(state, *responses, text=ANSWER, knowledge=None, check=None, takes=0):
+    """One turn; ``takes``: seconds that pass while the model thinks."""
     model = Model(*responses, check=check)
-    deps = CoreDependencies(privacy=Privacy(), store=None, clock=SimpleNamespace(now=lambda: 30), model=model,
-                            knowledge=knowledge)
+    clock = SimpleNamespace(now=lambda: 30 + takes * len(model.seen))
+    deps = CoreDependencies(privacy=Privacy(), store=None, clock=clock, model=model, knowledge=knowledge)
     turn = Turn(turn_id=f"u{len(state.transcript)}", role="user",
                 question_id=state.current_question.question_id, text=text)
     asyncio.run(InterviewWorkflow(CoreSettings(), deps).answer(

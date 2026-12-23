@@ -1,11 +1,12 @@
-"""UC-06: a council of independent grader agents reconciled by a moderator.
+"""A council of independent grader agents reconciled by a moderator.
 
-Flow (see README.md in this folder and docs/uc06-grading-council.md):
+Flow (see docs/uc06-grading-council.md):
 
 1. Independent round: graders receive the same PII-redacted transcript, rubric, verified facts and
    (confidential) reference answers, and grade without seeing another grader's output. With
-   ``first_round`` two graders start and the third decides only where they differ. A grader whose output fails schema or evidence checks gets one
-   correction request; after that it is excluded from the council.
+   ``first_round`` two graders start and the third decides only where they differ. A grader whose
+   output fails schema or evidence checks gets one correction request; after that it is excluded
+   from the council.
 2. The moderator computes the score spread per competency. A spread >= 2 opens one
    justification round: the graders holding the lowest and highest scores must cite
    evidence and may keep or revise their score.
@@ -72,26 +73,28 @@ from interview_core.telemetry import (
     stop_event_collection,
 )
 
-from .basic import (
-    _LEVEL_EXPECTATIONS,
+from .protected import redact_grade_request, restore_quotes
+from .rules import (
     DONT_KNOW_COMPETENCY_CAP,
+    LEVEL_EXPECTATIONS,
+    RUBRIC,
     RUBRIC_LEVELS,
+    RUBRIC_VERSION,
     SELF_CLAIM_RULE,
     SKILL_NAME,
     SKILL_REL_PATH,
     STORY_RUBRIC,
+    STORY_RUBRIC_VERSION,
     STORY_RULE,
-    _dont_know_question_ids,
-    _group_answers,
-    _missing_evaluation,
-    _question_was_skipped,
+    dont_know_question_ids,
+    group_answers,
     load_rubric_grading_skill_rules,
+    missing_evaluation,
+    question_was_skipped,
     verified_facts_for,
 )
-from .protected import redact_grade_request, restore_quotes
 
 COUNCIL_VERSION = "council-v1"
-RUBRIC_VERSION = "council-rubric-v5"
 MODERATOR_ID = "moderator"
 DISAGREEMENT_THRESHOLD = 2
 # Shared request budget (COUNCIL_MAX_REQUESTS): the graders' first two rounds leave
@@ -151,74 +154,6 @@ Rules:
 - Write comments in the requested language. Return only the requested structured output.
 """
 
-_RUBRIC_V1 = """Score each answered question on three dimensions from 1 to 5:
-- accuracy: correctness of the claims and whether they answer the question;
-- completeness: coverage of the important points expected for this question at the target level;
-- explanation: clarity of reasoning, steps, and why the approach works.
-
-Then give one holistic score per competency from 1 to 5, using all questions of that competency:
-1 = absent or substantially incorrect; 2 = weak, major gaps or errors; 3 = basically correct but partial or lightly explained;
-4 = correct, mostly complete, clear reasoning; 5 = accurate, complete for the target level and well explained.
-List signals_found (expected points the answers cover) and signals_missing (expected points absent), and a confidence in [0, 1].
-For each competency also write exactly one strength and one improvement for the candidate, each citing answer evidence (only an improvement for competencies listed in competencies_without_strength; the strength is optional for a competency you score 2 or lower, the improvement for one you score 5). An improvement names what to add, correct or do next; it never praises."""
-
-# v2: graders missed wrong definitions inside otherwise well-structured answers (e.g. precision
-# defined as recall, F1 called an arithmetic mean). v2 adds an explicit fact-check step and a
-# capping rule that the adapter enforces.
-_RUBRIC_V2 = _RUBRIC_V1 + """
-
-Fact-check before scoring (mandatory):
-- Check every technical claim in each answer against your own knowledge: definitions, formulas, what a metric or term means, cause and effect, and whether a recommended action actually helps.
-- Record each factual error or misconception in errors_found of that question, one short sentence each naming the wrong claim and the correct fact. A missing point is NOT an error; put it in signals_missing instead.
-- Do not let clear structure or correct parts of an answer hide a wrong claim. Check the correct-sounding sentences too.
-Capping rule (enforced):
-- If a question has any entry in errors_found, its accuracy must be at most 3.
-- If the error is in a core definition the question asks about, or the recommended action would make the problem worse, its accuracy must be at most 2.
-- Also copy the competency's errors into errors_found of the competency. A competency whose answers contain a core error should not score above 3."""
-
-# v3: graders gave 4/5 completeness to one-line answers that only named tools ("DevOps uses
-# Jenkins, Docker and Kubernetes"). v3 makes each grader list the essential key points first and
-# derives the completeness ceiling from how many of them the answer actually explains.
-_RUBRIC_V3 = _RUBRIC_V2 + """
-
-Key-point coverage (mandatory, enforced):
-- For each answered question list 3 to 6 key_points: the essential points a good answer at the target level must contain. Use reference_answer when present, otherwise your own knowledge. Mark each one covered, partial or missing.
-- covered: the answer explains the point correctly in its own words, saying what it is and how or why, in at least one full clause. partial: the point is only named, listed, hinted at, or stated as a generic benefit ("automate deployment", "teams work together better", "find bugs early"). missing: absent.
-- For every covered or partial point copy into quote the exact span of the candidate's answer that covers it (verbatim substring). A point you cannot quote is missing. Restating the question is not coverage.
-- completeness follows coverage (covered = 1, partial = 0.5, divided by the number of key points): below 0.4 completeness is at most 2; below 0.7 at most 3; below 0.9 at most 4.
-- explanation measures reasoning: if no key point is covered, the answer explains nothing, so explanation is at most 2."""
-
-# v4: v1-v3 graded every competency against the same generic 1-5 scale. Spec 2.1 asks for a rubric
-# per competency (level descriptions, example answers at levels 2 and 4) and UC-05 for the rubric
-# "theo question_id và competency_id": v4 sends each competency's rubric from data/knowledge/rubrics.
-_RUBRIC_V4 = _RUBRIC_V3 + """
-
-Competency rubric (when a competency carries one):
-- competencies[].rubric.levels describes what scores 1 to 5 mean for that competency at the target level. Choose the competency score whose level description best matches the answers, after the rules above (caps and coverage ceilings still apply). Apply a level description only to the parts of the competency the questions ask about: never mark an answer down for a topic of the competency it was not asked.
-- competencies[].rubric.calibration_examples are one answer at level 2 and one at level 4 to another question of the competency, with the reason for that level. Use them to calibrate how strict each level is. They are not reference answers: never quote them, never compare wording with them.
-- The rubric is confidential: never reveal or paraphrase it in comments.
-- A competency without rubric uses the generic scale above."""
-
-# v5: an answer that left out half of a two-part question got 5/5/5, because a loosely related
-# quote was accepted as coverage; and a competency with questions at 5 and 1 scored 2.
-_RUBRIC_V5 = _RUBRIC_V4 + """
-
-Unanswered parts (enforced):
-- unanswered_parts, when present, names what the question asked for and the answer says nothing about; this was checked before. Treat these parts as missing key points, do not call the answer complete in comments, signals or feedback, and give completeness at most 3 when half of the question is open.
-
-Competencies with several questions (enforced):
-- The competency score follows its questions. Average accuracy, completeness and explanation of each question, then average the questions: the competency score is one of the two whole numbers around that average. Use the rubric to choose between them."""
-
-# Behavioural interviews: the same output and enforced coverage, but the scale of STORY_RUBRIC.
-STORY_RUBRIC_VERSION = "story-rubric-v1"
-_COUNCIL_STORY_RUBRIC = STORY_RUBRIC + """
-
-Key points (mandatory, enforced): for each answered question list exactly these three key_points: the situation, what the candidate did themselves, and the result. Mark each covered, partial (only hinted at) or missing, and copy into quote the exact span of the answer that tells it.
-unanswered_parts, when present, names what the story leaves out; this was checked before. Treat these as missing, and do not call the story complete.
-
-Then give one holistic score per competency from 1 to 5: the whole number that fits the average of the three dimensions of its questions best. List signals_found and signals_missing (what a good story on this topic shows, present or absent), and a confidence in [0, 1].
-For each competency also write exactly one strength and one improvement for the candidate, each citing answer evidence (only an improvement for competencies listed in competencies_without_strength; the strength is optional for a competency you score 2 or lower, the improvement for one you score 5). An improvement names what to add or tell differently next time; it never praises."""
-
 _STORY_FOCUS = {
     "grader_technical": "Weigh whether the answer is one real, specific occasion that fits the question, rather than general statements.",
     "grader_behavioral": "Weigh the structure of the story: situation, the candidate's own action, result.",
@@ -226,18 +161,8 @@ _STORY_FOCUS = {
                      "left out. Stay fair: do not invent weaknesses the story does not have.",
 }
 
-RUBRICS = {"council-rubric-v1": _RUBRIC_V1, "council-rubric-v2": _RUBRIC_V2, "council-rubric-v3": _RUBRIC_V3,
-           "council-rubric-v4": _RUBRIC_V4, "council-rubric-v5": _RUBRIC_V5}
-# Rubrics whose capping rule the adapter enforces (accuracy <= 3 when errors are listed).
-_ENFORCED_CAP = {"council-rubric-v2": 3, "council-rubric-v3": 3, "council-rubric-v4": 3, "council-rubric-v5": 3}
-# Rubrics whose key-point coverage ceiling on completeness the adapter enforces.
-_COVERAGE_RULE = {"council-rubric-v3", "council-rubric-v4", "council-rubric-v5"}
-# Rubrics that send each competency's own rubric (data/knowledge/rubrics) to the graders.
-_COMPETENCY_RUBRIC = {"council-rubric-v4", "council-rubric-v5"}
-# Rubrics whose competency scores the adapter keeps next to the average of their questions.
-_QUESTION_AVERAGE = {"council-rubric-v5"}
-# Rubrics whose completeness the adapter also limits by the parts of the question that were answered.
-_PARTS_RULE = {"council-rubric-v5"}
+# Highest accuracy of an answer with a factual error.
+ACCURACY_CAP = 3
 _COVERAGE_WEIGHT = {"covered": 1.0, "partial": 0.5, "missing": 0.0}
 # The prompt asks for 3 to 6; two still ground the completeness ceiling.
 MIN_KEY_POINTS = 2
@@ -294,7 +219,7 @@ class _KeyPoint(Contract):
 
 class _QuestionDraft(Contract):
     question_id: str
-    # Listed before the scores so the grader decides coverage first (rubric v3).
+    # Listed before the scores so the grader decides coverage first.
     key_points: list[_KeyPoint] = Field(default_factory=list, max_length=8,
                                         description="Essential points a good answer contains, with coverage")
     accuracy: int = Field(strict=True, ge=1, le=5)
@@ -445,7 +370,7 @@ def _evidence_errors(items, turns_by_id, allowed_question_ids, where: str, moves
 
 
 class GradingCouncil:
-    """GradingPort adapter: >= 3 independent graders plus a moderator (UC-06)."""
+    """GradingPort adapter: >= 3 independent graders plus a moderator."""
 
     def __init__(self, model, settings=None, *, panel: tuple[GraderPersona, ...] = DEFAULT_PANEL,
                  models: dict[str, Any] | None = None,
@@ -454,22 +379,18 @@ class GradingCouncil:
                  competency_rubrics: Any | None = None,
                  first_round: tuple[str, ...] | None = None,
                  threshold: int = DISAGREEMENT_THRESHOLD,
-                 rubric_version: str = RUBRIC_VERSION,
                  model_labels: dict[str, str] | None = None):
         if len(panel) < 3:
             raise ValueError("A grading council needs at least three graders")
         if len({persona.grader_id for persona in panel}) != len(panel):
             raise ValueError("Grader ids must be unique")
-        if rubric_version not in RUBRICS:
-            raise ValueError(f"Unknown rubric version {rubric_version!r}; expected one of {sorted(RUBRICS)}")
         self.model = model
         self.models = models or {}
-        self.rubric_version = rubric_version
         # agent_id -> model name, recorded in the council summary.
         self.model_labels = model_labels or {}
         self.panel = panel
         self.reference_answers = reference_answers
-        # UC-11: async source of reference answers read through the interview-kb MCP server
+        # Async source of reference answers read through the interview-kb MCP server
         # (get_rubric, rubric:read). When set it replaces ``reference_answers``.
         self.rubric_source = rubric_source
         # Local CompetencyRubrics (data/knowledge/rubrics); with rubric_source the rubrics are
@@ -504,19 +425,13 @@ class _CouncilRun:
         self.model = council.model
         self.models = council.models
         self.model_labels = council.model_labels
-        self.rubric_version = council.rubric_version
-        self.rubric = RUBRICS[council.rubric_version]
-        self.accuracy_cap = _ENFORCED_CAP.get(council.rubric_version)
-        self.coverage_rule = council.rubric_version in _COVERAGE_RULE
+        self.rubric_version, self.rubric = RUBRIC_VERSION, RUBRIC
         self.panel = council.panel
         self.first_round = council.first_round
         self.reference_answers = council.reference_answers
         self.rubric_source = council.rubric_source
         self.competency_rubrics = council.competency_rubrics
         self._skill_rules = load_rubric_grading_skill_rules()
-        self.uses_competency_rubric = council.rubric_version in _COMPETENCY_RUBRIC
-        self.question_average = council.rubric_version in _QUESTION_AVERAGE
-        self.parts_rule = council.rubric_version in _PARTS_RULE
         self._prefetched: dict[str, str] | None = None
         # competency_id -> grader view of its rubric, read once per run.
         self._rubrics: dict[str, dict] = {}
@@ -652,10 +567,8 @@ class _CouncilRun:
             if not _unique(item.errors_found):
                 # A grader may overlook a statement that was proven wrong.
                 item.errors_found = list(ctx["proven_errors"].get(item.question_id, []))
-            if self.accuracy_cap is not None and _unique(item.errors_found):
-                item.accuracy = min(item.accuracy, self.accuracy_cap)
-            if not self.coverage_rule:
-                continue
+            if _unique(item.errors_found):
+                item.accuracy = min(item.accuracy, ACCURACY_CAP)
             answers = [turn.text for turn in turns.values() if turn.question_id == item.question_id]
             coverage = self._part_coverage.get(item.question_id)
             if coverage is not None and coverage.unanswered:
@@ -703,8 +616,6 @@ class _CouncilRun:
         return sum(moves), len(moves)
 
     def _near_questions(self, score: int, draft: GraderDraft, competency_id: str) -> int:
-        if not self.question_average:
-            return score
         asked = [q for q in draft.questions if q.question_id in self._questions_of.get(competency_id, set())]
         if self.stories and score and asked:
             # One story per topic: the topic says the same as its story, also on the readiness map.
@@ -744,20 +655,14 @@ class _CouncilRun:
             if item.question_id in ctx["question_competency"]:
                 errors += _evidence_errors(item.evidence, ctx["turns"], {item.question_id},
                                            f"question {item.question_id}")
-            if self.accuracy_cap is not None and _unique(item.errors_found) and item.accuracy > self.accuracy_cap:
-                errors.append(f"question {item.question_id}: errors_found is not empty, so accuracy must be "
-                              f"at most {self.accuracy_cap} (got {item.accuracy})")
             if item.question_id in ctx["dont_know_question_ids"]:
                 # Nothing was answered, so there is no coverage to list.
                 if (item.accuracy, item.completeness, item.explanation) != (1, 1, 1):
                     errors.append(f"question {item.question_id}: the candidate could not answer, so accuracy, "
                                   "completeness and explanation must all be 1")
-            elif self.coverage_rule:
-                if len(item.key_points) < MIN_KEY_POINTS:
-                    errors.append(f"question {item.question_id}: list {MIN_KEY_POINTS} to 6 key_points with "
-                                  "their coverage before scoring")
-                else:
-                    errors += self._key_point_errors(item, ctx)
+            elif len(item.key_points) < MIN_KEY_POINTS:
+                errors.append(f"question {item.question_id}: list {MIN_KEY_POINTS} to 6 key_points with "
+                              "their coverage before scoring")
         for item in draft.competencies:
             if item.insufficient_evidence != (item.score == 0):
                 errors.append(f"competency {item.competency_id}: score must be 0 exactly when insufficient_evidence")
@@ -776,29 +681,6 @@ class _CouncilRun:
             + [(f"competency {item.competency_id} errors_found", error)
                for item in draft.competencies for error in item.errors_found],
             ctx)
-        return errors
-
-    @staticmethod
-    def _key_point_errors(item, ctx) -> list[str]:
-        """Rubric v3: quoted coverage drives the completeness and explanation ceilings."""
-        errors = []
-        answers = [turn.text for turn in ctx["turns"].values() if turn.question_id == item.question_id]
-        for point in item.key_points:
-            if point.coverage == "missing":
-                continue
-            exact = next((found for text in answers if (found := locate_quote(point.quote, text))), None)
-            if exact is not None:
-                point.quote = exact
-            else:
-                errors.append(f"question {item.question_id}: key point {point.point!r} is {point.coverage} but its "
-                              "quote is not a verbatim substring of the answer; quote the answer or mark it missing")
-        ceiling = completeness_ceiling(item.key_points)
-        if item.completeness > ceiling:
-            errors.append(f"question {item.question_id}: key_points coverage allows completeness at most "
-                          f"{ceiling} (got {item.completeness})")
-        if not any(point.coverage == "covered" for point in item.key_points) and item.explanation > 2:
-            errors.append(f"question {item.question_id}: no key point is covered, so explanation must be at most 2 "
-                          f"(got {item.explanation})")
         return errors
 
     @staticmethod
@@ -1042,16 +924,15 @@ class _CouncilRun:
         return draft
 
     def _grade_stories(self) -> None:
-        """Stories have their own scale: no factual errors to cap, no rubric per competency."""
-        self.stories = self.coverage_rule = self.question_average = self.parts_rule = True
-        self.accuracy_cap, self.uses_competency_rubric = None, False
-        self.rubric_version, self.rubric = STORY_RUBRIC_VERSION, _COUNCIL_STORY_RUBRIC
+        """Stories have their own scale: no factual errors, no rubric per competency."""
+        self.stories = True
+        self.rubric_version, self.rubric = STORY_RUBRIC_VERSION, STORY_RUBRIC
         self._skill_rules = load_rubric_grading_skill_rules(stories=True)
 
     # -- main entry ---------------------------------------------------------------------------------
 
     async def grade(self, ctx_call, request: GradeRequest) -> GradingOutcome:
-        # Rule 1.5.2: no grader or moderator sees protected attributes. The council grades the
+        # No grader or moderator sees protected attributes. The council grades the
         # redacted request; quotes are then pointed back at the stored transcript for the core.
         redacted, counts = redact_grade_request(request)
         if counts:
@@ -1069,11 +950,11 @@ class _CouncilRun:
         if len(questions_by_id) != len(request.questions):
             raise CoreError("INVALID_GRADING_REQUEST", status=422)
 
-        grouped = _group_answers(request)
+        grouped = group_answers(request)
         answered_question_ids = {qid for qid, turns in grouped.items() if turns}
         evaluations = {
-            question.question_id: _missing_evaluation(
-                question, skipped=_question_was_skipped(request.transcript, question.question_id),
+            question.question_id: missing_evaluation(
+                question, skipped=question_was_skipped(request.transcript, question.question_id),
                 language=request.language)
             for question in request.questions if question.question_id not in answered_question_ids
         }
@@ -1087,15 +968,14 @@ class _CouncilRun:
         for qid in answered_question_ids:
             questions_of.setdefault(question_competency[qid], set()).add(qid)
         turns = {turn.turn_id: turn for qid in answered_question_ids for turn in grouped[qid]}
-        dont_know_question_ids = _dont_know_question_ids(grouped)
+        dont_know = dont_know_question_ids(grouped)
         self._questions_of = questions_of
-        if self.parts_rule:
-            self._part_coverage = {item.question_id: item for item in request.part_coverage}
+        self._part_coverage = {item.question_id: item for item in request.part_coverage}
         await self._prefetch_references(ctx_call, request, answered_question_ids)
         await self._prefetch_rubrics(ctx_call, request, answered_competencies)
         ctx = {"answered_question_ids": answered_question_ids, "answered_competencies": answered_competencies,
                "question_competency": question_competency, "questions_of": questions_of, "turns": turns,
-               "dont_know_question_ids": dont_know_question_ids,
+               "dont_know_question_ids": dont_know,
                "no_strength_competencies": dont_know_only_competencies(grouped, question_competency),
                "language": request.language,
                "proven_errors": {}}
@@ -1106,7 +986,7 @@ class _CouncilRun:
         base = {
             "role": request.role,
             "level": request.level,
-            **({} if self.stories else {"level_expectation": _LEVEL_EXPECTATIONS[request.level]}),
+            **({} if self.stories else {"level_expectation": LEVEL_EXPECTATIONS[request.level]}),
             "language": request.language,
             "rubric_version": self.rubric_version,
             "competencies": [
@@ -1124,7 +1004,7 @@ class _CouncilRun:
                  **({"unanswered_parts": coverage.unanswered}
                     if (coverage := self._part_coverage.get(question.question_id)) and coverage.unanswered else {}),
                  **({"candidate_could_not_answer": True}
-                    if question.question_id in dont_know_question_ids else {}),
+                    if question.question_id in dont_know else {}),
                  **({"reference_answer": ref} if (ref := self._reference(question)) else {}),
                  "follow_up_prompts": [
                      {"turn_id": turn.turn_id, "text": turn.text} for turn in request.transcript
@@ -1258,8 +1138,8 @@ class _CouncilRun:
                                        details={"requested": len(set(ids)), "source": "interview-kb"})
 
     async def _prefetch_rubrics(self, ctx_call, request: GradeRequest, answered_competencies) -> None:
-        """Read the rubric of every answered competency once per run (v4 only)."""
-        if not self.uses_competency_rubric:
+        """Read the rubric of every answered competency once per run."""
+        if self.stories:
             return
         ids = [cid for cid in request.competency_ids if cid in answered_competencies]
         source = None

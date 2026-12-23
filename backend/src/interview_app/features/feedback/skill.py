@@ -323,15 +323,6 @@ def validate_practice_feedback(
     )
 
 
-def _extract_verbatim_snippet(text: str, max_len: int = 120) -> str:
-    stripped = text.strip()
-    if len(stripped) <= max_len:
-        return stripped
-    cut = stripped[:max_len]
-    space = cut.rfind(" ")
-    return cut[:space] if space > 20 else cut
-
-
 def _default_star_answer(question_text: str, signals: list[str], language: str) -> StarSampleAnswer:
     """How to build the story, when no sample answer could be written."""
     sig_summary = "; ".join(signals[:3]) if signals else question_text
@@ -356,7 +347,7 @@ def _reconcile_grounded_feedback(
     signals_by_question: dict[str, list[str]],
     skill: SkillContract,
 ) -> PracticeFeedback:
-    """Deterministic safety net ensuring 100% contract compliance if LLM retries fail."""
+    """What can be kept when the model failed three times: only quotes and points that are real, and no made-up praise."""
     answered_turns = _group_answered_turns(request)
     draft_by_qid = {item.question_id: item for item in (draft.question_feedbacks if draft else [])}
     eval_by_qid = {ev.question_id: ev for ev in request.question_evaluations}
@@ -384,20 +375,6 @@ def _reconcile_grounded_feedback(
                             evidence=Evidence(turn_id=t.turn_id, quote=exact),
                         )
                     )
-        if not strengths:
-            first_turn = turns[0]
-            quote = _extract_verbatim_snippet(first_turn.text)
-            point = (
-                "Đã đưa ra hướng tiếp cận bước đầu trong câu trả lời."
-                if request.language == "vi"
-                else "Provided an initial approach in the response."
-            )
-            strengths.append(
-                FeedbackStrength(
-                    point=point,
-                    evidence=Evidence(turn_id=first_turn.turn_id, quote=quote),
-                )
-            )
 
         missing_points: list[MissingSignalItem] = []
         seen_signals: set[str] = set()

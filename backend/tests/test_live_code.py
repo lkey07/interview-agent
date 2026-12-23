@@ -7,10 +7,10 @@ import json
 from types import SimpleNamespace
 
 import pytest
+from council_fakes import NoopPrivacy
 from sqlalchemy import text
 from test_behavioral_interview import CTX, JD, Model, config, prepare
 
-from evals.uc06.cases import _NoopPrivacy
 from interview_app.features.coding.bank import PROBLEMS
 from interview_app.features.coding.sandbox import PostgresCodingSandboxAdapter
 from interview_core.assessment import AssessmentService
@@ -105,7 +105,7 @@ class Interview:
             for item in chosen])
         self.state.live = new_live_state(chosen)
         self.state.status, self.state.active_since, self.state.question_index = "ACTIVE", 0.0, 0
-        self.dependencies = SimpleNamespace(model=self.model, privacy=_NoopPrivacy(), trace=None, prompt_guard=guard,
+        self.dependencies = SimpleNamespace(model=self.model, privacy=NoopPrivacy(), trace=None, prompt_guard=guard,
                                             clock=SimpleNamespace(now=lambda: self.now), coding_sandbox=self.sandbox)
         self.count = 0
 
@@ -437,7 +437,7 @@ def test_the_service_keeps_speech_code_and_runs_without_a_revision(memory_store)
     call = Interview(reads(intent="question", facts_asked=["size"]))
     model, sandbox = call.model, PostgresCodingSandboxAdapter(memory_store.engine)
     service = CoreService(CoreSettings(), CoreDependencies(
-        store=memory_store, privacy=_NoopPrivacy(), clock=SimpleNamespace(now=lambda: 100.0), model=model,
+        store=memory_store, privacy=NoopPrivacy(), clock=SimpleNamespace(now=lambda: 100.0), model=model,
         coding_sandbox=sandbox))
     with memory_store.engine.begin() as db:
         db.execute(text("INSERT INTO interview_sessions (id, owner_id, state) VALUES ('s', 'o', CAST(:state AS jsonb))"),

@@ -1,24 +1,95 @@
-"""Scripted model fakes for deterministic UC-06 coordination evals (no network)."""
+"""An interview to grade, and scripted graders and a moderator to grade it with."""
 
 from __future__ import annotations
 
 import asyncio
 import json
+from types import SimpleNamespace
 
 from interview_app.adapters.grading.council import (
+    DEFAULT_PANEL,
     GraderDraft,
+    GradingCouncil,
     JustificationDraft,
     ModeratorDraft,
 )
+from interview_core.assessment import AssessmentService
+from interview_core.contracts import (
+    CallContext,
+    Question,
+    Scenario,
+    Section,
+    SessionConfig,
+    SessionState,
+    Turn,
+)
 from interview_core.errors import CoreError
+from interview_core.llm import Budget
 from interview_core.prompt_guard import unwrap_candidate_response
+
+TECH, BEHAV, CRITIC = (persona.grader_id for persona in DEFAULT_PANEL)
+
+QUESTIONS = [
+    ("q-db-1", "DATABASE", "Database index là gì và vì sao nó quan trọng?"),
+    ("q-db-2", "DATABASE", "WHERE và HAVING trong SQL khác nhau thế nào?"),
+    ("q-api-1", "BACKEND_API", "Race condition trong phát triển phần mềm là gì?"),
+    ("q-qa-1", "QUALITY", "Unit test là gì và vì sao quan trọng?"),
+    ("q-vcs-1", "VERSION_CONTROL", "Merge conflict là gì và bạn xử lý nó trong Git thế nào?"),
+]
+
+GOOD_ANSWERS = {
+    "q-db-1": "Index là cấu trúc B-tree lưu giá trị cột đã sắp xếp, giúp WHERE và JOIN không phải quét toàn bảng; đổi lại ghi chậm hơn.",
+    "q-db-2": "WHERE lọc từng dòng trước GROUP BY, HAVING lọc nhóm sau khi tổng hợp, ví dụ HAVING COUNT(*) > 3.",
+    "q-api-1": "Race condition là khi kết quả phụ thuộc thứ tự xen kẽ của các luồng; em dùng lock hoặc UPDATE có điều kiện.",
+    "q-qa-1": "Unit test kiểm tra một hàm cô lập, phụ thuộc ngoài được mock, chạy nhanh trong CI.",
+    "q-vcs-1": "Conflict là khi hai nhánh sửa cùng đoạn; em đọc marker, sửa, chạy test rồi commit.",
+}
+
+
+class NoopPrivacy:
+    async def redact_text(self, text: str) -> str:
+        return text
+
+
+def make_state(answers: dict[str, str | None], questions=QUESTIONS) -> SessionState:
+    """A finished interview in which ``answers`` were given; None for a question asked and not answered."""
+    sections = {}
+    for qid, cid, text in questions:
+        sections.setdefault(cid, []).append(Question(question_id=qid, competency_id=cid, source=qid, text=text))
+    scenario = Scenario(role="Backend Developer", level="junior", duration_min=30, sections=[
+        Section(competency_id=cid, time_budget_min=30 / len(sections), questions=items)
+        for cid, items in sections.items()
+    ])
+    transcript = []
+    for qid, _cid, text in questions:
+        if qid not in answers:
+            continue
+        transcript.append(Turn(turn_id=f"a-{qid}", role="assistant", question_id=qid, text=text))
+        if answers[qid] is not None:
+            transcript.append(Turn(turn_id=f"u-{qid}", role="user", question_id=qid, text=answers[qid]))
+    return SessionState(
+        session_id="graded-session", owner_id="candidate",
+        config=SessionConfig(cv_id="cv", jd_id="jd", role="Backend Developer", level="junior",
+                             language="vi", duration_min=30, consent_ref="consent"),
+        status="FINISHING", scenario=scenario, transcript=transcript, grading_operation_id="op",
+    )
+
+
+async def run_council(state, graders: dict, moderator=None, settings=None, competency_rubrics=None, **others):
+    """(status, report) of the whole way: the request, the council and the checks of the core.
+
+    ``others``: more parts of the application, such as ``feedback``, ``memory`` and ``clock``.
+    """
+    council = GradingCouncil(moderator or ScriptedModerator(), settings or SimpleNamespace(timeout=30),
+                             models=graders, competency_rubrics=competency_rubrics)
+    deps = SimpleNamespace(**{"grader": council, "privacy": NoopPrivacy(), "trace": None, **others})
+    ctx = CallContext(owner_id=state.owner_id, session_id=state.session_id, run_id="run", operation_id="op")
+    status = await AssessmentService(SimpleNamespace(), deps).finish(state, ctx, Budget(max_tools=4, timeout=60))
+    return status, state.report
 
 
 def _quote(text: str) -> str:
     return unwrap_candidate_response(text)[:40].strip()
-
-
-KEY_POINT_RUBRICS = {"council-rubric-v3", "council-rubric-v4", "council-rubric-v5", "story-rubric-v1"}
 
 
 class ScriptedGrader:
@@ -30,8 +101,6 @@ class ScriptedGrader:
     fail: a CoreError raised on every call (simulates an unavailable model).
     errors: competency_id -> factual errors the grader reports for each of its questions.
     accuracy: competency_id -> accuracy to report (defaults to the holistic score).
-    fix_accuracy_after: after this many GraderDraft calls, cap accuracy at 3 when errors are
-        listed (simulates a grader that obeys a correction request).
     long_quotes: also cite a longer and a shorter overlapping quote of the same answer.
     omit_strength_at_1: write no strength for a competency it scores 1 (nothing to praise).
     dont_know_fix_after: after this many GraderDraft calls, apply the "I don't know" rule to
@@ -40,7 +109,7 @@ class ScriptedGrader:
     """
 
     def __init__(self, scores, *, justify=None, invalid_times=0, fail=None, delay=0.0,
-                 errors=None, accuracy=None, fix_accuracy_after=None, long_quotes=False,
+                 errors=None, accuracy=None, long_quotes=False,
                  dont_know_fix_after=None, omit_strength_at_1=False, omit_improvement=False,
                  wrong_turn_ids=False):
         self.dont_know_fix_after = dont_know_fix_after
@@ -49,7 +118,6 @@ class ScriptedGrader:
         self.omit_strength_at_1 = omit_strength_at_1
         self.errors = errors or {}
         self.accuracy = accuracy or {}
-        self.fix_accuracy_after = fix_accuracy_after
         self.long_quotes = long_quotes
         self.grade_calls = 0
         self.scores = scores
@@ -111,8 +179,6 @@ class ScriptedGrader:
             dim = max(1, score)
             errors = self.errors.get(cid, [])
             accuracy = self.accuracy.get(cid, dim)
-            if errors and self.fix_accuracy_after is not None and self.grade_calls > self.fix_accuracy_after:
-                accuracy = min(accuracy, 3)
             obey_dont_know = (self.dont_know_fix_after is not None
                               and self.grade_calls > self.dont_know_fix_after)
             unknown = [item for item in items if item.get("candidate_could_not_answer")]
@@ -120,16 +186,14 @@ class ScriptedGrader:
                 score = 1 if len(unknown) == len(items) else min(max(score, 1), 3)
             for item in items:
                 dims = (1, 1, 1) if obey_dont_know and item in unknown else (accuracy, dim, dim)
-                question = {"question_id": item["question_id"], "accuracy": dims[0],
-                            "completeness": dims[1], "errors_found": list(errors),
-                            "explanation": dims[2], "comment": f"score {dims[1]}",
-                            "evidence": self._evidence(item, fabricate)}
-                if payload.get("rubric_version") in KEY_POINT_RUBRICS:
-                    # v3 and later require key points; both are covered by the quoted answer.
-                    quote = self._evidence(item, fabricate)[0]["quote"]
-                    question["key_points"] = [{"point": f"point {n}", "coverage": "covered", "quote": quote}
-                                              for n in (1, 2)]
-                questions.append(question)
+                evidence = self._evidence(item, fabricate)
+                questions.append({
+                    "question_id": item["question_id"], "accuracy": dims[0],
+                    "completeness": dims[1], "errors_found": list(errors),
+                    "explanation": dims[2], "comment": f"score {dims[1]}", "evidence": evidence,
+                    # Both are covered by the quoted answer.
+                    "key_points": [{"point": f"point {n}", "coverage": "covered", "quote": evidence[0]["quote"]}
+                                   for n in (1, 2)]})
             competencies.append({"competency_id": cid, "insufficient_evidence": score == 0, "score": score,
                                      "rationale": f"holistic {score}",
                                      "evidence": [] if score == 0 else self._evidence(items[0], fabricate),

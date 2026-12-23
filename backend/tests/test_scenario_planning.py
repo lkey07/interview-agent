@@ -8,8 +8,8 @@ from unittest.mock import AsyncMock
 
 import httpx
 import pytest
+from planning_fakes import planner_reply
 
-from evals.planning_fakes import planner_reply
 from interview_app.main import create_application
 from interview_core import planning
 from interview_core.config import CoreSettings

@@ -4,9 +4,9 @@ to change about length, pace, pauses and fillers, and behavioural answers get th
 import asyncio
 
 from test_answer_again import finished, harness, save
+from test_practice_feedback import feedback_request
 from test_turn_trace import Harness, run
 
-from evals.uc09.regression import _build_benchmark_fixture
 from interview_app.features.feedback.skill import (
     InterviewFeedbackService,
     _PracticeFeedbackDraft,
@@ -113,7 +113,7 @@ def test_the_report_tells_how_each_spoken_question_went(tmp_path):
 
 
 def _feedback(star_parts):
-    request = _build_benchmark_fixture()
+    request = feedback_request()
     draft = _PracticeFeedbackDraft.model_validate({
         "question_feedbacks": [
             {"question_id": "BEJ-DATA-002", "sample_answer": "Dùng EXPLAIN rồi tạo index.",

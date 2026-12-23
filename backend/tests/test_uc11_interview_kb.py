@@ -18,8 +18,16 @@ ROOT = Path(__file__).resolve().parents[2]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
-from evals.uc06.cases import BEHAV, CRITIC, TECH, make_state
-from evals.uc06.fakes import ScriptedGrader, ScriptedModerator
+from council_fakes import (
+    BEHAV,
+    CRITIC,
+    TECH,
+    NoopPrivacy,
+    ScriptedGrader,
+    ScriptedModerator,
+    make_state,
+)
+
 from interview_app.adapters.grading import GradingCouncil
 from interview_app.adapters.grading.rubric import QuestionGuidance
 from interview_app.features.interview_kb.admin_api import register_kb_admin_routes
@@ -97,11 +105,10 @@ def test_council_reads_reference_answers_through_mcp(kb):
     async def go():
         from types import SimpleNamespace as NS
 
-        from evals.uc06.cases import _NoopPrivacy
         from interview_core.assessment import AssessmentService
         from interview_core.llm import Budget
 
-        deps = NS(grader=council, privacy=_NoopPrivacy())
+        deps = NS(grader=council, privacy=NoopPrivacy())
         ctx = CallContext(owner_id=state.owner_id, session_id=state.session_id, run_id="run-uc11", operation_id="op")
         status = await AssessmentService(NS(), deps).finish(state, ctx, Budget(max_tools=4, timeout=60))
         return status, await kb.audit.recent(50)
@@ -131,12 +138,11 @@ def test_council_grades_without_references_when_kb_fails():
     async def go():
         from types import SimpleNamespace as NS
 
-        from evals.uc06.cases import _NoopPrivacy
         from interview_core.assessment import AssessmentService
         from interview_core.llm import Budget
 
         ctx = CallContext(owner_id=state.owner_id, session_id=state.session_id, run_id="run", operation_id="op")
-        return await AssessmentService(NS(), NS(grader=council, privacy=_NoopPrivacy())).finish(
+        return await AssessmentService(NS(), NS(grader=council, privacy=NoopPrivacy())).finish(
             state, ctx, Budget(max_tools=4, timeout=60))
     assert asyncio.run(go()) == 200 and state.status == "COMPLETED"
     assert "reference_answer" not in json.dumps(graders[TECH].calls[0][1])
@@ -152,7 +158,7 @@ def test_a_line_of_the_job_description_has_no_rubric_to_look_up(kb):
 
 
 def test_build_grader_prefers_rubric_source(kb):
-    grader = build_grader(object(), SimpleNamespace(timeout=30), "council", rubric_source=kb.rubric_source)
+    grader = build_grader(object(), SimpleNamespace(timeout=30), rubric_source=kb.rubric_source)
     assert isinstance(grader, GradingCouncil) and grader.rubric_source is kb.rubric_source
     assert grader.reference_answers is None
 

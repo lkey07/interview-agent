@@ -8,12 +8,11 @@ from types import SimpleNamespace
 
 import httpx
 import pytest
+from council_fakes import BEHAV, CRITIC, TECH, ScriptedGrader, make_state, run_council
 from langchain_core.messages import AIMessage
 from sqlalchemy import text
 from test_scenario_planning import preparation
 
-from evals.uc06.cases import BEHAV, CRITIC, TECH, make_state, run_council
-from evals.uc06.fakes import ScriptedGrader
 from interview_app.adapters.storage.memory_store import PostgresMemoryStore
 from interview_app.features.coach import (
     CoachService,

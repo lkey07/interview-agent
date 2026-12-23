@@ -9,11 +9,10 @@ import zipfile
 from types import SimpleNamespace
 
 import pytest
+from council_fakes import ScriptedGrader, ScriptedModerator, make_state
 from langchain_core.messages import AIMessage
 from sqlalchemy import text
 
-from evals.uc06.cases import make_state
-from evals.uc06.fakes import ScriptedGrader, ScriptedModerator
 from interview_app.adapters.grading.council import GradingCouncil
 from interview_app.features.coding.sandbox import PostgresCodingSandboxAdapter
 from interview_app.features.reference_docs import ReferenceDocs
@@ -37,7 +36,7 @@ from interview_core.fact_checking import check_facts
 from interview_core.investigation import CodeRepository
 from interview_core.llm import Budget
 
-CTX = CallContext(owner_id="candidate-uc06", session_id="uc06-session", run_id="r", operation_id="o")
+CTX = CallContext(owner_id="candidate", session_id="graded-session", run_id="r", operation_id="o")
 WRONG = "Index làm cho mọi thao tác ghi nhanh hơn"
 ANSWERS = {"q-db-1": f"Index giúp tìm nhanh. {WRONG}, nên em thêm index cho mọi cột.",
            "q-api-1": "Em gọi rollback thì database trở về trạng thái cũ.", "q-qa-1": "Em không biết ạ."}
@@ -272,7 +271,7 @@ def grade(technical, behavioral, critic, facts=()):
                         "q-api-1": "Race condition là khi kết quả phụ thuộc thứ tự xen kẽ của các luồng chạy song song."})
     state.fact_checks = list(facts)
     graders = dict(zip(("grader_technical", "grader_behavioral", "grader_critic"), (technical, behavioral, critic), strict=True))
-    council = GradingCouncil(ScriptedModerator(), SimpleNamespace(timeout=30), models=graders, rubric_version="council-rubric-v2",
+    council = GradingCouncil(ScriptedModerator(), SimpleNamespace(timeout=30), models=graders,
                              first_round=("grader_behavioral", "grader_critic"))
     deps = SimpleNamespace(grader=council, privacy=SimpleNamespace(redact_text=same))
     asyncio.run(AssessmentService(SimpleNamespace(), deps).finish(state, CTX, Budget(max_tools=4, timeout=60)))
@@ -381,7 +380,8 @@ def test_search_prefers_rare_terms_and_titles(memory_store):
 def test_script_runs_through_the_queue_and_leaves_nothing_behind(memory_store):
     engine = memory_store.engine
     with engine.begin() as db:
-        db.execute(text("INSERT INTO interview_sessions (id, owner_id, state) VALUES ('uc06-session', 'candidate-uc06', '{}')"))
+        db.execute(text("INSERT INTO interview_sessions (id, owner_id, state) VALUES (:session_id, :owner_id, '{}')"),
+                   CTX.model_dump(include={"session_id", "owner_id"}))
 
     def worker():
         for _ in range(100):

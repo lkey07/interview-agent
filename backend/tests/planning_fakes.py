@@ -1,4 +1,4 @@
-"""A scripted model that prepares technical interviews, for tests and evals without an API key."""
+"""A scripted model that prepares technical interviews."""
 
 from interview_core.contracts import CompetencyProfileDraft, OpeningTranslations
 from interview_core.question_writing import _Questions, _Verdicts

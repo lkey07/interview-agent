@@ -38,7 +38,7 @@ from interview_core.ports import (
 from interview_core.service import CoreDependencies, CoreService
 from interview_core.telemetry import record_event
 
-from .adapters.grading import BasicGrader, GradingCouncil
+from .adapters.grading import GradingCouncil
 from .adapters.grading.competency_rubrics import CompetencyRubrics
 from .adapters.grading.rubric import QuestionGuidance
 from .adapters.identity.local import (
@@ -136,80 +136,42 @@ def parse_agent_models(spec: str | None) -> dict[str, str]:
 FIRST_GRADERS = ("grader_behavioral", "grader_critic")
 
 
-def build_grader(model: ModelPort, settings: CoreSettings, mode: str = "basic", *,
-                 rubric_version: str | None = None, agent_models: str | None = None,
+def build_grader(model: ModelPort, settings: CoreSettings, *, agent_models: str | None = None,
                  rubric_source=None) -> GradingPort:
-    """``basic``: one grader. ``council``: UC-06 panel of three graders plus a moderator.
+    """The council of three graders and a moderator.
 
-    ``rubric_source`` (UC-11): graders read reference answers through the interview-kb MCP
-    server with the grader token instead of opening the question bank.
-
-    For the council, ``rubric_version`` (env ``COUNCIL_RUBRIC_VERSION``) selects the rubric
-    and ``agent_models`` (env ``COUNCIL_AGENT_MODELS``) gives some agents a different model,
-    so that graders do not all share the same blind spots.
+    ``rubric_source``: graders read reference answers through the interview-kb MCP server with
+    the grader token instead of opening the question bank.
+    ``agent_models`` (env ``COUNCIL_AGENT_MODELS``) gives some agents a different model, so that
+    graders do not all share the same blind spots.
     """
     from dataclasses import replace
 
     from interview_core.llm import LLMClient
 
-    raw_grading_temp = os.getenv("GRADING_TEMPERATURE", "0.0").strip().lower()
-    grading_temp = None if raw_grading_temp in ("", "none", "default") else float(raw_grading_temp)
+    from .adapters.grading.council import DEFAULT_PANEL, MODERATOR_ID
 
-    def _grading_client(base_model, base_settings, *, model_id=None, request_timeout=None, thinking_level=None):
-        if not isinstance(base_model, LLMClient) or not isinstance(base_settings, CoreSettings):
-            return base_model
-        updates = {}
-        if model_id is not None:
-            updates["model_id"] = model_id
-        if request_timeout is not None:
-            updates["request_timeout"] = request_timeout
-        if thinking_level is not None:
-            updates["thinking_level"] = thinking_level
-        if grading_temp is not None:
-            updates["temperature"] = grading_temp
-        return LLMClient(replace(base_settings, **updates)) if updates else base_model
-
-    mode = (mode or "basic").strip().lower()
-    if mode == "basic":
-        # UC-05: the single grader reads expected_signals and the competency rubric too, through
-        # the interview-kb MCP server when given (grader identity), else from the files.
-        basic_model = _grading_client(model, settings)
-        if rubric_source is not None:
-            return BasicGrader(basic_model, settings, rubric_source=rubric_source)
-        return BasicGrader(basic_model, settings, reference_answers=QuestionGuidance.from_env().get_reference_answer,
-                           competency_rubrics=CompetencyRubrics.from_env())
-    if mode != "council":
-        raise ValueError(f"Unknown GRADING_MODE: {mode!r} (expected 'basic' or 'council')")
-
-    from .adapters.grading.council import DEFAULT_PANEL, MODERATOR_ID, RUBRIC_VERSION
-
-    rubric_version = rubric_version or os.getenv("COUNCIL_RUBRIC_VERSION") or RUBRIC_VERSION
     overrides = parse_agent_models(agent_models if agent_models is not None
                                    else os.getenv("COUNCIL_AGENT_MODELS"))
     known = {persona.grader_id for persona in DEFAULT_PANEL} | {MODERATOR_ID}
     unknown = sorted(set(overrides) - known)
     if unknown:
         raise ValueError(f"COUNCIL_AGENT_MODELS names unknown agents {unknown}; expected {sorted(known)}")
-    request_timeout = float(os.getenv("COUNCIL_REQUEST_TIMEOUT", "40"))
-    thinking_level = os.getenv("COUNCIL_THINKING_LEVEL", "low")
-    council_base_model = _grading_client(
-        model, settings, request_timeout=request_timeout, thinking_level=thinking_level,
-    )
-    models = {}
-    if overrides:
-        models = {agent: LLMClient(replace(settings, model_id=name, request_timeout=request_timeout,
-                                           thinking_level=thinking_level,
-                                           **({"temperature": grading_temp} if grading_temp is not None else {})))
-                  for agent, name in overrides.items()}
+    updates = {"request_timeout": float(os.getenv("COUNCIL_REQUEST_TIMEOUT", "40")),
+               "thinking_level": os.getenv("COUNCIL_THINKING_LEVEL", "low")}
+    temperature = os.getenv("GRADING_TEMPERATURE", "0.0").strip().lower()
+    if temperature not in ("", "none", "default"):
+        updates["temperature"] = float(temperature)
+    council_model = LLMClient(replace(settings, **updates)) if isinstance(model, LLMClient) else model
+    models = {agent: LLMClient(replace(settings, model_id=name, **updates)) for agent, name in overrides.items()}
     default_label = getattr(settings, "model_id", None) or "default"
     labels = {agent: overrides.get(agent, default_label) for agent in known}
     if rubric_source is not None:
-        return GradingCouncil(council_base_model, settings, models=models, first_round=FIRST_GRADERS, rubric_source=rubric_source,
-                              rubric_version=rubric_version, model_labels=labels)
-    guidance = QuestionGuidance.from_env()
-    return GradingCouncil(council_base_model, settings, models=models, first_round=FIRST_GRADERS, reference_answers=guidance.get_reference_answer,
-                          competency_rubrics=CompetencyRubrics.from_env(),
-                          rubric_version=rubric_version, model_labels=labels)
+        return GradingCouncil(council_model, settings, models=models, first_round=FIRST_GRADERS,
+                              rubric_source=rubric_source, model_labels=labels)
+    return GradingCouncil(council_model, settings, models=models, first_round=FIRST_GRADERS,
+                          reference_answers=QuestionGuidance.from_env().get_reference_answer,
+                          competency_rubrics=CompetencyRubrics.from_env(), model_labels=labels)
 
 
 def create_application(
@@ -233,7 +195,6 @@ def create_application(
     turn_trace: TraceSink | None = None,
     prompt_guard: PromptGuardPort | None = None,
     settings: CoreSettings | None = None,
-    grading_mode: str = "basic",
     auth: AuthService | None = None,
     mail: MailPort | None = None,
     require_auth: bool = False,
@@ -256,8 +217,7 @@ def create_application(
     clock = clock or LocalClock()
     settings = settings or CoreSettings(mode="demo")
     if grader is None and model is not None:
-        grader = build_grader(model, settings, grading_mode,
-                              rubric_source=getattr(kb, "rubric_source", None))
+        grader = build_grader(model, settings, rubric_source=getattr(kb, "rubric_source", None))
     pg_engine = getattr(store, "engine", None)
     if memory is None:
         memory = (

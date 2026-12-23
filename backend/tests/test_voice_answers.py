@@ -3,6 +3,15 @@ in its trace, and tells the graders the text was transcribed."""
 
 import asyncio
 
+from council_fakes import (
+    BEHAV,
+    CRITIC,
+    GOOD_ANSWERS,
+    TECH,
+    ScriptedGrader,
+    make_state,
+    run_council,
+)
 from test_turn_trace import Harness, folded, run
 
 from interview_app.adapters.identity.local import LocalPrivacy, UserPrivacy
@@ -94,16 +103,6 @@ def test_user_privacy_checks_the_speech_option_of_the_latest_consent():
 
 
 def test_graders_are_told_which_answers_were_spoken():
-    from evals.uc06.cases import (
-        BEHAV,
-        CRITIC,
-        GOOD_ANSWERS,
-        TECH,
-        make_state,
-        run_council,
-    )
-    from evals.uc06.fakes import ScriptedGrader
-
     state = make_state({"q-db-1": GOOD_ANSWERS["q-db-1"], "q-api-1": GOOD_ANSWERS["q-api-1"]})
     for turn in state.transcript:
         if turn.turn_id == "u-q-db-1":
@@ -114,20 +113,3 @@ def test_graders_are_told_which_answers_were_spoken():
     answers = {a["turn_id"]: a for item in graders[TECH].calls[0][1]["question_answers"] for a in item["answers"]}
     assert answers["u-q-db-1"].get("spoken") is True
     assert "spoken" not in answers["u-q-api-1"]
-
-
-def test_basic_grader_is_told_which_answers_were_spoken():
-    import json
-
-    from evals.uc05.suite import ITEMS, _finish, _RecordingModel, _state
-
-    state = _state(ITEMS[0])
-    for turn in state.transcript:
-        if turn.role == "user":
-            turn.input_mode = "voice"
-    model = _RecordingModel()
-    status, _ = _finish(state, model)
-    assert status == 200
-    payload = json.loads(model.payloads[0])
-    assert payload["question_answers"][0]["answers"][0].get("spoken") is True
-    assert "spoken=true" in model.system_prompts[0]

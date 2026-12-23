@@ -3,16 +3,21 @@
 from types import SimpleNamespace
 
 import pytest
+from council_fakes import make_state
 
-from evals.uc06.cases import make_state
 from interview_core.assessment import grade_questions
 from interview_core.contracts import (
     CodeFinding,
+    CompetencyDefinition,
+    CompetencyFramework,
     CompetencyProfile,
     CompetencyProfileDraft,
     EvidenceChunk,
     OtherRequirement,
+    ProfileEvidence,
     Question,
+    Requirement,
+    SessionConfig,
     SourceRef,
 )
 from interview_core.job_lines import (
@@ -26,6 +31,7 @@ from interview_core.planning import (
     job_line_count,
     ordered_sections,
     own_work,
+    question_focus,
     question_slots,
     share_bank_questions,
 )
@@ -225,3 +231,17 @@ def test_profiles_of_older_interviews_still_load():
         "evidence_in_cv": [{"competency_id": "api", "source_ref": source}],
         "gaps_to_probe": ["api"], "red_flags": ["Clarify the dates."], "red_flag_refs": [[source]]})
     assert old.evidence_in_cv[0].strength == "weak"
+
+
+def test_question_focus_uses_the_jd_requirement_and_cv_evidence():
+    cv_ref = SourceRef(source_id="cv", version="1", chunk_id="c1", quote="Docker, Git, Azure DevOps")
+    jd_ref = SourceRef(source_id="jd", version="1", chunk_id="j1", quote="Thành thạo Python và LangChain")
+    profile = CompetencyProfile(
+        role="DevOps Engineer", target_level="junior",
+        required_competencies=[Requirement(competency_id="jd_knowledge", weight=1, source_ref=jd_ref)],
+        evidence_in_cv=[ProfileEvidence(competency_id="jd_knowledge", source_ref=cv_ref)])
+    framework = CompetencyFramework(version="1", competencies=[CompetencyDefinition(
+        competency_id="jd_knowledge", level="junior", title="Kiến thức theo JD", description="d")])
+    config = SessionConfig(role="DevOps Engineer", level="junior", cv_id="cv", jd_id="jd", consent_ref="c")
+    focus = question_focus(profile, framework, config)["jd_knowledge"]
+    assert "Thành thạo Python và LangChain" in focus and cv_ref.quote in focus and "DevOps Engineer" in focus
