@@ -148,7 +148,6 @@ export const en = {
   'Hỏi nhiều hơn về phần bạn đang luyện:': 'More questions on what you are practising:',
   'AI đã đọc mã nguồn và có thể hỏi về code trong:':
     'The AI has read your source code and may ask about the code in:',
-  'Câu hỏi phần này do AI tự soạn.': 'The AI wrote the questions for this part itself.',
   '{0} câu': '{0} {0|question|questions}',
   'Kịch bản chưa sẵn sàng.': 'The interview plan is not ready.',
   'Để sau': 'Later',
@@ -717,8 +716,7 @@ export const en = {
   'Bạn đã sẵn sàng cho JD tới đâu': 'How ready you are for each job description',
   'Mỗi yêu cầu trong mô tả công việc: đã chứng minh (từ 4 điểm), còn yếu, hay chưa được hỏi. Các dòng cùng một chủ đề có chung một điểm.':
     'Each requirement of the job description: proven (4 points or more), still weak, or not asked yet. Lines of the same topic share one score.',
-  'Ứng dụng chưa có chủ đề cho yêu cầu này, bạn cần tự ôn.':
-    'The app has no topic for this requirement yet; study it on your own.',
+  'Các buổi sau cho JD này có thể hỏi tới.': 'Later interviews for this job may ask about it.',
   'Kiến thức theo mô tả công việc': 'Knowledge the job description asks for',
   'Vận dụng và xử lý tình huống': 'Applying it to real situations',
   'Đã chứng minh': 'Proven',
@@ -1142,8 +1140,6 @@ export const en = {
   // Live coding
   'Live code': 'Live coding',
   'Luyện live code với JD này': 'Practise live coding for this job',
-  'Chưa được hỏi trong buổi: {0}. Loại buổi khác có thể hỏi: {1}.':
-    'Not asked in: {0}. Another kind of interview may ask: {1}.',
   'AI đang chọn bài cho bạn': 'The AI is choosing a problem for you',
   'AI chọn bài toán hợp với cấp độ của bạn và chưa làm lần nào, rồi xem mô tả công việc cần gì về thuật toán.':
     'The AI picks a problem for your level that you have not done before, and reads what the job description needs in algorithms.',

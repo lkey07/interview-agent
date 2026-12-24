@@ -163,15 +163,7 @@ export function Lobby({
             {sections.map((section, index) => (
               <li key={`${section.topic}-${index}`} className="flex gap-3 text-sm">
                 <span className="w-4 shrink-0 text-muted">{index + 1}</span>
-                <span className="min-w-0 flex-1 [overflow-wrap:anywhere]">
-                  {section.topic}
-                  {section.competency_id &&
-                    view.warnings.includes(`QUESTION_BANK_MISSING:${section.competency_id}`) && (
-                      <span className="mt-1 block text-[13px] text-warning">
-                        {t('Câu hỏi phần này do AI tự soạn.')}
-                      </span>
-                    )}
-                </span>
+                <span className="min-w-0 flex-1 [overflow-wrap:anywhere]">{section.topic}</span>
                 {!live && (
                   <span className="shrink-0 text-muted">
                     {t('{0} câu', section.question_count)}

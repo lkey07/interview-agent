@@ -20,6 +20,7 @@ from .contracts import (
 )
 from .decisions import allowed_actions
 from .errors import CoreError
+from .job_lines import is_job_line
 from .language import has_vietnamese_diacritics
 from .llm import external
 from .plan import PlanRejected, RevisePlanArgs, revise_plan, upcoming
@@ -218,7 +219,8 @@ async def _run_action_tool(name, args, *, handle, state, ctx, budget, settings, 
                     ]
                 }
         elif name == 'search_question_bank':
-            if getattr(dependencies, 'knowledge', None) is None or state.current_question is None:
+            if (getattr(dependencies, 'knowledge', None) is None or state.current_question is None
+                    or is_job_line(state.current_question.competency_id)):
                 payload = {'questions': []}
             else:
                 parsed = _SearchQuestionBankArgs.model_validate(args)
@@ -251,6 +253,7 @@ async def _run_action_tool(name, args, *, handle, state, ctx, budget, settings, 
                     for q in rows
                 ]
                 validate_bank(questions, state.config, [cid])
+                questions = [q for q in questions if q.type != 'behavioral']
                 bank_question_ids.update(q.question_id for q in questions)
                 payload = {
                     'questions': [

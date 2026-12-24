@@ -1,8 +1,8 @@
-"""Choose the few README chunks worth asking about in one interview session.
+"""Choose the few README chunks that help to understand a CV in one interview session.
 
 A README is mostly setup commands, badges and boilerplate; only a small part (overview,
-features, architecture, design decisions, results) supports interview questions. Sending every
-chunk would crowd the planner's context, so selection runs in two steps:
+features, architecture, design decisions, results) says what was built. Sending every chunk
+would crowd the prompt, so selection runs in two steps:
 
 1. Rules drop chunks that never make a good question (install/run/license/contributing
    sections, command-only code, badge or image lines, headings without text).
@@ -33,7 +33,7 @@ class SelectionLimits:
     per_competency: int = 2
     per_repository: int = 4
     max_chunks: int = 8
-    # About 2,500 tokens: room for README context inside the planner's input budget.
+    # About 2,500 tokens.
     max_chars: int = 9000
     # Without search results (embeddings unavailable), keep only a few rule-preferred chunks.
     fallback_chunks: int = 4
@@ -183,8 +183,8 @@ def _overview(chunks: list[StoredChunk], depth: int) -> StoredChunk | None:
 
 
 def select_chunks(chunks: list[StoredChunk], hits: dict[str, list[str]],
-                  limits: SelectionLimits = SelectionLimits()) -> tuple[list[StoredChunk], dict[str, list[str]]]:
-    """Return the chosen chunks in README order and, per competency, the chunk IDs it matched.
+                  limits: SelectionLimits = SelectionLimits()) -> list[StoredChunk]:
+    """The chosen chunks in README order.
 
     hits: competency_id -> chunk IDs ordered by similarity to that competency's focus.
     """
@@ -212,7 +212,6 @@ def select_chunks(chunks: list[StoredChunk], hits: dict[str, list[str]],
 
     ranked = {key: [chunk_id for chunk_id in dict.fromkeys(ids) if chunk_id in eligible]
               for key, ids in hits.items()}
-    matches: dict[str, list[str]] = {key: [] for key in ranked}
     if any(ranked.values()):
         # Context first: what each repository with a relevant chunk is about.
         for source_id in dict.fromkeys(eligible[ids[0]].source_id for ids in ranked.values() if ids):
@@ -227,7 +226,6 @@ def select_chunks(chunks: list[StoredChunk], hits: dict[str, list[str]],
                     chunk = eligible[ids[cursor[key]]]
                     cursor[key] += 1
                     if add(chunk):
-                        matches[key].append(chunk.chunk_id)
                         break
     else:
         for source_id, repo_chunks in by_repo.items():
@@ -238,8 +236,7 @@ def select_chunks(chunks: list[StoredChunk], hits: dict[str, list[str]],
         for chunk in sorted((chunk for chunk in eligible.values() if score[chunk.chunk_id] > 0),
                             key=lambda chunk: (-score[chunk.chunk_id], position[chunk.chunk_id])):
             add(chunk, limits.fallback_chunks)
-    ordered = sorted(chosen.values(), key=lambda chunk: position[chunk.chunk_id])
-    return ordered, {key: ids for key, ids in matches.items() if ids}
+    return sorted(chosen.values(), key=lambda chunk: position[chunk.chunk_id])
 
 
 def repository_name(repo_url: str) -> str:
@@ -289,7 +286,7 @@ class ReadmeEvidence:
         self.vector_store = vector_store
         self.limits = limits
         self.search_concurrency = search_concurrency
-        # Well under the planner's README deadline, so a slow embedding service costs only the
+        # Well under README_TIMEOUT_S, so a slow embedding service costs only the
         # ranking (rules still pick chunks) instead of every README chunk.
         self.search_timeout = search_timeout
 
@@ -321,5 +318,4 @@ class ReadmeEvidence:
         if not chunks:
             return ReadmeSelection()
         hits = await self._search(ctx.owner_id, cv_id, sorted({chunk.source_id for chunk in chunks}), focus)
-        chosen, matches = select_chunks(chunks, hits, self.limits)
-        return ReadmeSelection(documents=to_documents(chosen), matches=matches)
+        return ReadmeSelection(documents=to_documents(select_chunks(chunks, hits, self.limits)))

@@ -22,6 +22,7 @@ if str(BACKEND_SRC) not in sys.path:
 if str(ROOT_DIR) not in sys.path:
     sys.path.insert(0, str(ROOT_DIR))
 
+from evals.planning_fakes import planner_reply
 from interview_app.adapters.identity.local import LocalIdentity, LocalPrivacy
 from interview_app.adapters.rag.redaction import redact_pii
 from interview_app.main import create_application
@@ -33,15 +34,12 @@ from interview_core.contracts import (
     CommandResult,
     CompetencyDefinition,
     CompetencyFramework,
-    CompetencyProfileDraft,
     CompetencyScore,
     ControlInput,
     Evidence,
     GradingOutcome,
     PublicFeedbackItem,
     QuestionEvaluation,
-    Scenario,
-    ScenarioReview,
     SessionConfig,
     SessionState,
     SoftCheckpointSchema,
@@ -391,105 +389,8 @@ class _UC07WorkflowModel:
                 },
                 "evidence_refs": ["t-1", "t-2"],
             })
-        if schema is CompetencyProfileDraft:
-            jd_ref = {
-                "source_id": data["config"]["jd_id"],
-                "version": "1",
-                "chunk_id": "jd-0",
-                "quote": data["sources"]["documents"][1]["chunks"][0]["text"],
-            }
-            cv_ref = {
-                "source_id": data["config"]["cv_id"],
-                "version": "1",
-                "chunk_id": "cv-0",
-                "quote": data["sources"]["documents"][0]["chunks"][0]["text"],
-            }
-            comps = data["framework"]["competencies"]
-            return schema.model_validate({
-                "role": data["config"]["role"],
-                "target_level": data["config"]["level"],
-                "required_competencies": [
-                    {"competency_id": c["competency_id"], "weight": 1.0, "source_ref": jd_ref}
-                    for c in comps
-                ],
-                "evidence_in_cv": [
-                    {"competency_id": comps[0]["competency_id"], "strength": "strong", "source_ref": cv_ref}
-                ],
-            })
-
-        if schema is Scenario:
-            by_comp: dict[str, list[dict]] = {}
-            for q in data["questions"]:
-                by_comp.setdefault(q["competency_id"], []).append(q)
-            chunks = data.get("chunks") or []
-            default_ref = (
-                chunks[0]["ref"]
-                if chunks and chunks[0].get("ref")
-                else {
-                    "source_id": data["config"]["cv_id"],
-                    "version": "1",
-                    "chunk_id": "cv-0",
-                    "quote": "Xây dựng REST API với FastAPI và tối ưu PostgreSQL.",
-                }
-            )
-            sections = []
-            for alloc in data["allocation"]:
-                cid = alloc["competency_id"]
-                pool = by_comp.get(cid, [])
-                bank_n = int(alloc.get("bank_question_count", 0))
-                chosen = []
-                for idx in range(alloc["question_count"]):
-                    q = pool[idx % len(pool)]
-                    if idx < bank_n:
-                        chosen.append({
-                            "question_id": q["question_id"],
-                            "competency_id": cid,
-                            "type": q["type"],
-                            "source": q["question_id"],
-                            "based_on": None,
-                            "source_refs": [],
-                            "text": q["text"],
-                        })
-                    else:
-                        chosen.append({
-                            "question_id": f"gen-{q['question_id']}-{idx}",
-                            "competency_id": cid,
-                            "type": q["type"],
-                            "source": "generated",
-                            "based_on": q["question_id"],
-                            "source_refs": [default_ref],
-                            "text": f"[Áp dụng thực tế] {q['text']}",
-                        })
-                sections.append({
-                    "competency_id": cid,
-                    "time_budget_min": alloc["time_budget_min"],
-                    "questions": chosen,
-                })
-            return schema.model_validate({
-                "role": data["config"]["role"],
-                "level": data["config"]["level"],
-                "duration_min": data["config"]["duration_min"],
-                "sections": sections,
-            })
-
-        if schema is ScenarioReview:
-            return schema.model_validate({
-                "questions": [
-                    {
-                        "question_id": q["question_id"],
-                        "competency_ok": True,
-                        "level_ok": True,
-                        "anchor_ok": True,
-                        "evidence_ok": True,
-                        "protected_attribute_question": False,
-                        "gap_probe_ok": True,
-                        "duplicate_of": None,
-                        "reason": "OK",
-                    }
-                    for s in data["scenario"]["sections"]
-                    for q in s["questions"]
-                ]
-            })
+        if (planned := planner_reply(schema, data)) is not None:
+            return planned
 
         if schema is ClaimProbe:
             return ClaimProbe(request=None)
@@ -679,7 +580,6 @@ class TestUC07SessionResumeCompactionEvaluation(unittest.IsolatedAsyncioTestCase
     ) -> CoreService:
         settings = CoreSettings(
             mode="demo",
-            require_grounded_questions=False,
             compactor=compactor or CompactorSettings(
                 context_budget=32000,
                 token_threshold_ratio=0.6,

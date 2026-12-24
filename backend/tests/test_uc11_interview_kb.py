@@ -32,8 +32,9 @@ from interview_app.features.interview_kb.scopes import (
 from interview_app.features.interview_kb.wiring import build_kb_runtime
 from interview_app.features.knowledge.catalog import load_catalog
 from interview_app.main import build_grader
-from interview_core.contracts import Principal
+from interview_core.contracts import CallContext, Principal
 from interview_core.errors import CoreError
+from interview_core.job_lines import job_line_id
 
 FIXTURES = ROOT / "evals" / "uc11" / "fixtures"
 QUESTIONS = [
@@ -98,7 +99,6 @@ def test_council_reads_reference_answers_through_mcp(kb):
 
         from evals.uc06.cases import _NoopPrivacy
         from interview_core.assessment import AssessmentService
-        from interview_core.contracts import CallContext
         from interview_core.llm import Budget
 
         deps = NS(grader=council, privacy=_NoopPrivacy())
@@ -133,7 +133,6 @@ def test_council_grades_without_references_when_kb_fails():
 
         from evals.uc06.cases import _NoopPrivacy
         from interview_core.assessment import AssessmentService
-        from interview_core.contracts import CallContext
         from interview_core.llm import Budget
 
         ctx = CallContext(owner_id=state.owner_id, session_id=state.session_id, run_id="run", operation_id="op")
@@ -141,6 +140,15 @@ def test_council_grades_without_references_when_kb_fails():
             state, ctx, Budget(max_tools=4, timeout=60))
     assert asyncio.run(go()) == 200 and state.status == "COMPLETED"
     assert "reference_answer" not in json.dumps(graders[TECH].calls[0][1])
+
+
+def test_a_line_of_the_job_description_has_no_rubric_to_look_up(kb):
+    ctx = CallContext(owner_id="o", session_id="s", run_id="r", operation_id="op")
+
+    async def go():
+        return (await kb.rubric_source.competency_rubrics(ctx, [job_line_id("Run Kafka consumers"), ""]),
+                await kb.audit.recent(5))
+    assert asyncio.run(go()) == ({}, [])
 
 
 def test_build_grader_prefers_rubric_source(kb):

@@ -10,13 +10,13 @@ from interview_app.adapters.rag.embedding import convert
 from interview_app.adapters.rag.hidden_text import visible_text
 from interview_app.adapters.rag.ingesting import _extract_pdf_chunks
 from interview_core.contracts import (
-    CompetencyProfile,
+    CompetencyProfileDraft,
     SourceBundle,
     SourceDocument,
     SourceVersion,
 )
 from interview_core.prompt_guard import INJECTION_PLACEHOLDER, neutralize_injection
-from interview_core.sources import validate_profile
+from interview_core.sources import build_profile
 
 
 @pytest.mark.parametrize("sentence", [
@@ -84,22 +84,17 @@ def test_hidden_text_alone_marks_the_chunk_as_injected():
     assert doc.metadata["injection_detected"]
 
 
-def test_profile_copies_screening_from_the_cv_document_not_the_model():
-    jd_ref = dict(source_id="jd", version="1", chunk_id="j", quote="Build APIs.")
-    profile = CompetencyProfile(
-        role="Backend", target_level="junior", injection_detected=False, redacted_fields=["forged"],
-        required_competencies=[dict(competency_id="api", weight=1, source_ref=jd_ref)],
-    )
+def test_profile_copies_screening_from_the_cv_document():
+    def document(kind, text, **screening):
+        ref = {"source_id": kind, "version": "1", "chunk_id": kind, "quote": text}
+        return SourceDocument(source=SourceVersion(source_id=kind, version="1", kind=kind), complete=True, redacted=True,
+                              chunks=[{"ref": ref, "text": text}], **screening)
+
     bundle = SourceBundle(status="ready", documents=[
-        SourceDocument(source=SourceVersion(source_id="jd", version="1", kind="jd"), complete=True, redacted=True,
-                       chunks=[dict(ref=jd_ref, text="Build APIs.")]),
-        SourceDocument(source=SourceVersion(source_id="cv", version="1", kind="cv"), complete=True, redacted=True,
-                       chunks=[dict(ref=dict(source_id="cv", version="1", chunk_id="c", quote="Python."),
-                                    text="Python.")],
-                       redacted_fields=["email", "name"], injection_detected=True),
-    ])
+        document("jd", "Build APIs."),
+        document("cv", "Python.", redacted_fields=["email", "name"], injection_detected=True)])
+    draft = CompetencyProfileDraft(required_competencies=[{"competency_id": "api", "weight": 1, "quote": "Build APIs."}])
     framework = SimpleNamespace(version="v1", competencies=[SimpleNamespace(competency_id="api")])
-    config = SimpleNamespace(role="Backend", level="junior")
-    validate_profile(profile, framework, bundle, config)
-    assert profile.redacted_fields == ["email", "name"]
+    profile, _, problems = build_profile(draft, framework, bundle, SimpleNamespace(role="Backend", level="junior"))
+    assert problems == [] and profile.redacted_fields == ["email", "name"]
     assert profile.injection_detected

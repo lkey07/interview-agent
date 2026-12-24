@@ -26,6 +26,7 @@ from interview_core.contracts import (
 from interview_core.decisions import words_meant
 from interview_core.errors import CoreError
 from interview_core.interviewing import InterviewWorkflow
+from interview_core.job_lines import job_line_id
 from interview_core.llm import Budget
 from interview_core.plan import (
     MAX_ADDED_QUESTIONS,
@@ -101,7 +102,7 @@ def test_move_asks_a_planned_question_next():
     ({"drop_question_ids": ["S1"], "ask_next_question_id": "S1"}, "dropped"),
     ({"add_question": "Planned question S1?"}, "repeats"),
     ({"add_question": "Are you married?"}, "protected"),
-    ({"add_question": "Bạn xử lý khóa hết hạn thế nào?"}, "language"),
+    ({"add_question": "Bạn xử lý khóa hết hạn thế nào?"}, "in English"),
     ({"add_question": "What happens when " + "one more thing expires and " * 8 + "then?"}, "read aloud"),
     ({"add_question": "What about expiry?", "based_on": "invented"}, "based_on"),
     ({}, "Nothing to change"),
@@ -245,6 +246,16 @@ def test_agent_searches_the_bank_then_asks_its_own_question():
     assert state.last_decision.assessment is None
     plan = next(m.content for m in model.seen[0] if str(m.content).startswith("Interview plan: "))
     assert [q["question_id"] for q in json.loads(plan.removeprefix("Interview plan: "))["upcoming"]] == ["A2", "S1", "S2"]
+
+
+def test_the_bank_has_nothing_about_a_line_of_the_job_description():
+    state, knowledge = make_state(), Knowledge()
+    section = state.scenario.sections[0]
+    for item in (section, *section.questions):
+        item.competency_id = job_line_id("Run Kafka consumers")
+    model = answer(state, [("search_question_bank", {"focus_query": "consumer lag"})], [submit("next_question")],
+                   knowledge=knowledge)
+    assert knowledge.languages == [] and '{"questions": []}' in str(model.seen[1][-1].content)
 
 
 def test_agent_skips_what_is_already_proven_even_if_it_names_the_old_action():

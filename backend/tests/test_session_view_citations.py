@@ -60,22 +60,3 @@ def test_view_exposes_current_question_citations():
 def test_view_has_no_citations_without_a_current_question():
     view = SERVICE.view(_state(question_index=-1))
     assert view.citations == []
-
-
-def test_question_quotes_are_restored_within_the_cited_document():
-    from interview_core.contracts import EvidenceChunk
-    from interview_core.sources import canonicalize_question_refs
-
-    def chunk(source_id, chunk_id, text):
-        return EvidenceChunk(ref=SourceRef(source_id=source_id, version='v1', chunk_id=chunk_id, quote=text[:5]), text=text)
-
-    chunks = [chunk('jd1', 'c0', 'Yêu cầu SQL'), chunk('jd1', 'c1', 'Xây dựng ETL/ELT\npipeline batch'),
-              chunk('cv1', 'c9', 'Typo dữ liễu here')]
-    scenario = _state().scenario
-    refs = scenario.questions[0].source_refs = [
-        SourceRef(source_id='jd1', version='v1', chunk_id='c0', quote='ETL/ELT pipeline batch'),
-        SourceRef(source_id='jd1', version='v1', chunk_id='c0', quote='dữ liễu'),
-    ]
-    canonicalize_question_refs(scenario, chunks)
-    assert (refs[0].chunk_id, refs[0].quote) == ('c1', 'ETL/ELT\npipeline batch')
-    assert (refs[1].chunk_id, refs[1].quote) == ('c0', 'dữ liễu')

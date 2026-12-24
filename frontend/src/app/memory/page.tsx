@@ -142,6 +142,11 @@ function competencyNames(data: MemoryResponse | null, t: Translate): Record<stri
         item.titles[t.language],
       ]),
     ),
+    ...Object.fromEntries(
+      (data?.memory?.job_targets ?? []).flatMap((job) =>
+        job.requirements.flatMap((item) => (item.title ? [[item.competency_id, item.title]] : [])),
+      ),
+    ),
   };
 }
 

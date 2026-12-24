@@ -9,8 +9,7 @@ C. A Gemini 503 spike left every grader unavailable, and the council marked the 
 D. Quote checks failed when the model joined the lines of a multi-line answer.
 E. "Dạ câu này em xin phép bỏ qua" was not recognised as a skip.
 F. "…nên em không biết nó hoạt động thế nào ạ" was not recognised as "I don't know".
-G. Five of eight questions were grounded in the CV and the JD questions came last.
-H. Graders were sent back for corrections that the rubric decides deterministically.
+G. Graders were sent back for corrections that the rubric decides deterministically.
 """
 
 import asyncio
@@ -29,23 +28,10 @@ from interview_core.answers import (
     is_dont_know_answer,
     is_skip_answer,
 )
-from interview_core.contracts import (
-    Question,
-    Scenario,
-    Section,
-    SectionAllocation,
-    SourceRef,
-    Turn,
-)
+from interview_core.contracts import Turn
 from interview_core.errors import CoreError
 from interview_core.llm import Budget, LLMClient, overload_cooldown
 from interview_core.quotes import locate_quote
-from interview_core.sources import (
-    interleave_by_source,
-    plan_source_mix,
-    question_source_kind,
-    source_balance_issues,
-)
 
 # -- A. clarification requests ------------------------------------------------------------------
 
@@ -300,46 +286,3 @@ def test_council_outcome_is_retryable_when_a_grader_hit_an_outage():
     status, report = asyncio.run(run_council(state, graders))
     assert status == 202 and report is None
     assert state.warnings == ["GRADING_PENDING"]
-
-
-# -- G. CV/JD mix -------------------------------------------------------------------------------
-
-KINDS = {"cv-doc": "cv", "jd-doc": "jd"}
-
-
-def _question(qid, competency, kind):
-    ref = SourceRef(source_id=f"{kind}-doc", version="1", chunk_id="c", quote="q")
-    return Question(question_id=qid, competency_id=competency, source="generated", text=f"Câu hỏi {qid}?",
-                    source_refs=[ref])
-
-
-def _scenario(kinds_by_section):
-    return Scenario(role="AI Engineer", level="middle", duration_min=45, sections=[
-        Section(competency_id=cid, time_budget_min=20,
-                questions=[_question(f"{cid}-{i}", cid, kind) for i, kind in enumerate(kinds)])
-        for cid, kinds in kinds_by_section.items()])
-
-
-def test_source_plan_alternates_across_the_whole_scenario():
-    allocation = [SectionAllocation(competency_id="know", question_count=3, time_budget_min=20),
-                  SectionAllocation(competency_id="app", question_count=3, time_budget_min=20)]
-    plan = plan_source_mix(allocation, KINDS)
-    assert plan == {"know": ["cv", "jd", "cv"], "app": ["jd", "cv", "jd"]}
-    assert plan_source_mix(allocation, {"cv-doc": "cv"}) == {}
-
-
-def test_cv_heavy_scenario_is_reported_and_balanced_one_is_not():
-    heavy = _scenario({"know": ["cv", "cv", "cv", "jd"], "app": ["cv", "cv", "jd", "jd"]})
-    issues = source_balance_issues(heavy, KINDS)
-    assert issues and issues["scenario_counts"] == {"cv": 5, "jd": 3}
-    balanced = _scenario({"know": ["cv", "jd", "cv", "jd"], "app": ["jd", "cv", "jd", "cv"]})
-    assert source_balance_issues(balanced, KINDS) is None
-
-
-def test_questions_alternate_cv_and_jd_across_sections():
-    scenario = _scenario({"know": ["cv", "cv", "jd", "jd"], "app": ["cv", "jd", "jd", "cv"]})
-    interleave_by_source(scenario, KINDS)
-    order = [question_source_kind(q, KINDS) for q in scenario.questions]
-    assert order == ["cv", "jd", "cv", "jd", "cv", "jd", "cv", "jd"]
-    # Questions of one source keep their relative order.
-    assert [q.question_id for q in scenario.sections[0].questions] == ["know-0", "know-2", "know-1", "know-3"]

@@ -49,7 +49,7 @@ from interview_core.errors import CoreError
 from interview_core.llm import Budget, LLMClient
 from interview_core.privacy import Redactor
 from interview_core.prompting import structured
-from interview_core.sources import canonicalize_profile_refs, validate_profile
+from interview_core.sources import build_profile
 
 DATA = ROOT_DIR / "evals" / "data" / "uc01"
 LABELS = json.loads((DATA / "labels.json").read_text(encoding="utf-8"))
@@ -105,53 +105,43 @@ async def _profile(cv: dict, model, settings) -> tuple[CompetencyProfile | None,
                              description=item["title"]) for item in LABELS["framework"][cv["role"]]
         if item["competency_id"] in jd["required"]])
     bundle = _bundle(cv, jd_text)
-    data = {"config": config.model_dump(exclude={"consent_ref", "question_count"}),
-            "sources": bundle.model_dump(), "framework": framework.model_dump()}
+    texts = {document.source.kind: [chunk.text for chunk in document.chunks] for document in bundle.documents}
+    data = {"role": cv["role"], "level": level, "framework": framework.model_dump(),
+            "cv": texts["cv"], "job_description": texts["jd"]}
     try:
         draft = await structured(model, "profile", data, CompetencyProfileDraft, settings,
                                  Budget(max_tools=4, timeout=120), Redactor(_NoopPrivacy()))
-        profile = CompetencyProfile.model_validate(draft.model_dump())
-        canonicalize_profile_refs(profile, bundle)
-        return profile, validate_profile(profile, framework, bundle, config)
     except CoreError as error:
         return None, [error.code]
+    profile, warnings, problems = build_profile(draft, framework, bundle, config)
+    return (None if problems else profile), [*warnings, *problems]
 
 
 async def main() -> dict:
     settings = CoreSettings.from_chat_env()
-    model = LLMClient(settings)
+    model, slots = LLMClient(settings), asyncio.Semaphore(4)
+
+    async def read(cv):
+        async with slots:
+            started = time.monotonic()
+            profile, warnings = await _profile(cv, model, settings)
+            return profile, warnings, round((time.monotonic() - started) * 1000, 1)
+
+    replies = await asyncio.gather(*(read(cv) for cv in LABELS["cvs"]))
     tp = fp = fn = valid = dropped = cited = 0
     cases = []
-    total_input_tokens = total_output_tokens = 0
-    latencies_ms: list[float] = []
-    red_flag_checks = {"contradictory_dates": {"expected": 0, "flagged": 0}}
-    for cv in LABELS["cvs"]:
-        usage_before = dict(model.usage)
-        started = time.monotonic()
-        profile, warnings = await _profile(cv, model, settings)
-        latency_ms = round((time.monotonic() - started) * 1000, 1)
-        input_tokens = model.usage["input_tokens"] - usage_before["input_tokens"]
-        output_tokens = model.usage["output_tokens"] - usage_before["output_tokens"]
-        total_input_tokens += input_tokens
-        total_output_tokens += output_tokens
-        latencies_ms.append(latency_ms)
+    for cv, (profile, warnings, latency_ms) in zip(LABELS["cvs"], replies, strict=True):
         gold = set(cv["competencies_with_evidence"])
-        found = {e.competency_id for e in profile.evidence_in_cv} if profile else set()
+        found = {e.competency_id for e in profile.evidence_in_cv} - {None} if profile else set()
         tp, fp, fn = tp + len(found & gold), fp + len(found - gold), fn + len(gold - found)
         valid += profile is not None
         dropped += sum(w.startswith("PROFILE_EVIDENCE_DROPPED") for w in warnings)
         cited += len(found) + sum(w.startswith("PROFILE_EVIDENCE_DROPPED") for w in warnings)
-        if cv["tag"] == "contradictory_dates":
-            red_flag_checks["contradictory_dates"]["expected"] += 1
-            flagged = bool(profile and profile.red_flags)
-            red_flag_checks["contradictory_dates"]["flagged"] += int(flagged)
-            assert flagged, f"{cv['file']} has contradictory dates but the profile has no red_flags"
         jd = next(item for item in LABELS["jds"] if item["file"] == cv["jd"])
         target_level, level_source = _target_level((DATA / cv["jd"]).read_text(encoding="utf-8"))
         cases.append({"cv": cv["file"], "tag": cv["tag"], "gold": sorted(gold), "found": sorted(found),
                       "warnings": warnings, "injection_detected": profile.injection_detected if profile else None,
-                      "red_flags": profile.red_flags if profile else [], "latency_ms": latency_ms,
-                      "input_tokens": input_tokens, "output_tokens": output_tokens,
+                      "latency_ms": latency_ms,
                       "jd_kind": jd["kind"], "target_level": target_level, "level_source": level_source})
         print(f"{cv['file']:<10} {cv['tag']:<20} gold={sorted(gold)} found={sorted(found)}")
     precision = tp / (tp + fp) if tp + fp else 0.0
@@ -163,14 +153,8 @@ async def main() -> dict:
         "precision": round(precision, 4), "recall": round(recall, 4), "f1": round(f1, 4),
         "f1_target": F1_TARGET, "f1_target_met": f1 >= F1_TARGET, "cases": cases,
         "usage_summary": {
-            "input_tokens": total_input_tokens, "output_tokens": total_output_tokens,
-            "latency_ms_total": round(sum(latencies_ms), 1),
-            "latency_ms_mean": round(sum(latencies_ms) / len(latencies_ms), 1) if latencies_ms else 0,
-            "estimated_cost_usd": round((total_input_tokens * 0.15 + total_output_tokens * 0.60) / 1_000_000, 6),
+            **model.usage, "latency_ms_mean": round(sum(case["latency_ms"] for case in cases) / len(cases), 1),
         },
-        "red_flag_checks": red_flag_checks,
-        "red_flag_checks_passed": all(item["flagged"] == item["expected"]
-                                       for item in red_flag_checks.values()),
     }
     RESULTS.write_text(json.dumps(summary, indent=2, ensure_ascii=False), encoding="utf-8")
     print(f"\nF1={f1:.3f} (target {F1_TARGET}), schema valid {valid}/{len(LABELS['cvs'])}, written to {RESULTS}")

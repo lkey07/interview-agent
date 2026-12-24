@@ -28,7 +28,6 @@ from interview_core.contracts import (
     Question,
     Scenario,
     Section,
-    SectionAllocation,
     SessionConfig,
     SessionState,
     SourceBundle,
@@ -42,7 +41,6 @@ from interview_core.investigation import CodeRepository, investigate
 from interview_core.llm import Budget
 from interview_core.plan import PlanRejected, RevisePlanArgs, plan_view, revise_plan
 from interview_core.service import CoreDependencies, CoreService
-from interview_core.sources import plan_source_mix, repository_usage_issue
 
 CTX = CallContext(owner_id="u", session_id="s", run_id="r", operation_id="o")
 STORE = "import sqlite3\n\nclass OrderStore:\n    def create(self, key, body):\n        row = self.db.execute('select id from orders where key=?', (key,)).fetchone()\n        if row:\n            return row[0]\n        return self.db.execute('insert into orders(key, body) values (?, ?)', (key, body)).lastrowid"
@@ -264,13 +262,3 @@ def test_graders_receive_the_code_behind_the_question():
     with pytest.raises(CoreError):
         asyncio.run(AssessmentService(CoreSettings(), deps).finish(state, CTX, Budget(max_tools=5, timeout=20)))
     assert [(q.code, q.based_on) for q in seen[0].questions] == [("def create(self):\n    ...", None), (None, "BANK-1")]
-
-
-def test_code_takes_a_slot_even_where_only_jd_slots_were_left():
-    allocation = [SectionAllocation(competency_id=key, question_count=1, time_budget_min=5) for key in ("X", "API")]
-    kinds = {"cv": "cv", "jd": "jd", "code-1": "code"}
-    plan = plan_source_mix(allocation, kinds, code_competencies=["API"])
-    assert plan == {"X": ["jd"], "API": ["code"]}
-    scenario = make_state().scenario
-    issue = repository_usage_issue("code", scenario, kinds, plan, with_code(make_state()).chunks)
-    assert issue["code_slots"] == {"API": [0]} and issue["code_chunks"][0]["chunk_id"] == "K"

@@ -458,6 +458,8 @@ export interface CandidateMemory {
   improvement_plan: string;
   /** The candidate's own request; interviews do not rewrite it. */
   candidate_note?: string;
+  /** The job descriptions practised for. A line asked as a topic of its own has a title. */
+  job_targets?: { requirements: { competency_id: string; title?: string }[] }[];
   retention_days: number;
   updated_at: string;
   expires_at: string;
@@ -497,7 +499,7 @@ export type ReadinessStatus = 'proven' | 'weak' | 'not_asked';
 
 /** One requirement of a job description and where the candidate stands on it. */
 export interface ReadinessItem {
-  /** null: a line of the job description the app has no topic for. */
+  /** null: a line of the job description itself, not one of the app's topics. */
   competency_id: string | null;
   /** The job description's own words for it; may be empty. */
   quotes: string[];

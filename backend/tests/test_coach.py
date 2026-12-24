@@ -10,7 +10,7 @@ import httpx
 import pytest
 from langchain_core.messages import AIMessage
 from sqlalchemy import text
-from test_scenario_planning import preparation, service_test_anchor
+from test_scenario_planning import preparation
 
 from evals.uc06.cases import BEHAV, CRITIC, TECH, make_state, run_council
 from evals.uc06.fakes import ScriptedGrader
@@ -37,12 +37,10 @@ from interview_core.contracts import (
     CommandResult,
     ExerciseAttempt,
     FeedbackReport,
-    OpeningTranslations,
     PublicScore,
     QuestionEvaluation,
     RecheckResult,
     ReferencePassage,
-    SectionAllocation,
 )
 from interview_core.errors import CoreError
 from interview_core.openers import (
@@ -507,12 +505,11 @@ BANK = [BankQuestion(question_id=f"b{n}", competency_id="DATABASE", level="junio
 
 def test_recheck_opens_the_section_and_is_translated_when_needed():
     plan = first_plan()
-    allocation = [SectionAllocation(competency_id="DATABASE", question_count=3, time_budget_min=10, bank_question_count=2)]
-    rows = recheck_questions(plan.active, "vi", BANK)
-    chosen = {"DATABASE": [*rows["DATABASE"], *choose_openers(allocation, BANK, "vi")["DATABASE"]][:2]}
+    rows = recheck_questions(plan.active, "vi", "junior")
+    chosen = {"DATABASE": [*rows["DATABASE"], *choose_openers({"DATABASE": 1}, BANK, "vi")["DATABASE"]]}
     [first, second] = opening_questions(chosen, {"b1": "Câu hỏi ngân hàng?"}, "vi")["DATABASE"]
     assert (first.text, first.source, first.based_on, first.type) == (
-        plan.active[0].recheck_question, "generated", "b2", "technical")
+        plan.active[0].recheck_question, "generated", None, "technical")
     assert (first.recheck, second.recheck, second.based_on) == (plan.active[0].focus_id, None, "b1")
     [english] = opening_questions(rows, {plan.active[0].focus_id: "Which indexes would you choose?"}, "en")["DATABASE"]
     assert (english.text, english.recheck) == ("Which indexes would you choose?", plan.active[0].focus_id)
@@ -528,46 +525,26 @@ def test_interviewer_cannot_drop_the_recheck():
 
 
 @pytest.mark.parametrize("coach_language", ["en", "vi"])
-def test_prepared_interview_asks_the_coachs_question_first(coach_language):
-    async def rows(ids, anchor):
-        return [anchor, service_test_anchor(anchor)]
-
-    def write(data, questions, anchor):
-        questions[0].update(source="generated", based_on="bank-api", text="How did you design your REST services?",
-                            source_refs=questions[1]["source_refs"], recheck="made up by the planner")
-        questions[1]["based_on"] = "bank-test"
-
-    def reject_recheck(checks, _round):
-        for check in checks:
-            check["gap_probe_ok"] = True
-        # The coach's question is fixed; a reviewer cannot send it back to the planner.
-        next(check for check in checks if check["question_id"] == "opening-1")["anchor_ok"] = False
-
-    state, payloads, deps, prepare = preparation(bank_rows=rows, change_question=write, change_review=reject_recheck)
-    weak = first_plan().active[0].model_copy(update={"competency_id": "c0", "recheck_question": (
+def test_prepared_interview_asks_the_coachs_question_early(coach_language):
+    prepared = preparation()
+    weak = first_plan().active[0].model_copy(update={"competency_id": "c1", "recheck_question": (
         "Which status code fits a request that was already handled?" if coach_language == "en" else
         "Mã trạng thái nào hợp với một yêu cầu đã được xử lý trước đó?")})
-    deps.memory = SimpleNamespace(memory_read=lambda owner: same(
-        memory(weak=("c0",)).model_copy(update={"target_role": "Backend"})))
-    deps.coach = SimpleNamespace(load=lambda *key: same(
+    prepared.dependencies.memory = SimpleNamespace(memory_read=lambda owner: same(
+        memory(weak=("c1",)).model_copy(update={"target_role": "Backend"})))
+    prepared.dependencies.coach = SimpleNamespace(load=lambda *key: same(
         CoachPlan(role="Backend", level="junior", language=coach_language, focuses=[weak]) if key == (
             "owner", "Backend", "junior") else None))
-    if coach_language == "vi":
-        answer = deps.model.structured
-
-        async def translate(messages, schema, budget):
-            if schema is OpeningTranslations:
-                return schema.model_validate({"items": [
-                    {"question_id": weak.focus_id, "text": "Which status code fits a repeated request?"}]})
-            return await answer(messages, schema, budget)
-        deps.model.structured = translate
-    assert asyncio.run(prepare) == "ready"
-    first, *others = state.scenario.questions
-    assert (first.recheck, first.type, first.source_refs) == (weak.focus_id, "technical", [])
-    assert "status code" in first.text
-    assert [q.recheck for q in others] == [None, None]
+    assert prepared.run() == "ready"
+    state = prepared.state
+    # The weak topic opens the interview: the candidate's own work first, then the question of the coach.
+    assert [q.competency_id for q in state.scenario.questions[:2]] == ["c1", "c1"]
+    recheck = state.scenario.questions[1]
+    assert (recheck.recheck, recheck.type, recheck.source_refs, recheck.based_on) == (weak.focus_id, "technical", [], None)
+    assert recheck.text == (weak.recheck_question if coach_language == "en" else f"Translated question {weak.focus_id}?")
+    assert [q for q in state.scenario.questions if q.recheck] == [recheck]
     assert state.recheck_points == {weak.focus_id: weak.recheck_points}
-    assert "Ít index" not in json.dumps(payloads, ensure_ascii=False)  # The planner never sees the reference.
+    assert "Ít index" not in json.dumps(prepared.calls, ensure_ascii=False)  # The planner never sees the reference.
 
 
 def test_graders_judge_the_recheck_by_the_coachs_reference():

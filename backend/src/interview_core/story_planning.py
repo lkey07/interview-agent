@@ -21,15 +21,9 @@ from .contracts import (
     SourceRef,
 )
 from .errors import CoreError
-from .language import has_vietnamese_diacritics, has_vietnamese_prose, too_long_to_hear
 from .memory_guard import WEAK_SCORE_THRESHOLD
 from .prompting import structured
-from .sources import (
-    clean_other_requirements,
-    has_protected_attribute_question,
-    literal_quote,
-    whole_words,
-)
+from .sources import clean_other_requirements, locate, question_problem
 from .story_topics import STORY_TOPICS, TOPIC_BY_ID, StoryTopic
 from .telemetry import record_event
 
@@ -54,14 +48,6 @@ class _CvQuestion(BaseModel):
 
 class _CvQuestions(BaseModel):
     questions: list[_CvQuestion]
-
-
-def locate(quote: str, chunks) -> SourceRef | None:
-    """Where a passage says this, with the passage's own wording."""
-    for chunk in chunks:
-        if exact := literal_quote(quote.strip(), chunk.text):
-            return chunk.ref.model_copy(update={'quote': whole_words(exact, chunk.text)})
-    return None
 
 
 def requirement_profile(lines: list[RequirementLine], jd_chunks, known: set[str], config) -> CompetencyProfile:
@@ -89,13 +75,6 @@ def choose_topics(topics: list[StoryTopic], count: int, *, required: set[str], w
         proven = scores.get(key, 0) > WEAK_SCORE_THRESHOLD
         return 0 if key in weak else (3 if proven else 1) if key in required else (4 if proven else 2)
     return sorted(topics, key=rank)[:count]
-
-
-def usable_question(item: _CvQuestion, language: str) -> bool:
-    text = item.question.strip()
-    wrong_language = not has_vietnamese_diacritics(text) if language == 'vi' else has_vietnamese_prose(
-        text, excluded_spans=(item.cv_quote,))
-    return not (wrong_language or too_long_to_hear(text) or has_protected_attribute_question(text))
 
 
 def story_questions(chosen: list[StoryTopic], personal: dict[str, tuple[str, SourceRef]], *, language: str,
@@ -152,8 +131,9 @@ async def plan_stories(state, bundle, memory, ctx, budget, settings, dependencie
     personal: dict[str, tuple[str, SourceRef]] = {}
     for item in written.questions if written else []:
         ref = locate(item.cv_quote, chunks['cv'])
-        if ref and usable_question(item, language):
-            personal.setdefault(item.topic_id, (item.question.strip(), ref))
+        text = item.question.strip()
+        if ref and not question_problem(text, language, quote=item.cv_quote):
+            personal.setdefault(item.topic_id, (text, ref))
 
     scores = {key: score for session in (memory.sessions if memory else []) for key, score in session.scores.items()}
     weak = set(memory.weak_competencies) if memory else set()

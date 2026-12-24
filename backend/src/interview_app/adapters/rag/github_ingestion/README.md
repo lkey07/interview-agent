@@ -18,16 +18,16 @@ Sau khi tạo phiên, gọi `await repository.bind_session(owner_id, session_id)
 
 Runtime HTTP gọi `ingest_cv` sau khi CV được đánh chỉ mục. Trạng thái phiên, README gốc và bản ghi vector cùng được lưu trong PostgreSQL.
 
-## Dùng README để đặt câu hỏi
+## Dùng README để hiểu CV
 
-`ReadmeEvidence` (`evidence.py`) là adapter `ReadmePort` mà planner gọi khi chuẩn bị phiên, sau bước tra ngân hàng câu hỏi. Planner không nhận toàn bộ README mà chỉ nhận vài đoạn được chọn:
+`ReadmeEvidence` (`evidence.py`) là adapter `ReadmePort` được gọi khi soạn buổi phỏng vấn, sau bước tra ngân hàng câu hỏi. AI không nhận toàn bộ README mà chỉ nhận vài đoạn được chọn:
 
 1. Luật lọc bỏ các đoạn không dùng để hỏi được: mục cài đặt, chạy, cách dùng, license, đóng góp, tác giả, mục lục, biến môi trường (tiếng Anh và tiếng Việt, xét ở mọi cấp heading trừ tiêu đề README); khối code chỉ gồm lệnh shell hoặc biến `.env`; dòng chỉ có badge, ảnh hoặc link; heading không có nội dung.
 2. Với mỗi năng lực, adapter tìm vector trong các README của phiên bằng cùng chuỗi focus dùng để tra ngân hàng câu hỏi. Mỗi repo có kết quả phù hợp được giữ thêm đoạn giới thiệu làm ngữ cảnh. Mỗi năng lực lấy tối đa 2 đoạn (chọn đoạn tốt nhất của mọi năng lực trước khi lấy đoạn thứ hai), mỗi repo tối đa 4 đoạn, tổng tối đa 8 đoạn và 9.000 ký tự (`SelectionLimits`). Nếu tìm vector lỗi, adapter chỉ giữ tối đa 4 đoạn theo luật (đoạn giới thiệu, kiến trúc, tính năng…).
 
-Mỗi đoạn được chuyển thành `EvidenceChunk` loại `readme` (version là commit SHA, `text` là `original_text`) kèm `label` dạng `GitHub README · <tên repo> · <mục>`. Label không chứa owner, vì đó thường là username GitHub của ứng viên. Heading được bỏ định dạng Markdown (`**`, liên kết, ảnh, thẻ HTML). Planner chỉ trích dẫn từ `text`. Trong `source_plan`, tối đa 2 slot phía CV của các năng lực có đoạn README phù hợp được chuyển thành `readme`. Nếu có đoạn README nhưng không khớp được năng lực nào (ví dụ bước tìm vector lỗi), vẫn giữ 1 slot README. Nếu kịch bản không có câu nào trích README, planner bị yêu cầu sửa lại (`SCENARIO_README_UNUSED`) khi còn budget; nếu hết budget thì chỉ ghi cảnh báo. Khi cân bằng nguồn, README được tính là CV. Khi ứng viên nêu tuyên bố về quy mô hoặc cách vận hành dự án (ví dụ "pipeline của em chạy một tỷ bản ghi mỗi ngày"), tuyên bố đó được đối chiếu với cả đoạn README. Đoạn README không được đưa vào bước dựng hồ sơ năng lực. Khi đang hỏi một câu dựa trên README, `RetrievedContext` giữ đoạn mà câu đó trích dẫn trong ngữ cảnh của follow-up.
+Mỗi đoạn được chuyển thành `EvidenceChunk` loại `readme` (version là commit SHA, `text` là `original_text`) kèm `label` dạng `GitHub README · <tên repo> · <mục>`. Label không chứa owner, vì đó thường là username GitHub của ứng viên. Heading được bỏ định dạng Markdown (`**`, liên kết, ảnh, thẻ HTML). README chỉ giúp AI hiểu CV: câu hỏi về việc đã làm luôn bám một dòng của CV, vì README có thể mô tả công sức của cả nhóm hoặc của người khác. Khi ứng viên nêu tuyên bố về quy mô hoặc cách vận hành dự án (ví dụ "pipeline của em chạy một tỷ bản ghi mỗi ngày"), tuyên bố đó được đối chiếu với cả đoạn README. Đoạn README không được đưa vào bước dựng hồ sơ năng lực. Khi đang hỏi một câu dựa trên README, `RetrievedContext` giữ đoạn mà câu đó trích dẫn trong ngữ cảnh của follow-up.
 
-README là phần bổ sung: lỗi đọc, tìm kiếm, kiểm tra hoặc hết thời gian (`README_TIMEOUT_S`) chỉ thêm cảnh báo `README_UNAVAILABLE`, kịch bản vẫn được tạo từ CV/JD. Planner không gọi README khi đã hết tool budget.
+README là phần bổ sung: lỗi đọc, tìm kiếm, kiểm tra hoặc hết thời gian (`README_TIMEOUT_S`) chỉ thêm cảnh báo `README_UNAVAILABLE`, câu hỏi vẫn được soạn từ CV và JD.
 
 ## Bàn giao tích hợp và kiểm thử
 

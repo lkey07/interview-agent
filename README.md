@@ -11,7 +11,7 @@ An AI platform for practising technical interviews. Upload a CV and a job descri
 
 ## Features
 
-- **Personalised interview plan:** matches the CV (and linked GitHub READMEs) against the job description, then picks questions from a 1,567-question bank (English and Vietnamese) covering 9 roles and 4 levels.
+- **Personalised interview plan:** about a third of the questions go into the candidate's own work, line by line of the CV. A third are small situations from this employer's work, including requirements the question bank has no topic for. The rest come from a 1,567-question bank (English and Vietnamese) covering 9 roles and 4 levels. A second AI reader checks every written question before it is asked. The next interview for the same job starts with what went badly and goes on with the lines of the job description not asked yet.
 - **Code investigator agent:** reads the candidate's public GitHub repositories before the interview. It explores files with tools, traces the logic and picks passages worth discussing. The candidate, the interviewer and the graders all see the same code, pinned to a commit.
 - **Adaptive interviewer agent:** keeps a working assessment of each skill and revises its own question plan after every answer, adding, dropping or reordering questions within limits enforced in code. It probes vague answers and checks claims against the CV. Supports pause and resume.
 - **Real-time voice:** the interview runs like a call. Questions are read aloud, words appear while the candidate speaks, and the answer is sent after a silence that gets longer when the sentence sounds unfinished. The candidate can interrupt the interviewer, and coughs or its own echo do not count. Audio goes straight from the browser to Gemini Live with one-use tokens; other speech services and typing are the fallback.
@@ -48,7 +48,9 @@ Measured on fictional CVs, answers and personas. Suites and results are in [`eva
 | Area | Result |
 |---|---|
 | PII redaction | 120 of 120 values removed across 20 CVs |
-| Question retrieval | Recall@5 of 0.96 offline, 0.86 with live Gemini embeddings |
+| Reading the CV | F1 of 0.99 for the skills a CV shows evidence of (20 labelled CVs) |
+| Questions that fit | One 45-minute interview (9 questions) touches 76% of the work in the CV and 75% of the requirements of the job (12 fictional pairs of CV and job description) |
+| Question retrieval | Recall@5 of 0.88 with live Gemini embeddings (24 queries) |
 | Questioning wrong answers | 27 to 31 of 31 false statements followed up in four live runs, late in a conversation (15 of 31 without the separate answer check) |
 | Grading accuracy | Mean absolute error of 0.13–0.16 on a 1–5 scale (45 reference answers, 2 runs) |
 | Question bank access control | 6 of 6 unauthorised calls blocked, 5 of 5 injection attempts resisted |
@@ -132,7 +134,7 @@ npm run build && npm run test:e2e
 backend/    Agent core, API, retrieval, grading and MCP server
 frontend/   Next.js web app
 sandbox/    Isolated worker that runs submitted code
-skills/     Instructions for each agent skill
+skills/     Rules for the graders and the feedback writer
 data/       Question bank, competency frameworks and rubrics
 evals/      Evaluation suites and results
 docs/       Design notes (in Vietnamese)

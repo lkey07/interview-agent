@@ -1,0 +1,246 @@
+{
+ "ai_vi": {
+  "role": "AI Engineer",
+  "level": "junior",
+  "language": "vi",
+  "work": {
+   "internal chatbot": "chatbot|quy trình nội bộ|61%|82%|bge|xếp hạng lại|500 token",
+   "comment classifier": "PhoBERT|cảm xúc|bình luận"
+  },
+  "job": {
+   "insurance assistant": "bảo hiểm|hợp đồng",
+   "judging answers": "bịa|hallucinat|đánh giá|kiểm thử",
+   "cost and latency": "chi phí|độ trễ|cache",
+   "to production": "triển khai|môi trường thật|production|CI/CD|Docker",
+   "Transformer": "transformer|attention",
+   "vector database": "vector|embedding|Qdrant|Milvus|pgvector",
+   "prompts and function calling": "prompt|function calling|gọi hàm"
+  },
+  "cv": "Ứng viên A - AI Engineer\nGitHub: https://github.com/karpathy/micrograd\nMỤC TIÊU: Trở thành kỹ sư AI chuyên về ứng dụng LLM.\nKINH NGHIỆM\nThực tập sinh AI, Công ty Giải pháp Số (06/2025 - 12/2025)\n- Xây dựng chatbot tra cứu quy trình nội bộ bằng RAG: chia đoạn 500 token, embedding bge-m3, Qdrant, bộ xếp hạng lại; tỉ lệ trả lời đúng trên 120 câu kiểm thử tăng từ 61% lên 82%.\n- Viết API FastAPI cho chatbot, thời gian trả lời trung bình 2,1 giây.\nDỰ ÁN\nPhân loại cảm xúc bình luận tiếng Việt: tinh chỉnh PhoBERT trên 16.000 bình luận Shopee, F1 0,87; dữ liệu lệch lớp nên dùng class weight.\nmicrograd: thư viện autograd nhỏ viết bằng Python để hiểu lan truyền ngược.\nKỸ NĂNG: Python, PyTorch, Transformers, LangChain, FastAPI, Docker, Git\nHỌC VẤN: Đại học Bách khoa, Khoa học máy tính, GPA 3.3/4",
+  "jd": "AI Engineer (Junior) - Công ty Công nghệ Bảo hiểm\nVề chúng tôi: 200 nhân sự, sản phẩm phục vụ 2 triệu khách hàng.\nMô tả công việc\n- Phát triển trợ lý ảo trả lời câu hỏi hợp đồng bảo hiểm dựa trên LLM và RAG\n- Xây dựng bộ đánh giá chất lượng câu trả lời, giảm trả lời bịa\n- Tối ưu chi phí và độ trễ khi gọi mô hình ngôn ngữ\n- Phối hợp với đội backend để đưa mô hình lên môi trường thật\nYêu cầu\n- Thành thạo Python, hiểu cách hoạt động của Transformer\n- Có kinh nghiệm với vector database (Qdrant, Milvus hoặc pgvector)\n- Biết prompt engineering, function calling\n- Biết Docker, CI/CD là lợi thế\n- Đọc hiểu tài liệu tiếng Anh\nQuyền lợi: lương tháng 13, bảo hiểm sức khoẻ"
+ },
+ "be_en_go": {
+  "role": "Backend Engineer",
+  "level": "middle",
+  "language": "en",
+  "work": {
+   "order and inventory API": "\\border|inventory",
+   "report query": "report|N\\+1|composite index|400 ms",
+   "Redis queues": "\\bRQ\\b|Redis|email|export"
+  },
+  "job": {
+   "Go": "\\bGo\\b|goroutine",
+   "idempotent payments": "idempoten|reconcil|twice",
+   "Kafka": "Kafka|event stream|partition|offset",
+   "reliability": "\\bSLO|trac(e|ing)|on-call|incident|error budget",
+   "transactions": "transaction|isolation|concurren|\\block|race",
+   "queues and retries": "queue|retr(y|ies)|exactly-once|at-least-once",
+   "API security": "OAuth|rate limit|token|security"
+  },
+  "cv": "Candidate B - Backend Developer\nGitHub: https://github.com/miguelgrinberg/microblog\nEXPERIENCE\nBackend Developer, Retail Software Ltd (2022 - now)\n- Built order and inventory REST APIs with Flask and PostgreSQL, about 40 requests per second at peak\n- Cut the slowest report query from 9 s to 400 ms with a composite index and by removing an N+1 query\n- Moved email sending and exports to Redis queues with RQ workers\n- Wrote integration tests with pytest; coverage of the order module is 78%\nPROJECTS\nmicroblog: a Flask blog with login, full-text search, background jobs and a REST API\nSKILLS: Python, Flask, SQLAlchemy, PostgreSQL, Redis, Docker, AWS EC2, Git\nEDUCATION: BSc Information Systems, 2021",
+  "jd": "Backend Engineer (Go) - Payments\nYou will\n* Design and run Go microservices that move money for 3 million users\n* Own idempotent payment APIs and reconciliation with bank partners\n* Work with Kafka event streams and PostgreSQL\n* Improve reliability: SLOs, tracing, on-call rotation\nYou have\n* 3+ years of backend experience in Go or another backend language and the will to learn Go\n* Strong knowledge of transactions, isolation levels and concurrency\n* Experience with message queues, retries and exactly-once pitfalls\n* Good understanding of API security (OAuth2, rate limiting)\nNice to have: Kubernetes, gRPC"
+ },
+ "fe_vi": {
+  "role": "Frontend Engineer",
+  "level": "junior",
+  "language": "vi",
+  "work": {
+   "tour search": "\\btour|debounce|React Query",
+   "Next.js pages": "Next\\.js|SSR|LCP",
+   "component library": "Storybook|component dùng chung",
+   "expense app": "chi tiêu|IndexedDB|Redux"
+  },
+  "job": {
+   "admin of many branches": "chi nhánh|quản trị",
+   "roles": "quyền|vai trò",
+   "large tables": "nghìn dòng|bảng dữ liệu|virtual|ảo h",
+   "hooks and state": "hook|state|useEffect|useMemo",
+   "responsive, accessible": "responsive|accessib|màn hình|bàn phím",
+   "unit tests": "unit test|kiểm thử|\\btest\\b"
+  },
+  "cv": "Ứng viên C - Lập trình viên Frontend\nKINH NGHIỆM\nFrontend Developer, Công ty Du lịch Trực tuyến (03/2024 - nay)\n- Làm trang tìm kiếm tour bằng React, TypeScript, React Query; giảm số lần gọi API nhờ cache và debounce 300 ms\n- Chuyển trang chi tiết sang Next.js để có SSR, điểm LCP giảm từ 4,2 giây còn 2,3 giây\n- Viết component dùng chung với Storybook, 25 component\nDỰ ÁN: Ứng dụng quản lý chi tiêu cá nhân, Redux Toolkit, biểu đồ, lưu ngoại tuyến bằng IndexedDB\nKỸ NĂNG: JavaScript, TypeScript, React, Next.js, Tailwind CSS, Jest cơ bản, Git\nHỌC VẤN: Cao đẳng FPT, Thiết kế và lập trình web",
+  "jd": "Tuyển Frontend Developer (ReactJS)\nCông việc:\n- Phát triển giao diện trang quản trị cho hệ thống bán hàng nhiều chi nhánh\n- Tích hợp REST API, xử lý phân quyền hiển thị theo vai trò\n- Tối ưu hiệu năng bảng dữ liệu hàng chục nghìn dòng\nYêu cầu:\n- Tối thiểu 1 năm kinh nghiệm ReactJS, nắm vững hooks và quản lý state\n- Hiểu HTML/CSS responsive, accessibility cơ bản\n- Biết viết unit test cho component\n- Có trách nhiệm, làm việc nhóm tốt\nƯu tiên: biết WebSocket, micro-frontend"
+ },
+ "devops_en": {
+  "role": "DevOps Engineer",
+  "level": "middle",
+  "language": "en",
+  "work": {
+   "EKS clusters": "\\bEKS|1\\.2[49]|90 services",
+   "Terraform modules": "Terraform|state (file|lock)|DynamoDB",
+   "GitLab CI": "GitLab|25 (minutes )?to|deploy time",
+   "alerts": "alert|Prometheus|Grafana"
+  },
+  "job": {
+   "move to Azure": "\\bAKS|Azure|VMware|on-prem|migrat",
+   "GitOps": "GitOps|Argo",
+   "secrets": "Vault|secret",
+   "PCI-DSS and policies": "PCI|policy|policies|complian|card",
+   "disaster recovery": "\\bRPO|\\bRTO|disaster|backup|restore|failover",
+   "networking": "network|\\bDNS|\\bTCP|rout(e|ing)|firewall",
+   "incident response": "incident|outage|on-call|\\bpaged?\\b"
+  },
+  "cv": "Candidate D - Systems and Cloud Engineer\nCloud Engineer, Media Streaming Co (2021 - now)\n- Run 3 EKS clusters with about 90 services; upgraded from 1.24 to 1.29 without downtime\n- Wrote Terraform modules for VPC, RDS and IAM, state in S3 with DynamoDB locking\n- Built GitLab CI pipelines, average deploy time from 25 to 9 minutes\n- Set up Prometheus, Alertmanager and Grafana; cut noisy alerts by half\nSystem Administrator, Hosting Provider (2018 - 2021)\n- Linux servers, Nginx, MySQL backups, Bash and Ansible automation\nSkills: AWS, Kubernetes, Helm, Terraform, Ansible, GitLab CI, Prometheus, Bash, Python",
+  "jd": "DevOps / Platform Engineer\nOur bank is moving from on-premise VMware to a hybrid cloud on Azure.\n- Migrate workloads to AKS and set up landing zones with Terraform\n- Introduce GitOps with Argo CD\n- Secrets management with Vault, policy as code, PCI-DSS controls\n- Disaster recovery planning with RPO and RTO targets and regular drills\n- Mentor two junior engineers\nMust have: Kubernetes in production, Terraform, Linux networking, incident response\nAzure is a plus, AWS or GCP experience is fine"
+ },
+ "de_vi": {
+  "role": "Data Engineer",
+  "level": "junior",
+  "language": "vi",
+  "work": {
+   "orders to BigQuery": "Airflow|\\bDAG|đơn hàng|MySQL|BigQuery",
+   "quality checks": "Great Expectations|trùng",
+   "revenue model": "\\bdbt|star schema|doanh thu",
+   "taxi pipeline": "taxi|Spark"
+  },
+  "job": {
+   "batch and streaming": "streaming|batch|luồng",
+   "warehouse cost": "chi phí|phân vùng|partition|warehouse|kho dữ liệu",
+   "metrics with analysts": "chỉ số|analyst",
+   "personal data": "cá nhân|\\bche\\b|mask|phân quyền",
+   "CDC and Kafka": "\\bCDC|Kafka|binlog",
+   "late data and reruns": "đến muộn|đến trễ|chạy lại|backfill|idempoten"
+  },
+  "cv": "Ứng viên E - Data Engineer\nData Engineer Intern, Công ty Thương mại điện tử (07/2024 - 01/2025)\n- Viết DAG Airflow kéo dữ liệu đơn hàng từ MySQL sang BigQuery mỗi giờ, khoảng 2 triệu dòng mỗi ngày\n- Viết kiểm tra chất lượng dữ liệu bằng Great Expectations, phát hiện lỗi trùng đơn\n- Mô hình hoá bảng doanh thu theo star schema với dbt\nĐồ án: Luồng dữ liệu taxi New York bằng Spark và Kafka chạy trên Docker, lưu Parquet phân vùng theo ngày\nKỹ năng: Python, SQL, Airflow, dbt, Spark, BigQuery, Docker\nĐại học Kinh tế Quốc dân, Hệ thống thông tin quản lý",
+  "jd": "Data Engineer\n- Xây dựng và vận hành data pipeline batch và streaming cho dữ liệu giao dịch\n- Thiết kế data warehouse, tối ưu chi phí lưu trữ và truy vấn\n- Phối hợp với Data Analyst để định nghĩa chỉ số\n- Đảm bảo dữ liệu cá nhân được che và phân quyền đúng\nYêu cầu: SQL tốt, Python, Airflow hoặc công cụ tương đương; hiểu CDC, Kafka; biết xử lý dữ liệu đến muộn, chạy lại pipeline\nƯu tiên có kinh nghiệm ClickHouse"
+ },
+ "qa_vi": {
+  "role": "QA Engineer",
+  "level": "intern",
+  "language": "vi",
+  "work": {
+   "cinema site": "\\bvé\\b|phim|60 test case|14 lỗi",
+   "Selenium scripts": "Selenium|10 kịch bản"
+  },
+  "job": {
+   "test cases from requirements": "test case|tài liệu|yêu cầu",
+   "mobile": "mobile|điện thoại|di động",
+   "reporting bugs": "Jira|báo lỗi|báo cáo lỗi|ghi nhận",
+   "API with Postman": "Postman|\\bAPI",
+   "automation": "automation|tự động|Selenium"
+  },
+  "cv": "Ứng viên F - Sinh viên năm cuối\nMục tiêu: Thực tập sinh kiểm thử phần mềm\nĐồ án: Kiểm thử website đặt vé xem phim: viết 60 test case, tìm 14 lỗi, báo lỗi trên Jira\nTự học: Selenium WebDriver với Java, viết 10 kịch bản đăng nhập và tìm kiếm; Postman cơ bản\nHoạt động: Trưởng ban nội dung câu lạc bộ sách\nKỹ năng: phân tích yêu cầu, Excel, SQL cơ bản, tiếng Anh TOEIC 650\nĐại học Công nghiệp, Kỹ thuật phần mềm",
+  "jd": "Thực tập sinh Tester\n- Đọc tài liệu yêu cầu, viết test case và thực hiện kiểm thử thủ công web, mobile\n- Ghi nhận và theo dõi lỗi trên Jira\n- Hỗ trợ kiểm thử API bằng Postman\nYêu cầu: sinh viên năm 3, năm 4 ngành CNTT; cẩn thận, tỉ mỉ, ham học hỏi; có thể làm tối thiểu 4 ngày một tuần\nĐược đào tạo automation test"
+ },
+ "ds_en": {
+  "role": "Data Science",
+  "level": "senior",
+  "language": "en",
+  "work": {
+   "churn model": "churn|subscriber|1\\.8",
+   "A/B tests": "CUPED|A/B|30 (tests|experiments)",
+   "uplift offers": "uplift|retention offer|12%",
+   "drift monitoring": "drift|\\bPSI|retrain",
+   "demand forecasts": "forecast|Prophet|reconcil"
+  },
+  "job": {
+   "pricing and demand": "pric(e|es|ing)\\b|elasticit",
+   "interference": "interfer|switchback|cluster|spillover|both sides|marketplace",
+   "causal questions": "causal|confound|instrument|difference-in|counterfactual",
+   "production with engineers": "production|deploy|serv(e|ing)\\b|monitor",
+   "bandits": "bandit|reinforcement|explor"
+  },
+  "cv": "Candidate G - Senior Data Scientist\nData Scientist, Telecom Group (2019 - now)\n- Churn model with LightGBM on 6 million subscribers; campaign based on it kept 1.8 points more customers than the control group\n- Designed and analysed about 30 A/B tests, introduced CUPED to shorten them\n- Uplift modelling for retention offers, saved about 12% of the offer budget\n- Monitoring of drift with PSI, retraining every month\nAnalyst, Consumer Goods (2016 - 2019): demand forecasting with Prophet and hierarchical reconciliation\nSkills: Python, SQL, scikit-learn, LightGBM, PySpark, Airflow, MLflow, statistics\nMSc Statistics",
+  "jd": "Senior Data Scientist - Marketplace pricing\n* Build pricing and demand models for a two-sided marketplace\n* Design experiments where users interfere with each other (switchback, cluster randomisation)\n* Turn causal questions from product managers into analysis plans\n* Productionise models with engineers, own their quality\n* Coach other data scientists and present to leadership\nRequirements: 5+ years, causal inference, experimentation, strong SQL and Python. Bandits or reinforcement learning is a plus"
+ },
+ "fs_vi": {
+  "role": "Fullstack Engineer",
+  "level": "middle",
+  "language": "vi",
+  "work": {
+   "online exams": "thi trực tuyến|thí sinh|\\bthi\\b",
+   "answer sync": "Socket|đồng bộ|Redis|rớt mạng|mất mạng",
+   "grading worker": "RabbitMQ|chấm bài|worker",
+   "deployment": "Docker Compose|GitHub Actions"
+  },
+  "job": {
+   "booking": "đặt lịch|lịch khám|lịch hẹn|khung giờ",
+   "video calls": "WebRTC|video",
+   "health records": "hồ sơ|bệnh án|sức kho|bệnh nhân",
+   "elderly users": "lớn tuổi|cao tuổi|người già|cỡ chữ",
+   "API and database": "\\bAPI|cơ sở dữ liệu|\\bindex|transaction|PostgreSQL",
+   "tests": "\\btests?\\b|kiểm thử",
+   "many users at once": "đồng thời|cùng lúc"
+  },
+  "cv": "Ứng viên H - Fullstack Developer\nCông ty Phần mềm Giáo dục (2021 - nay)\n- Xây dựng hệ thống thi trực tuyến: NestJS, PostgreSQL, React; 5.000 thí sinh thi cùng lúc\n- Đồng bộ bài làm theo thời gian thực bằng Socket.IO, lưu tạm trên Redis để không mất bài khi rớt mạng\n- Tách phần chấm bài thành worker riêng qua RabbitMQ\n- Triển khai bằng Docker Compose và GitHub Actions\nTrước đó: Freelancer PHP Laravel (2019 - 2021)\nKỹ năng: TypeScript, Node.js, NestJS, React, PostgreSQL, Redis, RabbitMQ, Docker",
+  "jd": "Fullstack Developer (Node.js/React) - Nền tảng khám bệnh từ xa\n- Phát triển tính năng đặt lịch, gọi video và hồ sơ bệnh án\n- Thiết kế API và cơ sở dữ liệu, bảo mật dữ liệu sức khoẻ\n- Tối ưu giao diện cho người lớn tuổi\n- Tham gia review code và viết tài liệu kỹ thuật\nYêu cầu: 3 năm kinh nghiệm Node.js và React; hiểu WebRTC là lợi thế lớn; biết viết test; từng làm hệ thống nhiều người dùng đồng thời"
+ },
+ "se_vi_embedded": {
+  "role": "Software Engineer",
+  "level": "intern",
+  "language": "vi",
+  "work": {
+   "air quality station": "không khí|STM32|ESP32|MQTT|FreeRTOS",
+   "traffic lights": "đèn giao thông|Verilog|FPGA"
+  },
+  "job": {
+   "C and memory": "con trỏ|pointer|bộ nhớ|volatile|firmware",
+   "sensor drivers": "I2C|SPI|UART|datasheet|driver|cảm biến",
+   "debugging": "logic analyzer|debug|gỡ lỗi",
+   "power": "điện năng|\\bpin\\b|tiết kiệm|sleep|năng lượng",
+   "interrupts": "ngắt|interrupt|\\bISR",
+   "RTOS": "RTOS|tác vụ|\\btask|semaphore|mutex"
+  },
+  "cv": "Ứng viên I - Sinh viên Điện tử Viễn thông\nĐồ án: Trạm đo chất lượng không khí dùng STM32, giao tiếp cảm biến qua I2C và UART, gửi dữ liệu bằng ESP32 qua MQTT; viết bằng C với FreeRTOS, 4 tác vụ\nĐồ án môn học: Bộ điều khiển đèn giao thông bằng Verilog trên FPGA\nKỹ năng: C, C++, STM32CubeIDE, Altium cơ bản, Git\nGiải khuyến khích cuộc thi Robocon cấp trường",
+  "jd": "Thực tập sinh lập trình nhúng\n- Viết firmware C/C++ cho thiết bị điện tử gia dụng thông minh\n- Đọc datasheet, viết driver cho cảm biến I2C, SPI, UART\n- Debug bằng logic analyzer, tối ưu điện năng tiêu thụ\nYêu cầu: nắm vững C, con trỏ, quản lý bộ nhớ, ngắt; hiểu RTOS là lợi thế; đọc được tài liệu tiếng Anh"
+ },
+ "be_senior_vi": {
+  "role": "Backend Engineer",
+  "level": "senior",
+  "language": "vi",
+  "work": {
+   "fast transfers": "chuyển tiền|1\\.200",
+   "saga and outbox": "saga|outbox",
+   "monolith split": "nguyên khối|14 dịch vụ|monolith",
+   "billing batch": "tính cước|batch|6 giờ"
+  },
+  "job": {
+   "cart, order, stock": "giỏ hàng|đặt hàng|tồn kho",
+   "overselling and locks": "vượt tồn|bán vượt|oversell|kho[áa] phân tán|distributed lock",
+   "sale peaks": "giảm giá|flash sale|cao điểm|tải cao",
+   "incidents": "sự cố|postmortem|giám sát|cảnh báo",
+   "Redis and Elasticsearch": "Redis|Elasticsearch|cache",
+   "consistency": "nhất quán|\\bCAP\\b|eventual",
+   "leading": "review|đội|dẫn dắt"
+  },
+  "cv": "Ứng viên K - Senior Java Developer\nNgân hàng số (2020 - nay)\n- Trưởng nhóm 5 người, phát triển dịch vụ chuyển tiền nhanh: Spring Boot, Kafka, Oracle, 1.200 giao dịch mỗi giây lúc cao điểm\n- Thiết kế saga và bảng outbox để tránh sai lệch tiền khi dịch vụ đối tác lỗi\n- Tách hệ thống nguyên khối thành 14 dịch vụ trong 18 tháng\nCông ty Viễn thông (2016 - 2020): Java Developer, hệ thống tính cước, tối ưu batch từ 6 giờ xuống 1 giờ 20 phút\nKỹ năng: Java 17, Spring Boot, Kafka, Oracle, PostgreSQL, Redis, Kubernetes, Grafana\nĐại học Khoa học Tự nhiên, Công nghệ thông tin",
+  "jd": "Senior Backend Engineer (Java)\nSàn thương mại điện tử, 10 triệu người dùng\n- Chịu trách nhiệm kiến trúc dịch vụ giỏ hàng, đặt hàng, tồn kho trong các đợt giảm giá lớn\n- Xử lý bán vượt tồn kho, khoá phân tán, hàng đợi\n- Dẫn dắt kỹ thuật, review thiết kế, nâng trình độ đội\n- Theo dõi hệ thống, xử lý sự cố, viết báo cáo sau sự cố\nYêu cầu: 6 năm Java, Spring; thiết kế hệ thống tải cao; Kafka, Redis, Elasticsearch; hiểu CAP, nhất quán cuối"
+ },
+ "be_vi_vague": {
+  "role": "Backend Engineer",
+  "level": "junior",
+  "language": "vi",
+  "work": {
+   "orders and promotions": "khuyến mãi|35 cửa hàng|API đơn hàng",
+   "stock deducted twice": "trừ kho|thu ngân|kho[áa] dòng|khóa dòng",
+   "revenue page": "ho[áa] đơn|hóa đơn|doanh thu|0,7",
+   "Telegram bot": "Telegram|\\bbot\\b|nhắc lịch|cron"
+  },
+  "job": {},
+  "cv": "Ứng viên K - Lập trình viên Backend\nKINH NGHIỆM\nBackend Developer, Công ty Phần mềm Bán lẻ (07/2024 - nay)\n- Viết API đơn hàng và khuyến mãi bằng NestJS, PostgreSQL cho 35 cửa hàng\n- Sửa lỗi trừ kho hai lần khi hai thu ngân bán cùng lúc, dùng khoá dòng trong transaction\n- Thêm index cho bảng hoá đơn, trang doanh thu ngày mở từ 6 giây còn 0,7 giây\nDỰ ÁN: Bot nhắc lịch trực nhật trên Telegram, chạy bằng cron trên VPS, 40 người dùng\nKỸ NĂNG: TypeScript, NestJS, PostgreSQL, Docker cơ bản, Git\nHỌC VẤN: Đại học Cần Thơ, Kỹ thuật phần mềm",
+  "jd": "Tuyển Lập trình viên Backend\nCông ty đang mở rộng, cần thêm bạn vào đội sản phẩm. Bạn sẽ tham gia phát triển hệ thống cùng đội, được học hỏi và làm nhiều việc khác nhau.\nQuyền lợi: lương thoả thuận, thưởng tháng 13, du lịch hằng năm, nghỉ thứ bảy\nGửi CV về phòng nhân sự"
+ },
+ "mobile_en": {
+  "role": "Mobile Developer",
+  "level": "middle",
+  "language": "en",
+  "work": {
+   "ordering app": "Compose|ordering app|60,000|rebuil",
+   "cold start": "cold start|start-?up|lazi?l?y|1\\.2 s|3\\.1",
+   "offline orders": "offline|\\bRoom\\b|sync|queue",
+   "crashes": "crash|97\\.8|99\\.6",
+   "habit tracker": "habit|Flutter"
+  },
+  "job": {
+   "live map": "\\bmaps?\\b|marker|moving",
+   "background location": "background|location|battery|GPS",
+   "push and chat": "push|notification|chat",
+   "releases": "release|rollout|\\bstores?\\b|Google Play",
+   "WebSocket": "websocket|socket|real-?time",
+   "architecture": "architecture|layer|view ?model|module",
+   "tests": "\\btest"
+  },
+  "cv": "Candidate L - Android Developer\nAndroid Developer, Pharmacy Chain (2022 - now)\n- Rebuilt the ordering app in Kotlin and Jetpack Compose, 60,000 installs\n- Cut cold start from 3.1 s to 1.2 s by loading SDKs lazily\n- Kept the app usable offline: a Room cache and a queue that syncs orders later\n- Raised crash-free sessions from 97.8% to 99.6% using Crashlytics reports\nSide project: habit tracker in Flutter, published on Google Play\nSkills: Kotlin, Compose, Coroutines, Room, Flutter basics, Git\nBSc Information Systems",
+  "jd": "Mobile Engineer - Ride hailing\nYou will:\n- Show drivers moving on a live map for the rider without draining the battery\n- Collect driver locations in the background on cheap Android phones\n- Handle push notifications and in-app chat between rider and driver\n- Release through Google Play and the App Store every two weeks\nRequirements: 3+ years of Kotlin or Flutter, REST and WebSocket, clean architecture, unit and UI tests\nNice to have: native modules for maps, Kotlin Multiplatform"
+ }
+}

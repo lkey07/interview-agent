@@ -18,6 +18,7 @@ from .contracts import (
     SessionKind,
 )
 from .errors import CoreError
+from .job_lines import is_job_line, same_line
 from .live_problems import is_live_side
 from .story_topics import is_story_topic
 
@@ -372,28 +373,26 @@ def topic_kind(competency_id: str) -> SessionKind:
     return 'live_code' if is_live_side(competency_id) else 'technical'
 
 
-def _with_other_kinds(target: JobTarget, before: JobTarget, kind: SessionKind) -> JobTarget:
+def _with_earlier(target: JobTarget, before: JobTarget, kind: SessionKind) -> JobTarget:
     """Each kind of interview covers its own lines of the same job description.
 
-    The new interview replaces what an earlier one of its kind found; what the other kinds cover stays,
-    and a line is open only while none covers it.
+    The new interview replaces what an earlier one of its kind found; what the other kinds cover stays, and so
+    do the lines that were asked as topics of their own. A line is open only while nothing covers it.
     """
     others = [item for item in before.requirements if topic_kind(item.competency_id) != kind]
-    if not others:
+    now = {item.competency_id for item in target.requirements}
+    asked = [item for item in before.requirements
+             if item not in others and is_job_line(item.competency_id) and item.competency_id not in now]
+    if not others and not asked:
         return target
-    requirements = [*target.requirements, *others]
-    seen = [_comparable(quote) for item in requirements for quote in (item.quote, *item.more_quotes) if quote]
+    requirements = [*target.requirements, *others, *asked]
+    seen = [quote for item in requirements for quote in (item.quote, *item.more_quotes) if quote]
     uncovered = []
-    for line in (*target.uncovered, *before.uncovered):
-        text = _comparable(line)
-        if not any(text in other or other in text for other in seen):
-            seen.append(text)
+    for line in (*target.uncovered, *(before.uncovered if others else [])):
+        if not any(same_line(line, other) for other in seen):
+            seen.append(line)
             uncovered.append(line)
     return target.model_copy(update={'requirements': requirements, 'uncovered': uncovered})
-
-
-def _comparable(line: str) -> str:
-    return ' '.join(line.casefold().split()).strip(' .,;:-•')
 
 
 def merge_session_into_memory(
@@ -422,20 +421,16 @@ def merge_session_into_memory(
         and existing.target_role.strip().casefold() != session.role.strip().casefold()
     )
 
-    # Soft skills and solving problems in code are the same for every role.
+    # Soft skills and solving problems in code are the same for every role; a line belongs to its job description.
     weak_set: set[str] = {
-        cid for cid in (existing.weak_competencies if existing else []) if not role_changed or topic_kind(cid) != 'technical'
+        cid for cid in (existing.weak_competencies if existing else [])
+        if not role_changed or topic_kind(cid) != 'technical' or is_job_line(cid)
     }
     for competency_id, score in session.scores.items():
         if score <= weak_threshold:
             weak_set.add(competency_id)
         else:
             weak_set.discard(competency_id)
-
-    sorted_weak = sorted(
-        weak_set,
-        key=lambda cid: (session.scores.get(cid, weak_threshold), cid),
-    )
 
     clean_plan = improvement_plan_text.strip()
     if not clean_plan and existing and not role_changed:
@@ -445,7 +440,7 @@ def merge_session_into_memory(
     if job_target is not None:
         same = next((item for item in job_targets if item.jd_id == job_target.jd_id), None)
         if same is not None:
-            job_target = _with_other_kinds(job_target, same, session.kind)
+            job_target = _with_earlier(job_target, same, session.kind)
             if job_target.interview_date is None:
                 job_target = job_target.model_copy(update={'interview_date': same.interview_date})
         job_targets = [job_target, *(item for item in job_targets if item.jd_id != job_target.jd_id)]
@@ -454,6 +449,11 @@ def merge_session_into_memory(
     while len(job_targets) > MAX_JOB_TARGETS:
         past = [item for item in job_targets[1:] if item.interview_date is None or item.interview_date < today]
         job_targets.remove(past[-1] if past else job_targets[-1])
+    known_lines = {item.competency_id for target in job_targets for item in target.requirements}
+    sorted_weak = sorted(
+        (cid for cid in weak_set if not is_job_line(cid) or cid in known_lines),
+        key=lambda cid: (session.scores.get(cid, weak_threshold), cid),
+    )
 
     draft = CandidateMemory(
         candidate_id=candidate_id,
@@ -495,6 +495,8 @@ def build_progress_dashboard(
     history_by_comp: dict[str, list[CompetencyProgressPoint]] = {}
     for session in ordered_sessions:
         for competency_id, score in session.scores.items():
+            if is_job_line(competency_id):  # Shown with its job description, in the readiness map.
+                continue
             history_by_comp.setdefault(competency_id, []).append(
                 CompetencyProgressPoint(
                     session_id=session.session_id,
@@ -556,7 +558,7 @@ def _readiness(target: JobTarget, sessions: list[MemorySessionRecord]) -> JobRea
         score = latest_scores.get(requirement.competency_id)
         status = 'not_asked' if score is None else 'weak' if score <= WEAK_SCORE_THRESHOLD else 'proven'
         items.append(ReadinessItem(
-            competency_id=requirement.competency_id,
+            competency_id=None if is_job_line(requirement.competency_id) else requirement.competency_id,
             quotes=[quote for quote in (requirement.quote, *requirement.more_quotes) if quote],
             status=status,
             latest_score=score,

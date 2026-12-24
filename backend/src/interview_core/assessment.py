@@ -27,6 +27,7 @@ from .contracts import (
 )
 from .errors import CoreError
 from .fact_checking import check_facts
+from .job_lines import is_job_line
 from .live_grading import grade_live
 from .llm import external
 from .memory_guard import iso_from_timestamp, merge_session_into_memory
@@ -229,6 +230,7 @@ def _job_target(state, when: str) -> JobTarget | None:
             JobRequirement(
                 competency_id=item.competency_id,
                 weight=item.weight,
+                title=state.scenario_topics.get(item.competency_id, '') if is_job_line(item.competency_id) else '',
                 quote=item.source_ref.quote[:300],
                 more_quotes=[other.quote[:300] for other in state.profile.other_requirements
                              if other.competency_id == item.competency_id],
@@ -248,7 +250,7 @@ def grade_questions(state) -> list[GradeQuestion]:
         competency_id=q.competency_id, text=q.text, type=q.type,
         code=next((code[ref.chunk_id] for ref in q.source_refs if ref.chunk_id in code), None),
         expected_signals=(story_signals(q.competency_id, state.config.language) if is_story_topic(q.competency_id)
-                          else state.recheck_points.get(q.recheck, [])))
+                          else state.recheck_points.get(q.recheck) or state.answer_points.get(q.question_id, [])))
         for q in state.questions]
     for question in questions:
         if question.code or question.expected_signals:

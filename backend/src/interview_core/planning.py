@@ -1,7 +1,15 @@
+"""Preparing an interview: reading the CV and the job description, then choosing what each question is about.
+
+A technical interview has three kinds of questions: about the candidate's own work, about this job, and
+general ones from the question bank. The application chooses the topics and how many of each; a model reads
+the documents and words the questions about the candidate and the job (question_writing).
+"""
+
 import asyncio
 import functools
 import math
 from collections import Counter
+from itertools import zip_longest
 from typing import TypedDict
 
 from langgraph.graph import END, START, StateGraph
@@ -10,54 +18,41 @@ from pydantic import ValidationError
 from .contracts import (
     BankQuestion,
     CandidateMemory,
+    CodeFinding,
     CompetencyFramework,
     CompetencyProfile,
     CompetencyProfileDraft,
+    EvidenceChunk,
     OpeningTranslations,
+    Question,
     ReadmeSelection,
+    Requirement,
     Scenario,
-    ScenarioReview,
-    SectionAllocation,
+    Section,
     SourceBundle,
     SourceDocument,
 )
 from .errors import CoreError
 from .investigation import MAX_STEPS, investigate
-from .language import MAX_QUESTION_WORDS, has_vietnamese_diacritics, too_long_to_hear
+from .job_lines import choose_job_lines, is_job_line
 from .live_planning import plan_live_code
 from .llm import Budget, external
 from .openers import (
     choose_openers,
-    merge_openers,
     opening_questions,
-    planner_allocation,
     recheck_questions,
     translation_problems,
-    with_openers,
 )
 from .privacy import Redactor
 from .prompting import structured
+from .question_writing import Slot, write_questions
 from .sources import (
-    MAX_README_QUESTIONS,
-    canonicalize_bank_translations,
-    canonicalize_profile_refs,
-    canonicalize_question_refs,
-    check_allocation,
-    interleave_by_source,
-    plan_source_mix,
-    profile_ref_issues,
-    rejection_summary,
-    repair_invalid_bank_sources,
-    repository_usage_issue,
-    source_balance_issues,
-    source_kinds,
-    use_anchor_types,
+    build_profile,
+    locate,
     validate_bank,
-    validate_profile,
     validate_repository_documents,
-    validate_scenario,
-    validate_scenario_review,
     validate_sources,
+    whole_lines,
 )
 from .story_planning import plan_stories
 from .telemetry import record_event, trace_tool
@@ -72,33 +67,15 @@ FOCUS_MAX_CHARS = 800
 README_TIMEOUT_S = 20
 # The investigator reads code while the profile and bank steps run, so most of this costs no extra wait.
 INVESTIGATION_TIMEOUT_S = 60
-# Bank anchors wanted per main question before rows in the other language are added.
-BANK_ANCHORS_PER_QUESTION = 2
 # One main question per 5 minutes, follow-ups included: 30/45/60 minutes -> 6/9/12 questions.
 QUESTION_MINUTES = 5
 MAX_QUESTIONS = 12
-# Share of the main questions asked as the bank wrote them, before the personalized ones.
-BANK_OPENER_SHARE = 0.4
-# Soft multiplier for gaps_to_probe during slot allocation so gaps are prioritized without starving other competencies.
-GAP_PRIORITY_MULTIPLIER = 1.5
-
-
-def long_questions(planned) -> dict | None:
-    """Detail for the planner when its questions are too long to be listened to."""
-    long = {q.question_id: len(q.text.split()) for q in (planned.questions if planned else []) if too_long_to_hear(q.text)}
-    return {'words': long, 'maximum': MAX_QUESTION_WORDS,
-            'fix': 'Shorten these: ask for one thing, name the project or function in a few words, and drop the '
-                   'introduction. Return the other questions unchanged.'} if long else None
-
-
-def rejected_by_competency(scenario, details: dict, opening_ids: set[str]) -> Counter:
-    """How many personalized questions of each competency a review rejected."""
-    personalized = {q.question_id: q.competency_id for q in scenario.questions if q.question_id not in opening_ids}
-    rejected = Counter(personalized[key] for key in {issue['question_id'] for issue in details.get('question_issues', [])}
-                       if key in personalized)
-    for key in details.get('unprobed_competency_ids', []):
-        rejected[key] = max(1, rejected[key])
-    return rejected
+# Share of the questions on the catalogue's topics that are asked as the bank wrote them.
+BANK_SHARE = 0.4
+MAX_CODE_QUESTIONS = 2
+QUESTIONS_PER_CV_LINE = 2
+# With fewer topics of the catalogue, lines of the job description fill the interview.
+FEW_TOPICS = 3
 
 
 def question_focus(profile: CompetencyProfile, framework: CompetencyFramework, config) -> dict[str, str]:
@@ -127,123 +104,119 @@ def apply_memory_to_profile(
 
     required_ids = {item.competency_id for item in profile.required_competencies}
     active_weak = [cid for cid in memory.weak_competencies if cid in required_ids]
-    if not active_weak:
-        return []
-
-    weak_set = set(active_weak)
-    non_weak_weights = [
-        item.weight for item in profile.required_competencies if item.competency_id not in weak_set
-    ]
-    if non_weak_weights:
-        max_other = max(non_weak_weights)
+    others = [item.weight for item in profile.required_competencies if item.competency_id not in active_weak]
+    if active_weak and others:
         for item in profile.required_competencies:
-            if item.competency_id in weak_set:
-                item.weight = max_other + item.weight
-
-    for cid in active_weak:
-        if cid not in profile.gaps_to_probe:
-            profile.gaps_to_probe.append(cid)
+            if item.competency_id in active_weak:
+                item.weight = max(others) + item.weight
     return active_weak
 
 
-def allocate_scenario(
-    profile: CompetencyProfile,
-    duration_min: int,
-    *,
-    weak_competencies: list[str] | set[str] | None = None,
-    question_limits: dict[str, int] | None = None,
-) -> list[SectionAllocation]:
-    weights = {item.competency_id: item.weight for item in profile.required_competencies}
-    if len(weights) > 12:
-        raise CoreError('SCENARIO_COMPETENCY_LIMIT')
-    if any(not math.isfinite(weight) for weight in weights.values()):
-        raise CoreError('INVALID_SCENARIO_WEIGHT')
-
-    active_weak = [key for key in weights if weak_competencies and key in set(weak_competencies)]
-    non_weak = [key for key in weights if key not in set(active_weak)]
-    limits = question_limits or {}
-    total_questions = max(len(weights), min(MAX_QUESTIONS, max(1, duration_min // QUESTION_MINUTES)))
-    if active_weak and non_weak:
-        # Enforce >= 60% questions on weak competencies while keeping >= 1 per non-weak
-        # and not exceeding ~1 question per 2 minutes on short sessions (e.g. 10 min).
-        min_for_60pct = (5 * len(non_weak) + 1) // 2
-        time_cap = max(len(weights), min(MAX_QUESTIONS, duration_min // 2))
-        total_questions = min(time_cap, max(total_questions, min_for_60pct))
-
-    counts = dict.fromkeys(weights, 1)
-    gaps = set(profile.gaps_to_probe)
-    weak_set = set(active_weak)
-    for _ in range(total_questions - len(counts)):
-        weak_total = sum(counts[key] for key in active_weak)
-        need_weak = bool(active_weak and non_weak and weak_total * 5 < total_questions * 3)
-        raw_pool = active_weak if need_weak else list(weights)
-        # Keep non-weak competencies within bank limits; weak competencies may use anchored variants to keep >= 60%.
-        pool = [key for key in raw_pool if key in weak_set or counts[key] < limits.get(key, total_questions)]
-        if not pool:
-            break
-        eligible = [
-            key for key in pool if all(
-                counts[other] > counts[key] for other in weights if weights[other] > weights[key]
-            )
-        ]
-        if not eligible:
-            if need_weak:
-                eligible = [
-                    key for key in pool
-                    if all(counts[other] > counts[key] for other in active_weak if weights[other] > weights[key])
-                ] or pool
-            else:
-                break
-        chosen = max(
-            eligible,
-            key=lambda key: (
-                key in weak_set,
-                (weights[key] * (GAP_PRIORITY_MULTIPLIER if key in gaps else 1.0)) / (counts[key] + 1),
-                key in gaps,
-                weights[key],
-            ),
-        )
-        counts[chosen] += 1
-
-    total_questions = sum(counts.values())
-    total_seconds = duration_min * 60
-    shares = {key: divmod(total_seconds * count, total_questions) for key, count in counts.items()}
-    seconds = {key: share[0] for key, share in shares.items()}
-    remaining = total_seconds - sum(seconds.values())
-    for key in sorted(shares, key=lambda key: -shares[key][1])[:remaining]:
-        seconds[key] += 1
-    return [
-        SectionAllocation(competency_id=key, question_count=count, time_budget_min=seconds[key] / 60)
-        for key, count in counts.items()
-    ]
+def job_line_count(total: int, topics: int) -> int:
+    """How many questions go to lines of the job description that no topic covers: a third, and half when
+    few topics would have to fill the interview."""
+    return min(total // (2 if topics < FEW_TOPICS else 3), max(1, total - topics))
 
 
-def plan_bank_openers(allocation: list[SectionAllocation], weights: dict[str, float],
-                      bank_rows: dict[str, int],
-                      *, gaps: set[str] | frozenset[str] = frozenset()) -> list[SectionAllocation]:
-    """Mark about BANK_OPENER_SHARE of the questions as bank questions asked as written.
+def allocate_questions(weights: dict[str, float], total: int, *, most: int = 0,
+                       weak: set[str] | frozenset[str] = frozenset()) -> dict[str, int]:
+    """Questions per topic, the heaviest topic first: one each, the others in proportion to the weights.
 
-    Slots go one per section per round, heavier competencies first. Each needs its own bank
-    question, so a competency never gets more slots than it has bank rows. While possible, every
-    section (and always every competency in gaps) keeps at least one personalized question.
+    Topics the candidate was weak at get at least 60 % of them; the interview may then have up to ``most``.
     """
-    target = int(sum(item.question_count for item in allocation) * BANK_OPENER_SHARE + 0.5)
-    order = sorted((item for item in allocation if bank_rows.get(item.competency_id, 0)),
-                   key=lambda item: -weights.get(item.competency_id, 0))
-    counts = {item.competency_id: 0 for item in allocation}
-    assigned = 0
-    for keep_personalized in (True, False):
-        progressed = True
-        while assigned < target and progressed:
-            progressed = False
-            for item in order:
-                min_personalized = 1 if (keep_personalized or item.competency_id in gaps) else 0
-                limit = min(item.question_count, bank_rows[item.competency_id]) - min_personalized
-                if assigned < target and counts[item.competency_id] < limit:
-                    counts[item.competency_id] += 1
-                    assigned += 1
-                    progressed = True
-    return [item.model_copy(update={'bank_question_count': counts[item.competency_id]}) for item in allocation]
+    weights = dict(sorted(weights.items(), key=lambda item: -item[1]))
+    focus = [key for key in weights if key in weak]
+    others = len(weights) - len(focus)
+    total = max(total, len(weights))
+    if focus and others:
+        total = max(total, min(most, (5 * others + 1) // 2))
+    counts = dict.fromkeys(weights, 1)
+    for _ in range(total - len(counts)):
+        short = focus and others and sum(counts[key] for key in focus) < total * 0.6
+        key = max(focus if short else weights, key=lambda key: weights[key] / (2 * counts[key] + 1))
+        counts[key] += 1
+    return counts
+
+
+def share_bank_questions(counts: dict[str, int], bank_rows: dict[str, int], shown: set[str]) -> dict[str, int]:
+    """How many questions of each topic come from the bank: about BANK_SHARE of all.
+
+    Every topic keeps questions written for this interview as long as possible, one that the CV shows work
+    on (``shown``) longest. ``counts`` has the heaviest topic first.
+    """
+    bank = dict.fromkeys(counts, 0)
+    for _ in range(int(sum(counts.values()) * BANK_SHARE + 0.5)):
+        left = {key: counts[key] - bank[key] - (key in shown) for key in reversed(counts)
+                if bank[key] < min(counts[key], bank_rows.get(key, 0))}
+        if not left:
+            break
+        bank[max(left, key=left.get)] += 1
+    return bank
+
+
+def own_work(profile: CompetencyProfile, cv: list[EvidenceChunk]) -> dict[str | None, list[str]]:
+    """The lines of the CV about the candidate's work, for each competency they show and in the order of the CV;
+    under None those that show none of them. When no line shows work, the lines that mention a competency."""
+    strong = [item for item in profile.evidence_in_cv if item.strength == 'strong']
+    found: dict[str | None, list[str]] = {}
+    for chunk in cv:
+        quotes = [(item.competency_id, item.source_ref.quote) for item in strong or profile.evidence_in_cv
+                  if item.source_ref.chunk_id == chunk.ref.chunk_id]
+        for key, quote in sorted(quotes, key=lambda item: chunk.text.index(item[1])):
+            lines = found.setdefault(key, [])
+            if (line := whole_lines(quote, chunk.text)) not in lines:
+                lines.append(line)
+    return found
+
+
+def question_slots(open_counts: dict[str, int], shown: dict[str | None, list[str]], requirements: dict[str, list[str]],
+                   code: list[tuple[CodeFinding, EvidenceChunk]], covers: dict[str, str]) -> list[Slot]:
+    """What each question written for this interview is about.
+
+    About half are about the candidate's own work, spread over the topics where it shows and over the lines
+    of the CV. The others are about this job.
+    """
+    left, asked, used = dict(open_counts), Counter(), Counter()
+    wanted = math.ceil(sum(left.values()) / 2)
+    chosen: list[tuple[str, str, dict]] = []
+    for finding, chunk in code:  # The best passages first.
+        key = finding.competency_id
+        if len(chosen) < min(MAX_CODE_QUESTIONS, max(1, wanted // 2)) and left.get(key):
+            chosen.append((key, 'code', {'code': chunk.text, 'ref': chunk.ref, 'observation': finding.observation,
+                                         'question_angle': finding.question_angle}))
+            left[key] -= 1
+            asked[key] += 1
+    lines = [(0, key, line) for key in left for line in shown.get(key, [])]
+    # Work that shows none of the topics comes after that, wherever there is room for it.
+    lines += [(1, key, line) for line in shown.get(None, []) for key in left if not is_job_line(key)]
+    while len(chosen) < wanted and (
+            fitting := [item for item in lines if left[item[1]] and used[item[2]] < QUESTIONS_PER_CV_LINE]):
+        _, key, line = min(fitting, key=lambda item: (used[item[2]], item[0], asked[item[1]]))
+        chosen.append((key, 'cv', {'evidence': line, 'requirements': requirements[key]}))
+        left[key] -= 1
+        asked[key] += 1
+        used[line] += 1
+    chosen += [(key, 'job', {'requirements': requirements[key]}) for key, count in left.items() for _ in range(count)]
+    chosen.sort(key=lambda item: ('cv', 'code', 'job').index(item[1]))
+    return [Slot(slot=number, competency_id=key, competency=covers[key], source=source, **about)
+            for number, (key, source, about) in enumerate(chosen, 1)]
+
+
+def ordered_sections(topics: list[str], lines: list[str], bank: dict[str, list[Question]],
+                     written: dict[str, dict[str, list[Question]]], duration_min: int) -> list[Section]:
+    """The interview in the order it is held: topic by topic, those of the catalogue in turn with lines of the
+    job description. A topic starts with the candidate's own work, in turn with bank questions, and ends with
+    the situations of this job."""
+    def alternate(one, other):
+        return [item for pair in zip_longest(one, other) for item in pair if item is not None]
+
+    found = {}
+    for key in alternate(topics, lines):
+        own = written.get(key, {})
+        found[key] = alternate(own.get('own', []), bank.get(key, [])) + own.get('job', [])
+    total = sum(map(len, found.values()))
+    return [Section(competency_id=key, time_budget_min=duration_min * len(questions) / total, questions=questions)
+            for key, questions in found.items() if questions]
 
 
 class PreparationWorkflow:
@@ -259,14 +232,12 @@ class PreparationWorkflow:
             async with trace_tool(name, session_id=ctx.session_id, run_id=ctx.run_id, sink=self.d.trace):
                 return await external(operation(*args), budget)
 
-        async def attach_readme(focus, required):
-            """Add the README chunks chosen for these competencies; return the competencies they match.
-
-            READMEs are optional. Any failure leaves the CV/JD plan unchanged with a warning.
-            """
+        async def attach_readme(focus) -> list[str]:
+            """Add what the READMEs of the candidate's repositories say about these topics. They only help to
+            understand the CV, so any failure leaves the interview as it is."""
             port = getattr(self.d, 'readme', None)
             if port is None or not focus or budget.tools >= budget.max_tools:
-                return [], [], 0, False
+                return []
 
             async def select(*args):
                 async with asyncio.timeout(README_TIMEOUT_S):
@@ -277,53 +248,49 @@ class PreparationWorkflow:
                     await invoke_tool('select_readme', select, ctx, state.config.cv_id, focus))
                 documents = [SourceDocument.model_validate(item) for item in
                              await redactor.structure([d.model_dump(mode='json') for d in raw.documents])]
-                documents = validate_repository_documents(documents, holder['bundle'])
+                add_documents(documents)
             except Exception as exc:
                 if isinstance(exc, CoreError) and exc.code == 'DEADLINE_EXCEEDED':
                     raise
                 await record_event('error', 'readme_selection', session_id=ctx.session_id, run_id=ctx.run_id,
                                    status='error', error=getattr(exc, 'code', None) or type(exc).__name__,
                                    sink=self.d.trace)
-                return [], ['README_UNAVAILABLE'], 0, False
-            if not documents:
-                return [], [], 0, False
-            holder['bundle'].documents.extend(documents)
-            state.chunks.extend(c for d in documents for c in d.chunks)
-            state.source_scope.sources.extend(d.source for d in documents)
-            kept = {c.ref.chunk_id for d in documents for c in d.chunks}
-            matched = [key for key in required if any(chunk_id in kept for chunk_id in raw.matches.get(key, []))]
-            # Without per-competency matches (e.g. ranking unavailable) one slot still asks about
-            # the repository; the planner picks the README chunk that fits it best.
-            return (matched, [], MAX_README_QUESTIONS, True) if matched else (list(required), [], 1, False)
+                return ['README_UNAVAILABLE']
+            return []
 
-        async def attach_code(required):
-            """Add the code passages the investigator chose; return the competencies they test, best first."""
+        async def attach_code(topics):
+            """Add the code passages the investigator chose for these topics."""
             task = holder.get('investigation')
             if task is None:
-                return []
-            # Leave the planner enough time, whatever the investigator is still doing.
+                return
+            # Leave enough time to write the questions, whatever the investigator is still doing.
             await asyncio.wait({task}, timeout=min(INVESTIGATION_TIMEOUT_S, max(1, budget.remaining - 60)))
             if not task.done():
-                return []
+                return
             documents, findings = task.result()
-            findings = {key: finding for key, finding in findings.items() if finding.competency_id in required}
+            findings = {key: finding for key, finding in findings.items() if finding.competency_id in topics}
             for document in documents:
                 document.chunks = [c for c in document.chunks if c.ref.chunk_id in findings]
-            documents = validate_repository_documents([d for d in documents if d.chunks], holder['bundle'])
+            add_documents([d for d in documents if d.chunks])
+            state.code_findings = findings
+
+        def passages(kind) -> list[EvidenceChunk]:
+            return [chunk for document in holder['bundle'].documents if document.source.kind == kind
+                    for chunk in document.chunks]
+
+        def add_documents(documents):
+            documents = validate_repository_documents(documents, holder['bundle'])
             holder['bundle'].documents.extend(documents)
             state.chunks.extend(c for d in documents for c in d.chunks)
             state.source_scope.sources.extend(d.source for d in documents)
-            state.code_findings = holder['code_findings'] = findings
-            return list(dict.fromkeys(finding.competency_id for finding in findings.values()))
 
-        async def opening_bank_questions(allocation, bank, rechecks):
-            """Opening questions for the planned bank slots; rows in another language are translated
-            in one small call. A row without a usable translation leaves its slot personalized."""
+        async def bank_questions(wanted, bank, rechecks):
+            """This many questions of the bank for each topic, the coach's own first; rows in another language
+            are translated in one small call. A row without a usable translation is left out."""
             language = state.config.language
-            chosen = choose_openers(allocation, bank, language)
+            chosen = choose_openers(wanted, bank, language)
             for key, questions in rechecks.items():
-                count = next(item.bank_question_count for item in allocation if item.competency_id == key)
-                chosen[key] = [*questions, *chosen.get(key, [])][:count]
+                chosen[key] = [*questions, *chosen.get(key, [])][:wanted[key]]
             pending = {row.question_id: row for rows in chosen.values() for row in rows if row.language != language}
             translations, warnings = {}, []
             data = {'config': {'language': language, 'role': state.config.role, 'level': state.config.level}}
@@ -409,9 +376,16 @@ class PreparationWorkflow:
                                             self.d, redactor)
                 state.status, state.warnings = 'READY', [*holder['memory_warnings'], *warnings]
                 return {'status': 'ready'}
-            data = {'config': state.config.model_dump(exclude={'consent_ref', 'question_count'}), 'sources': holder['bundle'].model_dump(),
-                    'framework': holder['framework'].model_dump()}
-            for attempt in range(3):
+            state.warnings = [*holder['memory_warnings'], *await read_documents(), *await plan_questions()]
+            state.status = 'READY'
+            return {'status': 'ready'}
+
+        async def read_documents() -> list[str]:
+            """Fill the profile: what the job needs and what the CV shows about it; returns the warnings."""
+            data = {'role': state.config.role, 'level': state.config.level, 'framework': holder['framework'].model_dump(),
+                    'cv': [chunk.text for chunk in passages('cv')],
+                    'job_description': [chunk.text for chunk in passages('jd')]}
+            for _ in range(3):
                 try:
                     draft = await structured(
                         self.d.model, 'profile', data, CompetencyProfileDraft, self.settings, budget, redactor,
@@ -420,347 +394,156 @@ class PreparationWorkflow:
                     if exc.code == 'CONTEXT_BUDGET_EXCEEDED':
                         raise CoreError('SOURCE_CONTEXT_TOO_LARGE') from None
                     raise
-                try:
-                    profile = CompetencyProfile.model_validate(draft.model_dump())
-                    canonicalize_profile_refs(profile, holder['bundle'])
-                    profile_warnings = validate_profile(profile, holder['framework'], holder['bundle'], state.config)
-                    state.profile = profile
+                state.profile, warnings, problems = build_profile(
+                    draft, holder['framework'], holder['bundle'], state.config)
+                if not problems:
                     break
-                except CoreError as exc:
-                    if exc.code not in {'INVALID_PROFILE_COMPETENCY', 'INVALID_PROFILE_TARGET', 'INVALID_PROFILE_EVIDENCE'} or attempt == 2:
-                        raise
-                    budget.correction()
-                    data['validation_error'] = exc.code
-                    data.pop('validation_detail', None)
-                    if exc.code == 'INVALID_PROFILE_EVIDENCE':
-                        data['validation_detail'] = profile_ref_issues(profile, holder['bundle'], holder['framework'])
-            active_weak = apply_memory_to_profile(state.profile, holder.get('memory'), state.config.role)
-            state.memory_weak_competencies = active_weak
-            allocation = allocate_scenario(
-                state.profile, state.config.duration_min, weak_competencies=active_weak,
+                data['validation_error'] = problems
+            if not state.profile.required_competencies:
+                raise CoreError('INVALID_PROFILE_EVIDENCE')
+            return warnings
+
+        async def search(competency_ids, focus, language) -> list[BankQuestion]:
+            rows = await invoke_tool(
+                'search_questions',
+                functools.partial(self.d.knowledge.search_questions,
+                                  focus={key: focus[key] for key in competency_ids if key in focus}),
+                ctx, competency_ids, state.config.level, language, 50,
             )
-            required = [item.competency_id for item in allocation]
+            if not isinstance(rows, list):
+                raise CoreError('INVALID_QUESTION_BANK')
+            try:
+                questions = [BankQuestion.model_validate(
+                    q.model_dump(include=set(BankQuestion.model_fields)) if isinstance(q, BankQuestion) else q
+                ) for q in rows]
+            except ValidationError:
+                raise CoreError('INVALID_QUESTION_BANK') from None
+            validate_bank(questions, state.config, competency_ids)
+            # Stories of the past have their own kind of interview.
+            questions = [q for q in questions if q.type != 'behavioral']
             await record_event(
-                'skill',
-                'scenario-planning',
+                'step',
+                'search_questions_summary',
                 session_id=ctx.session_id,
                 run_id=ctx.run_id,
                 details={
-                    'version': 'uc02-v1',
-                    'role': state.config.role,
+                    'competency_ids': list(competency_ids),
                     'level': state.config.level,
-                    'language': state.config.language,
-                    'duration_min': state.config.duration_min,
-                    'competency_count': len(required),
+                    'language': language,
+                    'returned_count': len(questions),
                 },
                 sink=self.d.trace,
             )
-            focus = question_focus(state.profile, holder['framework'], state.config)
+            return questions
 
-            async def search(competency_ids, language=state.config.language):
-                rows = await invoke_tool(
-                    'search_questions',
-                    functools.partial(self.d.knowledge.search_questions,
-                                      focus={key: focus[key] for key in competency_ids if key in focus}),
-                    ctx, competency_ids, state.config.level, language, 50,
-                )
-                if not isinstance(rows, list):
-                    raise CoreError('INVALID_QUESTION_BANK')
-                try:
-                    questions = [BankQuestion.model_validate(
-                        q.model_dump(include=set(BankQuestion.model_fields)) if isinstance(q, BankQuestion) else q
-                    ) for q in rows]
-                except ValidationError:
-                    raise CoreError('INVALID_QUESTION_BANK') from None
-                validate_bank(questions, state.config, competency_ids)
-                await record_event(
-                    'step',
-                    'search_questions_summary',
-                    session_id=ctx.session_id,
-                    run_id=ctx.run_id,
-                    details={
-                        'competency_ids': list(competency_ids),
-                        'level': state.config.level,
-                        'language': language,
-                        'returned_count': len(questions),
-                    },
-                    sink=self.d.trace,
-                )
-                return questions
+        async def plan_questions() -> list[str]:
+            """Fill the scenario; returns the warnings."""
+            config, language, profile, memory = state.config, state.config.language, state.profile, holder['memory']
+            framework = holder['framework'].competencies
 
-            bank = await search(required)
-            # Most catalog rows are English: when the session language has too few anchors for a
-            # competency, add rows in the other language, which the planner translates (based_on).
-            needed = {item.competency_id: item.question_count for item in allocation}
+            # The topics and how many questions each gets.
+            weak = apply_memory_to_profile(profile, memory, config.role)
+            weights = {item.competency_id: item.weight for item in profile.required_competencies}
+            total = min(MAX_QUESTIONS, max(1, config.duration_min // QUESTION_MINUTES))
+            lines = choose_job_lines(profile.other_requirements, job_line_count(total, len(weights)),
+                                     jd_id=config.jd_id, memory=memory, preferred_too=len(weights) < FEW_TOPICS)
+            counts = allocate_questions(weights, total - len(lines), weak=set(weak),
+                                        most=min(MAX_QUESTIONS, config.duration_min // 2) - len(lines))
+            topics = list(counts)
+            state.memory_weak_competencies = [
+                *weak, *(key for key in lines if memory is not None and key in memory.weak_competencies)]
+
+            focus = question_focus(profile, holder['framework'], config)
+            bank = await search(topics, focus, language)
             have = Counter(q.competency_id for q in bank)
-            thin = [key for key in required if have[key] < BANK_ANCHORS_PER_QUESTION * needed[key]]
-            other = 'en' if state.config.language == 'vi' else 'vi'
-            other_truncated = False
-            known = {q.question_id for q in bank}
-            if thin:
-                budget.ensure_tools(1)
-                other_rows = await search(thin, other)
-                other_truncated = len(other_rows) >= 50
-                new_other = [q for q in other_rows if q.question_id not in known]
-                bank.extend(new_other)
-                known.update(q.question_id for q in new_other)
-            found = {q.competency_id for q in bank}
-            unchecked = [key for key in required if key not in found]
-            budget.ensure_tools(len(unchecked))
-            missing = []
-            for key in unchecked:
-                results = await search([key])
-                if not results and (other_truncated or key not in thin):
-                    budget.ensure_tools(1)
-                    results = await search([key], other)
-                if results:
-                    new_rows = [q for q in results if q.question_id not in known]
-                    bank.extend(new_rows)
-                    known.update(q.question_id for q in new_rows)
-                else:
-                    missing.append(key)
-            validate_bank(bank, state.config, required)
-            # Keep a sparse bank from forcing multiple questions with the same objective.
-            question_limits = Counter(q.competency_id for q in bank)
-            if any(q.competency_id in question_limits and q.question_count > question_limits[q.competency_id]
-                   for q in allocation):
-                allocation = allocate_scenario(
-                    state.profile,
-                    state.config.duration_min,
-                    weak_competencies=active_weak,
-                    question_limits=question_limits,
-                )
-            # The interview opens with bank questions the application chooses and words itself
-            # (openers.py); the planner writes only the personalized questions.
-            weights = {item.competency_id: item.weight for item in state.profile.required_competencies}
-            allocation = plan_bank_openers(
-                allocation, weights, Counter(q.competency_id for q in bank),
-                gaps=set(state.profile.gaps_to_probe),
-            )
-            focuses, coach_language = await rechecks_due(active_weak)
-            rechecks = recheck_questions(focuses, coach_language, bank)
-            state.recheck_points = {focus.focus_id: focus.recheck_points for focus in focuses}
-            allocation = [item.model_copy(update={'bank_question_count': min(item.question_count, max(
-                item.bank_question_count, len(rechecks.get(item.competency_id, []))))}) for item in allocation]
-            # After the bank search, so README lookup only uses tool budget the bank did not need.
-            readme_competencies, readme_warnings, readme_slots, readme_matched = await attach_readme(
-                {key: focus[key] for key in required if key in focus}, required)
-            code_competencies = await attach_code(required)
-            openers, opener_warnings = await opening_bank_questions(allocation, bank, rechecks)
-            allocation = with_openers(allocation, openers)
-            fixed_ids = {q.question_id for qs in openers.values() for q in qs if q.source != 'generated' or q.recheck}
-            translated_ids = {q.question_id for qs in openers.values() for q in qs} - fixed_ids
-            warnings = (
-                holder.get('memory_warnings', [])
-                + profile_warnings
-                + [f'QUESTION_BANK_MISSING:{key}' for key in missing]
-                + readme_warnings
-                + opener_warnings
-            )
-            if state.config.duration_min < 2 * sum(item.question_count for item in allocation):
+            if thin := [key for key in topics if have[key] < counts[key]]:
+                # Most rows are English; one that is asked in the other language is translated.
+                bank += await search(thin, focus, 'en' if language == 'vi' else 'vi')
+            rows = Counter(q.competency_id for q in bank)
+            warnings = [f'QUESTION_BANK_MISSING:{key}' for key in topics if not rows[key]]
+            readme_warnings, _ = await asyncio.gather(attach_readme(focus), attach_code(topics))
+
+            # The questions of the bank, and those of the coach about earlier weak points.
+            shown = own_work(profile, passages('cv'))
+            coded = {finding.competency_id for finding in state.code_findings.values()}
+            wanted = share_bank_questions(counts, rows, {*shown, *coded})
+            counts |= dict.fromkeys(lines, 1)
+            focuses, coach_language = await rechecks_due(state.memory_weak_competencies)
+            state.recheck_points = {item.focus_id: item.recheck_points for item in focuses}
+            rechecks = recheck_questions(focuses, coach_language, config.level)
+            wanted = {key: min(count, max(wanted.get(key, 0), len(rechecks.get(key, []))))
+                      for key, count in counts.items()}
+            from_bank, bank_warnings = await bank_questions(wanted, bank, rechecks)
+            warnings += readme_warnings + bank_warnings
+
+            # The questions about this candidate and this job.
+            technical = sorted((line for line in profile.other_requirements if line.importance != 'none'),
+                               key=lambda line: line.importance != 'core')
+            requirements = {item.competency_id: [item.source_ref.quote, *(
+                line.quote for line in technical if line.competency_id == item.competency_id)]
+                for item in profile.required_competencies} | {key: [line.quote] for key, line in lines.items()}
+            covers = {item.competency_id: f'{item.name(language)}: {item.description}' for item in framework}
+            covers |= {key: line.quote for key, line in lines.items()}
+            chunks = {chunk.ref.chunk_id: chunk for chunk in state.chunks}
+            code = [(finding, chunks[chunk_id]) for chunk_id, finding in state.code_findings.items()]
+            slots = question_slots({key: count - len(from_bank.get(key, [])) for key, count in counts.items()},
+                                   shown, requirements, code, covers)
+            note = memory.candidate_note if memory is not None and (
+                memory.target_role.strip().casefold() == config.role.strip().casefold()) else ''
+            wishes = '\n'.join(filter(None, [note, memory.improvement_plan if weak else '']))
+            written = await write_questions(
+                slots, {kind: passages(kind) for kind in ('cv', 'readme', 'jd')}, language=language,
+                about={'role': config.role, 'level': config.level, **({'wishes': wishes} if wishes else {})},
+                already_asked=[q.text for questions in from_bank.values() for q in questions],
+                ctx=ctx, budget=budget, settings=self.settings, dependencies=self.d, redactor=redactor) if slots else {}
+            lost = Counter(topics[0] if slot.competency_id in lines else slot.competency_id
+                           for slot in slots if slot.slot not in written)
+            if lost:
+                used = {q.question_id for questions in from_bank.values() for q in questions}
+                spare, _ = await bank_questions(lost, [q for q in bank if q.question_id not in used], {})
+                for key, questions in spare.items():
+                    from_bank.setdefault(key, []).extend(questions)
+                    warnings.append(f'SCENARIO_BANK_FALLBACK:{key}')
+
+            titles = {item.competency_id: item.name(language) for item in framework}
+            earlier = {item.competency_id: item.title for target in (memory.job_targets if memory else [])
+                       for item in target.requirements}
+            titles |= {key: earlier.get(key) or line.quote[:100] for key, line in lines.items()}
+            own: dict[str, dict[str, list[Question]]] = {}
+            for slot in slots:
+                if item := written.get(slot.slot):
+                    question = Question(question_id=f'written-{slot.slot}', competency_id=slot.competency_id,
+                                        source='generated', source_refs=item.refs, text=item.text)
+                    state.answer_points[question.question_id] = item.answer_points
+                    own.setdefault(slot.competency_id, {}).setdefault(
+                        'job' if slot.source == 'job' else 'own', []).append(question)
+                    if slot.competency_id in lines and item.topic:
+                        titles[slot.competency_id] = item.topic[:100]
+            sections = ordered_sections(topics, list(lines), from_bank, own, config.duration_min)
+            if not sections:
+                raise CoreError('INVALID_MODEL_OUTPUT')
+            asked = {section.competency_id for section in sections}
+            for section in sections:
+                section.title = titles[section.competency_id]
+            for key, line in lines.items():
+                if key in asked:
+                    profile.other_requirements.remove(line)
+                    profile.required_competencies.append(Requirement(
+                        competency_id=key, weight=min(weights.values()), source_ref=locate(line.quote, passages('jd'))))
+            state.scenario = Scenario(role=config.role, level=config.level, duration_min=config.duration_min,
+                                      sections=sections)
+            state.scenario_topics = {key: title for key, title in titles.items() if key in asked or key not in lines}
+            if config.duration_min < 2 * len(state.scenario.questions):
                 warnings.append('SCENARIO_TIME_TIGHT')
-            order = {item.competency_id: index for index, item in enumerate(allocation)}
-            titles = {item.competency_id: item.name(state.config.language)
-                      for item in holder['framework'].competencies}
-            vietnamese = state.config.language == 'vi'
-            short_titles = {item.competency_id: title for item in holder['framework'].competencies
-                            if (title := item.titles.get(state.config.language) or item.title)
-                            and has_vietnamese_diacritics(title) == vietnamese}
-
-            def opener_inputs(current_allocation, current_openers):
-                current_planned = planner_allocation(current_allocation)
-                # A row already asked as an opener stays an anchor only where its competency has no other.
-                opener_rows = {q.based_on or q.source for qs in current_openers.values() for q in qs}
-                spare = Counter(q.competency_id for q in bank if q.question_id not in opener_rows)
-                current_bank = [q for q in bank if q.question_id not in opener_rows or not spare[q.competency_id]]
-                return current_planned, current_bank
-
-            planned_allocation, planner_bank = opener_inputs(allocation, openers)
-            data = {'config': state.config.model_dump(exclude={'consent_ref', 'question_count'}), 'profile': state.profile.model_dump(exclude={'other_requirements'}),
-                    'chunks': [c.prompt_dump() for c in state.chunks],
-                    'questions': [q.model_dump() for q in planner_bank],
-                    'allocation': [item.model_dump(exclude={'bank_question_count'}) for item in planned_allocation],
-                    'opening_questions': [{'question_id': q.question_id, 'competency_id': q.competency_id,
-                                           'text': q.text} for questions in openers.values() for q in questions],
-                    'missing_competency_ids': missing,
-                    'competencies': [item.model_dump() for item in holder['framework'].competencies
-                                     if item.competency_id in required]}
-            mem = holder.get('memory')
-            # The candidate's own note counts for the role it was written for, also with nothing weak yet.
-            note = mem.candidate_note if mem is not None and (
-                mem.target_role.strip().casefold() == state.config.role.strip().casefold()) else ''
-            if mem is not None and (active_weak or note):
-                data['memory_focus'] = {
-                    'target_role': mem.target_role,
-                    'weak_competencies': active_weak,
-                    'improvement_plan': mem.improvement_plan,
-                    **({'candidate_note': note} if note else {}),
-                }
-            if holder.get('code_findings'):
-                data['code_findings'] = [
-                    {'chunk_id': key, **finding.model_dump(include={'competency_id', 'observation', 'question_angle'})}
-                    for key, finding in holder['code_findings'].items()]
-            data['config']['require_grounded_questions'] = self.settings.require_grounded_questions
-            kinds = source_kinds(holder['bundle'])
-            cv_competencies = (
-                {e.competency_id for e in state.profile.evidence_in_cv if e.strength == 'strong'}
-                | (set(readme_competencies) if readme_matched else set())
-                | set(code_competencies)
+            await record_event(
+                'step', 'question_plan', session_id=ctx.session_id, run_id=ctx.run_id,
+                details={'topics': len(asked & set(topics)), 'job_lines': len(asked & set(lines)),
+                         'from_bank': sum(map(len, from_bank.values())),
+                         **Counter(slot.source for slot in slots if slot.slot in written),
+                         'not_written': [slot.competency for slot in slots if slot.slot not in written]},
+                sink=self.d.trace,
             )
-            source_plan = plan_source_mix(
-                allocation, kinds, readme_competencies, readme_slots, cv_competencies=cv_competencies,
-                code_competencies=code_competencies,
-            )
-            if source_plan:
-                data['source_plan'] = source_plan
-            imbalanced, unused = False, []
-            demoted, bank_fallback = set(), set()
-            for attempt in range(4):
-                planned = None
-                if planned_allocation:
-                    planned = await structured(self.d.model, 'planner', data, Scenario, self.settings, budget, redactor)
-                    for question in planned.questions:
-                        question.recheck = None
-                    canonicalize_question_refs(planned, state.chunks)
-                    canonicalize_bank_translations(planned, bank, state.config.language)
-                    repair_invalid_bank_sources(planned, bank, language=state.config.language)
-                    use_anchor_types(planned, bank)
-                try:
-                    if planned is not None:
-                        check_allocation(planned, planned_allocation)
-                    scenario = merge_openers(planned, openers, allocation, titles, state.config)
-                    for section in scenario.sections:  # The planner sometimes copies a title in the other language.
-                        if (section.title and has_vietnamese_diacritics(section.title) != vietnamese
-                                and section.competency_id in short_titles):
-                            section.title = short_titles[section.competency_id]
-                    validate_scenario(
-                        scenario, state.profile, bank, holder['bundle'], state.config,
-                        allocation=allocation, missing_competency_ids=set(missing),
-                        require_grounded_questions=self.settings.require_grounded_questions,
-                    )
-                    scenario.sections.sort(key=lambda section: order[section.competency_id])
-                    # Another planner round for a soft goal is worth it only while it cannot
-                    # exhaust the budget; otherwise the scenario is kept with a warning.
-                    can_retry = (attempt < 3 and budget.requests + 4 <= budget.max_requests
-                                 and budget.remaining > 45)
-                    imbalance = source_balance_issues(scenario, kinds, cv_competencies=cv_competencies)
-                    if imbalance and can_retry:
-                        raise CoreError('SCENARIO_SOURCE_IMBALANCE', detail=imbalance)
-                    imbalanced = bool(imbalance)
-                    issues = {kind: issue for kind in ('code', 'readme') if (
-                        issue := repository_usage_issue(kind, scenario, kinds, source_plan, state.chunks))}
-                    unused = [f'SCENARIO_{kind.upper()}_UNUSED' for kind in issues]
-                    if unused and can_retry:
-                        raise CoreError(unused[0], detail=next(iter(issues.values())))
-                    if can_retry and (long := long_questions(planned)):
-                        raise CoreError('SCENARIO_QUESTION_TOO_LONG', detail=long)
-                    interleave_by_source(scenario, kinds)
-                    scenario.question_order = 'bank_first'
-                except CoreError as exc:
-                    rejection = exc
-                else:
-                    if planned is None and not translated_ids:
-                        break  # Only bank questions as written: nothing a review could change.
-                    referenced_bank = {q.based_on if q.source == 'generated' else q.source
-                                       for q in scenario.questions}
-                    cited_chunks = {(ref.source_id, ref.version, ref.chunk_id)
-                                    for q in scenario.questions for ref in q.source_refs}
-                    review = await structured(
-                        self.d.model, 'scenario_review', {
-                            'config': data['config'],
-                            'scenario': scenario.model_dump(),
-                            'allocation': [item.model_dump() for item in allocation],
-                            'competencies': data['competencies'],
-                            'gaps_to_probe': profile.gaps_to_probe,
-                            'missing_competency_ids': missing,
-                            'questions': [q.model_dump() for q in bank if q.question_id in referenced_bank],
-                            'chunks': [c.prompt_dump() for c in state.chunks
-                                       if (c.ref.source_id, c.ref.version, c.ref.chunk_id) in cited_chunks],
-                        }, ScenarioReview, self.settings, budget, redactor,
-                    )
-                    try:
-                        validate_scenario_review(
-                            scenario, review, profile.gaps_to_probe, fixed_ids,
-                            reviewable_fixed_ids=translated_ids,
-                        )
-                    except CoreError as exc:
-                        rejection = exc
-                    else:
-                        break
-
-                details = rejection.detail if isinstance(rejection.detail, dict) else {}
-                await record_event(
-                    'error', 'scenario_validation', session_id=ctx.session_id, run_id=ctx.run_id,
-                    status='error', error=rejection.code,
-                    details={'attempt': attempt + 1,
-                             'reason': details.get('reason') if rejection.code == 'INVALID_QUESTION_SOURCE' else None,
-                             'summary': rejection_summary(rejection)},
-                    sink=self.d.trace,
-                )
-                bad_openers = (
-                    set(details.get('rejected_opener_ids') or ())
-                    if rejection.code == 'INVALID_SCENARIO_REVIEW' else set()
-                )
-                # Without a planner call or a demoted translated opener, another round would repeat itself.
-                if attempt == 3 or (planned is None and not bad_openers):
-                    raise rejection
-                unsupported = Counter()
-                if attempt and rejection.code == 'INVALID_SCENARIO_REVIEW':
-                    # Rejected again: usually neither the CV nor the JD has anything on the competency, for
-                    # example a backend JD for an AI role. No wording repairs that; a bank question needs no citation.
-                    unsupported = rejected_by_competency(scenario, details, fixed_ids | translated_ids)
-                if bad_openers or unsupported:
-                    before = allocation
-                    demoted.update(q.based_on for qs in openers.values() for q in qs if q.question_id in bad_openers)
-                    openers = {
-                        cid: [q for q in qs if q.question_id not in bad_openers]
-                        for cid, qs in openers.items()
-                    }
-                    openers = {cid: qs for cid, qs in openers.items() if qs}
-                    if unsupported:
-                        wanted = [item.model_copy(update={'bank_question_count': min(
-                            item.question_count, len(openers.get(item.competency_id, [])) + unsupported[item.competency_id])})
-                            for item in allocation]
-                        openers, _ = await opening_bank_questions(
-                            wanted, [q for q in bank if q.question_id not in demoted], rechecks)
-                    allocation = with_openers(allocation, openers)
-                    bank_fallback |= {item.competency_id for item, old in zip(allocation, before, strict=True)
-                                      if item.bank_question_count > old.bank_question_count}
-                    fixed_ids = {q.question_id for qs in openers.values() for q in qs if q.source != 'generated' or q.recheck}
-                    translated_ids = {q.question_id for qs in openers.values() for q in qs} - fixed_ids
-                    planned_allocation, planner_bank = opener_inputs(allocation, openers)
-                    data['questions'] = [q.model_dump() for q in planner_bank]
-                    data['allocation'] = [item.model_dump(exclude={'bank_question_count'}) for item in planned_allocation]
-                    data['opening_questions'] = [
-                        {'question_id': q.question_id, 'competency_id': q.competency_id, 'text': q.text}
-                        for questions in openers.values() for q in questions
-                    ]
-                    source_plan = plan_source_mix(
-                        allocation, kinds, readme_competencies, readme_slots, cv_competencies=cv_competencies,
-                        code_competencies=code_competencies,
-                    )
-                    if source_plan:
-                        data['source_plan'] = source_plan
-                    else:
-                        data.pop('source_plan', None)
-                budget.correction()
-                data['validation_error'] = rejection.code
-                if planned is not None:
-                    data['rejected_scenario'] = planned.model_dump()
-                else:
-                    data.pop('rejected_scenario', None)
-                data['validation_detail'] = rejection.detail
-
-            if imbalanced:
-                warnings.append('SCENARIO_SOURCE_IMBALANCE')
-            warnings.extend(unused)
-            warnings.extend(f'SCENARIO_BANK_FALLBACK:{key}' for key in sorted(bank_fallback))
-            state.scenario = scenario
-            state.scenario_topics = {
-                item.competency_id: item.name(state.config.language) for item in holder['framework'].competencies
-            }
-            state.status, state.warnings = 'READY', list(dict.fromkeys(warnings))
-            return {'status': 'ready'}
+            return warnings
 
         graph = StateGraph(PreparationPayload)
         graph.add_node('load_sources', load)
