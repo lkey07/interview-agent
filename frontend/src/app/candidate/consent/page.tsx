@@ -288,7 +288,7 @@ export default function CandidateConsentPage() {
       const consent = await fetch('/api/v1/interviews/consent', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ accepted: true, consent_speech_to_text: false }),
+        body: JSON.stringify({ accepted: true }),
         signal,
       });
       if (signal.aborted) return;

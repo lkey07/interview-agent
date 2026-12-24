@@ -1,8 +1,9 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { backendUrl } from '@/lib/core-api';
 
-/** Sets or clears the interview date of one job description. */
-export async function PUT(request: NextRequest, { params }: { params: Promise<{ jdId: string }> }) {
+type Context = { params: Promise<{ jdId: string }> };
+
+async function forward(request: NextRequest, { params }: Context) {
   const token = request.cookies.get('ia_access_token')?.value;
   if (!token) {
     return NextResponse.json(
@@ -15,9 +16,9 @@ export async function PUT(request: NextRequest, { params }: { params: Promise<{ 
     const response = await fetch(
       `${backendUrl}/api/v1/memory/job-targets/${encodeURIComponent(jdId)}`,
       {
-        method: 'PUT',
+        method: request.method,
         headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
-        body: await request.text(),
+        body: (await request.text()) || undefined,
         cache: 'no-store',
       },
     );
@@ -30,3 +31,8 @@ export async function PUT(request: NextRequest, { params }: { params: Promise<{ 
     );
   }
 }
+
+/** Sets or clears the interview date of one job description. */
+export const PUT = forward;
+/** Takes one job description off the readiness map. */
+export const DELETE = forward;

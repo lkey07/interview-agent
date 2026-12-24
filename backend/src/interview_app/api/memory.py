@@ -16,6 +16,7 @@ from interview_core.contracts import (
     Principal,
 )
 from interview_core.errors import CoreError
+from interview_core.job_lines import is_job_line
 from interview_core.live_problems import LIVE_SIDES
 from interview_core.memory_guard import (
     DEFAULT_RETENTION_DAYS,
@@ -23,6 +24,7 @@ from interview_core.memory_guard import (
     build_progress_dashboard,
     iso_from_timestamp,
     sanitize_memory,
+    weak_for_any_role,
 )
 from interview_core.ports import Clock, MemoryPort
 from interview_core.story_topics import STORY_TOPICS
@@ -129,7 +131,7 @@ def register_memory_routes(
                     dict.fromkeys(item.strip() for item in body.weak_competencies if item.strip())
                 )
             elif role_changed:
-                weak_competencies = []
+                weak_competencies = weak_for_any_role(existing.weak_competencies)
             else:
                 weak_competencies = list(existing.weak_competencies)
 
@@ -192,6 +194,24 @@ def register_memory_routes(
                 item.model_copy(update={"interview_date": body.interview_date})
                 if item.jd_id == jd_id else item
                 for item in targets
+            ],
+        }))
+        return build_progress_dashboard(saved, principal.owner_id).model_dump(mode="json")
+
+    @app.delete("/api/v1/memory/job-targets/{jd_id}")
+    async def forget_job_target(jd_id: str, request: Request):
+        """Takes one job description off the readiness map; the interviews and scores stay."""
+        principal = await resolve_principal(request)
+        memory = await memory_store.memory_read(principal.owner_id)
+        targets = memory.job_targets if memory is not None else []
+        kept = [item for item in targets if item.jd_id != jd_id]
+        if len(kept) == len(targets):
+            raise CoreError("JOB_TARGET_NOT_FOUND", status=404)
+        lines = {item.competency_id for target in kept for item in target.requirements}
+        saved = await memory_store.memory_write(principal.owner_id, memory.model_copy(update={
+            "job_targets": kept,
+            "weak_competencies": [
+                cid for cid in memory.weak_competencies if not is_job_line(cid) or cid in lines
             ],
         }))
         return build_progress_dashboard(saved, principal.owner_id).model_dump(mode="json")

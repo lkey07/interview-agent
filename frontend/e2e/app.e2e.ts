@@ -90,6 +90,13 @@ test('the readiness map counts down to the interview and leads back to that job'
   await expect(page).toHaveURL(/\/candidate\/consent\?.*jd=jd/);
   await page.getByRole('button', { name: 'Đồng ý và tiếp tục' }).click();
   await expect(page.getByText('Dùng lại CV và mô tả công việc lần trước')).toBeVisible();
+
+  await page.goto('/memory');
+  await map.getByRole('button', { name: 'Bỏ JD này khỏi danh sách' }).click();
+  await expectUsable(page);
+  await map.getByRole('button', { name: 'Bỏ JD', exact: true }).click();
+  await expect(map).toHaveCount(0);
+  await expect(page.getByRole('heading', { name: 'Điểm qua các buổi' })).toBeVisible();
 });
 
 test('a behavioural interview asks for stories', async ({ page }) => {

@@ -10,12 +10,13 @@ Then copy for each part the shortest span of the answers, verbatim, that tells i
 - task: what the candidate had to achieve or was responsible for.
 - action: what the candidate THEMSELVES did on that occasion. "Em ngồi lại với bạn ấy và chia lại việc", "I rewrote the parser" are actions; Vietnamese often drops the subject, and "rồi gọi cho khách, xin lùi hạn" still means the candidate. These are not actions, use null: what a group did ("nhóm em họp lại", "we decided to split it") when the candidate's own part stays unclear; what they usually do or would do ("em thường trao đổi thẳng thắn", "I would talk to them"); a quality ("em rất có trách nhiệm").
 - result: how that occasion ended or what came of it: "kịp nộp đúng hạn", "the customer stayed", "bị trừ điểm". A lesson or an opinion alone is not a result.
+- lesson: what the candidate took from that occasion or does differently since: "từ đó em luôn báo sớm", "I learned to ask before I build". What they did at the time, or a general opinion, is not a lesson.
 Judge only whether a part was told, never whether it was good.
 
-asks_about: situation when situation and action are both null and situation is not in already_asked, because they only spoke in general. Otherwise the first of action, result, situation that is null and not listed in already_asked; null when there is none. For question_back and no_experience use null.
+asks_about: situation when situation and action are both null and situation is not in already_asked, because they only spoke in general. Otherwise the first of action, result, situation, lesson that is null and not listed in already_asked; null when there is none. For question_back and no_experience use null.
 
 say: what you say next, in the language given by language, spoken aloud: one sentence, one thing, at most 25 words.
-- When asks_about is set: ask for exactly that part, tied to what they told. Action: what they themselves did. Result: how it ended. Situation: what was going on; when they only spoke in general, ask for one specific time it happened. Do not praise, judge, summarise, suggest an answer, or say that something was missing.
+- When asks_about is set: ask for exactly that part, tied to what they told. Action: what they themselves did. Result: how it ended. Situation: what was going on; when they only spoke in general, ask for one specific time it happened. Lesson: what they took from it or would do differently now. Do not praise, judge, summarise, suggest an answer, or say that something was missing.
 - For question_back: put the original question more concretely, without suggesting a story.
 - Otherwise null.
 Examples: "Trong lúc nhóm họp lại đó, chính bạn đã làm gì?", "Sau khi bạn xin lùi hạn thì mọi chuyện kết thúc thế nào?", "What did you do yourself when the build broke?", "Bạn kể một lần cụ thể bạn phải làm gấp như vậy được không?"

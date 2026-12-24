@@ -39,6 +39,9 @@ const deltaWords = (delta: number, t: Translate) =>
       ? t('Giảm {0} điểm', formatScore(-delta, t))
       : t('Chưa đổi');
 
+/** One bad day is not a trend: with fewer interviews a drop is not called one. */
+const FEW_SESSIONS = 4;
+
 /** How many topics are shown before the rest is asked for. */
 const FIRST_TOPICS = 8;
 
@@ -102,6 +105,8 @@ function Scores({
             <span className="text-muted">
               {latest === undefined || averages.length < 2 ? (
                 t('Sau buổi thứ hai, bạn sẽ thấy mình tiến bộ bao nhiêu.')
+              ) : averages.length < FEW_SESSIONS && latest < averages[0] ? (
+                t('Mới có {0} buổi, chưa đủ để nói bạn tiến hay lùi.', averages.length)
               ) : (
                 <>
                   {deltaWords(latest - averages[0], t)} {t('so với buổi đầu')}
@@ -134,7 +139,7 @@ function Scores({
               <span className="font-display font-bold">{trend.latest_score}/5</span>
               {!!trend.delta && (
                 <span
-                  className={`ml-1.5 text-sm font-semibold ${trend.delta > 0 ? 'text-success' : 'text-danger'}`}
+                  className={`ml-1.5 text-sm font-semibold ${trend.delta > 0 ? 'text-success' : 'text-muted'}`}
                 >
                   {trend.delta > 0 ? `+${trend.delta}` : trend.delta}
                 </span>

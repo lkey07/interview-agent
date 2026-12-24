@@ -90,6 +90,8 @@ type Account = {
   exercise: CoachExercise;
   /** The real interview date set on the readiness map. */
   interviewDate: string | null;
+  /** The job description was taken off the readiness map. */
+  forgotten: boolean;
 };
 
 const accounts = new Map<string, Account>();
@@ -101,6 +103,7 @@ function account(token: string): Account {
     session: null,
     speechConsent: false,
     interviewDate: null,
+    forgotten: false,
     exercise: {
       exercise_id: 'exercise-1',
       kind: 'explain',
@@ -512,7 +515,7 @@ function coach({ session, exercise }: Account): CoachResponse {
   };
 }
 
-function memory({ session, interviewDate }: Account): MemoryResponse {
+function memory({ session, interviewDate, forgotten }: Account): MemoryResponse {
   const sessions = session
     ? [
         {
@@ -552,7 +555,7 @@ function memory({ session, interviewDate }: Account): MemoryResponse {
       average_delta: 0,
       sessions,
       competency_trends: [],
-      readiness: session
+      readiness: session && !forgotten
         ? [
             {
               jd_id: 'jd',
@@ -742,7 +745,7 @@ function route(
       { id: token, email: token, role: roleOf(token), speech_consent: own.speechConsent },
     ];
   if (path === '/api/v1/consent') {
-    own.speechConsent = body.consent_speech_to_text === true;
+    own.speechConsent = (body.consent_speech_to_text as boolean | null) ?? own.speechConsent;
     return [200, { consented: true }];
   }
   if (path === '/api/v1/speech/live') {
@@ -777,7 +780,8 @@ function route(
   if (path === '/api/v1/memory') return [200, memory(own)];
   if (path === '/api/v1/memory/progress') return [200, memory(own).dashboard];
   if (path === '/api/v1/memory/job-targets/jd') {
-    own.interviewDate = (body.interview_date as string | null) ?? null;
+    if (method === 'DELETE') own.forgotten = true;
+    else own.interviewDate = (body.interview_date as string | null) ?? null;
     return [200, memory(own).dashboard];
   }
   if (path === '/api/v1/sessions')

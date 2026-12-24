@@ -116,7 +116,7 @@ class AuthStore(Protocol):
     def seed_admin(self, raw_email: str, raw_password: str, now: float | None = None) -> AuthUser: ...
     async def mark_user_verified(self, user_id: str, now: float) -> None: ...
     async def update_password(self, user_id: str, password_hash: str, now: float) -> None: ...
-    async def record_consent(self, user_id: str, speech_consent: bool, now: float) -> None: ...
+    async def record_consent(self, user_id: str, speech_consent: bool | None, now: float) -> None: ...
     async def delete_user(self, user_id: str, email: str) -> None: ...
     async def record_login_failure(
         self, user_id: str, failed_attempts: int, locked_until: float | None, now: float
@@ -206,11 +206,12 @@ class InMemoryAuthStore:
             user.token_version += 1
             user.updated_at = now
 
-    async def record_consent(self, user_id: str, speech_consent: bool, now: float) -> None:
+    async def record_consent(self, user_id: str, speech_consent: bool | None, now: float) -> None:
         user = self._users_by_id.get(user_id)
         if user is not None:
             user.consented_at = now
-            user.speech_consent = speech_consent
+            if speech_consent is not None:
+                user.speech_consent = speech_consent
             user.updated_at = now
 
     async def delete_user(self, user_id: str, email: str) -> None:
@@ -382,13 +383,13 @@ class PostgresAuthStore:
                 {"id": user_id, "password_hash": password_hash, "now": now},
             )
 
-    async def record_consent(self, user_id: str, speech_consent: bool, now: float) -> None:
+    async def record_consent(self, user_id: str, speech_consent: bool | None, now: float) -> None:
         with self.engine.begin() as db:
             db.execute(
                 text("""
                     UPDATE auth_users
                     SET consented_at = :now,
-                        speech_consent = :speech_consent,
+                        speech_consent = COALESCE(CAST(:speech_consent AS BOOLEAN), speech_consent),
                         updated_at = :now
                     WHERE id = :id
                 """),
@@ -708,13 +709,15 @@ class AuthService:
         return {"id": user.id, "email": user.email, "role": user.role,
                 "speech_consent": bool(user.consented_at is not None and user.speech_consent)}
 
-    async def record_consent(self, user_id: str, speech_consent: bool) -> dict:
+    async def record_consent(self, user_id: str, speech_consent: bool | None) -> dict:
+        """None leaves the choice about speech as it is: another interview may be using it."""
         now = self.clock.now()
         await self.store.record_consent(user_id, speech_consent, now)
+        user = await self.store.get_user_by_id(user_id)
         return {
             "consented": True,
             "consented_at": now,
-            "speech_consent": speech_consent,
+            "speech_consent": bool(user is not None and user.speech_consent),
         }
 
     async def delete_account(

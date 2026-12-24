@@ -376,6 +376,7 @@ class CoreService:
         """Answer one question of a finished interview again and grade only that answer."""
         from .assessment import grade_again
         from .contracts import AnswerRetry, Turn
+        from .delivery import question_delivery
         if body.input_mode == 'voice':
             check = getattr(self.d.privacy, 'check_speech_consent', None)
             if check is not None and not await check(principal):
@@ -402,9 +403,12 @@ class CoreService:
                         input_mode=body.input_mode)
             evaluation = await grade_again(state, body.question_id, turn, ctx, self.budget(),
                                            self.settings, self.d)
-            state.retries.append(AnswerRetry(retry_id=retry_id, question_id=body.question_id, answer=answer,
-                                             input_mode=body.input_mode, created_at=self.d.clock.now(),
-                                             evaluation=evaluation))
+            spoken = body.input_mode == 'voice' and body.timing
+            state.retries.append(AnswerRetry(
+                retry_id=retry_id, question_id=body.question_id, answer=answer, input_mode=body.input_mode,
+                created_at=self.d.clock.now(), evaluation=evaluation,
+                delivery=question_delivery(body.question_id, [turn], {retry_id: body.timing}, state.config.language)
+                if spoken else None))
         return await self._mutate(principal, sid, 'retry', body, key, apply)
 
     async def finish(self, principal, sid, body, key):

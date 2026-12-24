@@ -2,7 +2,8 @@
 
 One small call reads the story and writes the follow-up; the application decides. Somebody who only spoke
 in general is asked for one occasion first; otherwise it asks for the candidate's own action, then for the
-result, then for the situation. Each is asked once, and then the interview goes on.
+result, then for the situation, and when all that is told, for what they took from it, which is part of
+the grade. Each is asked once, and then the interview goes on.
 The same reading is used for the grade, so the interviewer and the report agree on what was told.
 """
 
@@ -40,18 +41,21 @@ CHECK_TIMEOUT_S = 25
 PARALLEL_CHECKS = 3
 # The order to ask in. The task is seldom told apart from the situation, so it is never missed.
 ASKED_PARTS = ('action', 'result', 'situation')
+LESSON = 'lesson'
 STAR = ('situation', 'task', 'action', 'result')
 
 _ASK = {
     'vi': {'action': 'Trong chuyện đó, chính bạn đã làm những gì?',
            'result': 'Cuối cùng chuyện đó kết thúc thế nào?',
            'situation': 'Lúc đó hoàn cảnh cụ thể như thế nào?',
+           'lesson': 'Nhìn lại chuyện đó, bạn rút ra điều gì?',
            'occasion': 'Bạn kể một lần cụ thể nhé: lúc đó chuyện gì đã xảy ra?',
            'other': 'Không sao. Bạn thử nhớ một chuyện gần giống vậy, ở trường, trong dự án cá nhân hay ở nơi khác: '
                     'lúc đó bạn đã làm gì?'},
     'en': {'action': 'What did you yourself do in that situation?',
            'result': 'How did it turn out in the end?',
            'situation': 'What exactly was going on at the time?',
+           'lesson': 'Looking back, what did you take from it?',
            'occasion': 'Could you pick one specific time? What was going on then?',
            'other': 'That is fine. Think of something similar at school, in a personal project or anywhere else: '
                     'what did you do then?'},
@@ -75,12 +79,16 @@ class _StoryTurn(BaseModel):
     task: str | None = Field(description='Verbatim span of an answer, or null.')
     action: str | None = Field(description='Verbatim span about what the candidate did themselves, or null.')
     result: str | None = Field(description='Verbatim span of an answer, or null.')
-    asks_about: Literal['action', 'result', 'situation'] | None
+    lesson: str | None = Field(description='Verbatim span of an answer, or null.')
+    asks_about: Literal['action', 'result', 'situation', 'lesson'] | None
     say: str | None = Field(description='The next thing the interviewer says, or null.')
 
     def told(self, answers: list[str]) -> list[str]:
         """The parts whose quote really is in an answer."""
-        return [part for part in STAR if any(locate_quote(getattr(self, part), text) for text in answers)]
+        return [part for part in STAR if self.quotes(part, answers)]
+
+    def quotes(self, part: str, answers: list[str]) -> bool:
+        return any(locate_quote(getattr(self, part), text) for text in answers)
 
 
 def story_answers(transcript, question_id: str) -> list:
@@ -153,6 +161,8 @@ async def next_story_step(state, answer: str, settings, budget, dependencies) ->
     missing = next((part for part in ASKED_PARTS if part not in told and part not in state.asked_story_parts), None)
     if not {'situation', 'action'} & set(told) and 'situation' not in state.asked_story_parts:
         missing = 'occasion'  # "What did you do then?" makes no sense before there is a "then".
+    if reading and not missing and LESSON not in state.asked_story_parts and not reading.quotes(LESSON, answers):
+        missing = LESSON
     if reading and missing and may_ask:
         wanted = 'situation' if missing == 'occasion' else missing
         return _ask(state, missing, reading.say if reading.asks_about == wanted else None), 'answer'
@@ -188,7 +198,7 @@ async def check_stories(state, questions, settings, dependencies) -> list[PartCo
         if known is None or known.answers != len(answers):
             try:
                 async with running, asyncio.timeout(CHECK_TIMEOUT_S):
-                    reading = await read_story(question, answers, [], list(ASKED_PARTS), language, settings,
+                    reading = await read_story(question, answers, [], [*ASKED_PARTS, LESSON], language, settings,
                                                Budget(max_requests=2, timeout=CHECK_TIMEOUT_S), dependencies)
             except Exception as exc:
                 record_error('check_stories', exc)

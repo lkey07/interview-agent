@@ -247,6 +247,12 @@ def test_a_reminder_is_a_calendar_file_and_two_links_without_personal_data():
     assert not [text for text in ("an.nguyen", "s-secret", "trúng tuyển", "3.5") if text in told]
 
 
+def test_a_reminder_speaks_the_language_of_the_page():
+    result = reminder(language="en", notes="Read about indexes.")
+    assert result.title.startswith("Interview practice") and "Topics to work on first: BEJ-DATA" in result.description
+    assert not [word for word in ("Luyện", "Vị trí", "Năng lực", "Lưu ý") if word in result.title + result.description]
+
+
 @pytest.mark.parametrize("fields, code", [
     ({"approved": False}, "SCHEDULE_APPROVAL_REQUIRED"),
     ({"timezone": "Asia/Nowhere"}, "INVALID_TIMEZONE"),

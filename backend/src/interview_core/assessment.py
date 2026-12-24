@@ -485,10 +485,12 @@ class AssessmentService:
                 if ip.summary:
                     plan_parts.append(ip.summary)
                 if ip.next_session_focus:
-                    plan_parts.append(f'Trọng tâm phiên sau: {ip.next_session_focus}')
+                    label = 'Trọng tâm phiên sau' if state.config.language == 'vi' else 'Focus of the next session'
+                    plan_parts.append(f'{label}: {ip.next_session_focus}')
                 for act in ip.action_items:
                     if act.concrete_actions:
-                        plan_parts.append(f"{act.competency_id}: {'; '.join(act.concrete_actions)}")
+                        topic = state.scenario_topics.get(act.competency_id, act.competency_id).split(':')[0]
+                        plan_parts.append(f"{topic}: {'; '.join(act.concrete_actions)}")
             elif state.report.conclusion and state.report.conclusion.improvement:
                 plan_parts.append(state.report.conclusion.improvement.text)
             # The plan steers the next technical interview; an empty one leaves it as it is.

@@ -234,3 +234,36 @@ def test_the_interview_date_is_set_per_posting_and_kept_when_the_memory_is_edite
             assert cleared["readiness"][0]["interview_date"] is None
 
     asyncio.run(run())
+
+
+def test_a_job_description_can_be_taken_off_the_map():
+    line = job_line_id("Đọc hiểu tài liệu tiếng Anh")
+
+    async def run():
+        memories = InMemoryCandidateMemoryStore()
+        memory = merged(None, {"DATABASE": 2}, target("jd-a"))
+        memory = merged(memory, {line: 1}, target("jd-b", (line, 0.2, "Đọc hiểu tài liệu tiếng Anh")), sid="s2")
+        assert set(memory.weak_competencies) == {"DATABASE", line}
+        await memories.memory_write("c", memory)
+        async with api(memories) as client:
+            left = (await client.delete("/api/v1/memory/job-targets/jd-b")).json()
+            assert [job["jd_id"] for job in left["readiness"]] == ["jd-a"] and left["total_sessions"] == 2
+            assert (await client.delete("/api/v1/memory/job-targets/jd-b")).status_code == 404
+        # Its own line is no longer a topic to ask about.
+        assert (await memories.memory_read("c")).weak_competencies == ["DATABASE"]
+
+    asyncio.run(run())
+
+
+def test_another_target_role_keeps_what_every_role_shares():
+    line = job_line_id("Đọc hiểu tài liệu tiếng Anh")
+
+    async def run():
+        memories = InMemoryCandidateMemoryStore()
+        memory = merged(None, {"DATABASE": 1, "BHV-TEAMWORK": 2, line: 1}, target("jd-a", (line, 0.2, "Tiếng Anh")))
+        await memories.memory_write("c", memory)
+        async with api(memories) as client:
+            await client.put("/api/v1/memory", json={"target_role": "Data Engineer"})
+        assert set((await memories.memory_read("c")).weak_competencies) == {"BHV-TEAMWORK", line}
+
+    asyncio.run(run())

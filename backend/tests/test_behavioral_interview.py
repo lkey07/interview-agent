@@ -183,7 +183,7 @@ def test_weak_topics_come_first_and_shown_ones_last():
 
 def story(kind="story", say=None, asks_about=None, **parts):
     return {"kind": kind, "situation": None, "task": None, "action": None, "result": None,
-            "asks_about": asks_about, "say": say, **parts}
+            "lesson": None, "asks_about": asks_about, "say": say, **parts}
 
 
 def started(**changes):
@@ -212,6 +212,7 @@ def test_the_missing_parts_are_asked_for_own_action_first_and_each_once():
     decision, _, _ = answer(state, "Dạ tụi em chia lại việc với nhau.", story(
         situation="Hồi làm đồ án", asks_about="action", say="Vậy phần của bạn là gì?"))
     assert decision.action == "follow_up" and decision.utterance == _ASK["vi"]["result"]
+    # Two follow-ups are enough, also when nothing was said about what they learned.
     decision, _, _ = answer(state, "Cuối cùng kịp nộp ạ.", story(situation="Hồi làm đồ án", result="kịp nộp"))
     assert decision.action == "next_section" and state.current_question.question_id == "STORY-2"
     assert state.asked_story_parts == [] and state.story_parts["STORY-1"].told == ["situation", "result"]
@@ -228,12 +229,24 @@ def test_somebody_who_speaks_in_general_is_asked_for_one_occasion_first():
 
 
 def test_a_complete_story_moves_on_and_an_invented_quote_does_not_count():
-    whole = "Khi làm API đặt lịch em thấy thiếu test nên tự viết thêm, sau đó lỗi giảm hẳn."
-    parts = {"situation": "Khi làm API đặt lịch", "action": "tự viết thêm", "result": "lỗi giảm hẳn"}
+    whole = "Khi làm API đặt lịch em thấy thiếu test nên tự viết thêm, sau đó lỗi giảm hẳn. Từ đó em viết test trước."
+    parts = {"situation": "Khi làm API đặt lịch", "action": "tự viết thêm", "result": "lỗi giảm hẳn",
+             "lesson": "Từ đó em viết test trước"}
     state = started()
     assert answer(state, whole, story(**parts))[0].action == "next_section"
     decision, _, _ = answer(state, whole, story(**{**parts, "result": "khách hàng khen"}))
     assert decision.utterance == _ASK["vi"]["result"]
+
+
+def test_a_story_without_a_lesson_is_asked_for_it_once():
+    state = started()
+    told = {"situation": "Khi làm API", "action": "em viết thêm test", "result": "lỗi giảm hẳn"}
+    text = "Khi làm API em viết thêm test, lỗi giảm hẳn."
+    decision, _, _ = answer(state, text, story(**told, asks_about="lesson", say="Từ chuyện test đó bạn rút ra điều gì?"))
+    assert decision.action == "follow_up" and decision.utterance == "Từ chuyện test đó bạn rút ra điều gì?"
+    assert answer(state, "Dạ em cũng không biết nữa.", story(**told))[0].action == "next_section"
+    # It is no part of STAR: a report never says a story lacks it.
+    assert state.story_parts["STORY-1"].told == ["situation", "action", "result"]
 
 
 def test_nobody_has_to_have_a_story_ready():
@@ -251,7 +264,7 @@ def test_asking_back_in_a_story_is_not_asking_the_interviewer():
     state = started()
     told = "Khách báo lỗi, em hỏi lại khách rồi sửa ngay trong ngày."
     decision, turn, _ = answer(state, told, story(
-        situation="Khách báo lỗi", action="em hỏi lại khách rồi sửa", result="ngay trong ngày"))
+        situation="Khách báo lỗi", action="em hỏi lại khách rồi sửa", result="ngay trong ngày", lesson="hỏi lại khách"))
     assert decision.action == "next_section" and turn.kind == "answer"
     decision, turn, _ = answer(state, "Ý bạn là chuyện ở công ty ạ?", story("question_back", say="Chuyện ở đâu cũng được, miễn bạn tự làm."))
     assert (decision.action, turn.kind) == ("clarify", "clarification_request")

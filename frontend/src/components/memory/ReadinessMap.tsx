@@ -93,6 +93,76 @@ function InterviewDate({
   );
 }
 
+/** Takes the job description off the map, after a second click. */
+function Forget({
+  job,
+  onSaved,
+}: {
+  job: JobReadiness;
+  onSaved: (dashboard: ProgressDashboard) => void;
+}) {
+  const t = useT();
+  const [asked, setAsked] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  const forget = async () => {
+    setBusy(true);
+    setError(null);
+    try {
+      const response = await fetch(
+        `/api/v1/interviews/memory/job-targets/${encodeURIComponent(job.jd_id)}`,
+        { method: 'DELETE' },
+      );
+      const payload = await response.json();
+      if (!response.ok) throw new Error(t.server(payload, 'Không bỏ được JD này.'));
+      onSaved(payload as ProgressDashboard);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : t('Không bỏ được JD này.'));
+      setBusy(false);
+    }
+  };
+
+  if (!asked)
+    return (
+      <button
+        type="button"
+        onClick={() => setAsked(true)}
+        className="inline-flex min-h-9 items-center text-sm text-muted underline-offset-4 hover:text-foreground hover:underline"
+      >
+        {t('Bỏ JD này khỏi danh sách')}
+      </button>
+    );
+  return (
+    <div className="flex flex-wrap items-center gap-2 rounded-2xl bg-inset p-3.5 text-sm">
+      <p className="min-w-0 flex-1 basis-56">
+        {t('Bỏ JD này? Các buổi đã làm và điểm vẫn còn. Luyện lại JD này thì nó hiện trở lại.')}
+      </p>
+      <button
+        type="button"
+        className="ui-btn ui-btn-secondary min-h-10"
+        onClick={() => setAsked(false)}
+      >
+        {t('Giữ lại')}
+      </button>
+      <button
+        type="button"
+        autoFocus
+        disabled={busy}
+        className="ui-btn ui-btn-danger min-h-10"
+        onClick={forget}
+      >
+        {t('Bỏ JD')}
+      </button>
+      {error && (
+        <p role="alert" className="basis-full font-medium text-danger">
+          {error}
+        </p>
+      )}
+    </div>
+  );
+}
+
 function Job({
   job,
   open,
@@ -218,6 +288,7 @@ function Job({
             ))}
           </div>
         </div>
+        <Forget job={job} onSaved={onSaved} />
       </div>
     </details>
   );

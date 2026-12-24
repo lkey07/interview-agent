@@ -441,6 +441,7 @@ class RetryInput(Contract):
     question_id: str = Field(min_length=1, max_length=200)
     answer: str = Field(min_length=1, max_length=12000)
     input_mode: Literal['text', 'voice'] = 'text'
+    timing: SpeechTiming | None = None
     expected_revision: int = Field(ge=0)
 
 
@@ -599,6 +600,8 @@ class AnswerRetry(Contract):
     input_mode: Literal['text', 'voice'] = 'text'
     created_at: float
     evaluation: QuestionEvaluation
+    # How a spoken one was said (see delivery.question_delivery).
+    delivery: dict | None = None
 
 class CompetencyScore(Contract):
     competency_id: str
@@ -1136,7 +1139,7 @@ class SessionState(Contract):
     # Behavioural session: question_id -> the STAR parts told so far, and what the interviewer already
     # asked for about the current story ('other': a similar story instead).
     story_parts: dict[str, StoryParts] = Field(default_factory=dict)
-    asked_story_parts: list[Literal['situation', 'action', 'result', 'other']] = Field(default_factory=list)
+    asked_story_parts: list[Literal['situation', 'action', 'result', 'lesson', 'other']] = Field(default_factory=list)
     # Answers given again after the interview; they never change its report.
     retries: list[AnswerRetry] = Field(default_factory=list)
     # turn_id -> how a spoken answer went. Kept apart from the turns, which prompts carry.

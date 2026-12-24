@@ -373,6 +373,14 @@ def topic_kind(competency_id: str) -> SessionKind:
     return 'live_code' if is_live_side(competency_id) else 'technical'
 
 
+def weak_for_any_role(weak: list[str]) -> list[str]:
+    """What stays weak when the target role changes.
+
+    Soft skills and solving problems in code are the same for every role; a line belongs to its job description.
+    """
+    return [cid for cid in weak if topic_kind(cid) != 'technical' or is_job_line(cid)]
+
+
 def _with_earlier(target: JobTarget, before: JobTarget, kind: SessionKind) -> JobTarget:
     """Each kind of interview covers its own lines of the same job description.
 
@@ -421,11 +429,8 @@ def merge_session_into_memory(
         and existing.target_role.strip().casefold() != session.role.strip().casefold()
     )
 
-    # Soft skills and solving problems in code are the same for every role; a line belongs to its job description.
-    weak_set: set[str] = {
-        cid for cid in (existing.weak_competencies if existing else [])
-        if not role_changed or topic_kind(cid) != 'technical' or is_job_line(cid)
-    }
+    weak = existing.weak_competencies if existing else []
+    weak_set = set(weak_for_any_role(weak) if role_changed else weak)
     for competency_id, score in session.scores.items():
         if score <= weak_threshold:
             weak_set.add(competency_id)
