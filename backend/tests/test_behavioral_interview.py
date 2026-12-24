@@ -46,6 +46,7 @@ from interview_core.memory_guard import (
 from interview_core.planning import PreparationWorkflow
 from interview_core.sources import has_protected_attribute_question
 from interview_core.stories import _ASK, own_story, story_coverage
+from interview_core.story_planning import story_questions
 from interview_core.story_topics import STORY_TOPICS, TOPIC_BY_ID
 from interview_core.turn_loop import TurnLoop
 
@@ -151,6 +152,13 @@ def test_about_half_of_the_questions_come_from_the_cv_and_the_first_does_not():
                              for n, topic in enumerate(STORY_TOPICS)]}
     state = prepare(Model(RequirementLines=[LINES], _CvQuestions=[written]), duration_min=45)
     assert [bool(q.source_refs) for q in state.scenario.questions] == [False, True, False, True, False, True, False]
+
+
+def test_a_second_interview_asks_for_other_stories():
+    own = TOPIC_BY_ID["BHV-TEAMWORK"].questions["vi"]
+    assert [story_questions([TOPIC_BY_ID["BHV-TEAMWORK"]], {}, language="vi", seed=str(seed), earlier=own[:3])[0].text
+            for seed in range(5)] == [own[3]] * 5
+    assert story_questions([TOPIC_BY_ID["BHV-TEAMWORK"]], {}, language="vi", seed="s", earlier=own)[0].text in own
 
 
 @pytest.mark.parametrize("minutes, level, count", [(5, "junior", 1), (30, "senior", 5), (60, "intern", 8), (60, "senior", 9)])

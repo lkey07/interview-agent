@@ -28,7 +28,7 @@ def choose_problems(level: str, count: int, *, done: list[str], seed: str) -> li
     return sorted(chosen, key=lambda item: order.index(item.difficulty))
 
 
-async def plan_live_code(state, bundle, memory, ctx, budget, settings, dependencies, redactor) -> list[str]:
+async def plan_live_code(state, bundle, memory, ctx, budget, settings, dependencies, redactor, earlier) -> list[str]:
     """Fill the profile, scenario and problems of a live-coding session; returns the warnings."""
     config, language = state.config, state.config.language
     jd = [chunk for document in bundle.documents if document.source.kind == 'jd' for chunk in document.chunks]
@@ -49,6 +49,8 @@ async def plan_live_code(state, bundle, memory, ctx, budget, settings, dependenc
     state.profile = requirement_profile(lines, jd, {topic['topic_id']}, config)
 
     done = [problem_id for session in (memory.sessions if memory else []) for problem_id in session.problems]
+    # Also the problems of interviews that were left before the end; the latest one comes last.
+    done += [question.question_id for question in reversed(earlier)]
     problems = choose_problems(config.level, 2 if config.duration_min >= TWO_PROBLEMS_MIN else 1,
                                done=done, seed=state.session_id)
     word = 'Bài' if language == 'vi' else 'Problem'

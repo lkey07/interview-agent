@@ -9,6 +9,7 @@ import asyncio
 import functools
 import math
 from collections import Counter
+from collections.abc import Sequence
 from itertools import zip_longest
 from typing import TypedDict
 
@@ -31,6 +32,7 @@ from .contracts import (
     Section,
     SourceBundle,
     SourceDocument,
+    SourceRef,
 )
 from .errors import CoreError
 from .investigation import MAX_STEPS, investigate
@@ -72,6 +74,8 @@ QUESTION_MINUTES = 5
 MAX_QUESTIONS = 12
 # Share of the questions on the catalogue's topics that are asked as the bank wrote them.
 BANK_SHARE = 0.4
+# How many questions of earlier interviews the writer hears about, the latest first.
+EARLIER_QUESTIONS = 24
 MAX_CODE_QUESTIONS = 2
 QUESTIONS_PER_CV_LINE = 2
 # With fewer topics of the catalogue, lines of the job description fill the interview.
@@ -170,12 +174,21 @@ def own_work(profile: CompetencyProfile, cv: list[EvidenceChunk]) -> dict[str | 
 
 
 def question_slots(open_counts: dict[str, int], shown: dict[str | None, list[str]], requirements: dict[str, list[str]],
-                   code: list[tuple[CodeFinding, EvidenceChunk]], covers: dict[str, str]) -> list[Slot]:
+                   code: list[tuple[CodeFinding, EvidenceChunk]], covers: dict[str, str],
+                   earlier: Sequence[SourceRef] = ()) -> list[Slot]:
     """What each question written for this interview is about.
 
     About half are about the candidate's own work, spread over the topics where it shows and over the lines
-    of the CV. The others are about this job.
+    of the CV. The others are about this job. What ``earlier`` interviews asked about comes last.
     """
+    def file_of(ref: SourceRef) -> str:
+        return ref.chunk_id.rpartition(':')[0]
+
+    def times_asked(line: str) -> int:
+        return sum(ref.quote in line for ref in earlier)
+
+    files = {file_of(ref) for ref in earlier} - {''}
+    code = sorted(code, key=lambda item: file_of(item[1].ref) in files)
     left, asked, used = dict(open_counts), Counter(), Counter()
     wanted = math.ceil(sum(left.values()) / 2)
     chosen: list[tuple[str, str, dict]] = []
@@ -191,7 +204,7 @@ def question_slots(open_counts: dict[str, int], shown: dict[str | None, list[str
     lines += [(1, key, line) for line in shown.get(None, []) for key in left if not is_job_line(key)]
     while len(chosen) < wanted and (
             fitting := [item for item in lines if left[item[1]] and used[item[2]] < QUESTIONS_PER_CV_LINE]):
-        _, key, line = min(fitting, key=lambda item: (used[item[2]], item[0], asked[item[1]]))
+        _, key, line = min(fitting, key=lambda item: (used[item[2]], times_asked(item[2]), item[0], asked[item[1]]))
         chosen.append((key, 'cv', {'evidence': line, 'requirements': requirements[key]}))
         left[key] -= 1
         asked[key] += 1
@@ -333,6 +346,19 @@ class PreparationWorkflow:
             return ([focus for focus in plan.active if focus.competency_id in weak], plan.language) if plan else (
                 [], state.config.language)
 
+        async def earlier_questions() -> list[Question]:
+            """What this candidate was asked before. Without it the interview may only repeat a question."""
+            store = getattr(self.d, 'store', None)
+            if store is None:
+                return []
+            try:
+                return await external(store.asked_questions(ctx.owner_id, state.config.kind), budget)
+            except Exception as exc:
+                await record_event('error', 'earlier_questions', session_id=ctx.session_id, run_id=ctx.run_id,
+                                   status='error', error=getattr(exc, 'code', None) or type(exc).__name__,
+                                   sink=self.d.trace)
+                return []
+
         async def load(payload):
             raw = SourceBundle.model_validate(await invoke_tool(
                 'load_sources', self.d.source.load_sources, ctx, state.config.cv_id, state.config.jd_id))
@@ -360,6 +386,7 @@ class PreparationWorkflow:
                         holder['memory'] = await external(memory_port.memory_read(ctx.owner_id), budget)
                 except Exception:
                     holder['memory_warnings'] = ['MEMORY_UNAVAILABLE']
+            holder['earlier'] = await earlier_questions()
             if technical and getattr(self.d, 'code', None) is not None and hasattr(self.d.model, 'invoke_tools'):
                 holder['investigation'] = asyncio.create_task(investigate(
                     state, holder['framework'], bundle.model_copy(deep=True), ctx,
@@ -373,7 +400,7 @@ class PreparationWorkflow:
             if state.config.kind != 'technical':
                 plan_other = plan_stories if state.config.kind == 'behavioral' else plan_live_code
                 warnings = await plan_other(state, holder['bundle'], holder['memory'], ctx, budget, self.settings,
-                                            self.d, redactor)
+                                            self.d, redactor, holder['earlier'])
                 state.status, state.warnings = 'READY', [*holder['memory_warnings'], *warnings]
                 return {'status': 'ready'}
             state.warnings = [*holder['memory_warnings'], *await read_documents(), *await plan_questions()]
@@ -454,13 +481,18 @@ class PreparationWorkflow:
                 *weak, *(key for key in lines if memory is not None and key in memory.weak_competencies)]
 
             focus = question_focus(profile, holder['framework'], config)
-            bank = await search(topics, focus, language)
-            have = Counter(q.competency_id for q in bank)
+            earlier = holder['earlier']
+            known = {question.bank_question_id for question in earlier}
+            found = await search(topics, focus, language)
+            have = Counter(q.competency_id for q in found if q.question_id not in known)
             if thin := [key for key in topics if have[key] < counts[key]]:
                 # Most rows are English; one that is asked in the other language is translated.
-                bank += await search(thin, focus, 'en' if language == 'vi' else 'vi')
+                found += await search(thin, focus, 'en' if language == 'vi' else 'vi')
+            warnings = [f'QUESTION_BANK_MISSING:{key}'
+                        for key in topics if not any(q.competency_id == key for q in found)]
+            # A topic whose bank questions were all asked gets questions written for this interview instead.
+            bank = [q for q in found if q.question_id not in known]
             rows = Counter(q.competency_id for q in bank)
-            warnings = [f'QUESTION_BANK_MISSING:{key}' for key in topics if not rows[key]]
             readme_warnings, _ = await asyncio.gather(attach_readme(focus), attach_code(topics))
 
             # The questions of the bank, and those of the coach about earlier weak points.
@@ -487,20 +519,26 @@ class PreparationWorkflow:
             chunks = {chunk.ref.chunk_id: chunk for chunk in state.chunks}
             code = [(finding, chunks[chunk_id]) for chunk_id, finding in state.code_findings.items()]
             slots = question_slots({key: count - len(from_bank.get(key, [])) for key, count in counts.items()},
-                                   shown, requirements, code, covers)
+                                   shown, requirements, code, covers,
+                                   [ref for question in earlier for ref in question.source_refs])
             note = memory.candidate_note if memory is not None and (
                 memory.target_role.strip().casefold() == config.role.strip().casefold()) else ''
             wishes = '\n'.join(filter(None, [note, memory.improvement_plan if weak else '']))
             written = await write_questions(
                 slots, {kind: passages(kind) for kind in ('cv', 'readme', 'jd')}, language=language,
                 about={'role': config.role, 'level': config.level, **({'wishes': wishes} if wishes else {})},
-                already_asked=[q.text for questions in from_bank.values() for q in questions],
+                already_asked=[*(q.text for questions in from_bank.values() for q in questions),
+                               *(q.text for q in earlier[:EARLIER_QUESTIONS])],
                 ctx=ctx, budget=budget, settings=self.settings, dependencies=self.d, redactor=redactor) if slots else {}
             lost = Counter(topics[0] if slot.competency_id in lines else slot.competency_id
                            for slot in slots if slot.slot not in written)
             if lost:
                 used = {q.question_id for questions in from_bank.values() for q in questions}
-                spare, _ = await bank_questions(lost, [q for q in bank if q.question_id not in used], {})
+                left = [q for q in bank if q.question_id not in used]
+                enough = Counter(q.competency_id for q in left)
+                # A question from an earlier interview is better than none.
+                left += [q for q in found if q.question_id in known and enough[q.competency_id] < lost[q.competency_id]]
+                spare, _ = await bank_questions(lost, left, {})
                 for key, questions in spare.items():
                     from_bank.setdefault(key, []).extend(questions)
                     warnings.append(f'SCENARIO_BANK_FALLBACK:{key}')

@@ -55,6 +55,31 @@ def test_users_do_not_wait_for_each_other(memory_store):
     assert asyncio.run(run()) < 1.0
 
 
+def test_earlier_questions_are_the_ones_really_asked_the_latest_first(memory_store):
+    def interview(session_id, *names, asked, kind="technical", owner="ana"):
+        questions = [{"question_id": name, "competency_id": "a", "source": name, "text": f"{name}?"} for name in names]
+        return SessionState(
+            session_id=session_id, owner_id=owner, config=CONFIG.model_copy(update={"kind": kind}),
+            scenario={"role": "r", "level": "junior", "duration_min": 30, "sections": [
+                {"competency_id": "a", "time_budget_min": 30, "questions": questions}]},
+            transcript=[turn for name in asked for turn in (
+                {"turn_id": f"q-{name}", "role": "assistant", "question_id": name, "text": f"{name}?"},
+                {"turn_id": f"a-{name}", "role": "user", "question_id": name, "text": "Yes"})])
+
+    async def run():
+        for state in (interview("s1", "one", "two", asked=["one", "two"]),
+                      interview("s2", "three", "four", asked=["three"]),  # Left after the first question.
+                      interview("s3", "five", asked=[]),
+                      interview("s4", "story", asked=["story"], kind="behavioral"),
+                      interview("s5", "other", asked=["other"], owner="ben")):
+            async with memory_store.operation(state.owner_id, None, "create", state.session_id, "fp", None) as op:
+                await op.commit(state, OK)
+        return [[q.question_id for q in await memory_store.asked_questions("ana", kind)]
+                for kind in ("technical", "behavioral", "live_code")]
+
+    assert asyncio.run(run()) == [["three", "one", "two"], ["story"], []]
+
+
 def test_no_connection_is_held_while_the_agent_works(memory_store):
     async def run():
         await create(memory_store, "s1")
