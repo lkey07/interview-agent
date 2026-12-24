@@ -97,6 +97,9 @@ class CoreDependencies:
 # A turn's model call normally takes 1-3 s. One that hangs is abandoned for a fallback model
 # while the candidate waits, instead of after the 30 s allowed for long outputs.
 TURN_REQUEST_TIMEOUT_S = 12
+# After this long without a decision the interview goes on as planned: 99 of 100 turns without a
+# provider problem take less than 17 s.
+TURN_TIMEOUT_S = 25
 
 
 class CoreService:
@@ -436,7 +439,7 @@ class CoreService:
                              question_id=body.answer_to_question_id, text=answer,
                              input_mode=body.input_mode)
             point = redo_point(state) if state.config.mode == 'practice' else None
-            budget = self.budget()
+            budget = self.budget(min(TURN_TIMEOUT_S, self.settings.timeout))
             budget.request_timeout = TURN_REQUEST_TIMEOUT_S
             block_result = await InterviewWorkflow(self.settings, self.d).answer(
                 state, answer, ctx, budget, user_turn=user_turn,

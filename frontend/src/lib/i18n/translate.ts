@@ -41,7 +41,7 @@ export function translator(messages: Messages): Translate {
       const known = messages[`error.${String(code)}`];
       if (!known) return t(fallback);
       return typeof available_at === 'number'
-        ? `${known} The next one is free on ${new Date(available_at * 1000).toLocaleString(locale, { dateStyle: 'medium', timeStyle: 'short' })}.`
+        ? `${known} Available again on ${new Date(available_at * 1000).toLocaleString(locale, { dateStyle: 'medium', timeStyle: 'short' })}.`
         : known;
     },
   });

@@ -46,7 +46,7 @@ from .decisions import (
     time_expired_decision,
     validate_decision,
 )
-from .errors import CoreError
+from .errors import MODEL_AWAY, CoreError
 from .language import too_long_to_hear
 from .llm import external
 from .plan import PLAN_TASK, plan_view
@@ -464,7 +464,7 @@ class TurnLoop:
             )
             self.state.claim_checks.append(check)
         except CoreError as err:
-            if err.code not in ('INVALID_CLAIM', 'INVALID_CLAIM_EVIDENCE', 'CONTEXT_BUDGET_EXCEEDED',
+            if err.code not in (*MODEL_AWAY, 'INVALID_CLAIM', 'INVALID_CLAIM_EVIDENCE', 'CONTEXT_BUDGET_EXCEEDED',
                                 'TOOL_BUDGET_EXCEEDED', 'MODEL_BUDGET_EXCEEDED'):
                 raise
 
@@ -621,7 +621,17 @@ class TurnLoop:
         if steps == 0 and self.state.followup_count == 0 and 'follow_up' in allowed_actions(self.state, self.answer):
             self.check = asyncio.create_task(
                 doubtful_words(self.state, self.answer, self.ctx, self.settings, self.d))
-        ai_msg = await external(self.d.model.invoke_tools(loop_messages, self.tools, self.budget), self.budget)
+        try:
+            ai_msg = await external(self.d.model.invoke_tools(loop_messages, self.tools, self.budget), self.budget)
+        except CoreError as exc:
+            if exc.code not in MODEL_AWAY:
+                raise
+            # The interview does not stop at a busy model: it goes on as planned, and the answer is graded
+            # with the others.
+            await record_event("error", "agent_reason", session_id=self.ctx.session_id, run_id=self.ctx.run_id,
+                               status="error", error=exc.code, sink=self.trace)
+            self.holder['decision'] = self.deterministic_fallback_decision()
+            return {'loop_messages': loop_messages, 'steps': steps, 'next_route': 'finalize'}
         loop_messages = [*loop_messages, ai_msg]
         steps += 1
         tool_calls = list(getattr(ai_msg, 'tool_calls', None) or [])
@@ -772,7 +782,7 @@ class TurnLoop:
             try:
                 message = await self.run_tool(tc)
             except CoreError as exc:
-                if exc.code in ('TOOL_BUDGET_EXCEEDED', 'MODEL_BUDGET_EXCEEDED', 'DEADLINE_EXCEEDED'):
+                if exc.code in (*MODEL_AWAY, 'TOOL_BUDGET_EXCEEDED', 'MODEL_BUDGET_EXCEEDED'):
                     hit_budget = True
                     break
                 raise
@@ -800,8 +810,8 @@ class TurnLoop:
                 self.holder['raw_decision'] = await external(self.d.model.structured(messages, TurnDecision, self.budget), self.budget)
                 return {}
             except CoreError as exc:
-                if exc.code not in ('INVALID_MODEL_OUTPUT', 'MODEL_BUDGET_EXCEEDED',
-                                    'TOOL_BUDGET_EXCEEDED', 'DEADLINE_EXCEEDED', 'CONTEXT_BUDGET_EXCEEDED'):
+                if exc.code not in (*MODEL_AWAY, 'INVALID_MODEL_OUTPUT', 'MODEL_BUDGET_EXCEEDED',
+                                    'TOOL_BUDGET_EXCEEDED', 'CONTEXT_BUDGET_EXCEEDED'):
                     raise
                 await record_event("error", "decide_fallback", session_id=self.ctx.session_id, run_id=self.ctx.run_id,
                                    status="error", error=exc.code, sink=self.trace)

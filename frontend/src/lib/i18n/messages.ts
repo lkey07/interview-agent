@@ -45,7 +45,7 @@ const errors = {
   JD_REQUIRED: 'Please add the job description.',
   MEMORY_CV_CONTENT_FORBIDDEN: 'The note must not contain text copied from your CV.',
   MEMORY_PII_DETECTED: 'The note must not contain personal details.',
-  MODEL_UNAVAILABLE: 'The AI service is not available right now. Please try again.',
+  MODEL_UNAVAILABLE: 'The AI is overloaded or has no quota left. Please try again later.',
   OTP_COOLDOWN: 'Please wait before asking for another code.',
   OTP_EXPIRED: 'The code has expired. Ask for a new one.',
   OTP_MAX_ATTEMPTS: 'The code was entered wrongly more than 5 times. Ask for a new one.',

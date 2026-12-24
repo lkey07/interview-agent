@@ -25,7 +25,7 @@ from .decisions import (
     clarification_fallback,
     is_exact_repeated_question,
 )
-from .errors import CoreError
+from .errors import MODEL_AWAY, CoreError
 from .language import has_vietnamese_diacritics, has_vietnamese_prose, too_long_to_hear
 from .llm import Budget
 from .privacy import Redactor
@@ -127,8 +127,7 @@ async def next_story_step(state, answer: str, ctx, settings, budget, dependencie
         reading = await read_story(question, answers, prompts[1:], state.asked_story_parts, state.config.language,
                                    settings, budget, dependencies)
     except CoreError as exc:
-        # As for a technical turn: a model that is away is reported, so that the answer can be sent again.
-        if exc.code not in ('INVALID_MODEL_OUTPUT', 'MODEL_BUDGET_EXCEEDED', 'DEADLINE_EXCEEDED', 'CONTEXT_BUDGET_EXCEEDED'):
+        if exc.code not in (*MODEL_AWAY, 'INVALID_MODEL_OUTPUT', 'MODEL_BUDGET_EXCEEDED', 'CONTEXT_BUDGET_EXCEEDED'):
             raise
         await record_event('error', 'read_story', session_id=ctx.session_id, run_id=ctx.run_id, status='error',
                            error=exc.code, sink=getattr(dependencies, 'trace', None))
