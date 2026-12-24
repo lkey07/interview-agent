@@ -322,7 +322,7 @@ class Coach:
         if args.source and args.source not in self.doc_sources:
             raise InvalidToolUse(f'Unknown source. Choose from: {", ".join(self.doc_sources)}, or null.')
         found = []
-        for passage in await self.d.reference.search(args.keywords, args.source, 4):
+        for passage in await self.d.reference.search(self.ctx, args.keywords, args.source, 4):
             passage_id = f'p{len(self.passages) + 1}'
             self.passages[passage_id] = passage
             found.append({'passage_id': passage_id, 'source': passage.source, 'title': passage.title, 'text': passage.text})
@@ -571,7 +571,7 @@ async def review(plan: CoachPlan, states: list[SessionState], memory: CandidateM
     budget = Budget(max_requests=3 * MAX_STEPS, max_tools=40, timeout=TIMEOUT_S, request_timeout=60)
     reference = getattr(dependencies, 'reference', None)
     coach = Coach(plan, state, memory, ctx, settings, budget, dependencies, load=load,
-                  doc_sources=await reference.sources() if reference else [])
+                  doc_sources=await reference.sources(ctx) if reference else [])
     if not coach.weak:
         plan.queue, plan.next_interview_in_days, plan.summary = [], None, ''
         return plan

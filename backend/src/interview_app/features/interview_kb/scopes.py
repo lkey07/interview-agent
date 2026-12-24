@@ -17,7 +17,8 @@ from pathlib import Path
 QUESTIONS_READ = "questions:read"
 RUBRIC_READ = "rubric:read"
 QUESTIONS_WRITE = "questions:write"
-ALL_SCOPES = (QUESTIONS_READ, RUBRIC_READ, QUESTIONS_WRITE)
+DOCS_READ = "docs:read"
+ALL_SCOPES = (QUESTIONS_READ, RUBRIC_READ, QUESTIONS_WRITE, DOCS_READ)
 
 # Scopes a caller needs for each tool; a call needs every scope listed.
 TOOL_SCOPES: dict[str, tuple[str, ...]] = {
@@ -25,19 +26,25 @@ TOOL_SCOPES: dict[str, tuple[str, ...]] = {
     "get_question": (QUESTIONS_READ,),
     "get_rubric": (RUBRIC_READ,),
     "submit_question": (QUESTIONS_WRITE,),
+    "list_docs": (DOCS_READ,),
+    "search_docs": (DOCS_READ,),
 }
 # Resources (competency frameworks, list of roles) are question-side material.
 RESOURCE_SCOPES: tuple[str, ...] = (QUESTIONS_READ,)
 
 # Built-in clients: who gets which scopes. Interviewer and grader are separate identities so the
-# interviewer can never reach rubric:read material.
+# interviewer can never reach rubric:read material. The fact checker and the coach read what candidates
+# wrote, so their identity reaches the documentation and nothing of the bank.
 BUILTIN_CLIENTS: dict[str, tuple[str, tuple[str, ...]]] = {
     # env var holding the token -> (client_id, scopes)
     "INTERVIEW_KB_INTERVIEWER_TOKEN": ("interviewer-agent", (QUESTIONS_READ,)),
     "INTERVIEW_KB_GRADER_TOKEN": ("grader-agent", (QUESTIONS_READ, RUBRIC_READ)),
-    "INTERVIEW_KB_EXTERNAL_TOKEN": ("external-client", (QUESTIONS_READ,)),
+    "INTERVIEW_KB_DOCS_TOKEN": ("docs-agent", (DOCS_READ,)),
+    "INTERVIEW_KB_EXTERNAL_TOKEN": ("external-client", (QUESTIONS_READ, DOCS_READ)),
     "INTERVIEW_KB_CONTRIBUTOR_TOKEN": ("question-contributor", (QUESTIONS_READ, QUESTIONS_WRITE)),
 }
+# The app's own agents; without a token in the environment they get one for this process.
+AGENT_TOKENS = ("INTERVIEW_KB_INTERVIEWER_TOKEN", "INTERVIEW_KB_GRADER_TOKEN", "INTERVIEW_KB_DOCS_TOKEN")
 CLIENTS_FILE_ENV = "INTERVIEW_KB_CLIENTS_FILE"
 
 
@@ -97,15 +104,14 @@ class TokenRegistry:
 
         Returns the registry and the tokens of the built-in clients that are present (env var ->
         token), so an in-process backend can hand each agent its own token. With
-        ``ephemeral_builtins`` an unset interviewer/grader token is replaced by a random one that
+        ``ephemeral_builtins`` an unset token of ``AGENT_TOKENS`` is replaced by a random one that
         lives only in this process (in-process mode needs no shared secret).
         """
         registry = cls()
         tokens: dict[str, str] = {}
         for env, (client_id, scopes) in BUILTIN_CLIENTS.items():
             token = os.getenv(env, "").strip()
-            if not token and ephemeral_builtins and env in (
-                    "INTERVIEW_KB_INTERVIEWER_TOKEN", "INTERVIEW_KB_GRADER_TOKEN"):
+            if not token and ephemeral_builtins and env in AGENT_TOKENS:
                 token = secrets.token_urlsafe(32)
             if token:
                 registry.add(token, client_id, scopes)

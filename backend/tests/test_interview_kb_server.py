@@ -23,6 +23,7 @@ from interview_app.adapters.grading.rubric import QuestionGuidance
 from interview_app.features.interview_kb.catalog_search import CatalogKnowledgePort
 from interview_app.features.interview_kb.client import KbCallError, KbConnection
 from interview_app.features.interview_kb.scopes import (
+    DOCS_READ,
     QUESTIONS_READ,
     QUESTIONS_WRITE,
     RUBRIC_READ,
@@ -32,13 +33,14 @@ from interview_app.features.interview_kb.server import build_kb_server, http_app
 from interview_app.features.interview_kb.service import CONFIDENTIAL_FIELDS, KbError
 from interview_app.features.interview_kb.wiring import build_kb_runtime
 from interview_app.features.knowledge.catalog import load_catalog
-from interview_core.contracts import CallContext
+from interview_core.contracts import CallContext, ReferencePassage
 
 DATA = Path(__file__).parent / "data" / "interview_kb"
 CTX = CallContext(owner_id="ana", session_id="session-1", run_id="run-1", operation_id="op")
 READER = ClientIdentity("reader", frozenset({QUESTIONS_READ}))
 GRADER = ClientIdentity("grader", frozenset({QUESTIONS_READ, RUBRIC_READ}))
 WRITER = ClientIdentity("writer", frozenset({QUESTIONS_READ, QUESTIONS_WRITE}))
+DOCS = ClientIdentity("docs", frozenset({DOCS_READ}))
 BACKEND = {"role": "Backend Engineer", "level": "junior"}
 PROPOSAL = {"text": "How would you version a public REST API without breaking existing clients?",
             "competency_id": "be_junior_api", "level": "junior", "language": "en",
@@ -107,12 +109,34 @@ def test_the_grader_reads_the_rubric_of_a_question_or_a_competency(kb):
     assert list(asyncio.run(kb.rubric_source.competency_rubrics(CTX, ["be_junior_api", "be_junior_sql"]))) == ["be_junior_api"]
 
 
+def test_the_fact_checker_and_the_coach_search_the_documentation(kb):
+    assert (asyncio.run(kb.reference.sources(CTX)), asyncio.run(kb.reference.search(CTX, "index"))) == ([], [])  # No PostgreSQL.
+    passage = ReferencePassage(source="postgresql", title="Indexes ", url="https://www.postgresql.org/docs/", text="An index\n  adds overhead. ")
+
+    class Docs:
+        async def sources(self):
+            return ["postgresql"]
+
+        async def search(self, query, source, limit):
+            return [passage] if (query, source, limit) == ("index overhead", "postgresql", 4) else []
+    kb.service.docs = Docs()
+    assert asyncio.run(kb.reference.sources(CTX)) == ["postgresql"]
+    assert asyncio.run(kb.reference.search(CTX, "index overhead", "postgresql", 4)) == [passage]
+    assert asyncio.run(kb.reference.search(CTX, "")) == []
+    row = asyncio.run(kb.audit.recent(2))[1]
+    assert (row["client_id"], row["session_id"], row["result"]) == ("docs-agent", "session-1", {"count": 1, "urls": [passage.url]})
+
+
 @pytest.mark.parametrize(("who", "tool", "arguments"), [
     (READER, "get_rubric", {"question_id": "FX-BE-API-001"}),
     (READER, "get_rubric", {"competency_id": "be_junior_api"}),
     (READER, "submit_question", PROPOSAL),
     (WRITER, "get_rubric", {"question_id": "FX-BE-API-001"}),
     (ClientIdentity("nobody"), "search_questions", BACKEND),
+    (DOCS, "search_questions", BACKEND),
+    (DOCS, "get_rubric", {"question_id": "FX-BE-API-001"}),
+    (READER, "search_docs", {"query": "index"}),
+    (READER, "list_docs", {}),
 ])
 def test_a_tool_outside_the_scopes_is_refused(kb, who, tool, arguments):
     reply = call(kb, who, tool, **arguments)
@@ -237,7 +261,7 @@ def test_over_http_the_token_decides(kb):
     finally:
         server.should_exit = True
         thread.join(5)
-    assert sorted(tools) == ["get_question", "get_rubric", "search_questions", "submit_question"]
+    assert sorted(tools) == ["get_question", "get_rubric", "list_docs", "search_docs", "search_questions", "submit_question"]
     assert [role["role"] for role in roles["roles"]] == ["Backend Engineer", "QA Engineer"]
     assert questions.structured_content["questions"] and secrets_in(questions.structured_content) == []
     assert rubric.is_error and "FORBIDDEN_SCOPE" in rubric.content[0].text
