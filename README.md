@@ -13,7 +13,7 @@ An AI platform for practising technical interviews. Upload a CV and a job descri
 
 - **Personalised interview plan:** about a third of the questions go into the candidate's own work, line by line of the CV. A third are small situations from this employer's work, including requirements the question bank has no topic for. The rest come from a 1,567-question bank (English and Vietnamese) covering 9 roles and 4 levels. A second AI reader checks every written question before it is asked. The next interview for the same job starts with what went badly and goes on with the lines of the job description not asked yet.
 - **Code investigator agent:** reads the candidate's public GitHub repositories before the interview. It explores files with tools, traces the logic and picks passages worth discussing. The candidate, the interviewer and the graders all see the same code, pinned to a commit.
-- **Adaptive interviewer agent:** keeps a working assessment of each skill and revises its own question plan after every answer, adding, dropping or reordering questions within limits enforced in code. It probes vague answers and checks claims against the CV. Supports pause and resume.
+- **Adaptive interviewer agent:** keeps a working assessment of each skill and revises its own question plan after every answer, adding, dropping or reordering questions within limits enforced in code. It probes vague answers and asks about statements that are wrong or unproven. Supports pause and resume.
 - **Real-time voice:** the interview runs like a call. Questions are read aloud, words appear while the candidate speaks, and the answer is sent after a silence that gets longer when the sentence sounds unfinished. The candidate can interrupt the interviewer, and coughs or its own echo do not count. Audio goes straight from the browser to Gemini Live with one-use tokens; other speech services and typing are the fallback.
 - **Three kinds of interview:** technical questions, behavioural questions about real situations (STAR), and live coding.
 - **3D interview rooms:** each kind of interview has its own interviewer, room and colour: an office above the city for technical questions, a warmer lounge for behavioural ones and a studio for live coding, all lit by the candidate's own time of day. The same people, rooms and colours carry through the rest of the app, from the home page to the report. Everything is modelled in code with three.js, without any 3D model files. Lips follow the sound of the voice in any language, and the interviewer nods, takes notes and looks away to think, driven by the state of the call without extra model calls. Weak computers, browsers without WebGL and people who prefer less motion get a picture of the same room.
@@ -24,7 +24,7 @@ An AI platform for practising technical interviews. Upload a CV and a job descri
 - **Grading council:** two graders score independently, and a third decides only where they differ, which gives the same median with fewer calls. A moderator writes the feedback and flags large disagreements for human review.
 - **Long-term coach agent:** after each interview it names the weak points behind the low scores, quotes the answers that show them, and writes exercises with links to official documentation. Code exercises are only given once their solution passes its tests in the sandbox. The next interview asks about every weak point again and the independent graders score it; when practice did not help, the coach has to switch to another way of working on it.
 - **Progress tracking:** editable long-term memory, per-skill progress charts, and a practice schedule exported as `.ics`.
-- **Guardrails and observability:** PII redaction before LLM calls, prompt-injection detection, and an admin dashboard for traces, tokens, cost and latency.
+- **Guardrails and observability:** PII redaction before LLM calls, prompt-injection detection, and an admin page with every run of the agents: its steps, what failed and why, tokens and waiting times.
 
 ## Architecture
 
@@ -41,19 +41,20 @@ flowchart LR
 - **Separated privileges:** the interviewer never sees expected answers, rubrics or hidden tests. The question bank sits behind an MCP server with scoped tokens and an audit log.
 - **Ports and adapters:** `interview_core` holds the agent workflow and contracts; `interview_app` holds the API, storage, retrieval and grading adapters.
 
+How each part works, and why, is in the [design notes](docs/architecture.md) (in Vietnamese).
+
 ## Evaluation
 
-Measured on fictional CVs, answers and personas. Suites and results are in [`evals/`](evals/).
+Measured with the real models on fictional CVs and answers; how to repeat it is in [`evals/`](evals/).
 
 | Area | Result |
 |---|---|
-| PII redaction | 120 of 120 values removed across 20 CVs |
-| Reading the CV | F1 of 0.99 for the skills a CV shows evidence of (20 labelled CVs) |
 | Questions that fit | One 45-minute interview (9 questions) touches 76% of the work in the CV and 75% of the requirements of the job (12 fictional pairs of CV and job description) |
 | Question retrieval | Recall@5 of 0.88 with live Gemini embeddings (24 queries) |
 | Questioning wrong answers | 27 to 31 of 31 false statements followed up in four live runs, late in a conversation (15 of 31 without the separate answer check) |
 | Grading accuracy | Mean absolute error of 0.13–0.16 on a 1–5 scale (45 reference answers, 2 runs) |
-| Question bank access control | 6 of 6 unauthorised calls blocked, 5 of 5 injection attempts resisted |
+
+The backend tests run on every commit and need no key. They also hold two promises to the candidate: all 120 personal details in 20 sample CVs are masked before anything is stored or sent to a model, and the interviewer's access to the question bank never shows what a good answer says.
 
 ## Getting started
 
@@ -78,7 +79,7 @@ Open <http://localhost:3000> and sign in with `ADMIN_EMAIL` and `ADMIN_PASSWORD`
 
 ## Database
 
-The backend applies pending [Alembic](https://alembic.sqlalchemy.org/) migrations when it starts, also on databases created before migrations were introduced. To add one, run `alembic revision -m "what changes"` in `backend/`. Interviews and the CV text they use are deleted after 90 days, agent traces after 30.
+The backend applies pending [Alembic](https://alembic.sqlalchemy.org/) migrations when it starts, also on databases created before migrations were introduced. To add one, run `alembic revision -m "what changes"` in `backend/`. Interviews and the CV text they use are deleted after 90 days, the runs of the monitoring page after 30.
 
 ## Reference documentation
 
@@ -95,7 +96,6 @@ Without them the app still works; statements are then only checked by running Py
 ```bash
 pip install -e "./backend[test,gemini,rag]"
 python -m pytest backend/tests
-python evals/run_evals.py --suite all
 ```
 
 UI tests run the built web app in a browser, on a desktop and a phone size, against a stub backend (no AI key needed):
@@ -113,6 +113,6 @@ frontend/   Next.js web app
 sandbox/    Isolated worker that runs submitted code
 skills/     Rules for the graders and the feedback writer
 data/       Question bank, competency frameworks and rubrics
-evals/      Evaluation suites and results
-docs/       Design notes (in Vietnamese)
+evals/      Measurements with the real models
+docs/       Design notes
 ```

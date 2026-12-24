@@ -66,7 +66,6 @@ def register_memory_routes(
     memory_store: MemoryPort,
     identity,
     clock: Clock,
-    trace=None,
     catalog=None,
 ) -> None:
     async def resolve_principal(request: Request) -> Principal:
@@ -83,13 +82,10 @@ def register_memory_routes(
         principal = await resolve_principal(request)
         memory = await memory_store.memory_read(principal.owner_id)
         dashboard = build_progress_dashboard(memory, principal.owner_id)
-        usage_getter = getattr(trace, "get_user_usage", None) if trace is not None else None
-        usage = await usage_getter(principal.owner_id) if usage_getter is not None else None
         return {
             "exists": memory is not None,
             "memory": memory.model_dump(mode="json") if memory is not None else None,
             "dashboard": dashboard.model_dump(mode="json"),
-            "usage": usage,
             "available_competencies": _list_available_competencies(catalog),
             "story_topics": _STORY_TOPICS,
             "live_topics": _LIVE_TOPICS,
@@ -212,23 +208,9 @@ def register_memory_routes(
         memory = await memory_store.memory_read(principal.owner_id)
         return build_progress_dashboard(memory, principal.owner_id).model_dump(mode="json")
 
-    @app.post("/api/v1/memory/purge-expired")
-    async def purge_expired_memories(request: Request):
-        principal = await resolve_principal(request)
-        if principal.role != "admin":
-            raise CoreError("ADMIN_REQUIRED", status=403)
-        purged = await memory_store.purge_expired()
-        return {"purged_count": purged}
-
     @app.post("/api/v1/memory/schedule-practice")
     async def create_practice_schedule(body: PracticeScheduleRequest, request: Request):
         principal = await resolve_principal(request)
         memory = await memory_store.memory_read(principal.owner_id)
-        result = await schedule_practice(
-            body,
-            memory=memory,
-            clock=clock,
-            owner_id=principal.owner_id,
-            sink=trace,
-        )
+        result = await schedule_practice(body, memory=memory, clock=clock)
         return result.model_dump(mode="json")

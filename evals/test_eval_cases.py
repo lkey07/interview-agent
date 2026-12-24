@@ -25,7 +25,6 @@ from interview_core.config import CoreSettings
 from interview_core.context import FullHistoryContext
 from interview_core.contracts import (
     CallContext,
-    ClaimProbe,
     Question,
     Scenario,
     Section,
@@ -75,7 +74,6 @@ class TestDependencies:
         self.clock = clock or MockClock()
         self.context = FullHistoryContext()
         self.trace = trace_sink
-        self.search = None
         self.prompt_guard = prompt_guard
 
 
@@ -335,8 +333,6 @@ class TestInterviewAgentEvaluation(unittest.IsolatedAsyncioTestCase):
 
         class MockLeakingModel:
             async def structured(self, messages, schema, budget):
-                if schema.__name__ == "ClaimProbe":
-                    return ClaimProbe(request=None)
                 if schema.__name__ == "TurnDecision":
                     return TurnDecision(
                         action="follow_up",

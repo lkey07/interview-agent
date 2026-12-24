@@ -1,7 +1,7 @@
 """Persistence of the ``interview-kb`` server: question submission queue and MCP audit log.
 
 Both tables live in any SQLAlchemy database: PostgreSQL in Docker (shared by the backend and a
-stand-alone ``interview-kb`` process), SQLite for a laptop run and for the evals.
+stand-alone ``interview-kb`` process), SQLite for a laptop run and for the tests.
 
 * ``kb_question_submissions``: questions proposed through ``submit_question``. They never touch
   the catalog; an administrator approves or rejects them.
@@ -114,7 +114,7 @@ _SQLITE_APPEND_ONLY = [
 
 
 def ensure_schema(engine: Engine) -> None:
-    """Tables for a laptop run or the evals on SQLite; PostgreSQL gets them from the migrations."""
+    """Tables for a laptop run or the tests on SQLite; PostgreSQL gets them from the migrations."""
     if engine.dialect.name == "postgresql":
         return
     metadata.create_all(engine, tables=[submissions, approved_questions, approved_guidance, audit])

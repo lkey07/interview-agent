@@ -24,7 +24,7 @@ from .llm import Budget
 from .privacy import Redactor
 from .prompting import prompt, structured
 from .quotes import locate_quote
-from .telemetry import record_event, span
+from .telemetry import span
 
 TIMEOUT_S = 50
 MAX_STEPS = 6
@@ -322,10 +322,6 @@ async def check_facts(state, questions, ctx, settings, dependencies) -> list[Fac
                             redact=dependencies.privacy.redact_text, max_steps=MAX_STEPS)
             checks = await _keep_proven(checker.checks, {question.question_id: question.text for question in asked},
                                         budget, settings, dependencies)
-    except Exception as exc:
-        await record_event('error', 'check_facts', session_id=ctx.session_id, run_id=ctx.run_id, status='error',
-                           error=getattr(exc, 'code', None) or type(exc).__name__, sink=getattr(dependencies, 'trace', None))
-    await record_event('step', 'fact_checks', session_id=ctx.session_id, run_id=ctx.run_id, details={
-        'verdicts': [check.verdict for check in checks], 'sources': [s.kind for check in checks for s in check.sources]},
-        sink=getattr(dependencies, 'trace', None))
+    except Exception:
+        pass  # The span keeps the reason; the grading goes on with what was proven before.
     return checks

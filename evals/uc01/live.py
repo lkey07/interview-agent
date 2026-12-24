@@ -30,8 +30,9 @@ for _path in (ROOT_DIR / "backend" / "src", ROOT_DIR):
     if str(_path) not in sys.path:
         sys.path.insert(0, str(_path))
 
-from evals.uc01.documents import read_docx_text
 from interview_app.adapters.rag.embedding import convert
+
+from evals.uc01.documents import read_docx_text
 from interview_core.config import CoreSettings
 from interview_core.contracts import (
     CompetencyDefinition,

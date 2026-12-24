@@ -13,15 +13,15 @@
 | `model` | Gọi Gemini để lập hồ sơ, chuẩn bị kịch bản và điều hành các lượt hỏi. |
 | `store` | Ghi state và kết quả idempotency vào PostgreSQL sau mỗi thao tác. |
 | `identity`, `privacy`, `clock` | Cấp token consent cho môi trường phát triển, cách ly chủ phiên và đo thời gian. |
-| `grader` | Tự đăng ký `BasicGrader` khi có `model`, trừ khi truyền adapter chấm điểm riêng. |
+| `grader` | Tự dựng `GradingCouncil` khi có `model`, trừ khi truyền adapter chấm điểm riêng. |
 
-Khi truyền `model` mà không truyền `grader` vào `create_application`, backend tự đăng ký `BasicGrader`. Grader chạy trong bước kết thúc phiên, chấm ba tiêu chí theo câu hỏi và tổng hợp điểm cùng dẫn chứng theo năng lực. Có thể truyền adapter `grader` riêng để thay rubric hoặc bộ chấm.
+Khi truyền `model` mà không truyền `grader` vào `create_application`, backend tự dựng `GradingCouncil`. Hội đồng chạy trong bước kết thúc phiên: ba grader chấm độc lập ba tiêu chí theo câu hỏi, moderator tổng hợp điểm cùng dẫn chứng theo năng lực. Có thể truyền adapter `grader` riêng để thay rubric hoặc bộ chấm.
 
 Gateway chuyển token HttpOnly thành `Authorization`, giữ `Idempotency-Key`, `expected_revision` và mã trạng thái của core. `GET /api/v1/capabilities` phản ánh adapter đã đăng ký, không thay thế health check của PostgreSQL hoặc Gemini. Core yêu cầu mọi POST phiên có `Idempotency-Key`; khi gặp revision conflict, client đọc lại phiên rồi gửi lại thao tác với revision mới.
 
 ## Mở rộng theo tiến độ nhóm
 
-Một module mới được lắp vào `build_app()` trong `backend/src/interview_app/runtime.py` bằng cách truyền adapter tương ứng cho `create_application(...)`. Adapter phải giữ hợp đồng trong `interview_core/ports.py`; không cần sửa route Gateway nếu API công khai không đổi. Các module chưa đăng ký không được mô phỏng bằng dữ liệu giả. Khi tích hợp grader riêng, truyền `grader=...` để thay `BasicGrader` mặc định.
+Một module mới được lắp vào `build_app()` trong `backend/src/interview_app/runtime.py` bằng cách truyền adapter tương ứng cho `create_application(...)`. Adapter phải giữ hợp đồng trong `interview_core/ports.py`; không cần sửa route Gateway nếu API công khai không đổi. Các module chưa đăng ký không được mô phỏng bằng dữ liệu giả. Khi tích hợp grader riêng, truyền `grader=...` để thay hội đồng mặc định.
 
 Ngân hàng câu hỏi có thể bổ sung qua adapter `KnowledgePort`. Vai trò hoặc cấp độ không có trong ngân hàng dùng khung hai chủ đề lấy từ JD (`unbanked_framework`). Số câu hỏi hiển thị từ `scenario_preview`, không lấy từ hằng số ở frontend. Cách soạn câu hỏi: [question-planning.md](question-planning.md).
 

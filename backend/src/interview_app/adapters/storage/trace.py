@@ -1,11 +1,8 @@
 """Persistent turn-trace sink: display metadata of each turn, readable while the turn runs.
 
 Every event is committed on its own connection and transaction, so it can be read while the
-turn is still running.
-
-Not to be confused with ``trace_store.PostgresTraceSink`` (table ``agent_traces``), which keeps
-one record per operation for usage accounting. This store holds the start/end span events the
-candidate's step list is built from.
+turn is still running: the candidate's step list is built from these start and end events. The
+monitoring page has its own records (``runs.RunStore``).
 """
 
 import asyncio

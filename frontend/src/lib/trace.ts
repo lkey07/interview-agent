@@ -7,7 +7,7 @@ import type {
   TraceType,
 } from '@/types/interview';
 
-const LABELS: Record<string, { running: Message; done: Message }> = {
+export const LABELS: Record<string, { running: Message; done: Message }> = {
   answer: { running: 'Đang xử lý câu trả lời…', done: 'Xử lý câu trả lời' },
   guard: { running: 'Đang kiểm tra câu trả lời…', done: 'Kiểm tra câu trả lời' },
   speech_to_text: {
@@ -15,18 +15,8 @@ const LABELS: Record<string, { running: Message; done: Message }> = {
     done: 'Chép giọng nói thành chữ',
   },
   read_story: { running: 'Đang nghe câu chuyện của bạn…', done: 'Đọc câu chuyện' },
-  compact_context: {
-    running: 'Đang chuẩn bị ngữ cảnh hội thoại…',
-    done: 'Chuẩn bị ngữ cảnh hội thoại',
-  },
-  compaction: { running: 'Đang tóm tắt phần hội thoại cũ…', done: 'Tóm tắt phần hội thoại cũ' },
   retrieve_context: { running: 'Đang truy xuất ngữ cảnh…', done: 'Truy xuất ngữ cảnh' },
   build_context: { running: 'Đang dựng lịch sử hội thoại…', done: 'Dựng lịch sử hội thoại' },
-  verify_claim: { running: 'Đang đối chiếu với CV/JD…', done: 'Đối chiếu với CV/JD' },
-  search_profile_evidence: {
-    running: 'Đang tìm bằng chứng trong CV/JD…',
-    done: 'Tìm bằng chứng trong CV/JD',
-  },
   decide: { running: 'Đang chọn bước tiếp theo…', done: 'Chọn bước tiếp theo' },
   // Agent loop: its graph nodes, its model call and the tools it may pick.
   agent_reason: { running: 'Đang cân nhắc cách xử lý…', done: 'Cân nhắc cách xử lý' },
@@ -37,7 +27,6 @@ const LABELS: Record<string, { running: Message; done: Message }> = {
   },
   finalize: { running: 'Đang chốt câu hỏi tiếp theo…', done: 'Chốt câu hỏi tiếp theo' },
   agent_model: { running: 'Đang suy luận…', done: 'Suy luận' },
-  search_cv_jd: { running: 'Đang tìm trong CV/JD…', done: 'Tìm trong CV/JD' },
   search_question_bank: {
     running: 'Đang tìm trong ngân hàng câu hỏi…',
     done: 'Tìm trong ngân hàng câu hỏi',
@@ -55,12 +44,8 @@ const LABELS: Record<string, { running: Message; done: Message }> = {
     running: 'Đang điều chỉnh kế hoạch phỏng vấn…',
     done: 'Điều chỉnh kế hoạch phỏng vấn',
   },
-  read_candidate_memory: { running: 'Đang đọc hồ sơ tiến bộ…', done: 'Đọc hồ sơ tiến bộ' },
-  ClaimProbe: { running: 'Đang phân tích câu trả lời…', done: 'Phân tích câu trả lời' },
-  ClaimCheck: { running: 'Đang kiểm chứng nhận định…', done: 'Kiểm chứng nhận định' },
   AnswerCheck: { running: 'Đang đọc lại câu trả lời…', done: 'Đọc lại câu trả lời' },
   TurnDecision: { running: 'Đang tạo câu hỏi tiếp theo…', done: 'Tạo câu hỏi tiếp theo' },
-  SoftCheckpointSchema: { running: 'Đang tóm tắt hội thoại…', done: 'Tóm tắt hội thoại' },
 };
 
 const FALLBACK: Record<TraceType, { running: Message; done: Message }> = {

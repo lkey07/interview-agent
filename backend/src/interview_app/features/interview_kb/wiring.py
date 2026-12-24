@@ -11,8 +11,8 @@ and ``INTERVIEW_KB_GRADER_TOKEN``.
 from __future__ import annotations
 
 import os
-from dataclasses import dataclass, field
-from typing import Any
+from dataclasses import dataclass
+from pathlib import Path
 
 from sqlalchemy import create_engine
 from sqlalchemy.engine import Engine
@@ -39,14 +39,13 @@ class KbRuntime:
     interviewer: McpKnowledgePort
     rubric_source: McpRubricSource
     transport: str
-    extra: dict[str, Any] = field(default_factory=dict)
 
 
 def default_engine() -> Engine:
     url = os.getenv("INTERVIEW_KB_DATABASE_URL", "").strip() or os.getenv("DATABASE_URL", "").strip()
     if not url:
-        os.makedirs("data", exist_ok=True)
-        url = "sqlite:///data/interview_kb.sqlite3"
+        # Not relative: desktop MCP clients start the server in a folder of their own.
+        url = f"sqlite:///{(Path(__file__).resolve().parents[5] / 'data' / 'interview_kb.sqlite3').as_posix()}"
     return create_engine(url, pool_pre_ping=True)
 
 
@@ -59,13 +58,13 @@ def build_service(*, catalog, knowledge, engine: Engine, guidance=None, rubrics=
     audit = AuditLog(engine)
     submissions = SubmissionQueue(engine)
     service = KnowledgeBankService(catalog, knowledge, guidance if guidance is not None else QuestionGuidance.from_env(),
-                                   submissions, approved=ApprovedQuestions(engine),
-                                   rubrics=rubrics if rubrics is not None else CompetencyRubrics.from_env())
+                                   submissions, ApprovedQuestions(engine),
+                                   rubrics if rubrics is not None else CompetencyRubrics.from_env())
     return service, audit, submissions
 
 
 def build_kb_runtime(*, knowledge, engine: Engine, catalog=None, guidance=None, rubrics=None,
-                     url: str | None = None, sink=None) -> KbRuntime:
+                     url: str | None = None) -> KbRuntime:
     """Agent-side wiring. ``knowledge`` is the backing KnowledgePort (pgvector in Docker)."""
     url = (url if url is not None else os.getenv(URL_ENV, "")).strip()
     registry, tokens = TokenRegistry.from_env(ephemeral_builtins=not url)
@@ -85,7 +84,7 @@ def build_kb_runtime(*, knowledge, engine: Engine, catalog=None, guidance=None, 
 
     def bound_server(env: str):
         identity = registry.resolve(tokens[env])
-        return build_kb_server(service, audit, bound=identity, transport="in-process", sink=sink)
+        return build_kb_server(service, audit, bound=identity, transport="in-process")
 
     return KbRuntime(
         service=service, audit=audit, submissions=submissions, registry=registry,

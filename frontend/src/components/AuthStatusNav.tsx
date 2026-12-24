@@ -25,8 +25,8 @@ type Props = {
   children?: ReactNode;
 };
 
-const adminLink: NavLink = { key: 'observability', href: '/observability', label: 'Giám sát' };
-// UC-11: hàng đợi duyệt câu hỏi và audit log của MCP server interview-kb.
+const adminLink: NavLink = { key: 'observability', href: '/observability', label: 'Theo dõi' };
+// Hàng đợi duyệt câu hỏi và audit log của MCP server interview-kb.
 const knowledgeLink: NavLink = {
   key: 'knowledge',
   href: '/admin/knowledge-base',

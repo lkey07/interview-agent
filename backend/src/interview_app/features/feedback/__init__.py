@@ -1,4 +1,4 @@
-"""Post-session practice feedback skill runner (interview-feedback, UC-09)."""
+"""Feedback on each answer after an interview, and reminders to practise."""
 
 from .schedule import PracticeScheduleRequest, PracticeScheduleResult, schedule_practice
 from .skill import (

@@ -1,5 +1,5 @@
 from contextlib import AbstractAsyncContextManager
-from typing import TYPE_CHECKING, Any, Protocol, TypeVar
+from typing import TYPE_CHECKING, Protocol, TypeVar
 
 from langchain_core.messages import BaseMessage
 from pydantic import BaseModel
@@ -11,7 +11,6 @@ from .contracts import (
     CoachPlan,
     CommandResult,
     CompetencyFramework,
-    EvidenceChunk,
     FeedbackRequest,
     GradeRequest,
     GradingOutcome,
@@ -23,7 +22,6 @@ from .contracts import (
     ReferencePassage,
     SessionState,
     SourceBundle,
-    SourceScope,
 )
 from .prompt_guard import PromptGuardResult
 
@@ -47,10 +45,6 @@ class ReadmePort(Protocol):
     # the session's CV. focus: competency_id -> search text (see KnowledgePort.search_questions).
     async def select_readme(self, ctx: CallContext, cv_id: str,
                             focus: dict[str, str]) -> ReadmeSelection: ...
-
-
-class ProfileSearchPort(Protocol):
-    async def search(self, ctx: CallContext, scope: SourceScope, query: str, limit: int) -> list[EvidenceChunk]: ...
 
 
 class CodePort(Protocol):
@@ -79,7 +73,6 @@ class KnowledgePort(Protocol):
 
 class GradingPort(Protocol):
     async def grade(self, ctx: CallContext, request: GradeRequest) -> GradingOutcome: ...
-    async def get_result(self, ctx: CallContext, job_id: str) -> GradingOutcome: ...
 
 
 class MemoryPort(Protocol):
@@ -122,10 +115,6 @@ class PromptGuardPort(Protocol):
     async def check(self, text: str) -> PromptGuardResult: ...
 
 
-class IdentityProvider(Protocol):
-    async def resolve(self, bearer_token: str) -> Principal: ...
-
-
 class Clock(Protocol):
     def now(self) -> float: ...
 
@@ -135,20 +124,26 @@ class ModelPort(Protocol):
     async def count_tokens(self, messages: list[BaseMessage]) -> int: ...
 
 
-class ToolCallingModelPort(ModelPort, Protocol):
-    async def invoke_tools(self, messages: list[BaseMessage], tools: list[Any], budget) -> BaseMessage: ...
-
-
 class ContextPort(Protocol):
     async def build(self, state: SessionState, ctx: CallContext, budget) -> list[BaseMessage]: ...
 
 
+class RunStore(Protocol):
+    """Keeps the runs of the monitoring page (observability.Run)."""
+    async def save(self, owner_id: str, session_id: str, run) -> None: ...
+    async def overview(self, days: int, offset_min: int) -> dict: ...
+    async def page(self, days: int, offset_min: int, *, show: str, action: str | None, session_id: str | None,
+                   page: int) -> dict: ...
+    async def get(self, run_id: int) -> dict | None: ...
+
+
 class TraceSink(Protocol):
+    """Gets the start and the end of every span of a turn while it runs."""
     async def emit(self, event) -> None: ...
 
 
 class TraceReader(Protocol):
-    """Optional capability of a turn-trace sink: read back one turn's display events by cursor.
+    """Optional capability of such a sink: read back one turn's display events by cursor.
 
     A sink that stores events should also offer ``async delete_owner(owner_id)``, called when
     the account is deleted.

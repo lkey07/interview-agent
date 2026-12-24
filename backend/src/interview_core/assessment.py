@@ -35,7 +35,7 @@ from .practice import with_hint_penalty
 from .privacy import Redactor
 from .stories import check_stories, own_story
 from .story_topics import is_story_topic, story_signals
-from .telemetry import trace_tool
+from .telemetry import span
 
 
 def _unique_phrases(items) -> list[str]:
@@ -273,14 +273,13 @@ async def grade_again(state, question_id: str, answer: Turn, ctx, budget, settin
     # Its own story_parts: what was told in the interview says nothing about this answer.
     alone = SimpleNamespace(transcript=transcript, config=state.config, story_parts={})
     check = check_stories if state.config.kind == 'behavioral' else check_parts
-    coverage = await check(alone, [question], ctx, settings, dependencies)
+    coverage = await check(alone, [question], settings, dependencies)
     request = GradeRequest(questions=[question], competency_ids=[question.competency_id], transcript=transcript,
                            language=state.config.language, kind=state.config.kind, role=state.config.role,
                            level=state.config.level, competency_descriptions=state.scenario_topics,
                            part_coverage=coverage)
     request = GradeRequest.model_validate(await redactor.structure(request.model_dump()))
-    async with trace_tool('grade_answer_again', session_id=ctx.session_id, run_id=ctx.run_id,
-                          sink=getattr(dependencies, 'trace', None)):
+    async with span('tool_call', 'grade_answer_again'):
         outcome = GradingOutcome.model_validate(await external(dependencies.grader.grade(ctx, request), budget))
     evaluation = next((item for item in outcome.question_evaluations if item.question_id == question_id), None)
     if outcome.status != 'ready' or evaluation is None or evaluation.status != 'scored':
@@ -300,18 +299,17 @@ class AssessmentService:
         behavioral = state.config.kind == 'behavioral'
         if state.fact_checks is None and behavioral:
             # Nobody can look up what happened to the candidate.
-            state.fact_checks, state.part_coverage = [], await check_stories(state, questions, ctx, self.settings, self.d)
+            state.fact_checks, state.part_coverage = [], await check_stories(state, questions, self.settings, self.d)
         elif state.fact_checks is None:
             state.fact_checks, state.part_coverage = await asyncio.gather(
                 check_facts(state, questions, ctx, self.settings, self.d),
-                check_parts(state, questions, ctx, self.settings, self.d))
+                check_parts(state, questions, self.settings, self.d))
         competencies = {q.competency_id for q in questions}
         request = GradeRequest(questions=questions, competency_ids=sorted(competencies),
                                transcript=state.transcript, language=state.config.language, kind=state.config.kind,
                                role=state.config.role, level=state.config.level,
                                competency_descriptions=state.scenario_topics,
-                               claim_checks=state.claim_checks, fact_checks=state.fact_checks,
-                               part_coverage=state.part_coverage or [])
+                               fact_checks=state.fact_checks, part_coverage=state.part_coverage or [])
         request = GradeRequest.model_validate(await redactor.structure(request.model_dump()))
         mapping = {q.question_id: q.competency_id for q in questions}
         answers_by_question = {
@@ -328,24 +326,12 @@ class AssessmentService:
         else:
             budget.tool_execution()
             try:
-                tool = 'get_grading_result' if state.grading_job_id else 'grade_interview'
-                async with trace_tool(tool, session_id=ctx.session_id, run_id=ctx.run_id,
-                                      sink=getattr(self.d, 'trace', None)):
-                    if state.grading_job_id:
-                        raw = await external(self.d.grader.get_result(ctx, state.grading_job_id), budget)
-                    else:
-                        raw = await external(self.d.grader.grade(ctx, request), budget)
-                outcome = GradingOutcome.model_validate(raw)
-                if state.grading_job_id and outcome.job_id and state.grading_job_id != outcome.job_id:
-                    raise CoreError('GRADING_JOB_MISMATCH', status=502)
+                async with span('tool_call', 'grade_interview'):
+                    outcome = await external(self.d.grader.grade(ctx, request), budget)
                 outcome = GradingOutcome.model_validate(await redactor.structure(outcome.model_dump()))
             except CoreError as exc:
                 if not exc.retryable:
                     raise
-                state.warnings = ['GRADING_PENDING']
-                return 202
-            if outcome.status == 'pending':
-                state.grading_job_id = outcome.job_id
                 state.warnings = ['GRADING_PENDING']
                 return 202
             if outcome.status == 'unavailable' and outcome.retryable:
@@ -410,9 +396,8 @@ class AssessmentService:
                 competency_descriptions=state.scenario_topics,
             )
             try:
-                practice_feedback = await external(
-                    feedback_port.generate_feedback(ctx, feedback_req), budget,
-                )
+                async with span('step', 'write_feedback'):
+                    practice_feedback = await external(feedback_port.generate_feedback(ctx, feedback_req), budget)
             except Exception:
                 warnings.append('PRACTICE_FEEDBACK_UNAVAILABLE')
         for item in practice_feedback.question_feedbacks if practice_feedback else []:
@@ -442,7 +427,7 @@ class AssessmentService:
             state.report.summary = final_conclusion(conclusion, state.config.language)
 
         if outcome.status == 'ready':
-            await self._remember(state, ctx, budget, warnings)
+            await self._remember(state, budget, warnings)
         state.status, state.warnings = 'COMPLETED', warnings
         return 200
 
@@ -466,11 +451,11 @@ class AssessmentService:
         ).model_dump()))
         warnings = list(grading.warnings)
         if grading.status == 'scored':
-            await self._remember(state, ctx, budget, warnings)
+            await self._remember(state, budget, warnings)
         state.status, state.warnings = 'COMPLETED', warnings
         return 200
 
-    async def _remember(self, state, ctx, budget, warnings: list[str]) -> None:
+    async def _remember(self, state, budget, warnings: list[str]) -> None:
         """Add the graded interview to the candidate's long-term memory."""
         memory_port = getattr(self.d, 'memory', None)
         if memory_port is None:
@@ -509,7 +494,7 @@ class AssessmentService:
             # The plan steers the next technical interview; an empty one leaves it as it is.
             plan_text = '' if state.config.kind != 'technical' else '\n'.join(plan_parts)
             try:
-                async with trace_tool('memory_read', session_id=ctx.session_id, run_id=ctx.run_id, sink=self.d.trace):
+                async with span('tool_call', 'memory_read'):
                     existing_mem = await external(memory_port.memory_read(state.owner_id), budget)
                 updated_mem = merge_session_into_memory(
                     existing_mem,
@@ -519,7 +504,7 @@ class AssessmentService:
                     now_ts=now_ts,
                     job_target=_job_target(state, session_rec.date),
                 )
-                async with trace_tool('memory_write', session_id=ctx.session_id, run_id=ctx.run_id, sink=self.d.trace):
+                async with span('tool_call', 'memory_write'):
                     await external(memory_port.memory_write(state.owner_id, updated_mem), budget)
             except Exception:
                 warnings.append('MEMORY_WRITE_FAILED')

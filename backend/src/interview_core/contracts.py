@@ -78,10 +78,7 @@ class SourceDocument(Contract):
 
 
 class SourceBundle(Contract):
-    status: Literal['ready', 'pending', 'unavailable']
-    documents: list[SourceDocument] = Field(default_factory=list)
-    code: str | None = None
-    retryable: bool = False
+    documents: list[SourceDocument]
 
 
 class ReferencePassage(Contract):
@@ -510,24 +507,6 @@ class Evidence(Contract):
     quote: str = Field(min_length=1)
 
 
-class ClaimRequest(Contract):
-    claim: str = Field(min_length=1)
-    turn_id: str
-    query: str = Field(min_length=1)
-
-
-class ClaimProbe(Contract):
-    request: ClaimRequest | None = None
-
-
-class ClaimCheck(Contract):
-    claim: str
-    turn_id: str
-    status: Literal['supported', 'contradicted', 'insufficient_evidence']
-    evidence: list[SourceRef | Evidence] = Field(default_factory=list)
-    reason: str = Field(min_length=1)
-
-
 class FactSource(Contract):
     """Where a fact check comes from: official documentation, the candidate's code or a script that ran."""
     kind: Literal['docs', 'code', 'run']
@@ -583,8 +562,6 @@ class GradeRequest(Contract):
     role: str = 'Software role'
     level: Level = 'junior'
     competency_descriptions: dict[str, str] = Field(default_factory=dict)
-    # Results of checking the candidate's self-reported claims against the CV/JD.
-    claim_checks: list[ClaimCheck] = Field(default_factory=list)
     # Technical statements verified against documentation, code or a run.
     fact_checks: list[FactCheck] = Field(default_factory=list)
     part_coverage: list[PartCoverage] = Field(default_factory=list)
@@ -631,7 +608,7 @@ class CompetencyScore(Contract):
     rubric_version: str | None = None
     rubric_level_matched: str | None = None
     confidence: float = Field(default=0, ge=0, le=1)
-    # Expected points the answers cover / leave out (UC-05 schema).
+    # Expected points the answers cover / leave out.
     signals_found: list[str] = Field(default_factory=list)
     signals_missing: list[str] = Field(default_factory=list)
     # Set by the grading council when graders still disagree by >= 2 after justification.
@@ -655,7 +632,7 @@ class PublicFeedbackItem(Contract):
 
 
 class CouncilGraderInfo(Contract):
-    """One member of the grading council (UC-06)."""
+    """One member of the grading council."""
     grader_id: str
     role: str
     status: Literal['ok', 'invalid_output', 'unavailable']
@@ -750,20 +727,13 @@ class CouncilSummary(Contract):
 
 
 class GradingOutcome(Contract):
-    status: Literal['ready', 'pending', 'unavailable']
+    status: Literal['ready', 'unavailable']
     scores: list[CompetencyScore] = Field(default_factory=list)
     question_evaluations: list[QuestionEvaluation] = Field(default_factory=list)
-    job_id: str | None = None
     code: str | None = None
     retryable: bool = False
     public_feedback: list[PublicFeedbackItem] = Field(default_factory=list)
     council: CouncilSummary | None = None
-
-    @model_validator(mode='after')
-    def pending_job(self):
-        if self.status == 'pending' and not self.job_id:
-            raise ValueError('pending requires job id')
-        return self
 
 
 class PublicScore(Contract):
@@ -1116,93 +1086,10 @@ class ProgressDashboard(Contract):
     readiness: list[JobReadiness] = Field(default_factory=list)
 
 
-class CoveredCompetency(Contract):
-    competency_id: str = Field(..., min_length=1)
-    question_ids: list[str] = Field(default_factory=list)
-    coverage: str = Field(default='partial')
-    notes: str = Field(default='')
-
-
-class OpenItem(Contract):
-    question_id: str = Field(..., min_length=1)
-    follow_ups_used: int = Field(default=0, ge=0)
-    pending_point: str = Field(default='')
-
-
-class Constraints(Contract):
-    time_left_s: int = Field(default=3600, ge=0)
-    language: str = Field(default='vi')
-    candidate_notes: list[str] = Field(default_factory=list)
-
-
-class NextAction(Contract):
-    action: str = Field(..., min_length=1)
-    competency_id: str = Field(..., min_length=1)
-    goal: str = Field(..., min_length=1)
-
-
-class OpenRisk(Contract):
-    type: str = Field(..., min_length=1)
-    turn_id: int | str
-
-
-class CompactionMeta(Contract):
-    version: int = Field(default=1, ge=1)
-    compacted_up_to_turn: int = Field(default=0, ge=0)
-
-
-class SoftCheckpointSchema(Contract):
-    goal: str = Field(default='')
-    covered: list[CoveredCompetency] = Field(default_factory=list)
-    open_item: OpenItem | None = None
-    constraints: Constraints | None = None
-    next_action: NextAction | None = None
-    open_risks: list[OpenRisk] = Field(default_factory=list)
-    evidence_refs: list[str] = Field(default_factory=list)
-
-
-class CompactionCheckpoint(Contract):
-    meta: CompactionMeta = Field(default_factory=CompactionMeta)
-    goal: str = Field(default='')
-    covered: list[CoveredCompetency] = Field(default_factory=list)
-    open_item: OpenItem | None = None
-    constraints: Constraints | None = None
-    do_not_repeat: list[str] = Field(default_factory=list)
-    next_action: NextAction | None = None
-    open_risks: list[OpenRisk] = Field(default_factory=list)
-    evidence_refs: list[str] = Field(default_factory=list)
-
-
-def validate_checkpoint_5_sections(cp: CompactionCheckpoint) -> tuple[bool, list[str]]:
-    errors: list[str] = []
-    if not cp.goal or not cp.goal.strip():
-        errors.append("Missing section 1: 'goal' must be non-empty.")
-    if cp.covered is None or len(cp.covered) == 0:
-        errors.append("Missing section 2: 'covered' competencies must not be empty.")
-    if cp.open_item is None and not cp.covered:
-        errors.append("Missing section 3: 'open_item' must be provided when no competency is covered.")
-    if cp.constraints is None or not cp.constraints.language:
-        errors.append("Missing section 4: 'constraints' must include valid language and time_left_s.")
-    if (
-        cp.next_action is None
-        or not cp.next_action.action.strip()
-        or not cp.next_action.competency_id.strip()
-        or not cp.next_action.goal.strip()
-    ):
-        errors.append("Missing section 5: 'next_action' must include action, competency_id, and goal.")
-    return len(errors) == 0, errors
-
-
-class ApiLogEntry(Contract):
-    turn: int = 0
-    action: str = ''
-    kind: str = 'step'
-    name: str = ''
-    status: Literal['ok', 'error'] = 'ok'
-    duration_ms: float = 0.0
-    input_tokens: int = 0
-    output_tokens: int = 0
-    timestamp: str = ''
+_REMOVED_FIELDS = frozenset({
+    'coding_paused', 'coding_deadline', 'coding_paused_at', 'claim_checks', 'checkpoint', 'last_compacted_turn',
+    'current_context_tokens', 'previous_competency_id', 'api_call_count', 'total_input_tokens', 'total_output_tokens',
+    'api_logs', 'grading_job_id'})
 
 
 class SessionState(Contract):
@@ -1218,7 +1105,6 @@ class SessionState(Contract):
     scenario_topics: dict[str, str] = Field(default_factory=dict)
     approved_scenario_digest: str | None = None
     transcript: list[Turn] = Field(default_factory=list)
-    claim_checks: list[ClaimCheck] = Field(default_factory=list)
     question_index: int = -1
     followup_count: int = 0
     clarifications: int = 0
@@ -1228,18 +1114,9 @@ class SessionState(Contract):
     section_started_seconds: float = 0
     pending_question: str | None = None
     warnings: list[str] = Field(default_factory=list)
-    grading_job_id: str | None = None
     grading_operation_id: str | None = None
     report: FeedbackReport | None = None
     last_decision: TurnDecision | None = None
-    checkpoint: CompactionCheckpoint | None = None
-    last_compacted_turn: int = 0
-    current_context_tokens: int = 0
-    previous_competency_id: str | None = None
-    api_call_count: int = 0
-    total_input_tokens: int = 0
-    total_output_tokens: int = 0
-    api_logs: list[ApiLogEntry] = Field(default_factory=list)
     memory_weak_competencies: list[str] = Field(default_factory=list)
     # The interviewer's live plan (interview_core.plan). Empty plan = the approved scenario order.
     plan: list[str] = Field(default_factory=list)
@@ -1286,11 +1163,11 @@ class SessionState(Contract):
     @model_validator(mode='before')
     @classmethod
     def _forget_removed_fields(cls, data):
-        """Sessions saved while a coding part followed the interview still carry its clock."""
+        """What older sessions still carry: the clock of a coding part, checks of claims against the CV, summaries
+        of long conversations, a log of model calls and the number of a grading job."""
         if not isinstance(data, dict):
             return data
-        return {key: value for key, value in data.items()
-                if key not in ('coding_paused', 'coding_deadline', 'coding_paused_at')}
+        return {key: value for key, value in data.items() if key not in _REMOVED_FIELDS}
 
 
 class ScenarioPreviewSection(Contract):
@@ -1307,25 +1184,6 @@ class ScenarioPreview(Contract):
     focused_weak_competencies: list[str] = Field(default_factory=list)
     # Repositories whose code the investigator read and found something to ask about.
     code_repositories: list[str] = Field(default_factory=list)
-
-
-class ContextStatusView(Contract):
-    current_tokens: int = 0
-    max_tokens: int = 4000
-    utilization_pct: float = 0.0
-    is_compacted: bool = False
-    checkpoint_version: int = 0
-    compacted_turn: int = 0
-    covered_competencies: list[str] = Field(default_factory=list)
-    threshold_tokens: int = 0
-    uncompacted_turns: int = 0
-    max_uncompacted_turns: int = 20
-    keep_last_n_turns: int = 4
-    api_call_count: int = 0
-    total_input_tokens: int = 0
-    total_output_tokens: int = 0
-    checkpoint: CompactionCheckpoint | None = None
-    api_logs: list[ApiLogEntry] = Field(default_factory=list)
 
 
 class Citation(Contract):
@@ -1355,7 +1213,6 @@ class SessionView(Contract):
     action: str | None = None
     reason: str | None = None
     scenario_preview: ScenarioPreview | None = None
-    context_status: ContextStatusView | None = None
     citations: list[Citation] = Field(default_factory=list)
     transcript: list[Turn] = Field(default_factory=list)
     plan_change_count: int = 0

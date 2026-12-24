@@ -143,8 +143,9 @@ def test_every_question_can_be_kept_in_mind_and_is_asked_once():
 def test_graders_know_what_a_good_answer_to_each_question_says():
     assert names(row for row in BANK if not 2 <= len(row['expected_signals']) <= 5) == []
     assert names(row for row in BANK if not row['follow_up_hints']) == []
-    gold = json.loads((DEFAULT_DIR.parents[1] / 'evals/uc06/data/scored_answers.json').read_text(encoding='utf-8'))
-    assert {item['question_id'] for item in gold['items']} <= {row['question_id'] for row in BANK}
+    scored = json.loads((DEFAULT_DIR.parents[1] / 'evals/grading/answers.json').read_text(encoding='utf-8'))['answers']
+    assert {item['question_id'] for item in scored} <= {row['question_id'] for row in BANK}
+    assert {item['competency_id'] for item in scored} <= set(CATALOG.competencies)
 
 
 def test_every_competency_has_a_name_in_both_languages():
@@ -283,7 +284,7 @@ def test_council_reads_the_reference_answer_from_the_bank():
     from interview_app.main import build_grader
     from interview_core.config import CoreSettings
 
-    council = build_grader(Mock(), CoreSettings(), 'council')
+    council = build_grader(Mock(), CoreSettings())
     assert council.reference_answers('Q_00113') == council.reference_answers('Q_00113-VI') != ''
 
 
@@ -333,3 +334,45 @@ def test_question_signals_store_with_uc02_v2_and_public_vector_store(tmp_path, c
         language="en",
     )
     assert len(fallback) == 3 and "Distributed caching" in fallback[0]
+
+
+def test_catalog_search_adds_the_focus_text_to_the_competency_query():
+    from interview_app.adapters.rag.question_bank import VectorKnowledgePort
+    from interview_app.features.knowledge.catalog import (
+        CatalogCompetency,
+        CatalogQuestion,
+        KnowledgeCatalog,
+    )
+
+    catalog = KnowledgeCatalog("test-v1", [CatalogCompetency(
+        competency_id="BEJ-API", level="junior", title="API design", description="Design and validate REST APIs.",
+        role="Backend Engineer")], [CatalogQuestion(
+            question_id=f"BEJ-API-{i}", competency_id="BEJ-API", level="junior", language="en",
+            text=f"Synthetic API question {i}.", bank_version="test-v1",
+            role="Backend Engineer", difficulty="easy") for i in range(1, 5)])
+
+    class _Store:
+        collection_name = "test"
+
+        def __init__(self):
+            self.docs, self.queries = {}, []
+
+        def get_by_ids(self, ids):
+            return [self.docs[i] for i in ids if i in self.docs]
+
+        def add_documents(self, docs, ids):
+            self.docs.update(zip(ids, docs))
+
+        def similarity_search(self, query, *, k, filter):
+            self.queries.append(query)
+            allowed = filter["question_id"]["$in"]
+            return [d for d in self.docs.values()
+                    if d.metadata.get("question_id") in allowed and d.metadata["language"] == filter["language"]][:k]
+
+    store = _Store()
+    port = VectorKnowledgePort(store, catalog)
+    focus = "Backend Engineer junior Thiết kế REST API cho hệ thống đặt vé"
+    rows = asyncio.run(port.search_questions(None, ["BEJ-API"], "junior", "en", 3, focus={"BEJ-API": focus}))
+    assert len(rows) == 3 and store.queries[-1].endswith(focus)
+    asyncio.run(port.search_questions(None, ["BEJ-API"], "junior", "en", 3))
+    assert focus not in store.queries[-1]

@@ -21,7 +21,6 @@ type Props = {
   targetRole: string;
   weakCompetencies: string[];
   improvementPlan: string;
-  sessionId?: string;
   defaultCollapsed?: boolean;
 };
 
@@ -59,7 +58,6 @@ export function PracticeSchedulerCard({
   targetRole,
   weakCompetencies,
   improvementPlan,
-  sessionId,
   defaultCollapsed = false,
 }: Props) {
   const t = useT();
@@ -145,7 +143,6 @@ export function PracticeSchedulerCard({
           reminder_minutes: reminderMinutes,
           focus_competencies: focusList,
           notes: notes.trim(),
-          session_id: sessionId ?? null,
           approved: true,
         }),
       });

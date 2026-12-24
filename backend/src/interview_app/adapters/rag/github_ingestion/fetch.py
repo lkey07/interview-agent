@@ -68,7 +68,7 @@ class GitHubReadmeClient:
     def _get(self, path: str, *, missing_code: str, kind: type = dict):
         headers = {
             "Accept": "application/vnd.github+json",
-            "User-Agent": "nhom-14-readme-ingestion",
+            "User-Agent": "interview-agent",
             "X-GitHub-Api-Version": "2022-11-28",
         }
         if self.token:
@@ -170,7 +170,7 @@ class GitHubReadmeClient:
         url = (f"https://github.com/{quote(repo.owner)}/{quote(repo.name)}.git/info/refs"
                "?service=git-upload-pack")
         # github.com serves the smart protocol to git clients.
-        refs = self.download(url, user_agent="git/2.43.0 (nhom-14-readme-ingestion)", limit=MAX_REFS_BYTES)
+        refs = self.download(url, user_agent="git/2.43.0 (interview-agent)", limit=MAX_REFS_BYTES)
         if refs is None:
             raise ReadmeFetchError("REPOSITORY_UNAVAILABLE", "Repo không tồn tại hoặc không công khai.")
         match = _HEAD_REF.search(refs[:MAX_REFS_BYTES])
@@ -182,7 +182,7 @@ class GitHubReadmeClient:
         commit_sha = self.head_commit(repo)
         base = f"https://raw.githubusercontent.com/{quote(repo.owner)}/{quote(repo.name)}/{commit_sha}/"
         for name in README_NAMES:
-            raw = self.download(base + quote(name), user_agent="nhom-14-readme-ingestion",
+            raw = self.download(base + quote(name), user_agent="interview-agent",
                                  limit=MAX_README_BYTES)
             if raw is not None:
                 return FetchedReadme(repo=repo, path=name, commit_sha=commit_sha, markdown=_decode(raw))

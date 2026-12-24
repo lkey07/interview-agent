@@ -9,6 +9,9 @@ const errors = {
   ACCOUNT_LOCKED:
     'The account is locked for a while after too many wrong passwords. Try again in 15 minutes.',
   ADAPTER_UNAVAILABLE: 'This part of the system is not available right now.',
+  ADMIN_REQUIRED: 'Only an administrator can open this page.',
+  ANSWER_BLOCKED:
+    'The answer contains instructions for an AI, so it was not graded. Please answer the question.',
   APP_LIMIT_REACHED:
     'The system has used its AI budget for the last 24 hours. Interviews already open can be continued.',
   AUDIO_TOO_LARGE: 'The recording is too long. Split your answer into shorter parts.',
@@ -18,17 +21,17 @@ const errors = {
   CONTEXT_BUDGET_EXCEEDED: 'Your documents are too long for the AI. Please shorten them.',
   DEADLINE_EXCEEDED: 'This took too long. Please try again.',
   DEPENDENCY_TIMEOUT: 'This took too long. Please try again.',
-  DOCUMENT_INGESTION_FAILED: 'The documents could not be read. Please try again.',
+  DEPENDENCY_UNAVAILABLE: 'A service did not respond. Please try again in a few minutes.',
+  DOCUMENT_INGESTION_FAILED: 'The CV and the job description could not be saved. Please try again.',
   DOCUMENT_TEXT_UNAVAILABLE:
-    'No text was found in the document. Use a file whose text can be selected.',
+    'No text could be read from the file. Use a file without a password whose text can be selected.',
   EMAIL_ALREADY_REGISTERED: 'This email already has an account.',
   EMAIL_DELIVERY_FAILED: 'The email could not be sent right now. Please try again later.',
   EMAIL_NOT_VERIFIED: 'This email is not verified yet. Enter the code we sent.',
   EXERCISE_CLOSED: 'This exercise is finished or has no tries left.',
   EXERCISE_NOT_FOUND: 'This exercise is no longer in your plan. Reload the page.',
-  EXPLANATION_ALREADY_SAVED: 'Your explanation is already recorded.',
-  FRAMEWORK_UNAVAILABLE: 'This role or level is not supported yet.',
-  GEMINI_CONFIG_REQUIRED: 'The AI service is not configured.',
+  GEMINI_CONFIG_REQUIRED: 'The AI service is not configured (LLM_API_KEY).',
+  GRADING_UNAVAILABLE: 'The AI could not grade this answer. Please try again in a few minutes.',
   HINT_LIMIT_REACHED: 'No hints left for this question.',
   INTERNAL_ERROR: 'Something went wrong on the server. Please try again.',
   INVALID_AUDIO: 'The recording could not be read. Please speak again.',
@@ -40,24 +43,27 @@ const errors = {
   INVALID_OTP_FORMAT: 'The code has exactly 6 digits.',
   INVALID_PROFILE_EVIDENCE:
     'The AI could not link its analysis to your documents. Try again; if it keeps happening, check that the text of the file can be selected and copied.',
+  INVALID_SPEECH_TEXT: 'There is nothing to read aloud.',
   INVALID_TRANSITION:
     'This is not possible in the current state of the interview. Reload the page.',
   JD_REQUIRED: 'Please add the job description.',
-  MEMORY_CV_CONTENT_FORBIDDEN: 'The note must not contain text copied from your CV.',
   MEMORY_PII_DETECTED: 'The note must not contain personal details.',
   MODEL_UNAVAILABLE: 'The AI is overloaded or has no quota left. Please try again later.',
   OTP_COOLDOWN: 'Please wait before asking for another code.',
   OTP_EXPIRED: 'The code has expired. Ask for a new one.',
   OTP_MAX_ATTEMPTS: 'The code was entered wrongly more than 5 times. Ask for a new one.',
   OTP_RATE_LIMITED: 'Too many codes were requested in the last hour. Please try again later.',
-  PROBLEM_ALREADY_SUBMITTED: 'This task has already been submitted.',
   QUESTION_BANK_UNAVAILABLE: 'The question bank is not available right now. Please try again.',
-  RESUME_LINK_EXPIRED: 'This link has expired (after 24 hours).',
-  RESUME_LINK_FORBIDDEN: 'This link does not belong to your account.',
-  RESUME_LINK_INVALID: 'This link is not valid.',
+  QUESTION_CONFLICT: 'The interview has moved on to another question. Reload the page.',
+  RETRY_LIMIT_REACHED:
+    'You have answered this question again 3 times. Practise more, then take a new interview.',
   REVISION_CONFLICT: 'The interview was changed in another tab. Reload the page.',
   SANDBOX_BUSY: 'The code runner is busy, so this try was not counted. Please try again.',
   SESSION_NOT_FOUND: 'This interview does not exist or belongs to another account.',
+  SOURCE_CONTEXT_TOO_LARGE:
+    'Your documents are too long for the AI. Please shorten them and upload them again.',
+  SOURCE_UNAVAILABLE:
+    'The uploaded CV or job description is no longer there. Please upload them again.',
   SPEECH_CONSENT_REQUIRED: 'You did not allow spoken answers for this session. Please type them.',
   SPEECH_LANGUAGE_UNSUPPORTED: 'The speech service does not support the language of this session.',
   SPEECH_RATE_LIMITED:

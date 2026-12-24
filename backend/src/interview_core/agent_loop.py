@@ -38,14 +38,14 @@ async def run_agent(model, messages: list, tools: list[StructuredTool],
 
     async def run(call: dict) -> tuple[ToolMessage, bool]:
         name, finished = call.get('name', ''), False
-        async with span('tool_call', name if name in known else 'unknown_tool') as handle:
+        async with span('tool_call', name if name in known else 'unknown_tool') as step:
             try:
                 budget.tool_execution()
                 if name not in known:
                     raise InvalidToolUse(f'Unknown tool {name}.')
                 output, finished = await use(name, call.get('args') or {})
             except (InvalidToolUse, ValidationError) as exc:
-                handle.fail('INVALID_TOOL_USE')
+                step.error = 'INVALID_TOOL_USE'
                 output = {'error': str(exc)[:1_500]}
         content = await redact(json.dumps(output, ensure_ascii=False)[:MAX_TOOL_CHARS])
         return ToolMessage(tool_call_id=call.get('id') or str(uuid4()), content=content), finished

@@ -33,7 +33,6 @@ from interview_core.config import CoreSettings
 from interview_core.context import FullHistoryContext
 from interview_core.contracts import (
     CallContext,
-    ClaimProbe,
     CommandResult,
     Question,
     Scenario,
@@ -46,25 +45,30 @@ from interview_core.contracts import (
 from interview_core.errors import CoreError
 from interview_core.llm import Budget, LLMClient, external
 from interview_core.telemetry import (
-    MemoryTraceSink,
     SpanEvent,
+    collect_events,
     sanitize_event,
-    set_active_sink,
     span,
-    start_event_collection,
-    stop_event_collection,
     trace_scope,
-    trace_tool,
 )
 
 ANSWER = "SECRET-ANSWER-12345 em dùng PostgreSQL"
 QUESTIONS = ("Q-01", "Q-02", "Q-03", "Q-04")
+CTX = CallContext(owner_id="o", session_id="s", run_id="r", operation_id="op-1", turn_id="t-1")
+
+
+class Shown:
+    """A sink that keeps what it gets."""
+
+    def __init__(self):
+        self.events = []
+
+    async def emit(self, event):
+        self.events.append(event)
 
 
 class FakeModel:
     async def structured(self, messages, schema, budget):
-        if schema is ClaimProbe:
-            return ClaimProbe(request=None)
         return TurnDecision(action="next_question", reason="Continue", utterance="Câu tiếp?",
                             question_id="Q-02", competency_id="backend")
 
@@ -147,15 +151,13 @@ class MemorySessionStore:
 class Harness:
     def __init__(self, tmp_path, *, context=None, trace="sql", settings=None, raise_app_exceptions=True,
                  model=None, store=None, **app_options):
-        set_active_sink(None)
         self.identity = LocalIdentity()
         self.store = store or MemorySessionStore()
         self.engine = create_engine(f"sqlite:///{tmp_path / 'trace.sqlite3'}")
         self.trace = SqlTraceStore(self.engine) if trace == "sql" else trace
-        self.usage = MemoryTraceSink()  # dev's usage/observability channel
         self.app = create_application(
             store=self.store, identity=self.identity, model=model or FakeModel(), context=context,
-            trace=self.usage, turn_trace=self.trace,
+            turn_trace=self.trace,
             settings=settings or CoreSettings(mode="demo", timeout=20), **app_options,
         )
         self.transport = httpx.ASGITransport(app=self.app, raise_app_exceptions=raise_app_exceptions)
@@ -241,7 +243,7 @@ def test_step_name_is_readable_before_post_returns_and_trace_reopens_after(tmp_p
             assert {e["status"] for e in full} == {"ok"}, "every span ended"
             names = [e["name"] for e in full]
             assert names[0] == "answer"
-            for step in ("guard", "compact_context", "retrieve_context", "agent_reason", "fallback_decide", "finalize"):
+            for step in ("guard", "build_context", "retrieve_context", "agent_reason", "fallback_decide", "finalize"):
                 assert step in names
             assert {e["type"] for e in full} <= {"tool", "model", "workflow"}
             assert all(e["duration_ms"] >= 0 for e in full)
@@ -300,7 +302,7 @@ def test_timeout_marks_open_steps_as_timeout(tmp_path):
             assert response.status_code == 503 and response.json()["code"] == "DEPENDENCY_TIMEOUT"
             steps = {e["name"]: e for e in folded((await h.read(client, auth, "s-1", "turn-1")).json()["events"])}
             assert steps["retrieve_context"]["status"] == "timeout"
-            assert steps["compact_context"]["status"] == "timeout"
+            assert steps["build_context"]["status"] == "timeout"
             assert steps["answer"]["status"] == "timeout"
             assert steps["answer"]["error_code"] == "DEPENDENCY_TIMEOUT"
             assert steps["guard"]["status"] == "ok"
@@ -443,12 +445,13 @@ def test_unreadable_trace_store_is_an_empty_trace(tmp_path):
 
 
 def test_cancellation_is_recorded_and_propagates():
-    sink = MemoryTraceSink()
+    sink = Shown()
 
     async def scenario():
         async def work():
-            async with span("tool_call", "search_profile", sink=sink):
-                await asyncio.sleep(10)
+            with trace_scope(CTX, sink):
+                async with span("tool_call", "search_profile"):
+                    await asyncio.sleep(10)
 
         task = asyncio.create_task(work())
         await asyncio.sleep(0.05)
@@ -462,11 +465,11 @@ def test_cancellation_is_recorded_and_propagates():
 
 
 def test_dependency_timeout_via_budget_is_a_timeout():
-    sink = MemoryTraceSink()
+    sink = Shown()
 
     async def scenario():
-        with suppress(CoreError):
-            async with span("tool_call", "search_profile", sink=sink):
+        with suppress(CoreError), trace_scope(CTX, sink):
+            async with span("tool_call", "search_profile"):
                 await external(asyncio.sleep(5), Budget(timeout=0.05))
     run(scenario())
     assert [e.status for e in sink.events] == ["running", "timeout"]
@@ -478,7 +481,7 @@ def test_model_retries_are_separate_attempts_of_the_same_operation():
         def __init__(self):
             self.outcomes = [TimeoutError(), {
                 "raw": SimpleNamespace(usage_metadata={"input_tokens": 3, "output_tokens": 2}),
-                "parsed": ClaimProbe(request=None), "parsing_error": None,
+                "parsed": AnswerCheck(claims=[]), "parsing_error": None,
             }]
 
         async def ainvoke(self, messages, config=None):
@@ -491,26 +494,25 @@ def test_model_retries_are_separate_attempts_of_the_same_operation():
         def with_structured_output(self, **kwargs):
             return Runnable()
 
-    sink = MemoryTraceSink()
-    ctx = CallContext(owner_id="o", session_id="s", run_id="r", operation_id="op-1", turn_id="t-1")
+    sink = Shown()
 
     async def scenario():
         client = LLMClient(provider=Provider(), retry_delay=0)
-        with trace_scope(ctx, sink):
+        with trace_scope(CTX, sink):
             async with span("step", "decide"):
-                return await client.structured([], ClaimProbe, Budget())
-    assert run(scenario()).request is None
+                return await client.structured([], AnswerCheck, Budget())
+    assert run(scenario()).claims == []
 
     models = [e for e in sink.events if e.kind == "model_call"]
     assert [(e.status, e.details["attempt"]) for e in models] == [
         ("running", 1), ("timeout", 1), ("running", 2), ("ok", 2)]
     assert models[0].span_id == models[1].span_id != models[2].span_id == models[3].span_id
     assert {e.operation_id for e in sink.events} == {"op-1"} and {e.turn_id for e in sink.events} == {"t-1"}
-    assert {e.name for e in models} == {"ClaimProbe"}
+    assert {e.name for e in models} == {"AnswerCheck"}
     assert models[3].input_tokens == 3 and models[0].parent_id == sink.events[0].span_id
 
 
-# --- On top of latest dev: agent loop, two channels, signed-in users, account deletion -----
+# --- The agent loop, signed-in users, account deletion --------------------------------------
 
 DECISION = {"action": "next_question", "reason": "Continue", "utterance": "Câu tiếp?",
             "question_id": "Q-02", "competency_id": "backend"}
@@ -521,7 +523,7 @@ class AgentProvider:
 
     def __init__(self):
         self.rounds = [
-            [("read_candidate_memory", {}), ("SECRET-TOOL-name", {}), ("search_cv_jd", {})],
+            [("search_question_bank", {"focus_query": "index"}), ("SECRET-TOOL-name", {}), ("revise_plan", {})],
             [("submit_decision", DECISION)],
         ]
 
@@ -552,10 +554,8 @@ class AgentProvider:
         return Runnable()
 
 
-def agent_turn(tmp_path, **options):
-    h = Harness(tmp_path, context=FullHistoryContext(), model=LLMClient(provider=AgentProvider()), **options)
-    # As in runtime.py, the usage channel is also the process-wide active sink.
-    set_active_sink(h.usage)
+def agent_turn(tmp_path):
+    h = Harness(tmp_path, context=FullHistoryContext(), model=LLMClient(provider=AgentProvider()))
 
     async def scenario():
         async with h.client() as client:
@@ -563,100 +563,47 @@ def agent_turn(tmp_path, **options):
             await h.seed(owner, consent, "s-1")
             response = await h.post_turn(client, auth, "s-1", "turn-1")
             assert response.status_code == 200, response.text
-            read = await h.read(client, auth, "s-1", "turn-1")
-            return read.text, await h.store.get_owned("s-1", owner)
+            return (await h.read(client, auth, "s-1", "turn-1")).text
 
-    try:
-        body, state = run(scenario())
-    finally:
-        set_active_sink(None)
-    return h, json.loads(body)["events"], body, state
+    body = run(scenario())
+    return json.loads(body)["events"], body
 
 
 def test_agent_loop_steps_tools_and_model_calls_are_traced(tmp_path):
-    _h, events, body, _ = agent_turn(tmp_path)
+    events, body = agent_turn(tmp_path)
     spans = folded(events)
     by_name = {e["name"]: e for e in spans}
-    for step in ("answer", "guard", "compact_context", "retrieve_context", "agent_reason",
+    for step in ("answer", "guard", "build_context", "retrieve_context", "agent_reason",
                  "agent_tools", "finalize"):
         assert by_name[step]["status"] == "ok", step
     models = [e for e in spans if e["type"] == "model"]
     assert sorted((e["name"], e["status"]) for e in models) == [("AnswerCheck", "ok"), *[("agent_model", "ok")] * 2]
-    assert by_name["read_candidate_memory"]["status"] == "ok"
+    assert by_name["search_question_bank"]["status"] == "ok"
     # A name invented by the model is never shown, and a tool that reports its failure as a
     # result (without raising) is still a failed step.
     assert (by_name["unknown_tool"]["status"], by_name["unknown_tool"]["error_code"]) == ("error", "UNKNOWN_TOOL")
-    assert (by_name["search_cv_jd"]["status"], by_name["search_cv_jd"]["error_code"]) == ("error", "INVALID_TOOL_ARGS")
-    for name in ("read_candidate_memory", "unknown_tool", "search_cv_jd"):
+    assert (by_name["revise_plan"]["status"], by_name["revise_plan"]["error_code"]) == ("error", "INVALID_TOOL_ARGS")
+    for name in ("search_question_bank", "unknown_tool", "revise_plan"):
         assert by_name[name]["type"] == "tool" and by_name[name]["parent_id"] == by_name["agent_tools"]["span_id"]
     assert "SECRET" not in body
     assert "running" not in {e["status"] for e in spans}
 
 
-def test_span_events_stay_out_of_usage_accounting(tmp_path):
-    (tmp_path / "with").mkdir()
-    (tmp_path / "without").mkdir()
-    h, events, _, state = agent_turn(tmp_path / "with")
-    plain, _, _, untraced = agent_turn(tmp_path / "without", trace=None)
-
-    assert events and not any(isinstance(e, SpanEvent) for e in h.usage.events)
-    assert {e.status for e in h.usage.events} <= {"ok", "error"}
-    assert sum(e.kind == "model_call" for e in h.usage.events) == 3
-    assert (state.api_call_count, state.total_input_tokens, state.total_output_tokens) == (3, 21, 9)
-    assert (untraced.api_call_count, untraced.total_input_tokens, untraced.total_output_tokens) == (3, 21, 9)
-    # Sorted: the answer check runs next to the agent, so either may be logged first.
-    logged = lambda s: sorted((log.kind, log.name, log.status) for log in s.api_logs)
-    assert logged(state) == logged(untraced)
-    assert sorted((e.kind, e.name) for e in h.usage.events) == sorted((e.kind, e.name) for e in plain.usage.events)
-
-
-def test_trace_tool_reports_once_on_each_channel_and_span_ignores_the_active_sink():
-    turn, usage, active = MemoryTraceSink(), MemoryTraceSink(), MemoryTraceSink()
-    ctx = CallContext(owner_id="o", session_id="s", run_id="r", operation_id="op", turn_id="t")
+def test_a_step_is_shown_when_it_starts_and_ends_and_collected_once():
+    sink = Shown()
 
     async def scenario():
-        collected, token = start_event_collection()
-        try:
-            with trace_scope(ctx, turn):
-                async with trace_tool("search_profile_evidence", session_id="s", run_id="r", sink=usage):
-                    pass
-        finally:
-            stop_event_collection(token)
-        set_active_sink(active)
-        try:
-            async with span("step", "outside_any_scope"):
-                pass
-        finally:
-            set_active_sink(None)
-        return collected
+        with collect_events() as events, trace_scope(CTX, sink):
+            async with span("tool_call", "search_profile_evidence") as step:
+                step.details["found"] = 3
+        async with span("step", "outside"):
+            pass
+        return events
 
     collected = run(scenario())
-    assert [(e.name, e.status, e.user_id) for e in turn.events] == [
-        ("search_profile_evidence", "running", "o"), ("search_profile_evidence", "ok", "o")]
-    for channel in (collected, usage.events):
-        assert [(e.name, e.status) for e in channel] == [("search_profile_evidence", "ok")]
-    assert active.events == []
-
-
-def test_claim_check_retrieval_is_traced_on_the_fallback_path(tmp_path):
-    class NoHits:
-        async def search(self, ctx, scope, query, limit):
-            return []
-
-    h = Harness(tmp_path, context=FullHistoryContext(), search=NoHits())
-
-    async def scenario():
-        async with h.client() as client:
-            auth, owner, consent = await h.new_owner(client)
-            await h.seed(owner, consent, "s-1")
-            response = await h.post_turn(client, auth, "s-1", "turn-1",
-                                         answer="Em đã thiết kế và vận hành hệ thống PostgreSQL cho nhóm 5 người.")
-            assert response.status_code == 200
-            return folded((await h.read(client, auth, "s-1", "turn-1")).json()["events"])
-
-    spans = {e["name"]: e for e in run(scenario())}
-    assert spans["search_profile_evidence"]["type"] == "tool"
-    assert spans["search_profile_evidence"]["parent_id"] == spans["fallback_decide"]["span_id"]
+    assert [(e.name, e.status, e.user_id, e.turn_id) for e in sink.events] == [
+        ("search_profile_evidence", "running", "o", "t-1"), ("search_profile_evidence", "ok", "o", "t-1")]
+    assert [(e.name, e.status, e.details) for e in collected] == [("search_profile_evidence", "ok", {"found": 3})]
 
 
 class NoMail:
@@ -731,8 +678,6 @@ def test_account_deletion_removes_that_owners_trace_rows(tmp_path, monkeypatch):
                                            json={"password": "password-123"})
             assert deleted.status_code == 200, deleted.text
             assert owners() == {second_id}
-            assert any(e.user_id == second_id for e in h.usage.events)
-            assert not any(e.user_id == first_id for e in h.usage.events)
 
     run(scenario())
 
@@ -750,7 +695,7 @@ def test_logging_sink_forwards_optional_capabilities_and_cleans_ids(tmp_path):
     original = trace_log.logger.info
     trace_log.logger.info = lambda message, *args: lines.append(message % args)
     try:
-        run(bare.emit(SpanEvent(session_id="s", turn_id="a\nFAKE", name="guard", status="running")))
+        run(bare.emit(SpanEvent(session_id="s", turn_id="a\nFAKE", kind="step", name="guard", status="running")))
     finally:
         trace_log.logger.info = original
     assert len(lines) == 1 and "\n" not in lines[0]

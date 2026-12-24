@@ -26,7 +26,7 @@ from .memory_guard import WEAK_SCORE_THRESHOLD
 from .prompting import structured
 from .sources import clean_other_requirements, locate, question_problem
 from .story_topics import STORY_TOPICS, TOPIC_BY_ID, StoryTopic
-from .telemetry import record_event
+from .telemetry import record_error
 
 # A story with its follow-ups takes longer than a technical answer.
 MINUTES_PER_STORY = 6
@@ -98,7 +98,7 @@ def story_questions(chosen: list[StoryTopic], personal: dict[str, tuple[str, Sou
     return questions
 
 
-async def plan_stories(state, bundle, memory, ctx, budget, settings, dependencies, redactor, earlier) -> list[str]:
+async def plan_stories(state, bundle, memory, budget, settings, dependencies, redactor, earlier) -> list[str]:
     """Fill the profile and scenario of a behavioural session; returns the warnings."""
     config = state.config
     language = config.language
@@ -116,8 +116,7 @@ async def plan_stories(state, bundle, memory, ctx, budget, settings, dependencie
         except CoreError as exc:
             if exc.code == 'DEADLINE_EXCEEDED':
                 raise
-            await record_event('error', phase, session_id=ctx.session_id, run_id=ctx.run_id, status='error',
-                               error=exc.code, sink=dependencies.trace)
+            record_error(phase, exc)
             return None
 
     requirements, written = await asyncio.gather(

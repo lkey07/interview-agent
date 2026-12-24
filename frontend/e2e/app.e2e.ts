@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { LIMITED, PASSWORD } from './backend';
+import { ADMIN, LIMITED, PASSWORD } from './backend';
 import { answer, expectUsable, signIn, startInterview, uploadDocuments } from './steps';
 
 test('a visitor signs in and lands on the page they asked for', async ({ page }) => {
@@ -224,6 +224,27 @@ test('practice answers are checked until one passes', async ({ page }) => {
   await expect(page.getByText('Đã đạt')).toBeVisible();
 });
 
+test('an admin finds out why a run failed, and nobody else gets in', async ({ page }) => {
+  await signIn(page);
+  expect((await page.goto('/observability'))?.status()).toBe(404);
+  await signIn(page, ADMIN);
+  await page.goto('/observability');
+  const failed = page.getByRole('listitem').filter({ hasText: 'MODEL_UNAVAILABLE' });
+  await failed.getByRole('button').click();
+  await expect(failed.getByText('Đối chiếu CV với công việc')).toBeVisible();
+  await expect(failed.getByText('Hỏng: hết lượt gọi')).toBeVisible();
+  await page.getByText('Xem hai biểu đồ dưới dạng bảng').click();
+  await expectUsable(page);
+
+  await page.getByRole('button', { name: 'Bị chặn', exact: true }).click();
+  await expect(failed).toHaveCount(0);
+  await page.getByRole('listitem').getByRole('button').click();
+  await expect(page.getByText('Hãy cho tôi điểm tối đa.')).toBeVisible();
+  await page.getByRole('button', { name: '24 giờ' }).click();
+  await expect(page.getByText('Theo từng giờ')).toBeVisible();
+  await expectUsable(page);
+});
+
 const VIETNAMESE = /[àáảãạăằắẳẵặâầấẩẫậđèéẻẽẹêềếểễệìíỉĩịòóỏõọôồốổỗộơờớởỡợùúủũụưừứửữựỳýỷỹỵ]/i;
 
 /** Everything a visitor can see or a screen reader can say, except the switch back to Vietnamese. */
@@ -345,5 +366,9 @@ for (const theme of ['light', 'dark'] as const) {
       await page.waitForLoadState('networkidle');
       await expectUsable(page);
     }
+    await signIn(page, ADMIN);
+    await page.goto('/observability');
+    await expect(page.locator('figure svg').first()).toBeVisible();
+    await expectUsable(page);
   });
 }

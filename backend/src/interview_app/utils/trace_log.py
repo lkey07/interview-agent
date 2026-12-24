@@ -28,7 +28,7 @@ class LoggingTraceSink:
     async def emit(self, event: SpanEvent) -> None:
         with suppress(Exception):
             who = f"session={_short(event.session_id)} turn={_short(event.turn_id or '-')}"
-            step = f"{event.name or event.node} ({event.kind})"
+            step = f"{event.name} ({event.kind})"
             attempt = event.details.get("attempt")
             if attempt:
                 step += f" attempt={attempt}"

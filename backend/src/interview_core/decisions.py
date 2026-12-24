@@ -47,41 +47,12 @@ def section_budget_seconds(state) -> float:
     return section.time_budget_min * 60 * shares / len(section.questions)
 
 
-_OFF_TOPIC_MARKERS = re.compile(
-    r'\b(?:'
-    r'daily\s+standup|sprint\s+planning|jira|notion|slack|confluence|'
-    r'tailwind(?:\s+css)?|dark\s+mode|uống\s+cà\s+phê|không\s+khí\s+team|'
-    r'giao\s+diện\s+(?:react|mobile|frontend)|team\s+building'
-    r')\b',
-    re.IGNORECASE,
-)
-_TECH_MECHANISM_TERMS = re.compile(
-    r'\b(?:'
-    r'redis|setnx|redlock|idempotency(?:_key|-key)?|request_id|request_hash|'
-    r'postgres(?:ql)?|mysql|sqlite|sql|index|b-tree|explain\s+analyze|cursor|'
-    r'transaction|deadlock|race\s+condition|for\s+update|unique\s+constraint|'
-    r'ttl|cache|invalidate|invalidation|stampede|jwt|hmac|circuit\s+breaker|'
-    r'rate\s+limit(?:ing)?|retry|queue|kafka|docker|kubernetes|microservice'
-    r')\b',
-    re.IGNORECASE,
-)
-
-
-def answer_signals(answer: str, *, question_text: str = '') -> list[str]:
-    """Non-blocking hints about answer brevity or off-topic tangents for guidance and trace."""
+def answer_signals(answer: str) -> list[str]:
+    """Hints for the interviewer about an answer, which it may ignore."""
     stripped = answer.strip()
     if not stripped or ends_question(answer) or is_clarification_request(answer):
         return []
-    words = stripped.split()
-    if len(words) <= 15:
-        return ['too_short']
-    if len(words) >= 18 and _OFF_TOPIC_MARKERS.search(stripped) and not _TECH_MECHANISM_TERMS.search(stripped):
-        # Also ignore when the answer shares >= 2 long domain tokens (>= 5 chars) with the question.
-        q_tokens = {tok for tok in re.findall(r'[a-z0-9_]{5,}', question_text.casefold())}
-        a_tokens = {tok for tok in re.findall(r'[a-z0-9_]{5,}', stripped.casefold())}
-        if len(q_tokens & a_tokens) < 2:
-            return ['off_topic']
-    return []
+    return ['too_short'] if len(stripped.split()) <= 15 else []
 
 
 def next_index(state, section=False):
@@ -160,41 +131,6 @@ FOLLOW_UP_TASK = (
     'Answer: "Em chọn accuracy vì nó luôn đúng." Wrong: "Accuracy có hạn chế gì khi dữ liệu mất cân bằng?" Right: '
     '"Bạn đọc con số accuracy đó như thế nào để quyết định đưa mô hình vào dùng?"'
 )
-CLAIM_FOLLOW_UP_TASK = (
-    'The candidate claim "{claim}" in the latest answer is contradicted by their CV. Choose follow_up: '
-    'copy a verbatim part of that claim into referenced_answer_span and ask neutrally what their actual '
-    'role, scope and personal contribution were. Do not accuse the candidate or mention the CV check.'
-)
-
-
-def contradicted_claim(state):
-    """The CV-contradicted claim check for the latest candidate turn, if any."""
-    latest = state.transcript[-1] if state.transcript and state.transcript[-1].role == 'user' else None
-    if latest is None:
-        return None
-    return next((check for check in reversed(state.claim_checks)
-                 if check.turn_id == latest.turn_id and check.status == 'contradicted'), None)
-
-
-def claim_follow_up(state, latest_answer, claim):
-    """A follow-up on a contradicted background claim, or None if the claim is not in the answer."""
-    match = re.search(r'\s+'.join(map(re.escape, claim.split())), latest_answer, flags=re.IGNORECASE)
-    if match is None:
-        return None
-    span = match.group(0)
-    utterance = (
-        f'Bạn vừa nhắc đến “{span}”. Bạn có thể nói cụ thể hơn về vai trò thực tế của mình, phạm vi '
-        'công việc và phần việc bạn trực tiếp làm không?'
-        if state.config.language == 'vi' else
-        f'You mentioned “{span}”. Could you describe your actual role, the scope of the work and the '
-        'part you did yourself?'
-    )
-    if len(utterance) > 3000:
-        return None
-    q = state.current_question
-    return TurnDecision(action='follow_up', reason='Contradicted background claim', utterance=utterance,
-                        question_id=q.question_id, competency_id=q.competency_id,
-                        referenced_answer_span=span)
 
 
 def words_meant(span: str | None, answer: str) -> str | None:

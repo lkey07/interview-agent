@@ -26,10 +26,11 @@ for _path in (ROOT_DIR / "backend" / "src", ROOT_DIR):
 
 from types import SimpleNamespace
 
+from interview_app.adapters.grading.basic import RUBRIC_LEVELS, SKILL_NAME, SKILL_PATH
+
 from evals.uc06.bias import VARIANTS
 from evals.uc06.live import FakeLiveModel, _grade, _NoopPrivacy, item_state
 from interview_app.adapters.grading import BasicGrader
-from interview_app.adapters.grading.basic import RUBRIC_LEVELS, SKILL_NAME, SKILL_PATH
 from interview_core.assessment import AssessmentService
 from interview_core.contracts import CallContext, Question, Section
 from interview_core.llm import Budget
@@ -184,6 +185,7 @@ class TestUC05RubricGradingEvaluation(unittest.TestCase):
         competency's rubric, and returns signals_found, signals_missing and confidence; the score
         names the rubric version and the level text of that rubric. basic-v1 receives neither."""
         from interview_app.adapters.grading.basic import _CompetencyDraft, _GraderDraft
+
         from interview_app.adapters.grading.competency_rubrics import CompetencyRubrics
 
         levels = {str(n): f"UC05-LEVEL-{n}" for n in range(1, 6)}

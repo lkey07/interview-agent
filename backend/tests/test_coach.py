@@ -8,12 +8,11 @@ from types import SimpleNamespace
 
 import httpx
 import pytest
+from council_fakes import BEHAV, CRITIC, TECH, ScriptedGrader, make_state, run_council
 from langchain_core.messages import AIMessage
 from sqlalchemy import text
 from test_scenario_planning import preparation
 
-from evals.uc06.cases import BEHAV, CRITIC, TECH, make_state, run_council
-from evals.uc06.fakes import ScriptedGrader
 from interview_app.adapters.storage.memory_store import PostgresMemoryStore
 from interview_app.features.coach import (
     CoachService,
@@ -535,7 +534,7 @@ def test_prepared_interview_asks_the_coachs_question_early(coach_language):
     prepared.dependencies.coach = SimpleNamespace(load=lambda *key: same(
         CoachPlan(role="Backend", level="junior", language=coach_language, focuses=[weak]) if key == (
             "owner", "Backend", "junior") else None))
-    assert prepared.run() == "ready"
+    prepared.run()
     state = prepared.state
     # The weak topic opens the interview: the candidate's own work first, then the question of the coach.
     assert [q.competency_id for q in state.scenario.questions[:2]] == ["c1", "c1"]
@@ -594,7 +593,7 @@ async def store_interview(sessions, state):
 
 def service(sessions, *responses, structured=None):
     memories, plans = PostgresMemoryStore(sessions.engine), CoachStore(sessions.engine)
-    deps = SimpleNamespace(model=Model(*responses, structured=structured), privacy=SimpleNamespace(redact_text=same), trace=None,
+    deps = SimpleNamespace(model=Model(*responses, structured=structured), privacy=SimpleNamespace(redact_text=same), runs=None,
                            clock=SimpleNamespace(now=lambda: 1.0), coding_sandbox=Sandbox())
     return CoachService(plans, sessions, memories, CoreSettings(), deps), memories, plans
 

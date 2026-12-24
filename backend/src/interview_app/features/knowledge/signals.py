@@ -45,13 +45,9 @@ class QuestionSignalsStore:
         *,
         vector_store=None,
         guidance_path: Path | None = None,
-        engine=None,
-        collection: str | None = None,
     ) -> None:
         self.vector_store = vector_store
         self.guidance_path = guidance_path
-        self.engine = engine
-        self.collection = collection
         self._guidance: dict[str, list[str]] | None = None
 
     def _load_guidance(self) -> dict[str, list[str]]:

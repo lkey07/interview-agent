@@ -3,10 +3,10 @@ import { cookies } from 'next/headers';
 import { notFound, redirect } from 'next/navigation';
 import { SiteHeader } from '@/components/SiteHeader';
 import { coreUrl } from '@/lib/core-api';
-import { ObservabilityDashboard } from './dashboard';
+import { Monitoring } from './Monitoring';
 
 export const metadata: Metadata = {
-  title: 'Giám sát Agent',
+  title: 'Theo dõi hệ thống',
 };
 
 export default async function ObservabilityPage() {
@@ -25,7 +25,9 @@ export default async function ObservabilityPage() {
       <>
         <SiteHeader />
         <main className="mx-auto max-w-6xl px-4 py-10 sm:px-6">
-          <p role="alert">Tạm thời chưa xác minh được quyền truy cập dashboard.</p>
+          <p role="alert">
+            Tạm thời chưa kiểm tra được quyền xem trang này. Hãy tải lại sau ít phút.
+          </p>
         </main>
       </>
     );
@@ -34,7 +36,7 @@ export default async function ObservabilityPage() {
   return (
     <>
       <SiteHeader active="observability" />
-      <ObservabilityDashboard />
+      <Monitoring />
     </>
   );
 }

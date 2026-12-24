@@ -25,14 +25,12 @@
     "@codemirror/view": "^6.44.3",
     "@lezer/highlight": "^1.2.5",
     "@met4citizen/headaudio": "^1.1.0",
-    "clsx": "^2.1.1",
     "lucide-react": "1.66.0",
     "next": "16.4.6",
     "react": "19.3.1",
     "react-dom": "19.3.1",
     "react-is": "^19.3.1",
     "recharts": "^3.11.3",
-    "tailwind-merge": "^2.5.4",
     "three": "^0.180.0"
   },
   "devDependencies": {

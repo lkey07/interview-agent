@@ -33,7 +33,7 @@ from .prompt_guard import wrap_candidate_response
 from .prompting import structured
 from .quotes import locate_quote
 from .sources import has_protected_attribute_question
-from .telemetry import record_event, span
+from .telemetry import record_error, span
 
 MAX_STORY_FOLLOW_UPS = 2
 CHECK_TIMEOUT_S = 25
@@ -114,7 +114,7 @@ def _ask(state, part: str, text: str | None) -> TurnDecision:
                         question_id=question.question_id, competency_id=question.competency_id)
 
 
-async def next_story_step(state, answer: str, ctx, settings, budget, dependencies) -> tuple[TurnDecision, str]:
+async def next_story_step(state, answer: str, settings, budget, dependencies) -> tuple[TurnDecision, str]:
     """The interviewer's reaction to an answer, and how that answer counts (see answers.answer_kind).
 
     The answer is already in the transcript; a skip never gets here.
@@ -129,8 +129,7 @@ async def next_story_step(state, answer: str, ctx, settings, budget, dependencie
     except CoreError as exc:
         if exc.code not in (*MODEL_AWAY, 'INVALID_MODEL_OUTPUT', 'MODEL_BUDGET_EXCEEDED', 'CONTEXT_BUDGET_EXCEEDED'):
             raise
-        await record_event('error', 'read_story', session_id=ctx.session_id, run_id=ctx.run_id, status='error',
-                           error=exc.code, sink=getattr(dependencies, 'trace', None))
+        record_error('read_story', exc)
     told = reading.told(answers) if reading else []
     may_ask = state.extra_prompts < 3
     # Only the reading tells "em hỏi lại khách hàng" in a story from a question to the interviewer.
@@ -175,7 +174,7 @@ def story_coverage(question_id: str, told: list[str], language: str) -> PartCove
         _MISSING[language][part] for part in ('situation', 'action', 'result') if part not in told])
 
 
-async def check_stories(state, questions, ctx, settings, dependencies) -> list[PartCoverage]:
+async def check_stories(state, questions, settings, dependencies) -> list[PartCoverage]:
     """The missing parts of every story told, reading again only what the interviewer has not read."""
     running = asyncio.Semaphore(PARALLEL_CHECKS)
     language = state.config.language
@@ -192,9 +191,7 @@ async def check_stories(state, questions, ctx, settings, dependencies) -> list[P
                     reading = await read_story(question, answers, [], list(ASKED_PARTS), language, settings,
                                                Budget(max_requests=2, timeout=CHECK_TIMEOUT_S), dependencies)
             except Exception as exc:
-                await record_event('error', 'check_stories', session_id=ctx.session_id, run_id=ctx.run_id,
-                                   status='error', error=getattr(exc, 'code', None) or type(exc).__name__,
-                                   sink=getattr(dependencies, 'trace', None))
+                record_error('check_stories', exc)
                 return None
             known = state.story_parts[question.question_id] = StoryParts(answers=len(answers), told=reading.told(answers))
         return story_coverage(question.question_id, known.told, language)

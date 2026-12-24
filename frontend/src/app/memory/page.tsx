@@ -319,7 +319,6 @@ export default function MemoryDashboardPage() {
   );
   const dashboard = data?.dashboard;
   const memory = data?.memory;
-  const usage = data?.usage;
   const nameOf = (id: string) => names[id] ?? id;
   const sessions = dashboard?.sessions ?? [];
   const trends = dashboard?.competency_trends ?? [];
@@ -644,15 +643,6 @@ export default function MemoryDashboardPage() {
                       {t('Lưu')}
                     </button>
                   </form>
-                  {usage && (
-                    <p className="text-muted">
-                      {t(
-                        'AI đã xử lý {0} token cho bạn, hôm nay {1}.',
-                        usage.total_tokens.toLocaleString(t.locale),
-                        usage.today_total_tokens.toLocaleString(t.locale),
-                      )}
-                    </p>
-                  )}
 
                   <div className="space-y-3 border-t border-border-strong pt-5">
                     <div className="flex flex-wrap items-center justify-between gap-3">

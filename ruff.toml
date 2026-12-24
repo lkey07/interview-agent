@@ -11,8 +11,7 @@ ignore = [
 ]
 
 [lint.flake8-bugbear]
-# FastAPI dependencies, and a frozen dataclass that is safe to share as a default.
-extend-immutable-calls = ["fastapi.Depends", "interview_core.config.CompactorSettings"]
+extend-immutable-calls = ["fastapi.Depends"]
 
 [lint.per-file-ignores]
 # Tests build fixtures as dict(key=value), which reads like the payloads they stand for.

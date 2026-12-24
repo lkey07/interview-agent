@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { backendUrl } from '@/lib/core-api';
 
-// UC-11: proxy tới API quản trị của interview-kb (hàng đợi duyệt câu hỏi, audit log, client/scope).
+// Proxy tới API quản trị của interview-kb (hàng đợi duyệt câu hỏi, audit log, client/scope).
 // Backend tự kiểm vai trò admin; route này chỉ chuyển token đăng nhập.
 const allowed =
   /^(submissions(\/kbsub-\d+\/(approve|reject))?|questions(\/export|\/kbsub-\d+\/retire)?|audit|clients)$/;

@@ -54,13 +54,11 @@ def main(argv=None) -> int:
 
     from interview_app.database import upgrade
     from interview_app.features.knowledge.catalog import load_catalog
-    from interview_core.telemetry import JsonlTraceSink, set_active_sink
 
     from .scopes import TokenRegistry
     from .server import build_kb_server, http_app
     from .wiring import build_service, default_engine
 
-    set_active_sink(JsonlTraceSink(os.getenv("INTERVIEW_KB_TRACE_PATH", "logs/interview_kb_traces.jsonl")))
     catalog = load_catalog()
     engine = default_engine()
     if engine.dialect.name == "postgresql":

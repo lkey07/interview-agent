@@ -1,4 +1,4 @@
-"""The ``interview-kb`` MCP server (UC-11): question bank, rubric and hidden tests behind scopes.
+"""The ``interview-kb`` MCP server: question bank and rubrics behind scopes.
 
 One middleware sees every request before the SDK validates it. For ``tools/call`` and
 ``resources/read`` it
@@ -8,8 +8,8 @@ One middleware sees every request before the SDK validates it. For ``tools/call`
 2. refuses the call when a scope is missing (``FORBIDDEN_SCOPE``),
 3. refuses unknown or malformed arguments (``INVALID_PARAMS``): the SDK would silently drop an
    extra argument such as ``include_expected_signals``, so the attempt is reported instead,
-4. writes one append-only audit row and one trace event with client, scopes, tool, shortened
-   parameters, outcome and a shortened result (never rubric content or CV-derived text).
+4. writes one append-only audit row with client, scopes, tool, shortened parameters, outcome and
+   a shortened result (never rubric content or CV-derived text).
 """
 import json
 import re
@@ -27,7 +27,7 @@ from mcp.shared.exceptions import MCPError
 from mcp.types import CallToolResult, TextContent
 from pydantic import Field, ValidationError
 
-from interview_core.telemetry import record_event
+from interview_app.utils.logging_config import get_logger
 
 from .scopes import (
     RESOURCE_SCOPES,
@@ -46,13 +46,15 @@ from .service import (
     SubmissionReceipt,
 )
 
+logger = get_logger(__name__)
+
 SERVER_NAME = "interview-kb"
 META_SESSION = "interview-kb/session_id"
 META_RUN = "interview-kb/run_id"
 FORBIDDEN = -32003  # JSON-RPC server error range: caller lacks a scope
 UNAUTHENTICATED = -32001
 
-INSTRUCTIONS = """Interview knowledge base of the SE373 interview agent.
+INSTRUCTIONS = """Interview knowledge base of an app to practise job interviews.
 Scopes: questions:read (question text and metadata, competency frameworks, roles),
 rubric:read (rubric, expected_signals, follow_up_hints),
 questions:write (propose a question; it waits for administrator review).
@@ -140,16 +142,23 @@ Fields = Annotated[list[Annotated[str, Field(max_length=64)]] | None, Field(
     description="Optional subset of question fields to return. Only public fields are ever returned; "
                 "confidential ones (expected_signals, rubric, ...) are listed in withheld_fields.")]
 
+async def _append(audit, entry: dict[str, Any]) -> None:
+    """An audit store that fails must not hide the result of the call."""
+    try:
+        await audit.append(entry)
+    except Exception:
+        logger.warning("Could not write the audit row of %s", entry["target"], exc_info=True)
+
+
 _OUTCOMES = {403: "denied", 404: "not_found", 422: "invalid_params", 401: "unauthenticated"}
 
 
 class KbMiddleware:
-    def __init__(self, server: MCPServer, audit, *, bound: ClientIdentity | None, transport: str, sink=None):
+    def __init__(self, server: MCPServer, audit, *, bound: ClientIdentity | None, transport: str):
         self.server = server
         self.audit = audit
         self.bound = bound
         self.transport = transport
-        self.sink = sink
 
     def _caller(self) -> ClientIdentity | None:
         if self.bound is not None:
@@ -274,17 +283,7 @@ class KbMiddleware:
         flags = entry.pop("flags", None)
         if flags:
             entry["result"] = {**entry["result"], "flags": flags}
-        try:
-            await self.audit.append(entry)
-        except Exception:  # the audit store failing must not hide the call result, but is traced
-            entry["result"] = {**entry["result"], "audit_write_failed": True}
-        await record_event(
-            "tool_call", f"mcp:{entry['target']}", session_id=entry.get("session_id"), run_id=entry.get("run_id"),
-            status="ok" if entry["outcome"] == "ok" else "error", duration_ms=entry.get("duration_ms", 0.0),
-            error=entry.get("error_code"), sink=self.sink,
-            details={"server": SERVER_NAME, "client_id": entry["client_id"], "scopes": entry["scopes"],
-                     "transport": entry["transport"], "outcome": entry["outcome"], "call_id": entry["call_id"],
-                     "params": entry["params"], "result": entry["result"]})
+        await _append(self.audit, entry)
 
 
 class RegistryTokenVerifier:
@@ -308,7 +307,7 @@ def _raise(exc: KbError):
 
 def build_kb_server(service: KnowledgeBankService, audit, *, bound: ClientIdentity | None = None,
                     registry: TokenRegistry | None = None, transport: str = "in-process",
-                    issuer_url: str = "http://localhost:8765", sink=None) -> MCPServer:
+                    issuer_url: str = "http://localhost:8765") -> MCPServer:
     """Build the server for one bound identity (stdio, in-process) or for bearer tokens (HTTP)."""
     if bound is None and registry is None:
         raise ValueError("Give the identity this server runs for, or a token registry for HTTP")
@@ -318,7 +317,7 @@ def build_kb_server(service: KnowledgeBankService, audit, *, bound: ClientIdenti
                            "auth": AuthSettings(issuer_url=issuer_url, resource_server_url=None)}
     server = MCPServer(SERVER_NAME, title="Interview knowledge base", instructions=INSTRUCTIONS,
                        version="1.0.0", **auth_kwargs)
-    middleware = KbMiddleware(server, audit, bound=bound, transport=transport, sink=sink)
+    middleware = KbMiddleware(server, audit, bound=bound, transport=transport)
     server._lowlevel_server.middleware.append(middleware)
 
     def caller() -> ClientIdentity:
@@ -328,7 +327,7 @@ def build_kb_server(service: KnowledgeBankService, audit, *, bound: ClientIdenti
         return identity
 
     @server.tool(description="Search the question bank. Needs questions:read. Returns question text and metadata "
-                             "only, never expected_signals, rubric or hidden tests. Give competency_ids (with "
+                             "only, never expected_signals or rubric. Give competency_ids (with "
                              "level), or role and level.")
     async def search_questions(
         query: Annotated[str, Field(max_length=500, description="Free-text topic used for ranking")] = "",
@@ -419,13 +418,7 @@ async def audit_auth_failure(audit, code: str, params: dict[str, Any]) -> None:
              "transport": "http", "method": "auth", "target": "bearer_token", "outcome": "unauthenticated",
              "error_code": code, "params": params, "result": {}, "session_id": None, "run_id": None,
              "duration_ms": 0.0}
-    try:
-        await audit.append(entry)
-    except Exception:
-        pass
-    await record_event("tool_call", "mcp:auth", status="error", error=code,
-                       details={"server": SERVER_NAME, "client_id": "anonymous", "outcome": "unauthenticated",
-                                "call_id": entry["call_id"], "params": params})
+    await _append(audit, entry)
 
 
 class _MissingTokenAudit:

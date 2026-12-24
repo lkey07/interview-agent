@@ -67,10 +67,6 @@ class LiveProblem:
                 f'print({self.function}({self.example}))\n# {expected}: {self.result}\n')
 
     @property
-    def simple(self) -> Approach:
-        return next(item for item in self.approaches if not item.good)
-
-    @property
     def best(self) -> Approach:
         return next(item for item in self.approaches if item.good)
 

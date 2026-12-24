@@ -1,4 +1,4 @@
-"""MCP clients the interview agent uses instead of calling the question bank directly (UC-11).
+"""MCP clients the interview agent uses instead of calling the question bank directly.
 
 * ``McpKnowledgePort``: the core's ``KnowledgePort`` (planner and interviewer). It connects with
   the interviewer token, so it holds ``questions:read`` only.

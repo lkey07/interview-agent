@@ -6,11 +6,11 @@ from datetime import date
 from types import SimpleNamespace
 
 import httpx
+from council_fakes import GOOD_ANSWERS, NoopPrivacy, ScriptedModerator, make_state
 from fastapi import FastAPI
 from fastapi.responses import JSONResponse
 from test_answer_again import graders
 
-from evals.uc06.cases import GOOD_ANSWERS, ScriptedModerator, _NoopPrivacy, make_state
 from interview_app.adapters.grading.council import GradingCouncil
 from interview_app.adapters.rag.redaction import redact_pii
 from interview_app.adapters.storage.memory_store import InMemoryCandidateMemoryStore
@@ -185,10 +185,9 @@ def test_grading_saves_the_requirements_of_the_sessions_job_description():
                                OtherRequirement(quote="Biết Docker")])
         state.scenario_topics[job_line_id("Vận hành Kafka")] = "Consumer bị trễ"
         memories = InMemoryCandidateMemoryStore()
-        council = GradingCouncil(ScriptedModerator(), SimpleNamespace(timeout=30), models=graders(),
-                                 rubric_version="council-rubric-v2")
-        deps = SimpleNamespace(grader=council, privacy=_NoopPrivacy(),
-                               memory=memories, clock=SimpleNamespace(now=lambda: 1_800_000_000), trace=None)
+        council = GradingCouncil(ScriptedModerator(), SimpleNamespace(timeout=30), models=graders())
+        deps = SimpleNamespace(grader=council, privacy=NoopPrivacy(),
+                               memory=memories, clock=SimpleNamespace(now=lambda: 1_800_000_000))
         ctx = CallContext(owner_id=state.owner_id, session_id=state.session_id, run_id="run", operation_id="op")
         await AssessmentService(SimpleNamespace(), deps).finish(state, ctx, Budget(max_tools=4, timeout=60))
         return await memories.memory_read(state.owner_id)

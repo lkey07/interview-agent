@@ -1,8 +1,6 @@
-import asyncio
-import time
 from typing import Annotated, Literal
 
-from fastapi import Depends, FastAPI, Header, Query, Response
+from fastapi import Depends, FastAPI, Header, Path, Query, Response
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 
@@ -13,20 +11,11 @@ from .contracts import (
     Principal,
     RetryInput,
     SessionConfig,
-    SessionState,
     SessionView,
     StartInput,
     TurnInput,
 )
 from .errors import CoreError
-from .observability import (
-    RunAction,
-    RunFocus,
-    aggregate_sessions,
-    aggregate_users,
-    build_session_detail,
-    dashboard,
-)
 from .telemetry import TraceView
 
 
@@ -82,109 +71,36 @@ def create_app(settings, service, identity_provider):
     async def observability_access():
         return Response(status_code=204, headers={'Cache-Control': 'private, no-store'})
 
+    async def runs(response: Response):
+        if service.d.runs is None:
+            raise CoreError('OBSERVABILITY_UNAVAILABLE', status=503)
+        response.headers['Cache-Control'] = 'private, no-store'
+        return service.d.runs
+
+    # The days of the page are those of the viewer: ``offset`` is their clock in minutes ahead of UTC.
+    Days = Literal['1', '7', '30']
+    Offset = Annotated[int, Query(ge=-14 * 60, le=14 * 60)]
+
     @app.get('/v1/observability', dependencies=[Depends(require_admin)])
-    async def observability(
-        response: Response,
-        days: Literal['1', '7', '30'] = '7',
-        action: RunAction | None = None,
-        focus: RunFocus = 'all',
-        tool: str | None = Query(default=None, max_length=100),
-        model: str | None = Query(default=None, max_length=256),
-        reason: str | None = Query(default=None, max_length=64),
-        owner_id: str | None = Query(default=None, max_length=128),
-        session_id: str | None = Query(default=None, max_length=128),
-        page: int = Query(default=1, ge=1),
-    ):
-        read_runs = getattr(service.d.store, 'read_observability_runs', None)
-        if read_runs is None:
-            raise CoreError('OBSERVABILITY_UNAVAILABLE', status=503)
-        now = time.time()
-        window_days = int(days)
-        groups, approvals = await asyncio.to_thread(
-            read_runs, now - window_days * 86400, action, owner_id=owner_id, session_id=session_id,
-        )
-        response.headers['Cache-Control'] = 'private, no-store'
-        return dashboard(
-            groups, len(approvals), now, focus, tool, page, token_budgets=settings.token_budgets,
-            approvals=approvals, model=model, reason=reason,
-            window_days=window_days,
-        )
+    async def observability(store=Depends(runs), days: Days = '7', offset: Offset = 0):
+        return await store.overview(int(days), offset)
 
-    @app.get('/v1/observability/users', dependencies=[Depends(require_admin)])
-    async def observability_users(
-        response: Response,
-        days: Literal['1', '7', '30'] = '7',
-        search: str = Query(default='', max_length=120),
-        sort: Literal['last_active', 'runs', 'tokens', 'errors', 'latency'] = 'last_active',
+    @app.get('/v1/observability/runs', dependencies=[Depends(require_admin)])
+    async def observability_runs(
+        store=Depends(runs), days: Days = '7', offset: Offset = 0,
+        show: Literal['all', 'problems', 'blocked'] = 'all',
+        action: str | None = Query(default=None, max_length=32),
+        session: str | None = Query(default=None, max_length=128),
+        page: int = Query(default=1, ge=1, le=100_000),
     ):
-        read_hierarchy = getattr(service.d.store, 'read_observability_hierarchy', None)
-        if read_hierarchy is None:
-            raise CoreError('OBSERVABILITY_UNAVAILABLE', status=503)
-        now = time.time()
-        sessions, runs_by_session = await asyncio.to_thread(
-            read_hierarchy, now - int(days) * 86400,
-        )
-        users = aggregate_users(
-            sessions, runs_by_session, settings.token_budgets,
-            search=search, sort=sort,
-        )
-        response.headers['Cache-Control'] = 'private, no-store'
-        return {'updated_at': now, 'total': len(users), 'users': users}
+        return await store.page(int(days), offset, show=show, action=action, session_id=session, page=page)
 
-    @app.get('/v1/observability/sessions', dependencies=[Depends(require_admin)])
-    async def observability_sessions(
-        response: Response,
-        days: Literal['1', '7', '30'] = '7',
-        owner_id: str | None = Query(default=None, max_length=128),
-        status: str = Query(default='', max_length=32),
-        search: str = Query(default='', max_length=120),
-        sort: Literal['recent', 'tokens', 'errors', 'latency', 'runs'] = 'recent',
-    ):
-        read_hierarchy = getattr(service.d.store, 'read_observability_hierarchy', None)
-        if read_hierarchy is None:
-            raise CoreError('OBSERVABILITY_UNAVAILABLE', status=503)
-        now = time.time()
-        sessions, runs_by_session = await asyncio.to_thread(
-            read_hierarchy, now - int(days) * 86400, owner_id=owner_id,
-        )
-        items = aggregate_sessions(
-            sessions, runs_by_session, settings.token_budgets,
-            status_filter=status, search=search, sort=sort,
-        )
-        response.headers['Cache-Control'] = 'private, no-store'
-        return {'updated_at': now, 'total': len(items), 'sessions': items}
-
-    @app.get('/v1/observability/sessions/{session_id}/runs', dependencies=[Depends(require_admin)])
-    async def observability_session_runs(
-        session_id: str,
-        response: Response,
-    ):
-        read_detail = getattr(service.d.store, 'read_observability_session_detail', None)
-        if read_detail is None:
-            raise CoreError('OBSERVABILITY_UNAVAILABLE', status=503)
-        now = time.time()
-        detail = await asyncio.to_thread(read_detail, session_id)
-        if detail is None:
-            raise CoreError('SESSION_NOT_FOUND', status=404)
-        session_meta, groups, spans_by_run = detail
-        raw_state = session_meta.pop('_state', None)
-        context_status = None
-        if raw_state is not None:
-            state_obj = (
-                SessionState.model_validate_json(raw_state)
-                if isinstance(raw_state, str)
-                else SessionState.model_validate(raw_state)
-            )
-            context_status = service.build_context_status(
-                state_obj, include_admin_logs=True,
-            ).model_dump(mode='json')
-        response.headers['Cache-Control'] = 'private, no-store'
-        result = build_session_detail(
-            session_meta, groups, spans_by_run, now,
-            token_budgets=settings.token_budgets,
-        )
-        result['context_status'] = context_status
-        return result
+    @app.get('/v1/observability/runs/{run_id}', dependencies=[Depends(require_admin)])
+    async def observability_run(run_id: Annotated[int, Path(ge=1, le=2**63 - 1)], store=Depends(runs)):
+        run = await store.get(run_id)
+        if run is None:
+            raise CoreError('RUN_NOT_FOUND', status=404)
+        return run
 
     @app.post('/v1/sessions', response_model=SessionView, status_code=201)
     async def create(body: SessionConfig, user=Depends(principal), key=Depends(idempotency)):

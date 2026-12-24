@@ -1,11 +1,10 @@
-"""Execute and strictly validate the `interview-feedback` skill (UC-09)."""
+"""Run the `interview-feedback` skill and check what it wrote."""
 
 from __future__ import annotations
 
 import asyncio
 import json
 import os
-import time
 from collections import defaultdict
 from dataclasses import dataclass
 from pathlib import Path
@@ -38,7 +37,7 @@ from interview_core.prompt_guard import (
 )
 from interview_core.sources import literal_quote
 from interview_core.story_topics import is_story_topic
-from interview_core.telemetry import record_event
+from interview_core.telemetry import record_error
 
 
 @dataclass(frozen=True)
@@ -323,15 +322,6 @@ def validate_practice_feedback(
     )
 
 
-def _extract_verbatim_snippet(text: str, max_len: int = 120) -> str:
-    stripped = text.strip()
-    if len(stripped) <= max_len:
-        return stripped
-    cut = stripped[:max_len]
-    space = cut.rfind(" ")
-    return cut[:space] if space > 20 else cut
-
-
 def _default_star_answer(question_text: str, signals: list[str], language: str) -> StarSampleAnswer:
     """How to build the story, when no sample answer could be written."""
     sig_summary = "; ".join(signals[:3]) if signals else question_text
@@ -356,7 +346,7 @@ def _reconcile_grounded_feedback(
     signals_by_question: dict[str, list[str]],
     skill: SkillContract,
 ) -> PracticeFeedback:
-    """Deterministic safety net ensuring 100% contract compliance if LLM retries fail."""
+    """What can be kept when the model failed three times: only quotes and points that are real, and no made-up praise."""
     answered_turns = _group_answered_turns(request)
     draft_by_qid = {item.question_id: item for item in (draft.question_feedbacks if draft else [])}
     eval_by_qid = {ev.question_id: ev for ev in request.question_evaluations}
@@ -384,20 +374,6 @@ def _reconcile_grounded_feedback(
                             evidence=Evidence(turn_id=t.turn_id, quote=exact),
                         )
                     )
-        if not strengths:
-            first_turn = turns[0]
-            quote = _extract_verbatim_snippet(first_turn.text)
-            point = (
-                "Đã đưa ra hướng tiếp cận bước đầu trong câu trả lời."
-                if request.language == "vi"
-                else "Provided an initial approach in the response."
-            )
-            strengths.append(
-                FeedbackStrength(
-                    point=point,
-                    evidence=Evidence(turn_id=first_turn.turn_id, quote=quote),
-                )
-            )
 
         missing_points: list[MissingSignalItem] = []
         seen_signals: set[str] = set()
@@ -515,19 +491,16 @@ class InterviewFeedbackService:
         signals_store: QuestionSignalsStore | None = None,
         settings=None,
         skills_dir: Path | None = None,
-        trace=None,
     ) -> None:
         self.model = model
         self.signals = signals_store or QuestionSignalsStore()
         self.skill = load_interview_feedback_skill(skills_dir)
         self.timeout = getattr(settings, "timeout", 60)
         self.max_requests = getattr(settings, "max_requests", 12)
-        self.trace = trace
 
     async def generate_feedback(
         self, ctx: CallContext, request: FeedbackRequest
     ) -> PracticeFeedback:
-        started = time.monotonic()
         answered = _group_answered_turns(request)
         if not answered:
             empty_plan = ImprovementPlan(
@@ -609,7 +582,6 @@ class InterviewFeedbackService:
         budget = Budget(max_requests=self.max_requests, timeout=self.timeout)
 
         draft: _PracticeFeedbackDraft | None = None
-        last_error: CoreError | None = None
         for attempt in range(3):
             draft = _PracticeFeedbackDraft.model_validate(
                 await external(self.model.structured(messages, _PracticeFeedbackDraft, budget), budget)
@@ -652,22 +624,11 @@ class InterviewFeedbackService:
                 improvement_plan=draft.improvement_plan,
             )
             try:
-                validated = validate_practice_feedback(
+                return validate_practice_feedback(
                     candidate_feedback, request, signals_by_question
                 )
-                await record_event(
-                    "skill",
-                    self.skill.name,
-                    session_id=ctx.session_id,
-                    run_id=ctx.run_id,
-                    duration_ms=(time.monotonic() - started) * 1000,
-                    status="ok",
-                    details={"version": self.skill.version, "questions": len(answered), "attempt": attempt + 1},
-                    sink=self.trace,
-                )
-                return validated
             except CoreError as exc:
-                last_error = exc
+                record_error("feedback_rejected", exc)
                 if attempt < 2:
                     budget.correction()
                     messages.append(
@@ -687,19 +648,4 @@ class InterviewFeedbackService:
                         )
                     )
 
-        reconciled = _reconcile_grounded_feedback(draft, request, signals_by_question, self.skill)
-        await record_event(
-            "skill",
-            self.skill.name,
-            session_id=ctx.session_id,
-            run_id=ctx.run_id,
-            duration_ms=(time.monotonic() - started) * 1000,
-            status="ok",
-            details={
-                "version": self.skill.version,
-                "questions": len(answered),
-                "reconciled_after": last_error.code if last_error else None,
-            },
-            sink=self.trace,
-        )
-        return reconciled
+        return _reconcile_grounded_feedback(draft, request, signals_by_question, self.skill)

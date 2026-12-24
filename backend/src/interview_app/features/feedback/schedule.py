@@ -1,4 +1,4 @@
-"""Stateless practice reminder scheduler (`schedule_practice`, UC-09)."""
+"""Practice reminders as calendar files and links; nothing is stored."""
 
 from __future__ import annotations
 
@@ -14,7 +14,6 @@ from pydantic import ConfigDict, Field, model_validator
 from interview_core.contracts import CandidateMemory, Contract
 from interview_core.errors import CoreError
 from interview_core.memory_guard import sanitize_memory_text
-from interview_core.telemetry import record_event
 
 _FALLBACK_TZ_OFFSETS: dict[str, int] = {
     "UTC": 0,
@@ -65,7 +64,6 @@ class PracticeScheduleRequest(Contract):
     reminder_minutes: int = Field(default=15)
     focus_competencies: list[str] | None = None
     notes: str | None = Field(default=None, max_length=2000)
-    session_id: str | None = Field(default=None, max_length=128)
     approved: bool = True
 
     @model_validator(mode="after")
@@ -205,7 +203,7 @@ def build_ics_content(
     lines = [
         "BEGIN:VCALENDAR",
         "VERSION:2.0",
-        "PRODID:-//Interview Agent//UC-09 Practice Scheduler//VI",
+        "PRODID:-//Interview Agent//Practice Scheduler//VI",
         "CALSCALE:GREGORIAN",
         "METHOD:PUBLISH",
         "BEGIN:VEVENT",
@@ -277,11 +275,8 @@ async def schedule_practice(
     *,
     memory: CandidateMemory | None = None,
     clock=None,
-    owner_id: str | None = None,
-    sink=None,
 ) -> PracticeScheduleResult:
     """Create a practice reminder (.ics + Google/Outlook links) without PII or interview verdicts."""
-    started = time.monotonic()
     if not request.approved:
         raise CoreError("SCHEDULE_APPROVAL_REQUIRED", status=400)
 
@@ -371,28 +366,6 @@ async def schedule_practice(
         end_utc=end_utc,
     )
 
-    sanitized_types = sorted(pii_categories)
-    await record_event(
-        "tool_call",
-        "schedule_practice",
-        session_id=request.session_id or "memory",
-        duration_ms=(time.monotonic() - started) * 1000,
-        status="ok",
-        details={
-            "has_owner": bool(owner_id),
-            "recurrence": request.recurrence,
-            "occurrences": request.occurrences,
-            "duration_min": request.duration_min,
-            "reminder_minutes": request.reminder_minutes,
-            "focus_count": len(focus_competencies),
-            "sanitized_pii_count": len(sanitized_types),
-            "has_ics": True,
-            "has_google_url": True,
-            "has_outlook_url": True,
-        },
-        sink=sink,
-    )
-
     return PracticeScheduleResult(
         event_uid=event_uid,
         filename=filename,
@@ -411,5 +384,5 @@ async def schedule_practice(
         google_calendar_url=google_url,
         outlook_calendar_url=outlook_url,
         outlook_supports_recurrence=(rrule is None),
-        sanitized_pii_types=sanitized_types,
+        sanitized_pii_types=sorted(pii_categories),
     )

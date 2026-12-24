@@ -12,8 +12,6 @@ from .fetch import GitHubReadmeClient, ReadmeFetchError
 from .links import (
     GitHubRepo,
     extract_github_profiles,
-    extract_github_repos,
-    parse_github_repo,
     scan_github_links,
 )
 from .markdown import chunk_readme
@@ -86,19 +84,6 @@ class GitHubIngestionService:
             return CvIngestionResult(cv_id, (), "CV không có link GitHub dẫn đến repo hợp lệ.")
         return CvIngestionResult(cv_id, tuple(self._ingest_repo(owner_id, cv_id, repo) for repo in repos)
                                  + errors)
-
-    def ingest_link(self, owner_id: str, cv_id: str, repo_url: str) -> RepoIngestionResult:
-        """Process a single link after verifying that it occurs in the owned CV."""
-        cv_text = self.repository.load_cv_text(owner_id, cv_id)
-        try:
-            repo = parse_github_repo(repo_url)
-        except ValueError:
-            return RepoIngestionResult(repo_url, None, "failed", error_code="INVALID_GITHUB_URL",
-                                       message="Link GitHub không dẫn đến một repo hợp lệ.")
-        if repo.url.lower() not in {item.url.lower() for item in extract_github_repos(cv_text)}:
-            return RepoIngestionResult(repo.url, None, "failed", error_code="REPO_NOT_IN_CV",
-                                       message="Repo này không có trong CV của phiên.")
-        return self._ingest_repo(owner_id, cv_id, repo)
 
     def _ingest_repo(self, owner_id: str, cv_id: str, repo: GitHubRepo) -> RepoIngestionResult:
         existing = self.repository.existing_source(owner_id, cv_id, repo.url)

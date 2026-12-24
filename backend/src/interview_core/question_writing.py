@@ -15,7 +15,7 @@ from .errors import CoreError
 from .language import MAX_QUESTION_WORDS
 from .prompting import structured
 from .sources import locate, question_problem
-from .telemetry import record_event
+from .telemetry import record_error, record_event
 
 ROUNDS = 3
 
@@ -67,7 +67,7 @@ class WrittenQuestion(NamedTuple):
 
 
 async def write_questions(slots: list[Slot], passages: dict[str, list[EvidenceChunk]], *, language: str, about: dict,
-                          already_asked: list[str], ctx, budget, settings, dependencies, redactor,
+                          already_asked: list[str], budget, settings, dependencies, redactor,
                           ) -> dict[int, WrittenQuestion]:
     """A question for each slot that got a good one. ``passages`` are the CV, README and JD, ``about`` the
     role and level of the interview and what the candidate wishes."""
@@ -100,13 +100,12 @@ async def write_questions(slots: list[Slot], passages: dict[str, list[EvidenceCh
                 problems[slot.slot] = problem
             else:
                 drafts[slot.slot] = draft
-        problems |= await _check(drafts, open_slots, data, ctx, budget, settings, dependencies, redactor)
+        problems |= await _check(drafts, open_slots, data, budget, settings, dependencies, redactor)
         accepted |= {key: draft for key, draft in drafts.items() if key not in problems}
         rejected = [{'slot': key, 'question': written[key].question if key in written else None, 'problem': problem}
                     for key, problem in problems.items()]
         for item in rejected:
-            await record_event('error', 'question_rejected', session_id=ctx.session_id, run_id=ctx.run_id, status='error',
-                               error='QUESTION_REJECTED', details={'attempt': attempt + 1, **item}, sink=dependencies.trace)
+            record_event('error', 'question_rejected', error='QUESTION_REJECTED', attempt=attempt + 1, **item)
         open_slots = [slot for slot in open_slots if slot.slot in problems]
         if not open_slots:
             break
@@ -133,7 +132,7 @@ def _draft(item: _Written | None, slot: Slot, passages, language: str, taken: li
     return WrittenQuestion(text, [ref], points[:4], item.topic.strip()), None
 
 
-async def _check(drafts: dict[int, WrittenQuestion], slots, data, ctx, budget, settings, dependencies, redactor,
+async def _check(drafts: dict[int, WrittenQuestion], slots, data, budget, settings, dependencies, redactor,
                  ) -> dict[int, str]:
     """Slot -> what a second reader finds wrong. Without an answer the questions are asked unchecked."""
     if not drafts:
@@ -151,7 +150,6 @@ async def _check(drafts: dict[int, WrittenQuestion], slots, data, ctx, budget, s
     except CoreError as exc:
         if exc.code == 'DEADLINE_EXCEEDED':
             raise
-        await record_event('error', 'check_questions', session_id=ctx.session_id, run_id=ctx.run_id, status='error',
-                           error=exc.code, sink=dependencies.trace)
+        record_error('check_questions', exc)
         return {}
     return {item.slot: item.problem for item in reply.questions if not item.ok and item.slot in drafts}

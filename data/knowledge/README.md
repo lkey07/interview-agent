@@ -24,13 +24,13 @@ Câu hành vi trong ngân hàng chưa được loại phỏng vấn nào dùng: 
 
 ## Thang chấm
 
-Ba người chấm của hội đồng nhận thang của từng chủ đề ([cách chấm](../../docs/uc06-grading-council.md)). Họ chỉ áp mô tả mức cho phần mà câu hỏi hỏi tới. Hai câu trả lời mẫu dùng để chỉnh độ khắt khe, không phải đáp án. `rubric_version` của từng tệp được lưu cùng điểm, ví dụ `council-rubric-v5+kb-rubric-v2`.
+Ba người chấm của hội đồng nhận thang của từng chủ đề ([cách chấm](../../backend/src/interview_app/adapters/grading/README.md)). Họ chỉ áp mô tả mức cho phần mà câu hỏi hỏi tới. Hai câu trả lời mẫu dùng để chỉnh độ khắt khe, không phải đáp án. `rubric_version` của từng tệp được lưu cùng điểm, ví dụ `council-rubric-v5+kb-rubric-v2`.
 
 Quy tắc khi viết:
 
 - Mô tả mức nêu kiến thức cụ thể và phủ hết chủ đề, không dùng lời khen chung chung, không nhắc tới thuộc tính cá nhân.
 - Câu mẫu mức 2 có ít nhất một ý đúng và nhiều nhất một lỗi cốt lõi. Câu mẫu mức 4 đúng, chỉ thiếu một ý mà mức 5 đòi.
-- Câu hỏi của 45 câu trả lời có điểm chuẩn (`evals/uc06/data/scored_answers.json`) không được dùng làm ví dụ.
+- Câu hỏi của 45 câu trả lời có điểm chuẩn ([`evals/grading/answers.json`](../../evals/grading/answers.json)) không được dùng làm ví dụ.
 
 ```bash
 python scripts/draft_rubrics.py --check       # đủ thang, câu ví dụ còn trong ngân hàng và đúng chủ đề, không trùng bộ điểm chuẩn
@@ -41,7 +41,7 @@ Kết quả đo ở [`evals/knowledge/rubric_calibration.json`](../../evals/know
 
 ## Tài liệu mật đối với ứng viên
 
-Agent phỏng vấn không đọc ý chấm và thang chấm: kho vector chỉ có câu hỏi, và qua MCP server `interview-kb` nó chỉ có quyền `questions:read`, còn người chấm có thêm `rubric:read` ([UC-11](../../docs/uc11-interview-kb-mcp.md)).
+Agent phỏng vấn không đọc ý chấm và thang chấm: kho vector chỉ có câu hỏi, và qua MCP server `interview-kb` nó chỉ có quyền `questions:read`, còn người chấm có thêm `rubric:read` ([cách phân quyền](../../docs/interview-kb-mcp.md)).
 
 ## Nguồn
 
