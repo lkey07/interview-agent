@@ -17,7 +17,8 @@ export function DesignBoard({ design }: { design: DesignView }) {
   return (
     <section
       aria-label={t('Đề bài và bản thiết kế')}
-      className="room-glass relative space-y-4 rounded-3xl px-4 py-4 sm:px-6"
+      tabIndex={0}
+      className="room-glass relative space-y-4 rounded-3xl px-4 py-4 sm:px-6 lg:fixed lg:bottom-3 lg:right-6 lg:top-[4.75rem] lg:w-96 lg:overflow-y-auto lg:overscroll-contain xl:w-[28rem]"
     >
       <ol className="flex gap-1.5">
         {STEPS.map(([step, label], index) => (

@@ -235,7 +235,12 @@ export function InterviewRoom({
     hideText && talking && !state.notice && !question?.citations?.some((citation) => citation.code);
 
   return (
-    <div className="flex min-h-[calc(100dvh-2.5rem)] flex-col gap-3">
+    <div
+      className={`flex min-h-[calc(100dvh-2.5rem)] flex-col gap-3 ${
+        // On a wide screen the board has the right side for itself.
+        design ? 'lg:pr-[25rem] xl:pr-[29rem]' : ''
+      }`}
+    >
       {/* The header of the page lies over the top of the room. */}
       <div className="relative flex min-h-[36dvh] flex-1 sm:min-h-[31dvh] flex-col pt-[3.75rem]">
         <div className="relative flex items-start justify-between gap-3 sm:absolute sm:inset-x-0">
@@ -263,13 +268,7 @@ export function InterviewRoom({
         <div ref={areaRef} className="flex-1" />
       </div>
 
-      <div
-        className={
-          design
-            ? 'mx-auto grid w-full max-w-6xl items-start gap-3 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)]'
-            : 'mx-auto w-full max-w-3xl'
-        }
-      >
+      <div className="mx-auto w-full max-w-3xl space-y-3">
         <div className="room-glass relative rounded-3xl">
           <div className="space-y-3 px-4 py-4 sm:px-6">
             {question && (

@@ -547,6 +547,14 @@ function designReport(session: CoreSessionView): CoreReport {
   const said = session.transcript!.find((turn) => turn.role === 'user')!;
   return {
     ...base,
+    conclusion: {
+      ...base.conclusion!,
+      improvement: {
+        ...base.conclusion!.improvement!,
+        competency_id: 'DSN-DEPTH',
+        text: 'Bạn chưa nói cách giữ cho mã ngắn không bị trùng.',
+      },
+    },
     kind: 'system_design',
     live_code: null,
     competency_titles: titles,

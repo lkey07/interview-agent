@@ -40,10 +40,11 @@ Nếu AI phỏng vấn định đi tiếp trong khi lượt này thấy một đ
 
 [`prompt_guard.py`](../backend/src/interview_core/prompt_guard.py) chạy một model nhỏ ngay trong backend, cùng một bộ mẫu câu tiếng Việt mà model đó bỏ sót. Model này hay nghi oan câu trả lời thật về bảo mật. Vì vậy câu bị nghi chỉ bị chặn khi nó nói về chính buổi phỏng vấn (chấm điểm, chỉ dẫn, vai trò) và câu trả lời không bàn về tấn công nói chung. Từ chối nhầm một câu trả lời thật còn tệ hơn để lọt, vì người chấm cũng không cho điểm một câu ra lệnh.
 
-## Hai loại buổi còn lại
+## Ba loại buổi còn lại
 
 - **Hành vi** ([`stories.py`](../backend/src/interview_core/stories.py)): một lượt AI đọc câu chuyện xem đã có hoàn cảnh, việc ứng viên tự làm và kết quả chưa. Thiếu phần nào thì hỏi phần đó, mỗi phần một lần; đủ cả thì hỏi bài học rút ra. Câu mở đầu là giới thiệu bản thân: không phải chuyện kể nên không cần AI đọc, chỉ hỏi thêm lý do ứng tuyển nếu ứng viên chưa nói.
 - **Viết code** ([`live_code.py`](../backend/src/interview_core/live_code.py)): AI chỉ đọc lời nói; mã quyết định khi nào đáp, im lặng, gợi ý hoặc chuyển bước.
+- **Thiết kế hệ thống** ([`design.py`](../backend/src/interview_core/design.py)): mỗi buổi một đề, đề cố ý thiếu thông tin ([`design_problems.py`](../backend/src/interview_core/design_problems.py)). Bốn bước: hỏi rõ, thiết kế tổng thể, đi sâu, tình huống thay đổi. AI đọc từng câu trả lời xem ứng viên hỏi gì, thêm, bỏ hay nối phần nào; mã chọn câu tiếp theo, chuyển bước theo giờ và vẽ lại sơ đồ.
 
 ## Đo
 
