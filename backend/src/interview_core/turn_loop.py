@@ -17,9 +17,10 @@ from .agent_tools import (
     build_interview_tools,
     execute_action_tool,
 )
-from .answer_check import asks_about, doubtful_words, result_of
+from .answer_check import Doubt, asks_about, doubtful_words, keep_doubts, result_of
 from .answers import (
     answer_kind,
+    answers_question,
     ends_question,
     is_clarification_request,
     is_skip_answer,
@@ -87,6 +88,7 @@ class TurnLoop:
         self.appended = False
         self.bank_question_ids: set[str] = set()  # Found this turn; a new question may be based on them.
         self.check: asyncio.Task | None = None  # The separate reading of the answer, until it is used.
+        self.doubts: list[Doubt] = []  # What it found.
         self.latest_user = user_turn or (
             state.transcript[-1] if state.transcript and state.transcript[-1].role == 'user' else None)
         self.tools = build_interview_tools(state, self.d, self.latest_user, answer)
@@ -136,6 +138,8 @@ class TurnLoop:
             )
         finally:
             if self.check:
+                if self.check.done():
+                    self.doubts = self.check.result()
                 self.check.cancel()
         if self.holder.get('blocked') is not None:
             return self.holder['blocked']
@@ -149,6 +153,8 @@ class TurnLoop:
         elif latest and self.holder.get('answer_kind') in ('skip', 'dont_know'):
             latest.kind = self.holder['answer_kind']
         self.record_assessment(latest)
+        if latest and answers_question(latest):
+            keep_doubts(self.state, latest, self.doubts)
         apply_decision(self.state, decision, self.d.clock.now())
         return None
 
@@ -409,7 +415,7 @@ class TurnLoop:
                 if (self.check and can_retry and 'follow_up' in actions and redacted_copy.action != 'clarify'
                         and answer_kind(self.answer, redacted_copy.answer_kind) == 'answer'):
                     check, self.check = self.check, None  # Once: then the interviewer's decision stands.
-                    doubtful = await result_of(check)
+                    doubtful = self.doubts = await result_of(check)
                     if redacted_copy.action == 'follow_up':
                         # Its own question is fine unless it leaves a false statement for something else.
                         false = [doubt for doubt in doubtful if doubt.false]

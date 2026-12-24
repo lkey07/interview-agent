@@ -21,6 +21,7 @@ from interview_app.features.reference_docs.sources import SOURCES
 from interview_core.assessment import AssessmentService
 from interview_core.config import CoreSettings
 from interview_core.contracts import (
+    AnswerDoubt,
     CallContext,
     CodeFinding,
     EvidenceChunk,
@@ -58,6 +59,7 @@ class Model:
 
     async def structured(self, messages, schema, budget):
         if "statements" in schema.model_fields:
+            self.picked_from = str(messages[-1].content)
             return schema.model_validate({"statements": self.statements})
         return schema.model_validate({"reviews": [{"index": 0, "proving_quotes": [0] if self.proven else []}]})
 
@@ -88,9 +90,10 @@ def check(**changes):
             "evidence": [{"evidence_id": "e1", "quote": "This adds overhead to data manipulation operations"}], **changes}
 
 
-def run(*responses, **dependencies):
+def run(*responses, doubts=(), **dependencies):
     state, model = make_state(ANSWERS), Model(
         *responses, proven=dependencies.pop("proven", True), statements=dependencies.pop("statements", ()))
+    state.doubts = list(doubts)
     code = dependencies.pop("code_text", None)
     if code:
         state.source_scope.sources.append(SourceVersion(source_id="code-1", version="a" * 40, kind="code"))
@@ -266,10 +269,10 @@ FACT = FactCheck(question_id="q-db-1", turn_id="u-q-db-1", claim="Index là cấ
                  explanation="Tài liệu cho thấy điều ngược lại.", sources=[FactSource(kind="docs", title="t", quote="q")])
 
 
-def grade(technical, behavioral, critic, facts=()):
+def grade(technical, behavioral, critic, facts=(), doubts=()):
     state = make_state({"q-db-1": "Index là cấu trúc B-tree lưu giá trị cột đã sắp xếp, giúp tìm nhanh hơn nhiều.",
                         "q-api-1": "Race condition là khi kết quả phụ thuộc thứ tự xen kẽ của các luồng chạy song song."})
-    state.fact_checks = list(facts)
+    state.fact_checks, state.doubts = list(facts), list(doubts)
     graders = dict(zip(("grader_technical", "grader_behavioral", "grader_critic"), (technical, behavioral, critic), strict=True))
     council = GradingCouncil(ScriptedModerator(), SimpleNamespace(timeout=30), models=graders,
                              first_round=("grader_behavioral", "grader_critic"))
@@ -313,6 +316,28 @@ def test_proven_errors_reach_the_graders_and_cap_accuracy():
     assert "verified_facts" not in payload["q-api-1"]
     assert {e.question_id: e.accuracy for e in report.question_evaluations if e.accuracy} == {"q-db-1": 3, "q-api-1": 5}
     assert report.fact_checks == [FACT]
+
+
+def doubt(words):
+    return AnswerDoubt(question_id="q-db-1", turn_id="u-q-db-1", words=words, truth="An index slows writes down")
+
+
+def test_what_looked_false_in_the_interview_is_looked_up():
+    _, model = run([("report_fact_checks", {"checks": []})], reference=Docs(), doubts=[doubt(WRONG)])
+    assert '"doubted"' in model.picked_from and "slows writes" not in model.picked_from  # Its opinion proves nothing.
+
+
+def test_graders_weigh_the_doubts_that_no_evidence_settled():
+    grader = ScriptedGrader({"DATABASE": 5, "BACKEND_API": 5})
+    report = grade(ScriptedGrader({}), grader, ScriptedGrader({"DATABASE": 5, "BACKEND_API": 5}),
+                   [FACT.model_copy(update={"verdict": "correct"})],
+                   [doubt("cấu trúc B-tree lưu giá trị cột"), doubt("giúp tìm nhanh hơn nhiều")])
+    payload = {item["question_id"]: item for item in grader.calls[0][1]["question_answers"]}
+    assert payload["q-db-1"]["doubted_statements"] == [
+        {"statement": "giúp tìm nhanh hơn nhiều", "reader_thinks": "An index slows writes down"}]
+    assert "doubted_statements" not in payload["q-api-1"]
+    assert "a quick reader took for false" in str(grader.raw_messages[0])
+    assert {e.accuracy for e in report.question_evaluations if e.accuracy} == {5}  # A doubt alone takes no points.
 
 
 # -- documentation and sandbox on PostgreSQL ------------------------------------------------------------

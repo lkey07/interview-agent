@@ -375,9 +375,9 @@ def test_the_session_is_graded_as_stories_and_kept_apart_in_memory():
 
 def test_graders_of_stories_get_no_technical_rules():
     run = council_module._CouncilRun(GradingCouncil(None))
-    technical = run._grader_messages(run.panel[0], {})[0].content
+    technical = run._grader_messages(run.panel[0], {"question_answers": []})[0].content
     run._grade_stories()
-    stories = run._grader_messages(run.panel[0], {})[0].content
+    stories = run._grader_messages(run.panel[0], {"question_answers": []})[0].content
     for rule in ("claims, not demonstrated competence", "Fact-check before scoring", "Claim về bản thân"):
         assert rule in technical and rule not in stories
     assert "true story from the candidate's own past" in stories

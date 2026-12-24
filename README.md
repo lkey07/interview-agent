@@ -50,10 +50,11 @@ Measured with the real models on fictional CVs and answers; how to repeat it is 
 
 | Area | Result |
 |---|---|
-| Questions that fit | One 45-minute interview (9 questions) touches 76% of the work in the CV and 75% of the requirements of the job (12 fictional pairs of CV and job description) |
+| Questions that fit | One 45-minute interview (9 questions) touches 71% of the work in the CV and 84% of the requirements of the job (12 fictional pairs of CV and job description) |
 | Question retrieval | Recall@5 of 0.88 with live Gemini embeddings (24 queries) |
 | Questioning wrong answers | 27 to 31 of 31 false statements followed up in four live runs, late in a conversation (15 of 31 without the separate answer check) |
 | Grading accuracy | Mean absolute error of 0.13–0.16 on a 1–5 scale (45 reference answers, 2 runs) |
+| Grading wrong answers | 29 of 31 false statements cost points for accuracy and all 14 good answers keep them (26 of 31 before the graders learned what the answer check had doubted) |
 
 The backend tests run on every commit and need no key. They also hold two promises to the candidate: all 120 personal details in 20 sample CVs are masked before anything is stored or sent to a model, and the interviewer's access to the question bank never shows what a good answer says.
 

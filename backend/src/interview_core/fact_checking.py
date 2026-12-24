@@ -309,8 +309,10 @@ async def check_facts(state, questions, ctx, settings, dependencies) -> list[Fac
                     **surroundings(checker, about.get(question.question_id)),
                     'answer': [turn.text for turn in answers[question.question_id]]} for question in asked]}
             if checker.doc_sources:
-                chosen = await structured(dependencies.model, 'fact_statements', brief, _Statements, settings, budget,
-                                          Redactor(dependencies.privacy))
+                doubted = [{'question_id': doubt.question_id, 'statement': doubt.words} for doubt in state.doubts]
+                chosen = await structured(
+                    dependencies.model, 'fact_statements', {**brief, **({'doubted': doubted} if doubted else {})},
+                    _Statements, settings, budget, Redactor(dependencies.privacy))
                 brief['statements'] = await checker.look_up(chosen.statements)
             messages = prompt('fact_checker', brief)
             messages.append(HumanMessage(content=(

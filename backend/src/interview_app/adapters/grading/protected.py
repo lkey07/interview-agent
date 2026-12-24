@@ -265,6 +265,8 @@ def redact_grade_request(request: GradeRequest) -> tuple[GradeRequest, Counter]:
         "questions": [question.model_copy(update={"text": clean(question.text)}) for question in request.questions],
         "fact_checks": [check.model_copy(update={"claim": clean(check.claim), "explanation": clean(check.explanation)})
                         for check in request.fact_checks],
+        "doubts": [doubt.model_copy(update={"words": _without_instructions(clean(doubt.words), counts),
+                                            "truth": clean(doubt.truth)}) for doubt in request.doubts],
     })
     return redacted, counts
 

@@ -348,6 +348,23 @@ def test_agent_keeps_its_own_follow_up_when_nothing_false_is_left(span, check):
     assert len(model.seen) == 1 and state.last_decision.utterance == "How exactly?"
 
 
+@pytest.mark.parametrize("decision", [
+    submit("next_question"), submit("follow_up", utterance="How exactly?", referenced_answer_span=WRONG[:40])])
+def test_what_looked_false_is_kept_for_the_graders(decision):
+    state = make_state()
+    answer(state, [decision], [decision], check=false_claim())
+    [doubt] = state.doubts
+    assert (doubt.question_id, doubt.turn_id, doubt.words, doubt.truth) == ("A1", "u1", WRONG, "Something else")
+    assert SessionState.model_validate_json(state.model_dump_json()).doubts == [doubt]
+
+
+@pytest.mark.parametrize("check", [false_claim(false=False), AnswerCheck(claims=[], unproven_result=WRONG)])
+def test_only_false_words_are_kept_for_the_graders(check):
+    state = make_state()
+    answer(state, *[[submit("next_question")]] * 2, check=check)
+    assert state.doubts == []
+
+
 def test_agent_is_held_back_only_once():
     state = make_state()
     model = answer(state, *[[submit("next_question")]] * 2, check=false_claim())

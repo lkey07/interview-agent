@@ -2,13 +2,15 @@
 
 After a few questions the interviewer lets false statements and unproven results pass, because it reads
 the answer among everything said before. This call sees only the question and the answer. It runs while
-the interviewer decides, so the candidate hardly waits for it, and it may fail without consequence."""
+the interviewer decides, so the candidate hardly waits for it, and it may fail without consequence.
+What it takes for false is kept: the fact checker looks it up, and the graders weigh what stays open."""
 
 import asyncio
 from typing import NamedTuple
 
 from pydantic import BaseModel, Field
 
+from .contracts import AnswerDoubt
 from .llm import Budget
 from .privacy import Redactor
 from .prompt_guard import wrap_candidate_response
@@ -37,6 +39,7 @@ class AnswerCheck(BaseModel):
 class Doubt(NamedTuple):
     words: str
     false: bool  # Else a result without proof.
+    truth: str = ''
 
 
 async def doubtful_words(state, answer: str, settings, dependencies) -> list[Doubt]:
@@ -49,7 +52,7 @@ async def doubtful_words(state, answer: str, settings, dependencies) -> list[Dou
     except Exception as exc:
         record_error('check_answer', exc)
         return []
-    doubts = [*(Doubt(claim.words, True) for claim in found.claims if claim.false),
+    doubts = [*(Doubt(claim.words, True, claim.truth) for claim in found.claims if claim.false),
               Doubt(found.unproven_result or '', False)]
     return [doubt for doubt in doubts if locate_quote(doubt.words, answer)]
 
@@ -61,6 +64,20 @@ def asks_about(span: str | None, words: str, answer: str) -> bool:
         return False
     start, other = answer.find(asked), answer.find(meant)
     return start < other + len(meant) and other < start + len(asked)
+
+
+def keep_doubts(state, turn, doubts: list[Doubt]) -> None:
+    """Remember what looked false in this answer until the interview is graded."""
+    state.doubts += [AnswerDoubt(question_id=turn.question_id, turn_id=turn.turn_id, words=doubt.words, truth=doubt.truth)
+                     for doubt in doubts if doubt.false]
+
+
+def open_doubts(state) -> list[AnswerDoubt]:
+    """The doubts about which the fact checker found no evidence either way."""
+    said = {turn.turn_id: turn.text for turn in state.transcript}
+    return [doubt for doubt in state.doubts if not any(
+        check.turn_id == doubt.turn_id and asks_about(check.claim, doubt.words, said.get(doubt.turn_id, ''))
+        for check in state.fact_checks or [])]
 
 
 async def result_of(check: asyncio.Task) -> list[Doubt]:

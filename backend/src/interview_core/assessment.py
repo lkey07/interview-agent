@@ -4,6 +4,7 @@ import json
 import statistics
 from types import SimpleNamespace
 
+from .answer_check import open_doubts
 from .answer_parts import check_parts
 from .answers import (
     answers_question,
@@ -310,7 +311,8 @@ class AssessmentService:
                                transcript=state.transcript, language=state.config.language, kind=state.config.kind,
                                role=state.config.role, level=state.config.level,
                                competency_descriptions=state.scenario_topics,
-                               fact_checks=state.fact_checks, part_coverage=state.part_coverage or [])
+                               fact_checks=state.fact_checks, doubts=open_doubts(state),
+                               part_coverage=state.part_coverage or [])
         request = GradeRequest.model_validate(await redactor.structure(request.model_dump()))
         mapping = {q.question_id: q.competency_id for q in questions}
         answers_by_question = {
