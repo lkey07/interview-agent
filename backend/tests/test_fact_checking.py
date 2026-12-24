@@ -61,6 +61,7 @@ class Model:
         if "statements" in schema.model_fields:
             self.picked_from = str(messages[-1].content)
             return schema.model_validate({"statements": self.statements})
+        budget.model_request()
         return schema.model_validate({"reviews": [{"index": 0, "proving_quotes": [0] if self.proven else []}]})
 
     async def invoke_tools(self, messages, tools, budget):
@@ -267,6 +268,26 @@ def test_python_is_run_to_settle_a_statement():
 def test_without_tools_or_after_a_failure_grading_goes_on():
     assert run()[0] == []
     assert run([("search_docs", {"keywords": "index"})], reference=Docs())[0] == []  # The model then breaks.
+
+
+@pytest.mark.parametrize("hangs", [False, True])
+def test_what_was_accepted_is_kept_when_the_work_breaks_off(monkeypatch, hangs):
+    """3 of 20 stored runs lost accepted statements: the models were busy for one more look at the others."""
+    async def busy(self, messages, tools, budget):
+        if self.responses:
+            return await answer(self, messages, tools, budget)
+        budget.requests = budget.max_requests  # Every model was asked, and asked again.
+        if hangs:
+            await asyncio.sleep(5)
+        raise CoreError("MODEL_UNAVAILABLE", status=503, retryable=True)
+
+    answer = Model.invoke_tools
+    monkeypatch.setattr(Model, "invoke_tools", busy)
+    monkeypatch.setattr("interview_core.fact_checking.TIMEOUT_S", 1.0)
+    monkeypatch.setattr("interview_core.fact_checking.REQUEST_S", 0.7)
+    both = (statement(), statement("Index giúp tìm nhanh"))
+    assert [fact.claim for fact in run(report(check()), statements=both, reference=Docs())[0]] == [WRONG]
+    assert run(report(check()), statements=both, reference=Docs(), proven=False)[0] == []  # Still reviewed.
 
 
 # -- two graders first, the third where they differ ---------------------------------------------------

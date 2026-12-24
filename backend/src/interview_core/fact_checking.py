@@ -324,10 +324,17 @@ async def check_facts(state, questions, ctx, settings, dependencies) -> list[Fac
                 f'Start now: choose the statements to check in each of the {len(asked)} answers and call tools for all '
                 'of them in this one response.')
                 + f" Write every explanation in {'Vietnamese' if state.config.language == 'vi' else 'English'}."))
-            await run_agent(dependencies.model, messages, checker.tools, checker.use, budget=budget,
-                            redact=dependencies.privacy.redact_text, max_steps=MAX_STEPS)
+            try:
+                async with asyncio.timeout(budget.remaining - REQUEST_S):  # The rest is for the review.
+                    await run_agent(dependencies.model, messages, checker.tools, checker.use, budget=budget,
+                                    redact=dependencies.privacy.redact_text, max_steps=MAX_STEPS)
+            except Exception:
+                if not checker.checks:
+                    raise
+            # With requests of its own: a loop that broke off has often used all of them on busy models.
             checks = await _keep_proven(checker.checks, {question.question_id: question.text for question in asked},
-                                        budget, settings, dependencies)
+                                        Budget(max_requests=3, timeout=budget.remaining, request_timeout=REQUEST_S),
+                                        settings, dependencies)
     except Exception:
-        pass  # The span keeps the reason; the grading goes on with what was proven before.
+        pass  # The span keeps the reason; the grading goes on without.
     return checks
