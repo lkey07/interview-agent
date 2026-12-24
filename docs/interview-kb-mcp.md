@@ -1,6 +1,6 @@
 # Máy chủ MCP `interview-kb`
 
-Ngân hàng câu hỏi, đáp án và thang chấm nằm sau một máy chủ MCP ([`features/interview_kb`](../backend/src/interview_app/features/interview_kb/)). Lý do: AI phỏng vấn không được biết đáp án. Ứng viên có dụ được AI làm trái lệnh thì nó cũng không có gì để lộ, vì token của nó không đọc được đáp án.
+Ngân hàng câu hỏi, đáp án, thang chấm và tài liệu kỹ thuật chính thức nằm sau một máy chủ MCP ([`features/interview_kb`](../backend/src/interview_app/features/interview_kb/)). Lý do: AI phỏng vấn không được biết đáp án. Ứng viên có dụ được AI làm trái lệnh thì nó cũng không có gì để lộ, vì token của nó không đọc được đáp án.
 
 ## Ai được làm gì
 
@@ -9,6 +9,7 @@ Ngân hàng câu hỏi, đáp án và thang chấm nằm sau một máy chủ MC
 | `search_questions`, `get_question` | `questions:read` | Câu hỏi và thông tin công khai của câu |
 | `get_rubric` | `rubric:read` | Ý phải có trong câu trả lời tốt, gợi ý hỏi tiếp, thang chấm |
 | `submit_question` | `questions:write` | Mã đề xuất; câu nằm chờ quản trị viên duyệt |
+| `list_docs`, `search_docs` | `docs:read` | Tên các bộ tài liệu; đoạn tài liệu kèm đường dẫn |
 
 Hai tài nguyên `kb://roles` và `kb://frameworks/{role}/{level}` cần `questions:read`.
 
@@ -16,8 +17,11 @@ Hai tài nguyên `kb://roles` và `kb://frameworks/{role}/{level}` cần `questi
 |---|---|---|
 | AI phỏng vấn | `INTERVIEW_KB_INTERVIEWER_TOKEN` | `questions:read` |
 | Người chấm | `INTERVIEW_KB_GRADER_TOKEN` | `questions:read`, `rubric:read` |
-| Phần mềm bên ngoài | `INTERVIEW_KB_EXTERNAL_TOKEN` | `questions:read` |
+| AI kiểm tra kiến thức, AI luyện tập | `INTERVIEW_KB_DOCS_TOKEN` | `docs:read` |
+| Phần mềm bên ngoài | `INTERVIEW_KB_EXTERNAL_TOKEN` | `questions:read`, `docs:read` |
 | Người góp câu hỏi | `INTERVIEW_KB_CONTRIBUTOR_TOKEN` | `questions:read`, `questions:write` |
+
+AI kiểm tra kiến thức và AI luyện tập đọc thẳng câu trả lời của ứng viên, nên token của chúng chỉ mở được tài liệu công khai. Chạy mã Python không nằm ở đây: để ngỏ việc chạy mã cho phần mềm bên ngoài là thêm một rủi ro mà chưa ai cần.
 
 Thêm người dùng khác bằng `INTERVIEW_KB_CLIENTS_FILE`. Bảng quyền nằm ở [`scopes.py`](../backend/src/interview_app/features/interview_kb/scopes.py). Xem đầy đủ tham số và kết quả của từng công cụ:
 
@@ -41,9 +45,9 @@ Câu đã duyệt vào kho tìm kiếm ngay và ngang hàng với câu gốc. Kh
 
 ## Chạy
 
-**Mặc định** máy chủ nằm trong backend. AI phỏng vấn và người chấm vẫn đi qua MCP, mỗi bên một danh tính, nên không cần cấu hình gì.
+**Mặc định** máy chủ nằm trong backend. Các AI vẫn đi qua MCP, mỗi bên một danh tính, nên không cần cấu hình gì.
 
-**Tách riêng**, để phần mềm khác cũng dùng được: đặt bốn token (từ 16 ký tự), rồi
+**Tách riêng**, để phần mềm khác cũng dùng được: đặt năm token (từ 16 ký tự), rồi
 
 ```bash
 docker compose --profile mcp up -d interview-kb    # http://localhost:8765/mcp
@@ -68,4 +72,4 @@ Muốn cả backend đi qua máy chủ này thì đặt thêm `INTERVIEW_KB_URL=
 }
 ```
 
-`python` là môi trường đã cài `pip install -e "./backend[rag]"`. Không có `DATABASE_URL` thì tìm theo từ khoá và ghi vào `data/interview_kb.sqlite3`; có thì dùng pgvector.
+`python` là môi trường đã cài `pip install -e "./backend[rag]"`. Không có `DATABASE_URL` thì tìm câu hỏi theo từ khoá, không có tài liệu kỹ thuật và ghi vào `data/interview_kb.sqlite3`; có thì dùng pgvector.

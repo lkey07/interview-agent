@@ -81,8 +81,8 @@ def test_token_registry_scopes_and_validation(monkeypatch):
     monkeypatch.delenv("INTERVIEW_KB_EXTERNAL_TOKEN", raising=False)
     monkeypatch.delenv("INTERVIEW_KB_CONTRIBUTOR_TOKEN", raising=False)
     built, tokens = TokenRegistry.from_env(ephemeral_builtins=True)
-    # In-process mode: the two agents get random per-process tokens and nothing else exists.
-    assert sorted(c.client_id for c in built.clients()) == ["grader-agent", "interviewer-agent"]
+    # In-process mode: the agents get random per-process tokens and nothing else exists.
+    assert sorted(c.client_id for c in built.clients()) == ["docs-agent", "grader-agent", "interviewer-agent"]
     assert built.resolve(tokens["INTERVIEW_KB_INTERVIEWER_TOKEN"]).scopes == {QUESTIONS_READ}
 
 

@@ -4,6 +4,7 @@
   the interviewer token, so it holds ``questions:read`` only.
 * ``McpRubricSource``: reference answers for the grading council, read with ``get_rubric``
   through the grader token (``questions:read`` + ``rubric:read``).
+* ``McpReferencePort``: official documentation for the fact checker and the coach (``docs:read`` only).
 
 A connection is either in-process (an ``interview-kb`` server object built for one identity)
 or Streamable HTTP to a separate ``interview-kb`` service with a bearer token.
@@ -20,7 +21,7 @@ from mcp import Client
 from mcp.client.streamable_http import streamable_http_client
 from mcp.types import Implementation
 
-from interview_core.contracts import BankQuestion, CompetencyFramework
+from interview_core.contracts import BankQuestion, CompetencyFramework, ReferencePassage
 from interview_core.errors import CoreError
 from interview_core.job_lines import is_job_line
 
@@ -138,6 +139,20 @@ class McpKnowledgePort:
             raise _core_error(exc) from exc
         return [BankQuestion.model_validate({key: row[key] for key in BankQuestion.model_fields if key in row})
                 for row in data.get("questions", [])]
+
+
+class McpReferencePort:
+    """ReferencePort backed by the interview-kb MCP server (documentation only)."""
+
+    def __init__(self, connection: KbConnection):
+        self.connection = connection
+
+    async def sources(self, ctx) -> list[str]:
+        return (await self.connection.call("list_docs", {}, ctx))["sources"]
+
+    async def search(self, ctx, query: str, source: str | None = None, limit: int = 5) -> list[ReferencePassage]:
+        data = await self.connection.call("search_docs", {"query": query, "source": source, "limit": limit}, ctx)
+        return [ReferencePassage.model_validate(row) for row in data["passages"]]
 
 
 class McpRubricSource:

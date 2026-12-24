@@ -74,10 +74,10 @@ class Docs:
     def __init__(self):
         self.searches = []
 
-    async def sources(self):
+    async def sources(self, ctx):
         return ["postgresql"]
 
-    async def search(self, query, source=None, limit=5):
+    async def search(self, ctx, query, source=None, limit=5):
         self.searches.append((query, source))
         return [ReferencePassage(source="postgresql", title="Indexes", url="https://www.postgresql.org/docs/17/indexes.html",
                                  text="After an index is created, the system has to keep it synchronized with the table. "
@@ -150,7 +150,7 @@ def test_picked_statements_come_with_the_passages_found_for_them():
 
 def test_passages_are_quoted_as_they_read():
     class Marked(Docs):
-        async def search(self, query, source=None, limit=5):
+        async def search(self, ctx, query, source=None, limit=5):
             return [ReferencePassage(source="s", title="t", url="https://x.org", text=(
                 "Chunking decides [RAG](/oss/rag) quality.\nUse :class:`~pkg.mod.Splitter` or :func:`split\n<api>`, "
                 "see `the guide <https://x.org/g>`_. Call `index[0](x)` as is."))]

@@ -22,7 +22,6 @@ from interview_app.database import upgrade
 from interview_app.features.feedback import InterviewFeedbackService
 from interview_app.features.interview_kb.wiring import build_kb_runtime
 from interview_app.features.knowledge.signals import QuestionSignalsStore
-from interview_app.features.reference_docs import ReferenceDocs
 from interview_app.main import create_application
 from interview_app.usage_limits import UsageLimits
 from interview_app.utils.db_connect import create_vector_store
@@ -64,8 +63,8 @@ def build_app():
             logger.exception("Knowledge catalog pre-indexing failed; it will retry on demand")
 
     threading.Thread(target=preindex_knowledge, name="knowledge-indexer", daemon=True).start()
-    # The interviewer and the grader reach the bank only through the interview-kb MCP
-    # server, each with its own token (questions:read vs questions:read + rubric:read).
+    # The agents reach the bank and the documentation only through the interview-kb MCP server, each
+    # with its own token: questions:read, questions:read + rubric:read, or docs:read.
     kb = build_kb_runtime(knowledge=knowledge, engine=engine)
     store = PostgresSessionStore(engine)
     memory = PostgresMemoryStore(engine)
@@ -93,7 +92,7 @@ def build_app():
         knowledge=kb.interviewer,
         readme=ReadmeEvidence(readmes, vector_store),
         code=GitHubCodeReader(readmes),
-        reference=ReferenceDocs(engine),
+        reference=kb.reference,
         model=model,
         memory=memory,
         feedback=feedback,

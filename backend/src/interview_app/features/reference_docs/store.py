@@ -40,7 +40,7 @@ _SEARCH = text("""
 
 
 class ReferenceDocs:
-    """ReferencePort over the reference_passages table."""
+    """Search over the reference_passages table; the agents use it through interview-kb."""
 
     def __init__(self, engine: Engine):
         self.engine = engine
