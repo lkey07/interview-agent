@@ -23,6 +23,8 @@ MAX_REQUESTS = 4
 TIMEOUT_S = 15
 # How long to wait for the check once the interviewer has decided; mostly it is there already.
 GRACE_S = 4
+# After a follow-up nothing is decided with the result.
+FOLLOW_UP_GRACE_S = 1
 
 
 class Claim(BaseModel):
@@ -82,10 +84,10 @@ def open_doubts(state) -> list[AnswerDoubt]:
         for check in state.fact_checks or [])]
 
 
-async def result_of(check: asyncio.Task) -> list[Doubt]:
+async def result_of(check: asyncio.Task, follow_up: bool = False) -> list[Doubt]:
     """What the check found, or nothing when the candidate would have to wait too long for it."""
     try:
-        await asyncio.wait({check}, timeout=GRACE_S)
+        await asyncio.wait({check}, timeout=FOLLOW_UP_GRACE_S if follow_up else GRACE_S)
         return check.result() if check.done() else []
     finally:
         check.cancel()

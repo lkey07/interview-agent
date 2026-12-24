@@ -137,7 +137,7 @@ class TurnLoop:
                 config={'recursion_limit': max(25, self.max_steps * 4 + 10)},
             )
             if self.check and self.state.followup_count:
-                self.doubts = await result_of(self.check)
+                self.doubts = await result_of(self.check, follow_up=True)
         finally:
             if self.check:
                 if self.check.done():
