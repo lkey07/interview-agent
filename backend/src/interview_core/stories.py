@@ -33,7 +33,7 @@ from .llm import Budget
 from .privacy import Redactor
 from .prompt_guard import wrap_candidate_response
 from .prompting import structured
-from .quotes import locate_quote
+from .quotes import locate_in_any
 from .sources import has_protected_attribute_question
 from .story_topics import INTRO
 from .telemetry import record_error, span
@@ -96,7 +96,7 @@ class _StoryTurn(BaseModel):
         return [part for part in STAR if self.quotes(part, answers)]
 
     def quotes(self, part: str, answers: list[str]) -> bool:
-        return any(locate_quote(getattr(self, part), text) for text in answers)
+        return bool(locate_in_any(getattr(self, part), answers))
 
 
 def story_answers(transcript, question_id: str) -> list:

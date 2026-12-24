@@ -66,7 +66,7 @@ from interview_core.prompt_guard import (
     CANDIDATE_RESPONSE_TAG_RULE,
     wrap_candidate_response,
 )
-from interview_core.quotes import locate_quote
+from interview_core.quotes import locate_in_any, locate_quote
 from interview_core.story_topics import INTRO
 from interview_core.telemetry import collect_events, record_event, span
 
@@ -567,11 +567,11 @@ class _CouncilRun:
                 item.completeness = min(item.completeness, _ceiling(1 - len(coverage.unanswered) / coverage.parts))
                 if len(coverage.unanswered) < coverage.parts:
                     note = "Phần chưa trả lời: " if ctx.get("language") == "vi" else "Not answered: "
-                    item.comment = f"{item.comment.rstrip()} {note}{'; '.join(coverage.unanswered)}."[:800]
+                    item.comment = f"{item.comment.rstrip()} {note}{'; '.join(part.rstrip(' ?.') for part in coverage.unanswered)}."[:800]
             for point in item.key_points:
                 if point.coverage == "missing":
                     continue
-                exact = next((found for text in answers if (found := locate_quote(point.quote, text))), None)
+                exact = locate_in_any(point.quote, answers)
                 if exact is None:
                     # Coverage the grader cannot show in the answer does not count.
                     point.coverage, point.quote = "missing", None

@@ -90,3 +90,14 @@ def locate_quote(quote: str | None, text: str | None) -> str | None:
             return exact
         start = norm_text.find(fragments[0], start + 1)
     return None
+
+
+def locate_in_any(quote: str | None, texts: list[str]) -> str | None:
+    """The exact words in one of the texts, such as the answers to a question and its follow-ups. A quote may join
+    words of several texts with an ellipsis; then its longest piece stands for it."""
+    if exact := next((found for text in texts if (found := locate_quote(quote, text))), None):
+        return exact
+    if not locate_quote(quote, '\n'.join(texts)):
+        return None
+    pieces = [locate_quote(piece, text) for piece in _ELLIPSIS.split(quote) for text in texts]
+    return max(filter(None, pieces), key=len, default=None)
