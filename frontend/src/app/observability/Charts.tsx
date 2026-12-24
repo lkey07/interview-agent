@@ -81,7 +81,7 @@ function Chart({
   children: ReactNode;
 }) {
   return (
-    <figure className="min-w-0 rounded-2xl border border-border-strong bg-surface p-4 sm:p-5">
+    <figure className="ui-card min-w-0 p-4 sm:p-5">
       <figcaption>
         <h2 className="text-base font-bold">{title}</h2>
         <p className="mt-0.5 text-sm text-muted">{note}</p>
@@ -191,7 +191,7 @@ export function Charts({ overview }: { overview: Overview }) {
           ))}
         </Chart>
       </div>
-      <details className="rounded-2xl border border-border-strong bg-surface px-4 py-3 sm:px-5">
+      <details className="ui-card px-4 py-3 sm:px-5">
         <summary className="cursor-pointer text-sm font-semibold">
           Xem hai biểu đồ dưới dạng bảng
         </summary>

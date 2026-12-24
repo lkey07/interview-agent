@@ -25,7 +25,7 @@ export default async function KnowledgeBasePage() {
       <>
         <SiteHeader />
         <main className="mx-auto max-w-6xl px-4 py-10 sm:px-6">
-          <p role="alert">Tạm thời chưa tải được thông tin MCP server interview-kb.</p>
+          <p role="alert">Tạm thời chưa tải được ngân hàng câu hỏi. Hãy thử lại sau ít phút.</p>
         </main>
       </>
     );

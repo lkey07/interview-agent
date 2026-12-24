@@ -352,6 +352,10 @@ export interface CoreReport {
   delivery?: SpokenDelivery[];
   mode?: InterviewMode;
   kind?: InterviewKind;
+  role?: string;
+  level?: string;
+  language?: 'vi' | 'en';
+  duration_min?: number;
   /** Practice: the hints given, and what they took from the average (already taken). */
   hints?: { question_id: string; text: string; created_at: number }[];
   hint_penalty?: number;
@@ -398,7 +402,7 @@ export interface CandidateMemory {
   /** The candidate's own request; interviews do not rewrite it. */
   candidate_note?: string;
   /** The job descriptions practised for. A line asked as a topic of its own has a title. */
-  job_targets?: { requirements: { competency_id: string; title?: string }[] }[];
+  job_targets?: { requirements: { competency_id: string; title?: string; quote?: string }[] }[];
   retention_days: number;
   updated_at: string;
   expires_at: string;

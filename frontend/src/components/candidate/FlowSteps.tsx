@@ -1,6 +1,6 @@
 import { useT, type Message } from '@/lib/i18n';
 
-const steps: Message[] = ['Đồng ý', 'Tài liệu', 'Duyệt kịch bản', 'Phỏng vấn'];
+const steps: Message[] = ['Đồng ý', 'Tài liệu', 'Xem trước', 'Phỏng vấn'];
 
 /** Chỉ dẫn vị trí, cố ý để mờ: không phải nút bấm. */
 export function FlowSteps({ current }: { current: number }) {

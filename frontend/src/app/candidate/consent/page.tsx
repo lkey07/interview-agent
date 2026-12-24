@@ -555,7 +555,7 @@ export default function CandidateConsentPage() {
                       </>
                     ) : (
                       <>
-                        {t('Gửi tài liệu và tạo phiên')}
+                        {t('Gửi và soạn buổi phỏng vấn')}
                         <ArrowRight
                           className="h-5 w-5 transition-transform group-hover:translate-x-1"
                           aria-hidden="true"

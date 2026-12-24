@@ -19,7 +19,7 @@ import { actionName, errorName, reasonName, STATUSES } from './labels';
 import { RunDetails } from './RunDetails';
 import { Table } from './Table';
 
-const card = 'min-w-0 rounded-2xl border border-border-strong bg-surface';
+const card = 'ui-card min-w-0';
 
 const PERIODS = [
   { value: '1', label: '24 giờ' },
@@ -51,7 +51,7 @@ function Tile({ label, value, note }: { label: string; value: string; note: stri
     <div className={`${card} p-4 sm:p-5`}>
       <dt className="text-sm text-muted">{label}</dt>
       <dd>
-        <span className="mt-1 block text-3xl font-semibold">{value}</span>
+        <span className="mt-1 block text-2xl font-semibold sm:text-3xl">{value}</span>
         <span className="mt-1 block text-sm text-muted">{note}</span>
       </dd>
     </div>
@@ -61,7 +61,7 @@ function Tile({ label, value, note }: { label: string; value: string; note: stri
 function Card({ title, children }: { title: string; children: ReactNode }) {
   return (
     <section className={`${card} p-4 sm:p-5`}>
-      <h2 className="text-base font-bold">{title}</h2>
+      <h2 className="text-lg font-bold">{title}</h2>
       <div className="mt-2">{children}</div>
     </section>
   );
@@ -81,7 +81,7 @@ function Numbers({ overview }: { overview: Overview }) {
   const { totals, actions, models } = overview;
   return (
     <>
-      <dl className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      <dl className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
         <Tile
           label="Lượt chạy"
           value={formatInt(totals.runs)}
@@ -332,9 +332,9 @@ export function Monitoring() {
     <main>
       <PageHeader
         title="Theo dõi hệ thống"
-        description="Mỗi lần AI làm việc là một lượt: soạn buổi phỏng vấn, đọc một câu trả lời, chấm điểm. Ở đây có nó chạy bao lâu và hỏng ở đâu."
+        description="Mỗi lần AI làm việc là một lượt: soạn buổi, đọc một câu trả lời, chấm điểm."
       />
-      <div className="mx-auto max-w-6xl space-y-4 px-4 pb-20 pt-8 sm:px-6">
+      <div className="mx-auto max-w-6xl space-y-4 px-4 pb-20 pt-6 sm:px-6 sm:pt-8">
         <div className="flex flex-wrap items-center gap-3">
           <div className="w-full sm:w-72">
             <SegmentedControl

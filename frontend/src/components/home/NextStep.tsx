@@ -12,7 +12,7 @@ import {
 } from '@/lib/readiness';
 import type { InterviewKind } from '@/lib/interview-options';
 import { interviewName, shortDate, UNFINISHED, type SessionSummary } from '@/lib/sessions';
-import { Portrait, RoomPicture } from '@/components/ui/Room';
+import { RoomPicture } from '@/components/ui/Room';
 import { scoreWords } from '@/lib/wording';
 import type { CoachResponse } from '@/types/coach';
 import type { JobReadiness } from '@/types/interview';
@@ -40,16 +40,13 @@ async function Step({
   return (
     <section
       data-kind={kind}
-      className={`ui-card h-full overflow-hidden ${kind ? 'sm:grid sm:grid-cols-[minmax(0,1fr)_minmax(0,14rem)]' : ''}`}
+      className={`ui-card h-full overflow-hidden ${kind ? 'sm:grid sm:grid-cols-[minmax(0,1fr)_minmax(0,13rem)]' : ''}`}
       aria-labelledby="next-step"
     >
       <div className="space-y-5 p-6 sm:p-8">
         <div>
           <p className="text-sm font-semibold text-primary">{t('Việc nên làm tiếp')}</p>
-          <h2
-            id="next-step"
-            className="mt-1 text-balance text-2xl font-bold leading-snug sm:text-3xl"
-          >
+          <h2 id="next-step" className="mt-1 text-balance text-2xl font-bold leading-snug">
             {title}
           </h2>
           <p className="mt-2 max-w-xl leading-relaxed text-muted">{text}</p>
@@ -81,7 +78,11 @@ async function Countdown({ job, sessions }: { job: JobReadiness; sessions: Sessi
         <span className="block">
           {counts.weak + counts.notAsked === 0
             ? t('Mọi yêu cầu của JD đã được chứng minh.')
-            : t('{0} yêu cầu còn yếu, {1} chưa hỏi.', counts.weak, counts.notAsked)}
+            : counts.weak === 0
+              ? t('{0} yêu cầu chưa hỏi.', counts.notAsked)
+              : counts.notAsked === 0
+                ? t('{0} yêu cầu còn yếu.', counts.weak)
+                : t('{0} yêu cầu còn yếu, {1} chưa hỏi.', counts.weak, counts.notAsked)}
         </span>
       </p>
       <span className="flex flex-wrap gap-x-4 text-sm">
@@ -167,7 +168,7 @@ export async function NextStep({
         ) : weak.length > 0 ? (
           <section className="ui-card h-full p-6 sm:p-8">
             <p className="text-sm font-semibold text-primary">{t('Việc nên làm tiếp')}</p>
-            <h2 className="mt-1 text-balance text-2xl font-bold leading-snug sm:text-3xl">
+            <h2 className="mt-1 text-balance text-2xl font-bold leading-snug">
               {t('Phỏng vấn lại để xem điểm yếu đã hết chưa')}
             </h2>
             <p className="mt-2 max-w-xl leading-relaxed text-muted">
@@ -185,7 +186,7 @@ export async function NextStep({
           <Link
             href={`/interview/${last.session_id}`}
             data-kind={last.kind ?? 'technical'}
-            className="group flex items-end justify-between gap-4 rounded-3xl bg-field p-5 text-white transition-colors hover:bg-field-deep focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-primary sm:p-6"
+            className="flex items-center justify-between gap-4 rounded-3xl bg-field p-5 text-white transition-colors hover:bg-field-deep focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-primary sm:p-6"
           >
             <span className="min-w-0">
               <span className="block text-sm">
@@ -195,22 +196,18 @@ export async function NextStep({
                 {interviewName(last, t)}
               </span>
               {last.average_score != null && (
-                <span className="mt-3 block font-display text-5xl font-bold tabular-nums">
-                  {formatScore(last.average_score, t.locale)}
-                  <span className="text-xl">/5</span>
-                </span>
-              )}
-              {last.average_score != null && (
                 <span className="block text-sm">{t(scoreWords(last.average_score))}</span>
               )}
               <span className="mt-3 inline-block font-semibold underline underline-offset-4">
                 {t('Xem kết quả')}
               </span>
             </span>
-            <Portrait
-              kind={last.kind ?? 'technical'}
-              className="h-24 w-24 rounded-full sm:h-28 sm:w-28"
-            />
+            {last.average_score != null && (
+              <span className="shrink-0 font-display text-5xl font-bold tabular-nums">
+                {formatScore(last.average_score, t.locale)}
+                <span className="text-xl">/5</span>
+              </span>
+            )}
           </Link>
         )}
 

@@ -12,22 +12,20 @@ type Props = {
 export function PageHeader({ title, description, actions }: Props) {
   return (
     <div className="overflow-hidden bg-band text-band-foreground">
-      <div className="mx-auto flex max-w-6xl items-end justify-between gap-8 px-4 sm:px-6">
-        <div className="min-w-0 py-9 sm:py-12">
-          <h1 className="text-balance text-4xl font-bold leading-tight sm:text-5xl sm:leading-tight">
-            {title}
-          </h1>
+      <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-x-10 gap-y-4 px-4 py-6 sm:px-6 md:flex-nowrap md:py-0">
+        <div className="min-w-0 flex-1 basis-full md:basis-auto md:py-7">
+          <h1 className="text-balance text-3xl font-bold leading-tight sm:text-4xl">{title}</h1>
           {description && (
-            <p className="mt-3 max-w-xl text-pretty leading-relaxed sm:text-lg">{description}</p>
+            <p className="mt-1.5 max-w-2xl text-pretty leading-relaxed">{description}</p>
           )}
-          {actions && <div className="mt-5 flex flex-wrap items-center gap-2">{actions}</div>}
         </div>
-        <div aria-hidden="true" className="hidden shrink-0 items-end gap-3 md:flex">
+        {actions && <div className="flex shrink-0 flex-wrap items-center gap-2">{actions}</div>}
+        <div aria-hidden="true" className="hidden shrink-0 items-end gap-2 self-end lg:flex">
           {interviewKinds.map(({ value }, index) => (
             <Portrait
               key={value}
               kind={value}
-              className={`w-28 rounded-t-full object-top lg:w-36 ${['h-36 lg:h-44', 'h-44 lg:h-56', 'h-32 lg:h-40'][index]}`}
+              className={`w-20 rounded-t-full object-top ${['h-[5.5rem]', 'h-28', 'h-20'][index]}`}
             />
           ))}
         </div>
