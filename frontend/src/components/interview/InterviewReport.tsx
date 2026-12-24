@@ -18,7 +18,7 @@ import {
   interviewLanguages,
   interviewLevels,
   kindLabel,
-  kindOfTopic,
+  isStoryTopic,
 } from '@/lib/interview-options';
 import { dimensionsOf, isVietnamese, scoreWords } from '@/lib/wording';
 import type { CoreReport, FactCheck, QuestionFeedback } from '@/types/interview';
@@ -374,7 +374,7 @@ function CompetencyCard({
   // this candidate did not make.
   const level =
     competency.score !== null
-      ? t((kindOfTopic(cid) === 'behavioral' ? STORY_LEVELS : RUBRIC_LEVELS)[competency.score])
+      ? t((isStoryTopic(cid) ? STORY_LEVELS : RUBRIC_LEVELS)[competency.score])
       : competency.status === 'unavailable'
         ? t('Chưa thể chấm')
         : t('Chưa đủ dữ liệu để chấm');

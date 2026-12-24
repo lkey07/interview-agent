@@ -107,7 +107,7 @@ test('a behavioural interview asks for stories', async ({ page }) => {
   await expectUsable(page);
   await uploadDocuments(page, false);
   await expect(page.getByText(/Hành vi · 30 phút/)).toBeVisible();
-  await expect(page.getByText('Mỗi câu hỏi về một chuyện có thật')).toBeVisible();
+  await expect(page.getByText('Câu đầu là giới thiệu bản thân')).toBeVisible();
   await expectUsable(page);
   await page.getByText('Gõ chữ', { exact: true }).click();
   await page.getByRole('button', { name: 'Bắt đầu phỏng vấn' }).click();

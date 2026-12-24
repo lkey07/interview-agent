@@ -234,7 +234,23 @@ STORY_TOPICS: tuple[StoryTopic, ...] = (
         ('middle', 'senior')),
 )
 
-TOPIC_BY_ID = {topic.topic_id: topic for topic in STORY_TOPICS}
+# How nearly every real interview begins. It asks for no story, so it is asked, read and graded in its own
+# way, and it opens every interview that has room for more than one question.
+INTRO = StoryTopic(
+    'BHV-INTRO', {'vi': 'Giới thiệu bản thân', 'en': 'Introducing yourself'},
+    'introducing oneself, motivation for the job',
+    {
+        'vi': ('Để bắt đầu, bạn giới thiệu ngắn gọn về bản thân nhé.',),
+        'en': ('To start with, please tell me briefly about yourself.',),
+    },
+    {
+        'vi': ('Hiện đang làm gì hoặc học gì', 'Kinh nghiệm cụ thể gần với công việc này',
+               'Lý do muốn làm công việc này', 'Ngắn gọn, có mạch, không đọc lại cả CV'),
+        'en': ('What they do or study now', 'Concrete experience that is close to this job',
+               'Why they want this job', 'Short and connected, not the whole CV read aloud'),
+    })
+
+TOPIC_BY_ID = {topic.topic_id: topic for topic in (INTRO, *STORY_TOPICS)}
 
 
 def is_story_topic(competency_id: str | None) -> bool:

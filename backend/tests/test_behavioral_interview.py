@@ -45,7 +45,7 @@ from interview_core.memory_guard import (
 )
 from interview_core.planning import PreparationWorkflow
 from interview_core.sources import has_protected_attribute_question
-from interview_core.stories import _ASK, own_story, story_coverage
+from interview_core.stories import _ASK, check_stories, own_story, story_coverage
 from interview_core.story_planning import story_questions
 from interview_core.story_topics import STORY_TOPICS, TOPIC_BY_ID
 from interview_core.turn_loop import TurnLoop
@@ -138,13 +138,14 @@ def test_the_job_descriptions_soft_skills_come_first_and_its_other_lines_stay_op
         ("Thành thạo PostgreSQL và Docker", None), ("Tiếng Anh giao tiếp", None)]
     questions = state.scenario.questions
     assert [q.competency_id for q in questions] == [
-        "BHV-TEAMWORK", "BHV-OWNERSHIP", "BHV-CONFLICT", "BHV-FAILURE", "BHV-PROBLEM"]
-    assert questions[1].text == "Trong dự án đặt lịch khám, kể về một lần bạn làm việc không ai giao."
-    assert questions[1].source_refs[0].quote == "hệ thống đặt lịch khám"
-    for q in (questions[0], *questions[2:]):  # What the model got wrong is replaced by our own question.
+        "BHV-INTRO", "BHV-TEAMWORK", "BHV-OWNERSHIP", "BHV-CONFLICT", "BHV-FAILURE"]
+    assert questions[2].text == "Trong dự án đặt lịch khám, kể về một lần bạn làm việc không ai giao."
+    assert questions[2].source_refs[0].quote == "hệ thống đặt lịch khám"
+    for q in (*questions[:2], *questions[3:]):  # What the model got wrong is replaced by our own question.
         assert q.text in TOPIC_BY_ID[q.competency_id].questions["vi"] and not q.source_refs
-    assert all(q.type == "behavioral" and q.bank_question_id is None for q in questions)
-    assert grade_questions(state)[0].expected_signals == list(TOPIC_BY_ID["BHV-TEAMWORK"].signals["vi"])
+    assert [q.type for q in questions] == ["situational", *["behavioral"] * 4]
+    assert all(q.bank_question_id is None for q in questions)
+    assert grade_questions(state)[1].expected_signals == list(TOPIC_BY_ID["BHV-TEAMWORK"].signals["vi"])
 
 
 def test_about_half_of_the_questions_come_from_the_cv_and_the_first_does_not():
@@ -175,7 +176,7 @@ def test_weak_topics_come_first_and_shown_ones_last():
     memory = merged(None, {"BHV-LEARNING": 2, "BHV-TEAMWORK": 5, "BHV-CONFLICT": 4})
     state = prepare(Model(RequirementLines=[LINES], _CvQuestions=[{"questions": []}]), memory=memory, duration_min=30)
     assert [q.competency_id for q in state.scenario.questions] == [
-        "BHV-LEARNING", "BHV-OWNERSHIP", "BHV-FAILURE", "BHV-PROBLEM", "BHV-PRESSURE"]
+        "BHV-INTRO", "BHV-LEARNING", "BHV-OWNERSHIP", "BHV-FAILURE", "BHV-PROBLEM"]
     assert state.memory_weak_competencies == ["BHV-LEARNING"]
 
 
@@ -186,10 +187,12 @@ def story(kind="story", say=None, asks_about=None, **parts):
             "lesson": None, "asks_about": asks_about, "say": say, **parts}
 
 
-def started(**changes):
+def started(index=1, **changes):
+    """An interview at one of its questions: the first is the introduction, the others ask for stories."""
     state = prepare(Model(RequirementLines=[LINES], _CvQuestions=[{"questions": []}]), **changes)
-    state.status, state.question_index, state.active_since = "ACTIVE", 0, 0
-    state.transcript = [Turn(turn_id="a-0", role="assistant", question_id="STORY-1", text=state.current_question.text)]
+    state.status, state.question_index, state.active_since = "ACTIVE", index, 0
+    question = state.current_question
+    state.transcript = [Turn(turn_id="a-0", role="assistant", question_id=question.question_id, text=question.text)]
     return state
 
 
@@ -214,8 +217,8 @@ def test_the_missing_parts_are_asked_for_own_action_first_and_each_once():
     assert decision.action == "follow_up" and decision.utterance == _ASK["vi"]["result"]
     # Two follow-ups are enough, also when nothing was said about what they learned.
     decision, _, _ = answer(state, "Cuối cùng kịp nộp ạ.", story(situation="Hồi làm đồ án", result="kịp nộp"))
-    assert decision.action == "next_section" and state.current_question.question_id == "STORY-2"
-    assert state.asked_story_parts == [] and state.story_parts["STORY-1"].told == ["situation", "result"]
+    assert decision.action == "next_section" and state.current_question.question_id == "STORY-3"
+    assert state.asked_story_parts == [] and state.story_parts["STORY-2"].told == ["situation", "result"]
 
 
 def test_somebody_who_speaks_in_general_is_asked_for_one_occasion_first():
@@ -246,7 +249,34 @@ def test_a_story_without_a_lesson_is_asked_for_it_once():
     assert decision.action == "follow_up" and decision.utterance == "Từ chuyện test đó bạn rút ra điều gì?"
     assert answer(state, "Dạ em cũng không biết nữa.", story(**told))[0].action == "next_section"
     # It is no part of STAR: a report never says a story lacks it.
-    assert state.story_parts["STORY-1"].told == ["situation", "action", "result"]
+    assert state.story_parts["STORY-2"].told == ["situation", "action", "result"]
+
+
+def test_an_introduction_is_asked_once_for_the_reason_to_apply():
+    state = started(0)
+    decision, _, model = answer(state, "Em là sinh viên năm cuối, từng làm API đặt lịch khám cho phòng mạch.")
+    assert decision.action == "follow_up" and not model.seen
+    assert decision.utterance == "Vì sao bạn muốn làm công việc Backend Developer này?"
+    decision, turn, _ = answer(state, "Vì em thích làm phần xử lý dữ liệu.")
+    assert decision.action == "next_section" and turn.kind == "answer"
+    # Who has said it is not asked again, and a question back is answered first.
+    state = started(0)
+    assert answer(state, "Ý bạn là giới thiệu thế nào ạ?")[0].action == "clarify"
+    assert answer(state, "Em học CNTT, em ứng tuyển vị trí này vì muốn làm backend lâu dài.")[0].action == "next_section"
+    # It opens the interview, unless there is room for a single question.
+    assert [q.competency_id for q in started(0, duration_min=5).scenario.questions] == ["BHV-TEAMWORK"]
+
+
+def test_the_introduction_has_its_own_scale_and_no_missing_story_parts():
+    state = started(0)
+    state.transcript.append(Turn(turn_id="u-1", role="user", question_id="STORY-1", text="Em là sinh viên năm cuối."))
+    dependencies = SimpleNamespace(model=Model(), privacy=NoopPrivacy())
+    assert asyncio.run(check_stories(state, grade_questions(state), CoreSettings(), dependencies)) == []
+    run = council_module._CouncilRun(GradingCouncil(None))
+    run._grade_stories(introduction=True)
+    assert "BHV-INTRO" in run.rubric
+    run._grade_stories()
+    assert "BHV-INTRO" not in run.rubric
 
 
 def test_nobody_has_to_have_a_story_ready():
@@ -316,7 +346,7 @@ def test_the_topic_of_a_story_scores_like_its_story():
 def test_the_session_is_graded_as_stories_and_kept_apart_in_memory():
     state = started()
     text = "Khi làm API đặt lịch em thấy thiếu test nên tự viết thêm."
-    state.transcript.append(Turn(turn_id="u-1", role="user", question_id="STORY-1", text=text))
+    state.transcript.append(Turn(turn_id="u-1", role="user", question_id="STORY-2", text=text))
     state.status, state.grading_operation_id = "FINISHING", "g"
     saved = {}
     panel = graders()

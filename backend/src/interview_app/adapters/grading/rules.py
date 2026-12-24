@@ -97,7 +97,7 @@ SELF_CLAIM_RULE = """- Statements about the candidate's own background (titles, 
 STORY_RULE = """- This is a behavioural interview: every question asks for a true story from the candidate's own past, so their experience IS the answer. Take what they tell at face value and grade how it is told: do not lower a score because a CV or anything else does not mention it, because the occasion was small, or because it comes from school or a private project. Never judge technical correctness and leave errors_found empty. Only what the candidate did themselves on that occasion counts as their action: what "we" did without their part, what they usually do and what they would do are not a story. General opinions or qualities ("I am very responsible") without an occasion are not a story either."""
 
 # Replaces the technical scale. The three dimensions stay, so the report and the totals stay the same.
-STORY_RUBRIC_VERSION = "story-rubric-v1"
+STORY_RUBRIC_VERSION = "story-rubric-v2"
 STORY_RUBRIC = """Score each answered question on three dimensions from 1 to 5:
 - accuracy: does the answer fit the question with ONE real, specific occasion? 5 = a specific occasion that is exactly what was asked, with details only somebody who was there would give; 4 = specific and fitting; 3 = fits, but told in general terms; 2 = only loosely related, or mostly what they usually do or would do; 1 = no occasion at all.
 - completeness: are the situation, the candidate's OWN action and the result told? 5 = all three, with a result one can picture or check; 4 = all three, one of them thin; 3 = one of them missing; 2 = two missing; 1 = none. The task alone is often not said aloud; do not lower the score for it.
@@ -112,6 +112,14 @@ unanswered_parts, when present, names what the story leaves out; this was checke
 
 Then give one holistic score per competency from 1 to 5: the whole number that fits the average of the three dimensions of its questions best. List signals_found and signals_missing (what a good story on this topic shows, present or absent), and a confidence in [0, 1].
 For each competency also write exactly one strength and one improvement for the candidate, each citing answer evidence (only an improvement for competencies listed in competencies_without_strength; the strength is optional for a competency you score 2 or lower, the improvement for one you score 5). An improvement names what to add or tell differently next time; it never praises."""
+
+
+# Added when the interview opened with it.
+INTRO_RUBRIC = """The question of competency BHV-INTRO asks the candidate to introduce themselves, and then why they want this job. It asks for no story, so for this question only, use these scales instead of those above:
+- accuracy: is it about this candidate and this job, in concrete terms? 5 = names what they do now and one or two experiences that fit the job, with a detail such as a project, a task or a number; 3 = fits, but general; 1 = only qualities ("hard-working, eager to learn") or nothing to do with the job.
+- completeness: 5 = who they are now, experience that fits the job, and why they want it; 3 = one of the three missing; 2 = two missing; 1 = none.
+- explanation: 5 = the reason for wanting this job follows from their work or where they want to go, and the parts connect; 3 = a general reason that would fit any job; 1 = no reason.
+Its three key_points are: who they are now, experience that fits this job, why they want this job. Claims about their background are not checked here. Short is good: do not ask for more length. Name, age, home town, family and other private matters add nothing: neither reward, quote nor ask for them."""
 
 
 def verified_facts_for(request: GradeRequest, question_id: str) -> dict:

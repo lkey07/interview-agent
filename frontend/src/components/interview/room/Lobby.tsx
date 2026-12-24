@@ -195,7 +195,7 @@ export function Lobby({
               )
             : stories
               ? t(
-                  'Đồng hồ chạy khi bạn bấm bắt đầu. Mỗi câu hỏi về một chuyện có thật: bối cảnh, chính bạn đã làm gì và vì sao, kết quả và bài học. Thiếu bối cảnh, hành động hay kết quả thì AI sẽ hỏi thêm.',
+                  'Đồng hồ chạy khi bạn bấm bắt đầu. Câu đầu là giới thiệu bản thân. Các câu sau hỏi về chuyện có thật: bối cảnh, chính bạn đã làm gì và vì sao, kết quả và bài học. Thiếu phần nào thì AI hỏi thêm.',
                 )
               : t(
                   'Đồng hồ chạy khi bạn bấm bắt đầu. AI có thể thêm, bỏ hoặc đổi thứ tự câu hỏi tùy theo câu trả lời của bạn.',
