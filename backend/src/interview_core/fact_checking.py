@@ -19,7 +19,7 @@ from .agent_loop import InvalidToolUse, declare_tool, run_agent
 from .answers import answers_question, is_dont_know_turn, is_skip_turn
 from .contracts import CodeFinding, FactCheck, FactSource
 from .investigation import CODE_TOOLS, MAX_READ_LINES, CodeBrowser
-from .language import has_vietnamese_diacritics
+from .language import has_vietnamese_diacritics, has_vietnamese_prose
 from .llm import Budget
 from .privacy import Redactor
 from .prompting import prompt, structured
@@ -223,6 +223,8 @@ class FactChecker:
             raise InvalidToolUse('claim must be copied verbatim from an answer to that question.')
         if self.language == 'vi' and not has_vietnamese_diacritics(check.explanation):
             raise InvalidToolUse('Write explanation in Vietnamese with full diacritics.')
+        if self.language == 'en' and has_vietnamese_prose(check.explanation):
+            raise InvalidToolUse('Write explanation in English, the interview language.')
         if not check.evidence:
             raise InvalidToolUse('Quote the evidence, or report the statement as unsettled.')
         sources = []

@@ -409,9 +409,7 @@ def _reconcile_grounded_feedback(
         else:
             star_parts = None
             star = None
-            sample = (_clean_text(d_item.sample_answer) if d_item else "") or (
-                "; ".join(allowed_signals) if allowed_signals else question.text
-            )
+            sample = _clean_text(d_item.sample_answer) if d_item else ""
 
         items.append(
             QuestionFeedback(
@@ -474,7 +472,8 @@ def _reconcile_grounded_feedback(
 
 _INTRO_SAMPLE_RULE = """The question of competency BHV-INTRO asks the candidate to introduce themselves and say why they want this job. It is no story: leave star_sample_answer and star_parts null and write sample_answer. That is the candidate's OWN introduction, better put: 60 to 100 words, in the first person and as they could say it aloud, in the order who they are now, the experience that fits the job best, why they want this job. Use only facts they gave and leave out age, home town, family and other private matters. Where one of the three is missing, put a short note in square brackets saying what to add."""
 # A made-up story is no model for somebody who has to tell their own.
-_STORY_SAMPLE_RULE = """This was a behavioural interview. star_sample_answer retells the candidate's OWN story, better structured, in the first person and as they could say it aloud: keep every fact they gave and add none. Where they left something out, put a short note in square brackets saying what to add, for example "[kết quả: có kịp hạn không, giảm được bao nhiêu lỗi?]" or "[what you yourself did next]". Never invent names, numbers, steps or outcomes. When the candidate told no story, write each part as such a note. Never advise them to invent, imagine or prepare a hypothetical story: they should look for a true one, however small, from school, a private project or a job. Leave sample_answer empty. Strengths and missing points are about how the story is told and what it shows, not about technical knowledge. In improvement_plan, name occasions worth preparing and which part to practise telling."""
+_NOTE_EXAMPLE = {"vi": "[kết quả: có kịp hạn không, giảm được bao nhiêu lỗi?]", "en": "[what you yourself did next]"}
+_STORY_SAMPLE_RULE = """This was a behavioural interview. star_sample_answer retells the candidate's OWN story, better structured, in the first person and as they could say it aloud: keep every fact they gave and add none. Where they left something out, put a short note in square brackets saying what to add, for example "{example}". Never invent names, numbers, steps or outcomes. When the candidate told no story, write each part as such a note. Never advise them to invent, imagine or prepare a hypothetical story: they should look for a true one, however small, from school, a private project or a job. Leave sample_answer empty. Strengths and missing points are about how the story is told and what it shows, not about technical knowledge. In improvement_plan, name occasions worth preparing and which part to practise telling."""
 
 
 class InterviewFeedbackService:
@@ -571,7 +570,8 @@ class InterviewFeedbackService:
             SystemMessage(content="\n\n".join([
                 self.skill.body, CANDIDATE_RESPONSE_TAG_RULE,
                 *([_INTRO_SAMPLE_RULE] if any(q.competency_id == INTRO.topic_id for q in request.questions) else []),
-                *([_STORY_SAMPLE_RULE] if any(is_story_topic(q.competency_id) for q in request.questions) else []),
+                *([_STORY_SAMPLE_RULE.format(example=_NOTE_EXAMPLE[request.language])]
+                  if any(is_story_topic(q.competency_id) for q in request.questions) else []),
                 # Light models leave out the questions that were answered well.
                 (f"Write question_feedbacks for all {len(answered)} answered questions, those with a good answer too: "
                  f"{', '.join(answered)}."),
