@@ -322,7 +322,8 @@ async def check_facts(state, questions, ctx, settings, dependencies) -> list[Fac
                 f'Start now with report_fact_checks: one verdict for each of the {len(checker.open)} statements.'
                 if checker.open else
                 f'Start now: choose the statements to check in each of the {len(asked)} answers and call tools for all '
-                'of them in this one response.')))
+                'of them in this one response.')
+                + f" Write every explanation in {'Vietnamese' if state.config.language == 'vi' else 'English'}."))
             await run_agent(dependencies.model, messages, checker.tools, checker.use, budget=budget,
                             redact=dependencies.privacy.redact_text, max_steps=MAX_STEPS)
             checks = await _keep_proven(checker.checks, {question.question_id: question.text for question in asked},
