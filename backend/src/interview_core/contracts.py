@@ -484,9 +484,12 @@ class PlanChange(Contract):
 
 
 class TurnDecision(Contract):
+    # First, because the model writes the fields in this order: it has to judge the answer before it acts.
+    assessment: AnswerAssessment | None = Field(default=None, description=(
+        'Your updated belief about the current competency after the latest answer. Write it before the action.'))
     action: Literal['follow_up', 'next_question', 'next_section', 'clarify', 'end']
     reason: str = Field(min_length=1, max_length=500)
-    utterance: str = Field(min_length=1, max_length=3000)
+    utterance: str = Field(max_length=3000)
     question_id: str | None = None
     competency_id: str | None = None
     referenced_answer_span: str | None = None
@@ -494,10 +497,28 @@ class TurnDecision(Contract):
     # The model's reading of the latest candidate message; the application accepts dont_know
     # or skip only when the text also carries an admission or skip phrase.
     answer_kind: Literal['answer', 'dont_know', 'skip'] = 'answer'
-    assessment: AnswerAssessment | None = Field(default=None, description=(
-        'Your updated belief about the current competency after the latest answer.'))
     # question_id/competency_id are optional here: the application always sets them from the
     # scenario (the next question, or the current one for follow_up/clarify).
+
+    @model_validator(mode='before')
+    @classmethod
+    def _forgive_small_slips(cls, data):
+        """Small models write fields of the decision, such as the copied span, inside the assessment, and leave
+        out the words of an action that the application words itself. Neither is worth another call."""
+        if not isinstance(data, dict):
+            return data
+        stray = {}
+        if isinstance(belief := data.get('assessment'), dict):
+            stray = {key: value for key, value in belief.items()
+                     if key in cls.model_fields and key not in AnswerAssessment.model_fields}
+            data = {**data, 'assessment': {key: value for key, value in belief.items() if key not in stray}}
+        return {'utterance': '', **stray, **data}
+
+    @model_validator(mode='after')
+    def _spoken_actions_have_words(self):
+        if not self.utterance and not self.action.startswith('next_'):
+            raise ValueError(f'utterance is required for {self.action}')
+        return self
 
 
 class Evidence(Contract):

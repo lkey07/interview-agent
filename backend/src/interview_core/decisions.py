@@ -10,6 +10,7 @@ from .answers import (
 from .contracts import Turn, TurnDecision
 from .errors import CoreError
 from .language import has_vietnamese_diacritics, has_vietnamese_prose
+from .quotes import locate_quote
 from .sessions import elapsed, stop_clock
 from .sources import valid_ref
 
@@ -196,6 +197,20 @@ def claim_follow_up(state, latest_answer, claim):
                         referenced_answer_span=span)
 
 
+def words_meant(span: str | None, answer: str) -> str | None:
+    """The words of the answer that the model copied. It copies loosely ("tôi sẽ…" for "em sẽ…"), and a good
+    question is worth more than an exact copy: then the sentence that has nearly all of its words."""
+    if exact := locate_quote(span, answer):
+        return exact
+    copied = set(re.findall(r'\w+', (span or '').casefold()))
+    sentences = [part.strip() for part in re.split(r'(?<=[.!?])\s+|\n+', answer) if part.strip()]
+    if not copied or not sentences:
+        return None
+    shared = lambda sentence: len(copied & set(re.findall(r'\w+', sentence.casefold())))
+    best = max(sentences, key=shared)
+    return best if shared(best) >= 0.8 * len(copied) else None
+
+
 def validate_decision(decision, state, latest_answer):
     if decision.action not in allowed_actions(state, latest_answer):
         raise CoreError('INVALID_DECISION')
@@ -227,15 +242,9 @@ def validate_decision(decision, state, latest_answer):
     # A follow-up always belongs to the current question, whatever IDs the model wrote.
     decision.question_id, decision.competency_id = q.question_id, q.competency_id
     if decision.action == 'follow_up':
-        span = (decision.referenced_answer_span or '').strip()
+        span = words_meant(decision.referenced_answer_span, latest_answer)
         if not span:
             raise CoreError('INVALID_DECISION_SPAN')
-        if span not in latest_answer:
-            # Preserve the actual substring when the model changed spacing or case.
-            match = re.search(r'\s+'.join(map(re.escape, span.split())), latest_answer, flags=re.IGNORECASE)
-            if match is None:
-                raise CoreError('INVALID_DECISION_SPAN')
-            span = match.group(0)
         decision.referenced_answer_span = span
         if ((state.config.language == 'vi' and not has_vietnamese_diacritics(decision.utterance))
                 or (state.config.language == 'en'

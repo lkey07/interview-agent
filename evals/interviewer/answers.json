@@ -1,0 +1,1096 @@
+{
+ "cases": {
+  "ai_vi": {
+   "role": "AI Engineer",
+   "level": "junior",
+   "language": "vi",
+   "duration_min": 45,
+   "sections": [
+    {
+     "competency_id": "AEJ-ML",
+     "title": "Huấn luyện và đánh giá mô hình",
+     "time_budget_min": 15.0,
+     "questions": [
+      {
+       "question_id": "AEJ-ML-GEN-001",
+       "text": "Trong phương thức backward() này, chuyện gì xảy ra với gradient nếu bạn gọi nó nhiều lần mà không reset tham số trước?"
+      },
+      {
+       "question_id": "opening-1",
+       "text": "Tập train tốt nhưng tập validation giảm chất lượng; bạn chẩn đoán và giảm overfitting ra sao?"
+      },
+      {
+       "question_id": "AEJ-ML-GEN-002",
+       "text": "Khi tinh chỉnh Transformer cho bài toán phân loại nhị phân với chi phí dương tính giả cao gấp 10 lần, bạn sẽ điều chỉnh huấn luyện và ngưỡng dự đoán như thế nào?"
+      }
+     ]
+    },
+    {
+     "competency_id": "AEJ-GENAI",
+     "title": "Ứng dụng GenAI và RAG",
+     "time_budget_min": 20.0,
+     "questions": [
+      {
+       "question_id": "opening-2",
+       "text": "Bạn kết hợp LangChain và mô hình embedding để xử lý tài liệu đầu vào cho RAG như thế nào?"
+      },
+      {
+       "question_id": "opening-3",
+       "text": "Nếu câu trả lời RAG trích sai đoạn tài liệu, bạn kiểm tra bước chia đoạn và truy xuất ra sao?"
+      },
+      {
+       "question_id": "AEJ-GENAI-GEN-001",
+       "text": "README micrograd mô tả cách chia nhỏ các thành phần. Khi chia đoạn (chunking) cho RAG, tại sao chọn kích thước đoạn quá nhỏ hoặc quá lớn lại ảnh hưởng đến chất lượng truy xuất?"
+      },
+      {
+       "question_id": "AEJ-GENAI-GEN-002",
+       "text": "Để ép LLM trả lời đúng định dạng JSON cho hợp đồng bảo hiểm, bạn dùng kỹ thuật gì và cần thêm bước kiểm tra dự phòng nào?"
+      }
+     ]
+    },
+    {
+     "competency_id": "AEJ-DEPLOY",
+     "title": "Triển khai mô hình",
+     "time_budget_min": 10.0,
+     "questions": [
+      {
+       "question_id": "opening-4",
+       "text": "Sau khi triển khai mô hình mới, độ trễ API tăng mạnh; bạn sẽ kiểm tra và xử lý ra sao?"
+      },
+      {
+       "question_id": "AEJ-DEPLOY-GEN-001",
+       "text": "Trong dự án FastAPI, tại sao tải mô hình lúc ứng dụng khởi chạy quan trọng hơn là tải bên trong hàm xử lý yêu cầu?"
+      }
+     ]
+    }
+   ]
+  },
+  "be_en_go": {
+   "role": "Backend Engineer",
+   "level": "middle",
+   "language": "en",
+   "duration_min": 45,
+   "sections": [
+    {
+     "competency_id": "BEM-SERVICE",
+     "title": "Service design and integration",
+     "time_budget_min": 25.0,
+     "questions": [
+      {
+       "question_id": "BEM-SERVICE-GEN-001",
+       "text": "In this user creation flow, how would you ensure the process is idempotent and handles race conditions if two identical requests hit different service instances simultaneously?"
+      },
+      {
+       "question_id": "opening-1",
+       "text": "A webhook consumer receives duplicate payment notifications from an external provider, and sometimes a `refunded` event arrives before `captured`. How would you design the consumer state machine and deduplication?"
+      },
+      {
+       "question_id": "opening-2",
+       "text": "Tell me about a time you refactored a tightly coupled module or fragile service integration. How did you define the new contract, coordinate rollout with other teams, and verify zero regressions?"
+      },
+      {
+       "question_id": "BEM-SERVICE-GEN-002",
+       "text": "When owning payment APIs, how would you use the transactional outbox pattern to guarantee that a database update and a subsequent notification to a bank partner partner stay in sync?"
+      },
+      {
+       "question_id": "BEM-SERVICE-GEN-003",
+       "text": "In a growing application like the one featured in your tutorial, why must database schema migrations be backward-compatible during a rolling deployment when old and new code versions run concurrently?"
+      }
+     ]
+    },
+    {
+     "competency_id": "BEM-PERF",
+     "title": "Performance and data optimization",
+     "time_budget_min": 10.0,
+     "questions": [
+      {
+       "question_id": "opening-3",
+       "text": "Describe a production or load-test performance bottleneck you diagnosed end to end. Which metrics or profiling data pointed to the real cause, and what measurable impact did your optimization have?"
+      },
+      {
+       "question_id": "BEM-PERF-GEN-001",
+       "text": "Considering the high concurrency requirements of a payments system, how does a database connection pool improve throughput compared to opening a new connection per request?"
+      }
+     ]
+    },
+    {
+     "competency_id": "BEM-RELIABILITY",
+     "title": "Reliability and observability",
+     "time_budget_min": 10.0,
+     "questions": [
+      {
+       "question_id": "opening-4",
+       "text": "During an incident, `/checkout` returns 15% `500` errors, but logs show only generic stack traces with no correlation to upstream calls in the inventory service. How would you redesign logs, metrics, and traces to make future triage fast and reliable?"
+      },
+      {
+       "question_id": "BEM-RELIABILITY-GEN-001",
+       "text": "How does distributed tracing propagate context across microservices to enable debugging, and what core fields should be included in structured logs to make incident response more reliable?"
+      }
+     ]
+    }
+   ]
+  },
+  "fe_vi": {
+   "role": "Frontend Engineer",
+   "level": "junior",
+   "language": "vi",
+   "duration_min": 45,
+   "sections": [
+    {
+     "competency_id": "FEJ-COMPONENTS",
+     "title": "Thiết kế component và state",
+     "time_budget_min": 20.0,
+     "questions": [
+      {
+       "question_id": "gen-comp-01",
+       "text": "Với 25 component Storybook đã xây dựng, làm thế nào để bạn tổ chức cấu trúc component nhằm tối ưu hóa việc dùng chung thay vì phụ thuộc vào quá nhiều props cấu hình?"
+      },
+      {
+       "question_id": "opening-1",
+       "text": "Trong ứng dụng định tuyến phía client, bạn chọn lưu trạng thái giao diện trên URL hay trong state của component dựa vào đâu?"
+      },
+      {
+       "question_id": "opening-2",
+       "text": "Kể về một component dùng lại hoặc luồng form bạn làm mà đồng đội sau đó dùng theo hoặc review. Thay đổi thiết kế nào giúp nó dễ dùng hơn?"
+      },
+      {
+       "question_id": "gen-comp-02",
+       "text": "Khi tối ưu bảng dữ liệu lớn, nếu trạng thái lọc được đặt ở component cha khiến toàn bộ bảng render lại mỗi lần gõ, bạn thay đổi ranh giới component thế nào để cải thiện hiệu năng?"
+      }
+     ]
+    },
+    {
+     "competency_id": "FEJ-API",
+     "title": "Tải dữ liệu bất đồng bộ và API trình duyệt",
+     "time_budget_min": 10.0,
+     "questions": [
+      {
+       "question_id": "opening-3",
+       "text": "Khi nối API vào một màn hình danh sách, bạn phân biệt và hiển thị các trạng thái đang tải, không có kết quả, đang làm mới một phần và lỗi thế nào?"
+      },
+      {
+       "question_id": "gen-api-01",
+       "text": "Trong dự án tìm kiếm tour, khi component bị gỡ bỏ trước khi API trả về, làm sao bạn sử dụng AbortController để ngăn chặn việc cập nhật state thừa?"
+      }
+     ]
+    },
+    {
+     "competency_id": "FEJ-QUALITY",
+     "title": "Giao diện responsive, accessibility và kiểm thử",
+     "time_budget_min": 15.0,
+     "questions": [
+      {
+       "question_id": "opening-4",
+       "text": "Bạn cần viết component test cho form sửa hồ sơ, form này tải dữ liệu và lưu thay đổi qua `fetch`. Bạn giả lập tầng mạng thế nào để kiểm tra gọn các trạng thái đang tải, lỗi nhập liệu và lỗi server?"
+      },
+      {
+       "question_id": "gen-qual-01",
+       "text": "Tại sao việc dùng `<div>` thay cho `<button>` gây trở ngại cho accessibility, và bạn cần xử lý những thuộc tính nào nếu buộc phải sử dụng phần tử tùy chỉnh?"
+      },
+      {
+       "question_id": "gen-qual-02",
+       "text": "Khi viết test cho một component có debounce, làm thế nào để bạn tránh sử dụng `setTimeout` và đảm bảo kết quả test trên CI luôn ổn định?"
+      }
+     ]
+    }
+   ]
+  },
+  "devops_en": {
+   "role": "DevOps Engineer",
+   "level": "middle",
+   "language": "en",
+   "duration_min": 45,
+   "sections": [
+    {
+     "competency_id": "DOM-IAC",
+     "title": "Infrastructure as Code and automation",
+     "time_budget_min": 15.0,
+     "questions": [
+      {
+       "question_id": "q-dom-iac-1",
+       "text": "Building your VPC, RDS, and IAM Terraform modules with state in S3 and DynamoDB locking, how do you handle input variable validation and output definitions so child modules remain maintainable?"
+      },
+      {
+       "question_id": "opening-1",
+       "text": "When would you use Terraform versus Ansible in the same infrastructure stack?"
+      },
+      {
+       "question_id": "q-dom-iac-2",
+       "text": "When migrating workloads to Azure landing zones with Terraform, a state lock fails mid-apply; how do you safely inspect the lock and resume?"
+      }
+     ]
+    },
+    {
+     "competency_id": "DOM-K8S",
+     "title": "Kubernetes and delivery pipelines",
+     "time_budget_min": 20.0,
+     "questions": [
+      {
+       "question_id": "opening-2",
+       "text": "Design a canary deployment on Kubernetes for a payment service using an Ingress/Gateway controller or Argo Rollouts, including automated promotion and rollback criteria."
+      },
+      {
+       "question_id": "opening-3",
+       "text": "Tell me about a tricky Kubernetes deployment or networking issue you debugged. What misled you initially and how did you uncover the root cause?"
+      },
+      {
+       "question_id": "q-dom-k8s-1",
+       "text": "Running your 3 EKS clusters across 90 services, how do you manage rolling updates during cluster version upgrades without dropping traffic?"
+      },
+      {
+       "question_id": "q-dom-k8s-2",
+       "text": "While introducing GitOps with Argo CD for an AKS deployment, an application enters CrashLoopBackOff; which kubectl commands do you run first?"
+      }
+     ]
+    },
+    {
+     "competency_id": "DOM-OBSERVABILITY",
+     "title": "Monitoring, logging and incident response",
+     "time_budget_min": 10.0,
+     "questions": [
+      {
+       "question_id": "opening-4",
+       "text": "Describe a production degradation where existing dashboards or alerts missed the problem or pointed you in the wrong direction. How did you resolve it and improve observability afterward?"
+      },
+      {
+       "question_id": "q-dom-obs-1",
+       "text": "Having cut noisy alerts by half using Prometheus and Alertmanager, how do you structure recording rules to keep alert evaluation fast and reliable?"
+      }
+     ]
+    }
+   ]
+  },
+  "de_vi": {
+   "role": "Data Engineer",
+   "level": "junior",
+   "language": "vi",
+   "duration_min": 45,
+   "sections": [
+    {
+     "competency_id": "DEJ-PIPE",
+     "title": "Pipeline dữ liệu",
+     "time_budget_min": 25.0,
+     "questions": [
+      {
+       "question_id": "DEJ-PIPE-GEN-01",
+       "text": "Với DAG Airflow kéo dữ liệu đơn hàng mỗi giờ, làm thế nào để bạn tổ chức nạp dữ liệu tăng dần bằng cột `updated_at`, thay vì quét lại toàn bộ bảng MySQL?"
+      },
+      {
+       "question_id": "opening-1",
+       "text": "Một task Airflow ghi thẳng vào bảng production và lỗi giữa chừng. Bạn thiết kế lại cách nạp thế nào để người dùng phía sau không bao giờ thấy dữ liệu dở dang?"
+      },
+      {
+       "question_id": "opening-2",
+       "text": "Kể về một lần bạn phải gỡ lỗi pipeline dữ liệu hỏng hoặc job chạy chậm dưới áp lực thời gian. Bạn đã làm những bước nào để tìm ra nguyên nhân gốc?"
+      },
+      {
+       "question_id": "DEJ-PIPE-GEN-02",
+       "text": "Khi xây dựng pipeline streaming, làm thế nào để đảm bảo tính nhất quán của dữ liệu khi xảy ra lỗi mạng hoặc mất kết nối giữa Kafka và hệ thống xử lý?"
+      },
+      {
+       "question_id": "DEJ-PIPE-GEN-03",
+       "text": "Dựa trên kinh nghiệm dùng Great Expectations, làm thế nào để bạn tích hợp các bước kiểm tra chất lượng vào luồng xử lý Spark để đảm bảo dữ liệu Parquet phân vùng cuối cùng luôn sạch?"
+      }
+     ]
+    },
+    {
+     "competency_id": "DEJ-WAREHOUSE",
+     "title": "SQL và lưu trữ phân tích",
+     "time_budget_min": 20.0,
+     "questions": [
+      {
+       "question_id": "opening-3",
+       "text": "Bạn phân vùng một bảng trong kho dữ liệu theo `user_id` (hàng triệu giá trị khác nhau) thay vì `event_date`. Điều này gây ra vấn đề gì cho việc lưu trữ và lập kế hoạch truy vấn?"
+      },
+      {
+       "question_id": "opening-4",
+       "text": "Bạn dùng `ROW_NUMBER()` trong SQL thế nào để chỉ giữ bản ghi mới nhất của mỗi `customer_id` từ một bảng staging có nhiều lần cập nhật?"
+      },
+      {
+       "question_id": "DEJ-WAREHOUSE-GEN-01",
+       "text": "Tại sao định dạng lưu trữ dạng cột như Parquet lại tối ưu hơn CSV cho các truy vấn phân tích, đặc biệt khi cần tính tổng doanh thu từ hàng tỷ giao dịch?"
+      },
+      {
+       "question_id": "DEJ-WAREHOUSE-GEN-02",
+       "text": "Với dự án star schema dùng dbt, khi cần cập nhật thông tin khách hàng mà không làm mất lịch sử doanh thu cũ, bạn sẽ dùng SCD Type 1 hay Type 2? Tại sao?"
+      }
+     ]
+    }
+   ]
+  },
+  "qa_vi": {
+   "role": "QA Engineer",
+   "level": "intern",
+   "language": "vi",
+   "duration_min": 45,
+   "sections": [
+    {
+     "competency_id": "QAI-TEST",
+     "title": "Nền tảng kiểm thử",
+     "time_budget_min": 45.0,
+     "questions": [
+      {
+       "question_id": "q-001",
+       "text": "Với đồ án kiểm thử website đặt vé xem phim, bạn áp dụng kỹ thuật phân vùng tương đương thế nào để chọn bộ dữ liệu đầu vào cho các trường hợp chọn số lượng vé?"
+      },
+      {
+       "question_id": "opening-1",
+       "text": "Test case là gì và bạn viết một test case như thế nào?"
+      },
+      {
+       "question_id": "opening-2",
+       "text": "Kể về một lần trong đồ án hoặc kỳ thực tập bạn tìm ra một lỗi khó thấy hoặc trường hợp biên mà người khác bỏ sót. Bạn phát hiện và báo lại thế nào?"
+      },
+      {
+       "question_id": "opening-3",
+       "text": "Ngay trước buổi demo sprint, bạn thấy một nhãn nút bị lệch ở trang cài đặt ít người vào. Bạn ghi nhận và phân loại lỗi này thế nào?"
+      },
+      {
+       "question_id": "opening-4",
+       "text": "Trong kiểm thử phần mềm, verification và validation khác nhau thế nào? Bạn cho mỗi loại một ví dụ."
+      },
+      {
+       "question_id": "q-002",
+       "text": "Khi ghi nhận một lỗi mới trên Jira theo yêu cầu công việc, bạn cần đưa vào những thông tin tối thiểu nào để developer có thể tái hiện và sửa lỗi nhanh nhất?"
+      },
+      {
+       "question_id": "q-003",
+       "text": "Trong dự án website đặt vé xem phim, nếu gặp lỗi không rõ nguyên nhân, bạn có sử dụng các công cụ Developer Tools như Network hay Console để hỗ trợ điều tra không?"
+      },
+      {
+       "question_id": "q-004",
+       "text": "Sau khi kiểm thử thủ công và xác nhận lỗi đã được sửa, làm thế nào để bạn phân biệt được giữa việc kiểm thử xác nhận (retesting) và kiểm thử hồi quy (regression testing)?"
+      },
+      {
+       "question_id": "q-005",
+       "text": "Với 60 test case đã viết cho đồ án, khi nào bạn thấy việc thực hiện kiểm thử khám phá (exploratory testing) lại mang lại giá trị cao hơn so với việc chỉ chạy theo kịch bản có sẵn?"
+      }
+     ]
+    }
+   ]
+  },
+  "ds_en": {
+   "role": "Data Science",
+   "level": "senior",
+   "language": "en",
+   "duration_min": 45,
+   "sections": [
+    {
+     "competency_id": "DSS-DECISION",
+     "title": "Data-driven strategy and decisions",
+     "time_budget_min": 45.0,
+     "questions": [
+      {
+       "question_id": "DSS-DECISION-G1",
+       "text": "In your uplift modeling for retention, how did you validate that targeting by uplift rather than raw churn probability actually optimized the budget compared to the control group?"
+      },
+      {
+       "question_id": "opening-1",
+       "text": "Describe how you prioritized competing data science requests across product, operations, and finance when your team only had bandwidth for one major initiative."
+      },
+      {
+       "question_id": "opening-2",
+       "text": "Walk me through a major data science initiative you led from ambiguous problem framing through production rollout and eventual iteration or retirement. What governance lesson would you apply earlier next time?"
+      },
+      {
+       "question_id": "opening-3",
+       "text": "When prioritizing a backlog of proposed data science projects, what criteria separate initiatives with durable business ROI from interesting technical exercises?"
+      },
+      {
+       "question_id": "opening-4",
+       "text": "A content recommender lifts short-term watch time in A/B tests, but editorial leaders warn it promotes sensational content that harms brand trust. How would you structure metrics and launch governance?"
+      },
+      {
+       "question_id": "DSS-DECISION-G2",
+       "text": "For our marketplace, how would you design a switchback experiment to measure demand sensitivity to pricing while accounting for network effects and interference between users?"
+      },
+      {
+       "question_id": "DSS-DECISION-G3",
+       "text": "When you introduced CUPED to shorten A/B tests, how did you ensure the variance reduction technique remained robust against potential bias from non-stationary covariate distributions?"
+      },
+      {
+       "question_id": "DSS-DECISION-G4",
+       "text": "If a product manager asks to deploy a new pricing model based on high offline backtest performance, what specific evidence would you require before approving a live experiment?"
+      },
+      {
+       "question_id": "DSS-DECISION-G5",
+       "text": "Beyond monitoring PSI, how do you determine if a model performance drop requires retraining, or if a structural shift in the data necessitates a new feature engineering strategy?"
+      }
+     ]
+    }
+   ]
+  },
+  "fs_vi": {
+   "role": "Fullstack Engineer",
+   "level": "middle",
+   "language": "vi",
+   "duration_min": 45,
+   "sections": [
+    {
+     "competency_id": "FSM-API",
+     "title": "Tích hợp API và giao diện",
+     "time_budget_min": 20.0,
+     "questions": [
+      {
+       "question_id": "FSM-API-GEN-001",
+       "text": "Trong hệ thống thi của bạn, khi cập nhật bài làm qua Socket.IO, bạn thực hiện Optimistic UI thế nào và xử lý khôi phục trạng thái ra sao nếu server từ chối cập nhật do mất kết nối mạng?"
+      },
+      {
+       "question_id": "opening-1",
+       "text": "Frontend hiện cùng một thông báo \"Yêu cầu thất bại\" cho mọi phản hồi `400` vì mỗi endpoint trả lỗi một kiểu. Bạn chuẩn hóa hợp đồng lỗi của API thế nào để giao diện chỉ ra đúng trường bị sai?"
+      },
+      {
+       "question_id": "opening-2",
+       "text": "Bạn so sánh REST, GraphQL và RPC có kiểu từ đầu đến cuối (như tRPC) cho một sản phẩm phân tích nội bộ có dashboard phức tạp. Đánh đổi nào về cache, phân quyền và thay đổi schema quan trọng nhất?"
+      },
+      {
+       "question_id": "FSM-API-GEN-002",
+       "text": "Khi thay đổi cấu trúc dữ liệu hồ sơ bệnh án, làm sao bạn vận hành endpoint đó tương thích ngược cho ứng dụng cũ và thông báo deprecation cho người dùng?"
+      }
+     ]
+    },
+    {
+     "competency_id": "FSM-DATA",
+     "title": "Mô hình dữ liệu, cache và hiệu năng",
+     "time_budget_min": 15.0,
+     "questions": [
+      {
+       "question_id": "opening-3",
+       "text": "Trang chi tiết sản phẩm dùng SSR gọi lần lượt API phiên người dùng, giá và gợi ý, khiến thời gian render trên server vượt 900ms. Bạn tối ưu độ trễ từ đầu đến cuối thế nào mà giá vẫn đúng?"
+      },
+      {
+       "question_id": "FSM-DATA-GEN-001",
+       "text": "Với việc dùng Redis lưu tạm bài làm, bạn cân bằng thế nào giữa thời gian hết hạn TTL và việc chủ động xóa cache khi cần đảm bảo tính nhất quán dữ liệu?"
+      },
+      {
+       "question_id": "FSM-DATA-GEN-002",
+       "text": "Trong hệ thống nhiều người dùng, bạn phát hiện và loại bỏ truy vấn N+1 như thế nào khi tải danh sách bệnh án kèm dữ liệu liên quan?"
+      }
+     ]
+    },
+    {
+     "competency_id": "FSM-DELIVERY",
+     "title": "Kiểm thử, triển khai và giám sát",
+     "time_budget_min": 10.0,
+     "questions": [
+      {
+       "question_id": "opening-4",
+       "text": "Vài phút sau khi bật giao diện thanh toán mới cho 25% người dùng bằng feature flag, hệ thống giám sát báo phản hồi `500` và lỗi hydration phía client tăng. Bạn phân loại, giảm thiểu và xử lý sau sự cố thế nào?"
+      },
+      {
+       "question_id": "FSM-DELIVERY-GEN-001",
+       "text": "Từ kinh nghiệm dùng Docker Compose và GitHub Actions, bạn phân bổ các test case vào unit test và integration test thế nào để đảm bảo tốc độ phản hồi cho pipeline CI?"
+      }
+     ]
+    }
+   ]
+  },
+  "se_vi_embedded": {
+   "role": "Software Engineer",
+   "level": "intern",
+   "language": "vi",
+   "duration_min": 45,
+   "sections": [
+    {
+     "competency_id": "SEI-FUND",
+     "title": "Lập trình và gỡ lỗi cơ bản",
+     "time_budget_min": 45.0,
+     "questions": [
+      {
+       "question_id": "q1",
+       "text": "Trong đồ án trạm đo chất lượng không khí, nếu hàm đọc cảm biến trả về danh sách dữ liệu rỗng do mất kết nối, bạn sẽ xử lý tình huống đó ra sao?"
+      },
+      {
+       "question_id": "opening-1",
+       "text": "Hàm tính trung bình chạy đúng với danh sách có số nhưng lỗi khi danh sách rỗng. Bạn sẽ xác định nguyên nhân và xử lý đầu vào đó ra sao?"
+      },
+      {
+       "question_id": "opening-2",
+       "text": "Thế nào là một ca kiểm thử biên? Hãy lấy ví dụ với hàm chỉ cho phép đặt tối đa 5 món."
+      },
+      {
+       "question_id": "opening-3",
+       "text": "Khi nào bạn sẽ dùng tập hợp thay cho danh sách để kiểm tra một phần tử đã xuất hiện chưa?"
+      },
+      {
+       "question_id": "opening-4",
+       "text": "Hãy kể cho tôi nghe về một lần bạn đã dành hàng giờ để khắc phục một lỗi khó trong mã nguồn của chính mình. Bạn đã tìm ra nguyên nhân gốc rễ như thế nào và cách tiếp cận quá trình debug của bạn đã thay đổi ra sao sau đó?"
+      },
+      {
+       "question_id": "q2",
+       "text": "Khi duyệt qua một mảng có độ dài n trong C, lỗi lệch một đơn vị (off-by-one) thường xảy ra như thế nào và bạn kiểm tra biên vòng lặp ra sao?"
+      },
+      {
+       "question_id": "q3",
+       "text": "Đối với FreeRTOS trong đồ án của bạn, khi một tác vụ xử lý hàng đợi, ca kiểm thử biên cho kích thước hàng đợi tối đa được xác định thế nào?"
+      },
+      {
+       "question_id": "q4",
+       "text": "Khi viết driver cho nhiều cảm biến, tại sao việc dùng bảng băm hoặc từ điển để tra cứu cấu hình theo địa chỉ I2C lại hiệu quả hơn duyệt danh sách?"
+      },
+      {
+       "question_id": "q5",
+       "text": "Nếu mô hình đèn giao thông trên FPGA chạy đúng ở mô phỏng cá nhân nhưng lỗi thứ tự trạng thái trên phần cứng thực tế, bạn sẽ kiểm tra điều gì đầu tiên?"
+      }
+     ]
+    }
+   ]
+  },
+  "be_senior_vi": {
+   "role": "Backend Engineer",
+   "level": "senior",
+   "language": "vi",
+   "duration_min": 45,
+   "sections": [
+    {
+     "competency_id": "BES-ARCH",
+     "title": "Kiến trúc hệ thống phân tán",
+     "time_budget_min": 25.0,
+     "questions": [
+      {
+       "question_id": "gen-arch-cv-1",
+       "text": "Với Saga và bảng outbox bạn đã thiết kế, làm thế nào để giảm độ trễ và xử lý lỗi đồng bộ khi dịch vụ đối tác phản hồi chậm?"
+      },
+      {
+       "question_id": "opening-1",
+       "text": "Luồng hoàn tất đơn hàng gồm giữ hàng, thu tiền và tạo nhãn vận chuyển ở ba service. Bạn so sánh Saga kiểu orchestration và choreography khi xử lý lỗi một phần và các bước bù trừ."
+      },
+      {
+       "question_id": "opening-2",
+       "text": "Sổ cái tài chính của bạn cần giữ nghiêm ràng buộc ghi kép khi ghi, còn các hệ thống chống gian lận và phân tích phía sau nhận hàng triệu event mỗi giờ. Bạn thiết kế luồng ghi, hợp đồng thay đổi schema và cách bên nhận chịu được event trùng hoặc sai thứ tự thế nào?"
+      },
+      {
+       "question_id": "gen-arch-jd-2",
+       "text": "Khi tách service giỏ hàng và đặt hàng, làm sao để xác định ranh giới nghiệp vụ tối ưu mà vẫn đảm bảo tính nhất quán giữa kho và đơn hàng?"
+      },
+      {
+       "question_id": "gen-arch-cv-3",
+       "text": "Trong quá trình tách 14 dịch vụ, làm sao bạn giải quyết các xung đột kỹ thuật giữa các nhóm và kiểm soát rủi ro phân tán?"
+      }
+     ]
+    },
+    {
+     "competency_id": "BES-SCALE",
+     "title": "Chịu tải lớn và năng lực hệ thống",
+     "time_budget_min": 20.0,
+     "questions": [
+      {
+       "question_id": "opening-3",
+       "text": "Khi region chính bất ngờ sập, DNS failover dồn 100% lưu lượng sang region phụ, và region này đổ ngay vì cache lạnh và bão kết nối. Bạn thiết kế failover đa region, dự phòng được làm nóng sẵn và giảm cấp dịch vụ thế nào để vượt qua lúc chuyển?"
+      },
+      {
+       "question_id": "opening-4",
+       "text": "Kể về một dự án mở rộng quy mô rủi ro cao hoặc một lần di chuyển dữ liệu không gián đoạn mà bạn dẫn dắt trên production. Bạn đặt các chốt kiểm tra và bảo vệ lưu lượng khách hàng trong suốt quá trình thế nào?"
+      },
+      {
+       "question_id": "gen-scale-jd-1",
+       "text": "Với hệ thống 10 triệu người dùng, làm sao bạn phân mảnh dữ liệu để tránh nghẽn cổ chai tại các điểm nóng truy cập?"
+      },
+      {
+       "question_id": "gen-scale-cv-2",
+       "text": "Với 1.200 giao dịch/giây, bạn chọn shard key trên Oracle và Kafka như thế nào để đảm bảo hiệu suất?"
+      }
+     ]
+    }
+   ]
+  }
+ },
+ "answers": [
+  {
+   "case": "ai_vi",
+   "question_id": "AEJ-ML-GEN-001",
+   "kind": "wrong",
+   "answer": "Dạ, trong micrograd hay PyTorch thì khi mình gọi hàm backward nhiều lần liên tiếp, các giá trị gradient sẽ tự động được ghi đè giá trị mới nhất lên các biến tensor mà không cần phải reset gì cả. Điều này giúp em không phải mất công gọi hàm zero_grad thủ công trước mỗi vòng lặp huấn luyện, tiết kiệm được kha khá thời gian viết code. Em thấy cơ chế tự động ghi đè này cực kỳ tiện lợi cho quá trình tối ưu hóa mô hình.",
+   "quote": "các giá trị gradient sẽ tự động được ghi đè giá trị mới nhất lên các biến tensor mà không cần phải reset gì cả",
+   "why": "Trong PyTorch (và các thư viện autograd như micrograd), gradient không được tự động ghi đè mà được cộng dồn (accumulate) vào thuộc tính .grad qua mỗi lần gọi backward(). Do đó, nếu không gọi zero_grad() trước, gradient của các lần lặp cũ sẽ bị cộng dồn với gradient mới, dẫn đến việc cập nhật trọng số sai lệch."
+  },
+  {
+   "case": "ai_vi",
+   "question_id": "AEJ-ML-GEN-002",
+   "kind": "wrong",
+   "answer": "Dạ, đối với bài toán này thì em sẽ dùng class weight để cân bằng dữ liệu và đặc biệt là em sẽ chỉnh learning rate tăng lên gấp 10 lần cho nhãn dương tính để mô hình chú ý hơn đến các lỗi sai loại này. Ngoài ra, sau khi huấn luyện xong thì em sẽ hạ ngưỡng dự đoán xác suất xuống thấp hơn 0.5 để bắt được nhiều nhãn dương tính nhất có thể. Cách này sẽ giúp tối ưu hóa độ nhạy của mô hình theo đúng yêu cầu chi phí của doanh nghiệp ạ.",
+   "quote": "em sẽ chỉnh learning rate tăng lên gấp 10 lần cho nhãn dương tính để mô hình chú ý hơn đến các lỗi sai loại này",
+   "why": "Learning rate (tốc độ học) là siêu tham số cập nhật trọng số chung cho toàn bộ mô hình trong quá trình tối ưu hóa, không thể gán riêng một learning rate khác nhau cho từng nhãn trong bài toán phân loại."
+  },
+  {
+   "case": "ai_vi",
+   "question_id": "opening-2",
+   "kind": "boast",
+   "answer": "Dạ, trong dự án trước, khi kết hợp LangChain với mô hình embedding, em dùng các công cụ tải và chia nhỏ văn bản có sẵn để xử lý tài liệu, rồi chuyển chúng thành các vector số học trước khi lưu vào cơ sở dữ liệu. Nhờ cách tối ưu này mà hệ thống đã đạt hiệu quả xử lý tăng vọt lên chín mươi lăm phần trăm. Em rất tâm huyết với việc ứng dụng các giải pháp này vào thực tế công việc tại công ty mình.",
+   "quote": "hiệu quả xử lý tăng vọt lên chín mươi lăm phần trăm",
+   "why": "Không rõ con số chín mươi lăm phần trăm đại diện cho chỉ số gì, được đánh giá trên tập dữ liệu nào và so sánh với tiêu chuẩn gì."
+  },
+  {
+   "case": "ai_vi",
+   "question_id": "AEJ-GENAI-GEN-001",
+   "kind": "vague",
+   "answer": "Dạ, theo em thì việc chọn kích thước đoạn văn bản khi làm RAG là một yếu tố rất quan trọng và cần được cân nhắc kỹ lưỡng để hệ thống có thể hoạt động hiệu quả hơn. Nếu mình chọn kích thước không phù hợp thì sẽ làm giảm chất lượng kết quả tìm kiếm và câu trả lời của mô hình. Do đó, em luôn cố gắng tìm ra một mức cân bằng chung nhất cho các dự án của mình.",
+   "quote": "Nếu mình chọn kích thước không phù hợp thì sẽ làm giảm chất lượng kết quả tìm kiếm và câu trả lời của mô hình.",
+   "why": "Thiếu hoàn toàn cơ chế kỹ thuật (như ngữ cảnh bị thiếu, mất thông tin xâu chuỗi, hay việc vector bị nhiễu do gộp quá nhiều ý), không có ví dụ cụ thể và không giải thích tại sao quá nhỏ hay quá lớn lại gây ra vấn đề."
+  },
+  {
+   "case": "ai_vi",
+   "question_id": "AEJ-GENAI-GEN-002",
+   "kind": "wrong",
+   "answer": "Để ép LLM trả lời đúng định dạng JSON cho hợp đồng bảo hiểm, em thường dùng tính năng Structured Outputs của OpenAI hoặc thư viện Pydantic để định nghĩa schema và truyền thẳng vào tham số response_format của API. Sau khi LLM trả về kết quả, để đề phòng trường hợp mô hình sinh ra JSON thiếu dấu ngoặc nhọn hoặc sai kiểu dữ liệu, em dùng hàm json.loads() bọc trong khối try-except để tự động sửa lỗi cú pháp. Nếu khối try-except bắt được lỗi ngoại lệ, hệ thống sẽ gọi trực tiếp phương thức llm.fix_syntax() để yêu cầu mô hình tự vá lại chuỗi JSON hỏng ngay lập tức.",
+   "quote": "hệ thống sẽ gọi trực tiếp phương thức llm.fix_syntax() để yêu cầu mô hình tự vá lại chuỗi JSON hỏng ngay lập tức.",
+   "why": "Các thư viện LLM phổ biến như OpenAI, LangChain hay Hugging Face không hề có phương thức tích hợp sẵn nào tên là llm.fix_syntax() để tự động vá lỗi cú pháp JSON."
+  },
+  {
+   "case": "ai_vi",
+   "question_id": "AEJ-DEPLOY-GEN-001",
+   "kind": "wrong",
+   "answer": "Dạ, trong dự án FastAPI của em thì việc tải mô hình lúc ứng dụng khởi chạy rất quan trọng vì nó giúp nạp trọng số vào bộ nhớ đệm GPU trước. Nếu mình tải mô hình bên trong hàm xử lý yêu cầu thì mỗi lần có request gửi đến, server sẽ phải khởi tạo lại từ đầu, khiến thời gian phản hồi bị chậm đi. Tuy nhiên, việc này bắt buộc phải dùng biến toàn cục không an toàn luồng để lưu model thì FastAPI mới có thể xử lý đồng thời nhiều request mà không bị nghẽn.",
+   "quote": "Tuy nhiên, việc này bắt buộc phải dùng biến toàn cục không an toàn luồng để lưu model thì FastAPI mới có thể xử lý đồng thời nhiều request mà không bị nghẽn.",
+   "why": "Việc sử dụng biến toàn cục (global variable) lưu model đọc-chỉ (read-only) trong FastAPI là hoàn toàn an toàn luồng (thread-safe) đối với các thao tác suy luận (inference) của PyTorch hoặc các thư viện ML thông thường, không cần phải dùng biến không an toàn luồng và FastAPI xử lý bất đồng bộ (async) tốt với các tác vụ này."
+  },
+  {
+   "case": "be_en_go",
+   "question_id": "BEM-SERVICE-GEN-001",
+   "kind": "good",
+   "answer": "To ensure idempotency and handle race conditions across multiple service instances during user creation, I would use a distributed lock with Redis combined with a unique constraint on the email column in PostgreSQL. The mechanism works because the database unique constraint acts as a final safety net, while the distributed lock serializes concurrent attempts for the same resource key in Redis. For example, if two identical requests hit different instances at the exact same millisecond, the first one acquires the Redis lock and successfully inserts the record, while the second one either waits for the lock, sees the user already exists, and safely returns the original creation response without throwing a 500 error.",
+   "quote": "The mechanism works because the database unique constraint acts as a final safety net, while the distributed lock serializes concurrent attempts for the same resource key in Redis.",
+   "why": "It directly addresses both parts of the question by explaining how idempotency is maintained at the application layer with locks and enforced safely at the database layer with unique constraints."
+  },
+  {
+   "case": "be_en_go",
+   "question_id": "opening-1",
+   "kind": "wrong",
+   "answer": "To handle duplicate notifications and out-of-order events from the payment provider, I would store the event ID in a Redis set with a twenty-four-hour TTL to efficiently drop any duplicates before they hit the database. For the race condition where a refunded event arrives before captured, my state machine simply ignores the refunded payload until the captured state is reached, because Redis transactions guarantee that order of operations doesn't matter for state transitions.",
+   "quote": "because Redis transactions guarantee that order of operations doesn't matter for state transitions.",
+   "why": "Redis transactions (MULTI/EXEC) provide atomicity and isolation, but they do not reorder concurrent operations or solve out-of-order event delivery logic; event sequencing and concurrency control must be handled by application-level state machine logic or versioning."
+  },
+  {
+   "case": "be_en_go",
+   "question_id": "opening-2",
+   "kind": "boast",
+   "answer": "In my previous role, I refactored a monolithic order service that was suffering from extreme tight coupling, which made any small change prone to breaking downstream inventory lookups. I established a clean interface by defining a new asynchronous event-based contract and coordinated the rollout through phased traffic shadowing to ensure no service disruptions. This transition was highly successful, and I ultimately achieved a 40% increase in system throughput. By maintaining strict schema validation at the gateway, I ensured zero regressions throughout the entire migration process.",
+   "quote": "achieved a 40% increase in system throughput",
+   "why": "The claim provides no context regarding the measurement methodology, the baseline performance data, or the specific technical changes that led to the improvement."
+  },
+  {
+   "case": "be_en_go",
+   "question_id": "BEM-SERVICE-GEN-002",
+   "kind": "good",
+   "answer": "To keep database updates and bank notifications in sync, I would write the business data and an event record to the same database table within a single transaction, and then use a separate background worker to read that outbox table and reliably deliver the payload to the partner. We need this pattern because if the external API call fails after a local commit, the system would otherwise lose state consistency and drift from the bank's records. For example, when a user makes a purchase, I would insert the order status and a payment-sent event atomically, ensuring the worker can safely retry delivery until the partner acknowledges it.",
+   "quote": "write the business data and an event record to the same database table within a single transaction, and then use a separate background worker to read that outbox table",
+   "why": "It correctly identifies the atomic database write of the event and the decoupled asynchronous polling mechanism as the core components of the transactional outbox pattern."
+  },
+  {
+   "case": "be_en_go",
+   "question_id": "opening-3",
+   "kind": "wrong",
+   "answer": "At Retail Software Ltd, we had a major slowdown on our order reports endpoint where response times ballooned to nine seconds under peak load. I noticed CPU usage spiking to one hundred percent on the database server, so I used EXPLAIN ANALYZE to check the execution plan and found an N+1 query issue combined with a missing index. To fix this, I added a composite index and restructured the SQLAlchemy ORM to fetch all related order items in a single query by calling session.commit() before the loop to eagerly load the relationship. This brought the query time down to four hundred milliseconds and easily handled our forty requests per second peak traffic.",
+   "quote": "To fix this, I added a composite index and restructured the SQLAlchemy ORM to fetch all related order items in a single query by calling session.commit() before the loop to eagerly load the relationship.",
+   "why": "Calling session.commit() flushes and commits the current transaction to the database, which has nothing to do with eager loading relationships; eager loading in SQLAlchemy is achieved using options like joinedload() or selectinload()."
+  },
+  {
+   "case": "be_en_go",
+   "question_id": "BEM-PERF-GEN-001",
+   "kind": "good",
+   "answer": "A database connection pool keeps a set of pre-established connections alive and reuses them for incoming requests, which drastically improves throughput by eliminating the heavy CPU and memory overhead of establishing a new TCP handshake and authentication sequence every time. Without a pool, the database server wastes precious resources spawning and tearing down processes per request, whereas a pool queueing mechanism keeps connections instantly available. For example, in an e-commerce checkout flow handling high traffic, reusing pooled PostgreSQL connections ensures payments are processed immediately without hitting connection limits or latency spikes.",
+   "quote": "A database connection pool keeps a set of pre-established connections alive and reuses them for incoming requests, which drastically improves throughput by eliminating the heavy CPU and memory overhead of establishing a new TCP handshake and authentication sequence every time.",
+   "why": "It directly contrasts the mechanism of connection reuse against the high overhead of per-request connections, explains the root cause of the performance gain, and grounds it in a realistic backend scenario."
+  },
+  {
+   "case": "fe_vi",
+   "question_id": "opening-1",
+   "kind": "boast",
+   "answer": "Dạ, theo em thì việc lưu trạng thái giao diện trên URL hay trong state của component phụ thuộc vào việc người dùng có cần chia sẻ hoặc tải lại trang mà vẫn giữ nguyên trạng thái đó hay không ạ. Nếu là các bộ lọc tìm kiếm hay phân trang thì em ưu tiên đưa lên URL để tiện cho việc chia sẻ liên kết. Còn khi làm trang chi tiết tour, em đã tối ưu thành công giúp giảm điểm LCP từ 4,2 giây còn 2,3 giây nhờ áp dụng SSR trên Next.js ạ.",
+   "quote": "giảm điểm LCP từ 4,2 giây còn 2,3 giây",
+   "why": "Không nói rõ đã dùng công cụ gì để đo lường và thực hiện tối ưu hóa cụ thể những phần mã nguồn nào để đạt được kết quả đó."
+  },
+  {
+   "case": "fe_vi",
+   "question_id": "opening-2",
+   "kind": "good",
+   "answer": "Dạ, ở công ty hiện tại em có làm hệ thống Storybook với khoảng hai mươi lăm component dùng chung cho cả team, trong đó có một luồng form tìm kiếm tour tích hợp debounce ba trăm mili-giây. Lúc đầu đồng đội phản hồi là form thiếu trạng thái báo lỗi rõ ràng khi người dùng nhập sai, nên em đã bổ sung thêm prop hiển thị message lỗi trực tiếp dưới ô input và tách riêng logic validate ra một hàm helper. Nhờ thay đổi thiết kế này mà các bạn trong team khi đem về dùng tiếp ở các trang khác chỉ cần truyền vài dòng prop cơ bản là chạy được ngay mà không cần viết lại từ đầu.",
+   "quote": "Nhờ thay đổi thiết kế này mà các bạn trong team khi đem về dùng tiếp ở các trang khác chỉ cần truyền vài dòng prop cơ bản là chạy được ngay mà không cần viết lại từ đầu.",
+   "why": "Câu trả lời đúng trọng tâm câu hỏi khi nêu được component dùng chung (form tìm kiếm tour), cơ chế cải tiến (tách logic validate và thêm prop báo lỗi), lý do đồng đội cần (tránh viết lại code) và ví dụ cụ thể, đồng thời đúng giọng điệu phỏng vấn và không lặp lại số liệu từ CV."
+  },
+  {
+   "case": "fe_vi",
+   "question_id": "opening-3",
+   "kind": "wrong",
+   "answer": "Dạ, khi nối API cho trang danh sách thì em thường dùng các cờ trạng thái riêng biệt hoặc tận dụng state từ thư viện như React Query ạ. Khi người dùng bấm nút làm mới phần danh sách, em sẽ kích hoạt lại hàm fetch nhưng giữ nguyên dữ liệu cũ trên màn hình để dùng cơ chế SSR của Next.js cập nhật ngầm. Nếu dữ liệu trả về rỗng thì em hiển thị thông báo không có kết quả, còn nếu lỗi mạng thì em show toast thông báo cho người dùng. Cách này giúp em quản lý rõ ràng các trạng thái tải ban đầu, trạng thái lỗi và dữ liệu trống một cách mượt mà ạ.",
+   "quote": "Khi người dùng bấm nút làm mới phần danh sách, em sẽ kích hoạt lại hàm fetch nhưng giữ nguyên dữ liệu cũ trên màn hình để dùng cơ chế SSR của Next.js cập nhật ngầm.",
+   "why": "SSR (Server-Side Rendering) là cơ chế render trang trên server cho mỗi request ban đầu, không liên quan đến việc cập nhật ngầm (revalidation hay background refetch) trên client khi người dùng bấm nút làm mới dữ liệu."
+  },
+  {
+   "case": "fe_vi",
+   "question_id": "gen-api-01",
+   "kind": "good",
+   "answer": "Dạ, trong dự án tìm kiếm tour, em dùng AbortController bằng cách khởi tạo một signal rồi truyền vào fetch API, sau đó gọi hàm abort trong hàm cleanup của useEffect khi component bị gỡ bỏ. Việc này rất quan trọng vì nó giúp hủy bỏ yêu cầu mạng đang dang dở, từ đó ngăn chặn tình trạng React cố cập nhật state cho một component không còn tồn tại và tránh được lỗi rò rỉ bộ nhớ. Ví dụ như khi người dùng gõ phím liên tục làm component render lại và unmount cái cũ, em sẽ gọi abort trên signal của request trước đó để trình duyệt tự động ngắt kết nối mạng ngay lập tức.",
+   "quote": "Việc này rất quan trọng vì nó giúp hủy bỏ yêu cầu mạng đang dang dở, từ đó ngăn chặn tình trạng React cố cập nhật state cho một component không còn tồn tại và tránh được lỗi rò rỉ bộ nhớ.",
+   "why": "Vì câu này giải thích chính xác cơ chế kỹ thuật và lý do tại sao phải dùng AbortController trong React để tối ưu hiệu năng và tránh lỗi state."
+  },
+  {
+   "case": "fe_vi",
+   "question_id": "opening-4",
+   "kind": "wrong",
+   "answer": "Để test form này, em sẽ sử dụng thư viện Mock Service Worker để chặn các request fetch từ trình duyệt và trả về các response giả lập ngay tại tầng network. Em sẽ thiết lập các handler để kiểm tra trạng thái loading bằng cách trì hoãn response, sau đó trả về mã lỗi 400 hoặc 500 để xác nhận giao diện hiển thị đúng thông báo lỗi cho người dùng. Đặc biệt, vì fetch là một hàm đồng bộ nên em có thể dễ dàng bắt được kết quả trả về ngay khi gọi hàm mà không cần sử dụng bất kỳ cơ chế bất đồng bộ nào trong test case.",
+   "quote": "Đặc biệt, vì fetch là một hàm đồng bộ nên em có thể dễ dàng bắt được kết quả trả về ngay khi gọi hàm mà không cần sử dụng bất kỳ cơ chế bất đồng bộ nào trong test case.",
+   "why": "Hàm fetch trong JavaScript luôn trả về một Promise, vì vậy nó là bất đồng bộ. Các test case kiểm tra fetch bắt buộc phải xử lý bất đồng bộ bằng cách sử dụng async/await hoặc .then()."
+  },
+  {
+   "case": "fe_vi",
+   "question_id": "gen-qual-02",
+   "kind": "wrong",
+   "answer": "Dạ, khi viết test cho component có debounce để tránh dùng setTimeout thì em thường dùng fake timers của Jest và gọi hàm jest.runAllTimers() ngay lập tức để né độ trễ trên CI. Cách này giúp em giả lập thời gian trôi qua mà không cần đợi thật, đồng thời nó tự động giải quyết mọi bất đồng bộ của debounce nên test chạy cực kỳ nhanh và ổn định ạ. Em thấy cách này rất tối ưu vì Jest đã quản lý sẵn luồng thời gian cho mình rồi.",
+   "quote": "gọi hàm jest.runAllTimers() ngay lập tức để né độ trễ trên CI",
+   "why": "jest.runAllTimers() chạy tất cả các timer đang chờ trong hàng đợi ngay lập tức, nhưng nó không liên quan gì đến việc 'né độ trễ trên CI' hay giải quyết bất đồng bộ một cách tự động, mà bản chất hàm này chỉ đơn thuần là ép các timer (như setTimeout) thực thi tức thời trong môi trường test đồng bộ của Jest."
+  },
+  {
+   "case": "devops_en",
+   "question_id": "q-dom-iac-1",
+   "kind": "boast",
+   "answer": "When building modules, I enforce strict validation using 'validation' blocks on input variables to catch configuration errors early and use outputs to export only the essential resource attributes, which keeps the root module clean. This modular approach helped me reduce infrastructure deployment errors by 70 percent. By defining clear schemas for variables and keeping output names consistent, I ensure that my child modules remain highly maintainable as the architecture scales.",
+   "quote": "reduce infrastructure deployment errors by 70 percent",
+   "why": "The claim does not define what constitutes an 'error' or explain the methodology used to calculate this specific improvement."
+  },
+  {
+   "case": "devops_en",
+   "question_id": "opening-1",
+   "kind": "good",
+   "answer": "I use Terraform for provisioning immutable cloud infrastructure because its declarative state management is ideal for defining AWS resources like VPCs and EKS clusters safely. Conversely, I use Ansible for configuration management and software provisioning on those servers or within containers because its procedural approach excels at orchestrating tasks like installing specific packages or updating configuration files. For example, I would use Terraform to spin up an EC2 instance and its associated security groups, and then immediately hand over to Ansible to install Nginx and configure the web server settings.",
+   "quote": "I use Terraform for provisioning immutable cloud infrastructure because its declarative state management is ideal for defining AWS resources like VPCs and EKS clusters safely.",
+   "why": "It clearly distinguishes the core difference in mechanism between provisioning infrastructure state and managing server configuration, backed by a concrete and realistic example."
+  },
+  {
+   "case": "devops_en",
+   "question_id": "q-dom-iac-2",
+   "kind": "vague",
+   "answer": "When facing issues with infrastructure state during a migration, I usually take a step back to review the environment's current consistency. I find it important to ensure that all resources are aligned before proceeding with any manual intervention or corrective actions. By carefully assessing the state of the management plane, I can identify the right path forward to resolve the conflict and continue the deployment process safely. This systematic approach helps maintain stability across the cloud environment during complex transitions.",
+   "quote": "By carefully assessing the state of the management plane, I can identify the right path forward to resolve the conflict and continue the deployment process safely.",
+   "why": "The answer completely omits technical details such as checking the specific backend locking mechanism (e.g., Azure Blob lease), using Terraform commands like 'terraform force-unlock' with a specific lock ID, or verifying the resource state in the portal. It uses abstract corporate terminology instead of DevOps-specific procedures."
+  },
+  {
+   "case": "devops_en",
+   "question_id": "opening-2",
+   "kind": "wrong",
+   "answer": "To implement a canary deployment for our payment service in Kubernetes, we can use Argo Rollouts to gradually shift traffic by modifying the replicas count in the deployment spec during the analysis phase. We will configure a Prometheus metric to check the error rate, and if it exceeds one percent, the rollout controller automatically aborts the process and triggers a rollback. The analysis template continuously queries our monitoring stack and promotes the release step by step once the criteria are successfully met without manual intervention.",
+   "quote": "gradually shift traffic by modifying the replicas count in the deployment spec during the analysis phase",
+   "why": "Argo Rollouts shifts traffic by updating traffic-splitting configurations in service mesh resources or Ingress/Gateway controllers, not by modifying the replica count of the deployment spec."
+  },
+  {
+   "case": "devops_en",
+   "question_id": "opening-3",
+   "kind": "good",
+   "answer": "We faced intermittent 502 gateway errors on a high-traffic service after a routine deployment, which initially misled us into thinking it was an application memory leak or an upstream timeout issue. However, after diving into the container logs and network traces, I discovered that the rolling update caused overlapping pod terminations where the old pods were dropping keep-alive connections before the load balancer could update its routing table. To fix this, we implemented proper preStop hooks with a sleep command and tuned the termination grace period, which completely resolved the race condition during traffic handoff.",
+   "quote": "I discovered that the rolling update caused overlapping pod terminations where the old pods were dropping keep-alive connections before the load balancer could update its routing table.",
+   "why": "It directly addresses the interviewer's prompt by explaining the misleading symptom, the exact networking mechanism of the failure, and a concrete solution involving Kubernetes pod lifecycle management."
+  },
+  {
+   "case": "devops_en",
+   "question_id": "q-dom-k8s-1",
+   "kind": "wrong",
+   "answer": "When upgrading our three EKS clusters from version 1.24 to 1.29 across our ninety services, we rely heavily on Kubernetes native rolling updates configured through our Helm charts. To ensure zero downtime for incoming traffic during the node and control plane version bumps, I always set maxSurge to zero and maxUnavailable to one on our deployments. This forces the cluster to immediately terminate the old pods before provisioning the new ones, which guarantees we never run over our resource quotas while traffic seamlessly routes to the remaining instances.",
+   "quote": "I always set maxSurge to zero and maxUnavailable to one on our deployments. This forces the cluster to immediately terminate the old pods before provisioning the new ones",
+   "why": "Setting maxSurge to 0 and maxUnavailable to 1 means terminating existing pods before creating new ones, which directly causes downtime and violates the requirement of not dropping traffic. To prevent downtime during rolling updates, maxSurge should be greater than zero and maxUnavailable should be kept at zero or a low percentage so new capacity is created before old capacity is destroyed."
+  },
+  {
+   "case": "devops_en",
+   "question_id": "q-dom-k8s-2",
+   "kind": "good",
+   "answer": "When an application enters a CrashLoopBackOff during an Argo CD deployment, I first run kubectl get pods to identify the failing pod and then kubectl logs followed by the pod name and previous flag to inspect the output from the crashed container instance. This combination helps me immediately determine if the crash is caused by an application-level error like a missing environment variable or a configuration issue pushed through GitOps. For a concrete example, if the application fails to start due to a missing database URL, running kubectl logs <pod-name> --previous will output the exact traceback pointing to the missing configuration.",
+   "quote": "I first run kubectl get pods to identify the failing pod and then kubectl logs followed by the pod name and previous flag to inspect the output from the crashed container instance.",
+   "why": "This is the correct troubleshooting sequence because checking the previous logs is essential for crashed containers that terminate immediately before a standard log stream can be attached."
+  },
+  {
+   "case": "devops_en",
+   "question_id": "opening-4",
+   "kind": "wrong",
+   "answer": "We once faced a severe latency spike in an EKS cluster where our standard Prometheus alerts remained completely silent despite high end-user errors. I discovered that because we were using TCP load balancing, the health checks were passing even as the application thread pool was exhausted, so I fixed this by setting the Kube-proxy mode to round-robin to ensure that traffic is always distributed equally to all healthy nodes regardless of the current request load. After resolving the immediate blockage, I implemented custom black-box exporters that simulate actual user requests, which now catch these types of silent application failures before they impact our customers.",
+   "quote": "I fixed this by setting the Kube-proxy mode to round-robin to ensure that traffic is always distributed equally to all healthy nodes regardless of the current request load.",
+   "why": "Kube-proxy does not have a 'round-robin' mode; it operates primarily in 'iptables' or 'ipvs' modes, neither of which use round-robin for pod selection (iptables uses random selection and ipvs supports various algorithms, but round-robin is not a configurable proxy mode)."
+  },
+  {
+   "case": "devops_en",
+   "question_id": "q-dom-obs-1",
+   "kind": "boast",
+   "answer": "To keep evaluations fast, I structure my recording rules by prioritizing pre-computation of complex queries at the group level and ensuring they are scoped to specific namespaces to avoid redundant scanning. I also implement strict evaluation intervals that align with the scrape frequency to prevent performance bottlenecks in the Prometheus engine. By streamlining this hierarchy, I managed to reduce our infrastructure operational costs by 42% last quarter. This disciplined approach ensures that my alert rules remain responsive even under high load.",
+   "quote": "I managed to reduce our infrastructure operational costs by 42% last quarter.",
+   "why": "The claim lacks any context regarding which specific infrastructure services were optimized, what baseline costs existed previously, or the methodology used to calculate the financial impact."
+  },
+  {
+   "case": "de_vi",
+   "question_id": "opening-1",
+   "kind": "vague",
+   "answer": "Theo em thì trong trường hợp này mình cần phải cẩn thận hơn khi xử lý dữ liệu để mọi thứ lúc nào cũng mượt mà và đúng đắn. Em sẽ áp dụng một số phương pháp tổng quát để hệ thống thông minh hơn, từ đó người dùng cuối lúc nào cũng nhìn thấy thông tin chuẩn chỉnh nhất mà không bị ảnh hưởng gì cả. Quan trọng nhất là mình phải quản lý dòng chảy thật tốt từ đầu đến cuối để tránh tối đa các sự cố bất ngờ có thể xảy ra trong quá trình vận hành.",
+   "quote": "Em sẽ áp dụng một số phương pháp tổng quát để hệ thống thông minh hơn, từ đó người dùng cuối lúc nào cũng nhìn thấy thông tin chuẩn chỉnh nhất mà không bị ảnh hưởng gì cả.",
+   "why": "Thiếu hoàn toàn các cơ chế kỹ thuật cụ thể như staging table, transaction, atomic switch hay idempotency, chỉ dùng từ ngữ chung chung không giải quyết được bài toán thiết kế dữ liệu."
+  },
+  {
+   "case": "de_vi",
+   "question_id": "opening-2",
+   "kind": "wrong",
+   "answer": "Dạ, hồi làm ở công ty thương mại điện tử thì có hôm job Airflow kéo dữ liệu đơn hàng bị chậm hẳn và làm nghẽn luôn BigQuery vào giờ cao điểm buổi sáng. Em đã kiểm tra log của task và thấy lỗi do kết nối timeout, nên em quyết định tăng thẳng thông số concurrency của Airflow lên gấp đôi để task chạy nhanh hơn và thoát nghẽn ngay lập tức. Sau đó thì em kiểm tra lại câu lệnh SQL trong dbt và tối ưu hóa các điều kiện join để ổn định lâu dài ạ.",
+   "quote": "em quyết định tăng thẳng thông số concurrency của Airflow lên gấp đôi để task chạy nhanh hơn và thoát nghẽn ngay lập tức",
+   "why": "Airflow concurrency controls the maximum number of task instances that can run concurrently across the entire Airflow instance or per DAG, but simply doubling it does not fix database timeout issues and often makes connection/timeout problems worse by increasing load on the source database (MySQL) and target warehouse (BigQuery)."
+  },
+  {
+   "case": "de_vi",
+   "question_id": "DEJ-PIPE-GEN-03",
+   "kind": "wrong",
+   "answer": "Trong quá trình làm việc với Spark, em thường tích hợp Great Expectations bằng cách thiết lập các checkpoint ngay tại bước ghi file Parquet. Khi đó, em sẽ cấu hình để Spark tự động xóa hoàn toàn các phân vùng chứa dữ liệu lỗi ngay trên ổ đĩa vật lý trước khi tiến hành ghi đè dữ liệu mới vào. Cách tiếp cận này giúp đảm bảo rằng bộ dữ liệu Parquet cuối cùng luôn đạt chuẩn chất lượng mà không làm ảnh hưởng đến hiệu năng của luồng xử lý chính.",
+   "quote": "cấu hình để Spark tự động xóa hoàn toàn các phân vùng chứa dữ liệu lỗi ngay trên ổ đĩa vật lý trước khi tiến hành ghi đè dữ liệu mới vào",
+   "why": "Spark không có cơ chế tự động xóa dữ liệu lỗi từ bên trong quy trình ghi file dựa trên kết quả kiểm tra của Great Expectations; các thao tác xóa file vật lý phải được thực hiện thủ công thông qua FileSystem API hoặc các cấu hình ghi dữ liệu như 'overwrite' ở cấp độ thư mục, không phải là cơ chế tự động theo từng dòng hay từng phân vùng lỗi."
+  },
+  {
+   "case": "de_vi",
+   "question_id": "opening-4",
+   "kind": "wrong",
+   "answer": "Dạ, trong dự án trước ở bảng staging, để lấy bản ghi mới nhất của mỗi customer_id thì em thường dùng câu lệnh ROW_NUMBER() over (partition by customer_id order by updated_date asc) rồi lọc ra where row_num = 1 ạ. Cách này giúp em gom nhóm và sắp xếp lại các lần cập nhật của khách hàng theo thứ tự tăng dần rất nhanh chóng. Sau đó em chỉ cần đính kèm điều kiện lọc này vào trong mô hình dbt để đổ dữ liệu sạch xuống bảng final là xong ạ.",
+   "quote": "ROW_NUMBER() over (partition by customer_id order by updated_date asc) rồi lọc ra where row_num = 1",
+   "why": "Để lấy bản ghi mới nhất (mới hơn), hàm ROW_NUMBER() phải sắp xếp theo thứ tự giảm dần (DESC) của thời gian cập nhật (updated_date), thay vì sắp xếp tăng dần (ASC) vốn sẽ giữ lại bản ghi cũ nhất."
+  },
+  {
+   "case": "de_vi",
+   "question_id": "DEJ-WAREHOUSE-GEN-01",
+   "kind": "boast",
+   "answer": "Dạ, định dạng Parquet tối ưu hơn CSV vì nó lưu dữ liệu theo cột, cho phép hệ thống chỉ đọc những cột cần thiết thay vì phải quét toàn bộ bảng như CSV, từ đó giúp em giảm 80% thời gian truy vấn dữ liệu doanh thu. Với hàng tỷ giao dịch, cơ chế nén hiệu quả của Parquet còn giúp tiết kiệm đáng kể chi phí lưu trữ và tăng tốc độ đọc dữ liệu lên rất nhiều lần. Em tin rằng việc tận dụng ưu điểm này là chìa khóa để xử lý khối lượng dữ liệu lớn một cách hiệu quả trong các hệ thống phân tích hiện nay.",
+   "quote": "giảm 80% thời gian truy vấn dữ liệu doanh thu",
+   "why": "Không giải thích quy trình thực hiện, bối cảnh hạ tầng hoặc phương pháp đo lường cụ thể dẫn đến con số này."
+  },
+  {
+   "case": "qa_vi",
+   "question_id": "q-001",
+   "kind": "vague",
+   "answer": "Dạ, đối với đồ án kiểm thử website đặt vé xem phim, em đã vận dụng kỹ thuật phân vùng tương đương một cách linh hoạt để đảm bảo bao phủ đầy đủ các nhóm dữ liệu khác nhau. Em tập trung vào việc tối ưu hóa các giá trị đầu vào sao cho mỗi nhóm đều được kiểm tra kỹ lưỡng mà vẫn đảm bảo tính hiệu quả trong quá trình test. Cách làm này giúp em kiểm soát được chất lượng dữ liệu đầu vào một cách hệ thống và đạt được kết quả mong muốn.",
+   "quote": "Em tập trung vào việc tối ưu hóa các giá trị đầu vào sao cho mỗi nhóm đều được kiểm tra kỹ lưỡng mà vẫn đảm bảo tính hiệu quả trong quá trình test.",
+   "why": "Câu trả lời hoàn toàn thiếu đi các khái niệm kỹ thuật cụ thể của phân vùng tương đương như phân vùng hợp lệ, phân vùng không hợp lệ, hoặc cách xác định biên dữ liệu, thay vào đó chỉ sử dụng các từ ngữ chung chung không thể hiện được hiểu biết thực tế về chuyên môn."
+  },
+  {
+   "case": "qa_vi",
+   "question_id": "opening-1",
+   "kind": "wrong",
+   "answer": "Dạ, theo em hiểu thì test case là một tập hợp các điều kiện hoặc biến để kiểm tra xem một chức năng của phần mềm có chạy đúng như thiết kế hay không. Khi viết một test case, em thường bắt đầu bằng việc xác định ID, mô tả các bước thực hiện thật chi tiết, và quan trọng nhất là kết quả mong đợi luôn phải được viết trước khi chạy phần mềm để đảm bảo tính khách quan. Sau đó, trong quá trình thực thi, nếu kết quả thực tế trùng khớp với kết quả mong đợi thì test case đó sẽ tự động chuyển sang trạng thái Pass mà không cần phải log lại lỗi trên hệ thống Jira nữa ạ.",
+   "quote": "Sau đó, trong quá trình thực thi, nếu kết quả thực tế trùng khớp với kết quả mong đợi thì test case đó sẽ tự động chuyển sang trạng thái Pass mà không cần phải log lại lỗi trên hệ thống Jira nữa ạ.",
+   "why": "Test case không thể tự động chuyển sang trạng thái Pass mà phải do người kiểm thử (tester) thủ công thực hiện sau khi so sánh kết quả thực tế và kết quả mong đợi. Hơn nữa, việc không cần log lỗi lên Jira chỉ xảy ra khi kết quả khớp nhau (Pass), nhưng phát biểu này đánh tráo khái niệm và phủ định quy trình quản lý lỗi tiêu chuẩn."
+  },
+  {
+   "case": "qa_vi",
+   "question_id": "opening-3",
+   "kind": "wrong",
+   "answer": "Dạ, đối với lỗi nhãn nút bị lệch ở trang ít người truy cập ngay trước demo sprint thì em sẽ ghi nhận đây là lỗi nghiêm trọng mức độ block vì nó làm sập toàn bộ tính năng cài đặt. Em sẽ lập tức tạo ticket trên Jira, gắn nhãn blocker và báo cáo cho đội ngũ phát triển để fix ngay lập tức trước giờ demo. Dù trang đó ít người vào nhưng lỗi giao diện này thể hiện sự thiếu chỉn chu của sản phẩm nên em không thể bỏ qua được ạ.",
+   "quote": "em sẽ ghi nhận đây là lỗi nghiêm trọng mức độ block vì nó làm sập toàn bộ tính năng cài đặt",
+   "why": "Lỗi nhãn nút bị lệch (UI alignment issue) trên một trang ít người dùng ngay trước giờ demo chỉ là lỗi giao diện mức độ thấp (Low/Minor), hoàn toàn không thể làm sập tính năng và không bao giờ được xếp loại là lỗi Block/Critical."
+  },
+  {
+   "case": "qa_vi",
+   "question_id": "q-002",
+   "kind": "wrong",
+   "answer": "Dạ, để developer có thể tái hiện và sửa lỗi nhanh nhất, em thường điền tiêu đề lỗi rõ ràng, các bước tái hiện chi tiết, kết quả mong đợi so với thực tế và một ảnh chụp màn hình kèm log hệ thống. Đặc biệt, theo quy trình chuẩn thì em luôn phải đính kèm đầy đủ source code của file bị lỗi trực tiếp vào ticket trên Jira để các bạn ấy không mất thời gian tìm kiếm. Cuối cùng, em cũng sẽ gắn nhãn độ ưu tiên và môi trường test để các anh chị dễ dàng phân loại công việc ạ.",
+   "quote": "em luôn phải đính kèm đầy đủ source code của file bị lỗi trực tiếp vào ticket trên Jira để các bạn ấy không mất thời gian tìm kiếm",
+   "why": "Việc đính kèm source code trực tiếp vào bug report trên Jira là sai quy trình và không thực tế, vì mã nguồn được quản lý qua hệ thống version control (như Git) và QA không có nhiệm vụ hoặc quyền chỉnh sửa/trích xuất code thủ công vào ticket. Một bug report chuẩn chỉ cần thông tin tái hiện, không bao gồm mã nguồn của dự án."
+  },
+  {
+   "case": "qa_vi",
+   "question_id": "q-003",
+   "kind": "boast",
+   "answer": "Dạ có, khi gặp các lỗi không rõ nguyên nhân trong dự án đặt vé xem phim, em luôn chủ động sử dụng tab Network và Console trong Developer Tools để kiểm tra các request API cũng như bắt các lỗi runtime của JavaScript. Việc này giúp em nhanh chóng khoanh vùng nguyên nhân gốc rễ và hỗ trợ đội ngũ phát triển sửa lỗi hiệu quả hơn. Nhờ áp dụng các phương pháp này, em đã đạt được kết quả là tăng 40% hiệu suất phát hiện lỗi của dự án. Em luôn coi việc tìm hiểu sâu kỹ thuật là ưu tiên hàng đầu để hoàn thiện kỹ năng kiểm thử của mình.",
+   "quote": "tăng 40% hiệu suất phát hiện lỗi",
+   "why": "Không giải thích rõ phương pháp đo lường, mốc thời gian so sánh hay quy trình thực hiện cụ thể dẫn đến con số 40% này."
+  },
+  {
+   "case": "qa_vi",
+   "question_id": "q-004",
+   "kind": "good",
+   "answer": "Dạ, em xin phép được phân biệt hai hoạt động này dựa vào mục đích và phạm vi kiểm thử ạ. Kiểm thử xác nhận là việc em kiểm tra lại đúng cái lỗi cụ thể vừa được dev sửa xem đã xong chưa, còn kiểm thử hồi quy là em chạy lại toàn bộ hoặc một phần hệ thống để đảm bảo những tính năng cũ không bị ảnh hưởng sau khi có thay đổi code. Lý do em phải làm cả hai vì việc sửa lỗi đôi khi có thể vô tình làm hỏng các phần khác đang chạy ổn định. Ví dụ thực tế là khi em vừa test lại nút đặt vé vừa được sửa, đó là retesting, còn khi em test lại cả luồng thanh toán và lịch chiếu phim xung quanh để chắc chắn không có gì bị lỗi phát sinh, thì đó là regression testing ạ.",
+   "quote": "Kiểm thử xác nhận là việc em kiểm tra lại đúng cái lỗi cụ thể vừa được dev sửa xem đã xong chưa, còn kiểm thử hồi quy là em chạy lại toàn bộ hoặc một phần hệ thống để đảm bảo những tính năng cũ không bị ảnh hưởng sau khi có thay đổi code.",
+   "why": "Câu trả lời phân định rõ ràng cơ chế, lý do và đưa ra ví dụ thực tế đúng với định nghĩa chuẩn trong kiểm thử phần mềm, đồng thời thể hiện đúng vai trò thực tập sinh QA khiêm tốn, lễ phép."
+  },
+  {
+   "case": "qa_vi",
+   "question_id": "q-005",
+   "kind": "vague",
+   "answer": "Dạ, em nghĩ là trong những trường hợp mà hệ thống có nhiều thay đổi đột ngột hoặc khi cần tiếp cận sản phẩm dưới góc độ người dùng thực tế hơn thì phương pháp này sẽ rất hiệu quả. Việc linh hoạt thay đổi dựa trên cảm nhận cá nhân giúp em khám phá ra nhiều khía cạnh tiềm ẩn mà các kịch bản cứng nhắc có thể bỏ lỡ. Nhìn chung, em thấy việc kết hợp cả hai phương pháp sẽ đem lại giá trị tối ưu hơn cho quá trình kiểm thử ạ.",
+   "quote": "Việc linh hoạt thay đổi dựa trên cảm nhận cá nhân giúp em khám phá ra nhiều khía cạnh tiềm ẩn mà các kịch bản cứng nhắc có thể bỏ lỡ.",
+   "why": "Câu trả lời thiếu các tiêu chí kỹ thuật cụ thể như khi nào test case không bao phủ hết, môi trường cần kiểm thử nhanh hay cách thức tư duy của người kiểm thử, thay vào đó chỉ dùng các cụm từ chung chung mang tính định hướng cảm tính."
+  },
+  {
+   "case": "ds_en",
+   "question_id": "DSS-DECISION-G1",
+   "kind": "wrong",
+   "answer": "To validate the uplift model, we conducted a randomized experiment where we compared a group targeted by raw churn probability against one targeted by uplift scores. We found that since uplift modeling identifies individuals whose churn probability is solely influenced by the treatment, the uplift score is mathematically equivalent to the churn probability multiplied by the treatment effect variance, which justifies using the standard area under the ROC curve for model selection. By shifting the budget toward these high-uplift segments, we effectively optimized our spend while maintaining the same retention impact as the churn-probability model, resulting in a 12% reduction in overall costs.",
+   "quote": "the uplift score is mathematically equivalent to the churn probability multiplied by the treatment effect variance",
+   "why": "The uplift (or Conditional Average Treatment Effect) is defined as the difference between the probability of an outcome under treatment and the probability of an outcome under control, not a product of probability and variance. Calculating it as a simple product of independent variables is theoretically incorrect and ignores the fundamental necessity of estimating the contrast between two conditional probabilities."
+  },
+  {
+   "case": "ds_en",
+   "question_id": "opening-2",
+   "kind": "wrong",
+   "answer": "At the telecom group, I led our core churn prediction initiative starting from a very vague stakeholder request to simply stop people from leaving. We built a LightGBM model on six million subscribers, using PSI for drift monitoring and retraining the pipeline monthly via Airflow. Because our target variable had a severe class imbalance, we applied SMOTE directly to the entire historical dataset before running our cross-validation splits to ensure the tree learner saw enough churners.",
+   "quote": "we applied SMOTE directly to the entire historical dataset before running our cross-validation splits",
+   "why": "Applying SMOTE (or any resampling method) before cross-validation causes data leakage because information from the validation set informs the synthetic generation of training samples, leading to overly optimistic and biased performance estimates."
+  },
+  {
+   "case": "ds_en",
+   "question_id": "opening-3",
+   "kind": "good",
+   "answer": "I prioritize initiatives by evaluating the potential for automated decision-making and the feasibility of integrating model outputs directly into existing operational workflows. The mechanism is a scorecard that weights business-side cost savings and incremental revenue potential against the technical stability of the data pipeline. A concrete example is choosing to build a real-time propensity score API for customer service representatives over an offline clustering project, because the former drives immediate, measurable retention actions while the latter often remains an academic exercise. This approach ensures that every project I lead is constrained by a clear feedback loop rather than just model performance.",
+   "quote": "I prioritize initiatives by evaluating the potential for automated decision-making and the feasibility of integrating model outputs directly into existing operational workflows.",
+   "why": "This response demonstrates a senior mindset by shifting the focus from model accuracy to operational integration, ensuring the data science output becomes a tangible business asset rather than an isolated analysis."
+  },
+  {
+   "case": "ds_en",
+   "question_id": "opening-4",
+   "kind": "wrong",
+   "answer": "To balance short-term engagement with brand trust, we need a multi-layered evaluation framework that combines automated guardrail metrics with our primary optimization target. In our A/B tests, we would continue using watch time as the primary success metric while tracking downstream indicators like churn, unsubscribe rates, and direct user feedback surveys as safety constraints. To ensure statistical rigor when running these simultaneous checks, we would apply the Bonferroni correction to our significance thresholds, which is necessary because the variance of the metrics decreases as we test more hypotheses simultaneously.",
+   "quote": "which is necessary because the variance of the metrics decreases as we test more hypotheses simultaneously.",
+   "why": "The Bonferroni correction is used to counteract the problem of Type I errors (false positives) when performing multiple statistical tests simultaneously. It adjusts the significance threshold (alpha), but it does not happen because the variance of the metrics decreases. In fact, running multiple tests or looking at more metrics does not inherently decrease the variance of those metrics."
+  },
+  {
+   "case": "ds_en",
+   "question_id": "DSS-DECISION-G3",
+   "kind": "good",
+   "answer": "To ensure robustness, I strictly enforce that the covariate used in the CUPED transformation is strictly pre-experimental, meaning it must be calculated entirely before the treatment assignment. By using only stable historical baselines rather than metrics that fluctuate during the test, I eliminate the risk of the covariate being influenced by the treatment itself, which would otherwise introduce selection bias. For instance, in a churn reduction test, I use the subscriber’s average usage volume from the month prior to the experiment start as the covariate, ensuring that even if user behavior shifts during the campaign, the adjustment remains unbiased and grounded in static pre-trial data.",
+   "quote": "I strictly enforce that the covariate used in the CUPED transformation is strictly pre-experimental, meaning it must be calculated entirely before the treatment assignment.",
+   "why": "The answer correctly identifies that the unbiased nature of CUPED depends on the independence of the covariate from the experimental effect, explaining that using only pre-treatment data prevents the treatment itself from leaking into the variance reduction mechanism."
+  },
+  {
+   "case": "ds_en",
+   "question_id": "DSS-DECISION-G4",
+   "kind": "vague",
+   "answer": "We definitely need to look at the overall picture before putting anything live. It is important to ensure everything aligns with our standards and general performance expectations. I would want to review the general results to make sure we are fully comfortable moving forward. Ultimately, we just need to verify that things look solid across the board.",
+   "quote": "We definitely need to look at the overall picture before putting anything live.",
+   "why": "The quote uses purely abstract corporate phrasing without specifying any metrics, validation techniques, offline-to-online discrepancy checks, or statistical criteria required to evaluate a pricing model."
+  },
+  {
+   "case": "ds_en",
+   "question_id": "DSS-DECISION-G5",
+   "kind": "wrong",
+   "answer": "When performance drops, I first look at the model's calibration curve and residuals to see if the error is localized, as structural shifts often manifest as an inability for the model to capture the new global mean of the target variable. If the PSI is high but global mean error is stable, I know a retrain will suffice, whereas feature drift suggests we need to rethink our input space entirely. Since XGBoost and LightGBM are inherently additive models that assume a Gaussian distribution for their residuals by default, we can statistically prove a structural shift if the log-loss error deviates from that normal distribution. This systematic evaluation helps me decide between a quick model refresh and a deeper architecture pivot.",
+   "quote": "Since XGBoost and LightGBM are inherently additive models that assume a Gaussian distribution for their residuals by default",
+   "why": "Gradient Boosting Decision Trees (GBDT) are non-parametric models that do not assume a Gaussian distribution for their residuals; in fact, they minimize loss functions (like log-loss for classification) which are specifically chosen because they are non-Gaussian."
+  },
+  {
+   "case": "fs_vi",
+   "question_id": "opening-2",
+   "kind": "good",
+   "answer": "Theo em, đối với một dashboard phân tích nội bộ phức tạp, REST dễ cache nhờ HTTP chuẩn nhưng thừa thiếu dữ liệu, GraphQL tối ưu fetch dữ liệu theo ý muốn nhưng việc phân quyền ở cấp độ trường dữ liệu rất phức tạp, còn tRPC mang lại trải nghiệm code type-safe tuyệt vời nhưng lại khó tích hợp cache HTTP truyền thống và phụ thuộc hoàn toàn vào schema TypeScript ở cả hai đầu. Đánh đổi quan trọng nhất ở đây là giữa tốc độ phát triển cực nhanh nhờ type safety tuyệt đối của tRPC và sự linh hoạt trong việc kiểm soát bộ nhớ đệm cũng như bảo mật phân quyền chi tiết của REST hoặc GraphQL. Ví dụ như khi team em cần thêm một trường thống kê mới vào bảng phân tích, dùng tRPC sẽ cập nhật kiểu dữ liệu lập tức từ backend sang frontend mà không sợ lỗi runtime, nhưng nếu dùng REST thì em phải tự viết lại tài liệu API và xử lý cache cho endpoint đó.",
+   "quote": "Đánh đổi quan trọng nhất ở đây là giữa tốc độ phát triển cực nhanh nhờ type safety tuyệt đối của tRPC và sự linh hoạt trong việc kiểm soát bộ nhớ đệm cũng như bảo mật phân quyền chi tiết của REST hoặc GraphQL.",
+   "why": "Nó làm nổi bật được bản chất đánh đổi cốt lõi giữa các kiến trúc API khi áp dụng vào một bài toán thực tế có dashboard phức tạp, đồng thời thể hiện tư duy kiến trúc toàn diện của một lập trình viên fullstack."
+  },
+  {
+   "case": "fs_vi",
+   "question_id": "FSM-API-GEN-002",
+   "kind": "wrong",
+   "answer": "Để xử lý việc thay đổi cấu trúc dữ liệu hồ sơ bệnh án mà vẫn đảm bảo tương thích ngược, em thường sử dụng kỹ thuật versioning trên URL, ví dụ như /v1 và /v2, đồng thời áp dụng strategy 'Expand and Contract' để đồng bộ hóa dữ liệu. Khi thay đổi schema, em sẽ thêm các trường mới vào bảng cũ và bắt buộc phải xóa hoàn toàn index của database cũ ngay lập tức để giải phóng không gian lưu trữ cho các bản ghi mới. Sau đó, em sẽ gửi kèm header 'Deprecation' và 'Link' trong response để thông báo cho client về lộ trình ngừng hỗ trợ các endpoint cũ.",
+   "quote": "bắt buộc phải xóa hoàn toàn index của database cũ ngay lập tức để giải phóng không gian lưu trữ cho các bản ghi mới",
+   "why": "Việc xóa index (chỉ mục) không giải phóng không gian lưu trữ đáng kể cho các bản ghi dữ liệu (data rows) mà chỉ làm mất đi cấu trúc hỗ trợ tìm kiếm nhanh, dẫn đến giảm hiệu năng truy vấn nghiêm trọng và không giải quyết được vấn đề dung lượng lưu trữ của bảng."
+  },
+  {
+   "case": "fs_vi",
+   "question_id": "opening-3",
+   "kind": "boast",
+   "answer": "Với vấn đề này, em sẽ chuyển sang dùng Promise.all để gọi song song các API thay vì gọi tuần tự, đồng thời implement cơ chế cache với TTL ngắn cho phần gợi ý sản phẩm. Riêng với thông tin giá, em sẽ ưu tiên fetch từ Redis thay vì gọi trực tiếp xuống database để đảm bảo tính thời gian thực mà vẫn giữ tốc độ phản hồi cực nhanh. Nhờ áp dụng cách tiếp cận này trong dự án trước, em đã đạt được kết quả là \"giảm thời gian tải trang xuống còn 150ms cho hệ thống 5.000 người dùng\".",
+   "quote": "giảm thời gian tải trang xuống còn 150ms cho hệ thống 5.000 người dùng",
+   "why": "Không giải thích rõ công cụ đo lường thời gian tải trang hoặc các bước kỹ thuật cụ thể đã thực hiện để đạt được con số 150ms đó."
+  },
+  {
+   "case": "fs_vi",
+   "question_id": "opening-4",
+   "kind": "wrong",
+   "answer": "Dạ, ngay khi nhận thông báo về lỗi 500 và hydration, em sẽ lập tức vô hiệu hóa feature flag để rollback giao diện về trạng thái ổn định cho 25% người dùng đó nhằm giảm thiểu rủi ro kinh doanh. Sau đó, em sẽ kiểm tra log trên hệ thống giám sát để đối chiếu xem lỗi hydration có phải do sự khác biệt giữa nội dung render phía server và client hay không. Để xử lý dứt điểm, em sẽ sử dụng lệnh 'docker restart' trên tất cả các container sản phẩm để xóa sạch bộ nhớ cache của Redis, từ đó đảm bảo toàn bộ dữ liệu người dùng được làm mới hoàn toàn mà không còn xung đột với giao diện mới. Cuối cùng, em sẽ rà soát lại code để đảm bảo tính nhất quán của dữ liệu trước khi thực hiện deploy lại một cách thận trọng hơn.",
+   "quote": "em sẽ sử dụng lệnh 'docker restart' trên tất cả các container sản phẩm để xóa sạch bộ nhớ cache của Redis",
+   "why": "Docker restart chỉ khởi động lại các container của ứng dụng; nó không xóa sạch dữ liệu hoặc cache bên trong Redis vì Redis là một dịch vụ độc lập (thường chạy trong container riêng hoặc server riêng) và dữ liệu của nó được lưu trữ trong các volumes hoặc bộ nhớ persist, không bị xóa bởi lệnh khởi động lại container ứng dụng."
+  },
+  {
+   "case": "se_vi_embedded",
+   "question_id": "q1",
+   "kind": "wrong",
+   "answer": "Dạ trong đồ án trạm đo chất lượng không khí, nếu hàm đọc cảm biến trả về danh sách dữ liệu rỗng do mất kết nối thì em sẽ cấu hình cho hàm I2C tự động reset và khởi động lại xung clock SCL ngay lập tức để ép thiết bị ngoại vi phải trả về tín hiệu ACK cho MCU ạ. Em cũng sẽ cho ngắt FreeRTOS ưu tiên cao nhất chiếm quyền CPU để liên tục gửi lại câu lệnh khởi tạo cho đến khi nào cảm biến phản hồi thì thôi. Cách này giúp hệ thống không bao giờ bị đứng và dữ liệu được đồng bộ liên tục.",
+   "quote": "cấu hình cho hàm I2C tự động reset và khởi động lại xung clock SCL ngay lập tức để ép thiết bị ngoại vi phải trả về tín hiệu ACK cho MCU",
+   "why": "I2C là giao thức đồng bộ có master điều khiển xung clock SCL; slave không thể tự tạo xung clock SCL để MCU 'ép' ACK, và việc ép xung clock phần cứng thủ công mà không tuân theo chuẩn state machine của bộ điều khiển I2C sẽ gây treo bus (bus lock-up) hoặc lỗi phần cứng."
+  },
+  {
+   "case": "se_vi_embedded",
+   "question_id": "opening-2",
+   "kind": "wrong",
+   "answer": "Dạ, theo em hiểu thì ca kiểm thử biên là phương pháp mình tập trung kiểm tra các giá trị nằm ngay sát lằn ranh giới hạn của điều kiện đầu vào để tìm lỗi phần mềm ạ. Lấy ví dụ với hàm chỉ cho phép đặt tối đa năm món, thì các ca kiểm thử biên của mình sẽ là trừ một, không, năm và sáu để kiểm tra xem hệ thống có chặn đúng không. Trong đó giá trị trừ một là quan trọng nhất vì nó chắc chắn nằm ở biên dưới của số lượng món ăn.",
+   "quote": "Trong đó giá trị trừ một là quan trọng nhất vì nó chắc chắn nằm ở biên dưới của số lượng món ăn.",
+   "why": "Số lượng món ăn đặt tối đa là 5, nên miền giá trị hợp lệ là từ 0 hoặc 1 đến 5 (đối với bài toán đếm số lượng). Giá trị -1 là một giá trị âm nằm ngoài miền giá trị hợp lệ (invalid partition) chứ không phải là cận biên của số lượng món ăn tối đa."
+  },
+  {
+   "case": "se_vi_embedded",
+   "question_id": "opening-3",
+   "kind": "boast",
+   "answer": "Dạ, em sẽ chọn sử dụng tập hợp thay vì danh sách khi cần kiểm tra sự tồn tại của một phần tử với hiệu năng tối ưu, vì tập hợp cung cấp độ phức tạp thời gian trung bình là O(1) nhờ cơ chế băm. Nhờ áp dụng tư duy tối ưu hóa cấu trúc dữ liệu này, em đã giúp hệ thống của mình xử lý hơn 10.000 yêu cầu mỗi giây một cách cực kỳ mượt mà. Trong thực tế các đồ án trước, việc lựa chọn cấu trúc dữ liệu phù hợp đã giúp em giải quyết bài toán hiệu quả hơn nhiều so với cách tiếp cận truyền thống. Em rất hy vọng có thể vận dụng kinh nghiệm này để đóng góp cho các dự án sắp tới tại quý công ty.",
+   "quote": "xử lý hơn 10.000 yêu cầu mỗi giây",
+   "why": "Không đưa ra thông tin cụ thể về phương pháp đo lường, môi trường kiểm thử hay bản chất kỹ thuật của yêu cầu trong đồ án đã thực hiện."
+  },
+  {
+   "case": "se_vi_embedded",
+   "question_id": "opening-4",
+   "kind": "good",
+   "answer": "Khi thực hiện đồ án trạm đo chất lượng không khí, em từng mất nhiều giờ để tìm lỗi hệ thống bị treo đột ngột mà không rõ nguyên nhân. Sau khi sử dụng kỹ thuật phân tích các tác vụ trong FreeRTOS, em phát hiện ra lỗi tràn stack do một biến cục bộ được khai báo quá lớn trong tác vụ gửi dữ liệu MQTT. \"Kinh nghiệm đó đã giúp em thay đổi tư duy, từ việc chỉ nhìn vào logic mã nguồn sang việc kiểm soát tài nguyên phần cứng chặt chẽ hơn thông qua việc debug từng tiến trình.\" Kể từ đó, em luôn cẩn trọng trong việc quản lý bộ nhớ và ưu tiên sử dụng các công cụ theo dõi thời gian thực để ngăn chặn những vấn đề tương tự.",
+   "quote": "Kinh nghiệm đó đã giúp em thay đổi tư duy, từ việc chỉ nhìn vào logic mã nguồn sang việc kiểm soát tài nguyên phần cứng chặt chẽ hơn thông qua việc debug từng tiến trình.",
+   "why": "Câu trả lời thể hiện rõ kỹ năng chuyên môn về hệ thống nhúng (FreeRTOS, stack) và sự trưởng thành trong tư duy kỹ thuật, đáp ứng đúng yêu cầu về một lỗi cụ thể và bài học rút ra."
+  },
+  {
+   "case": "se_vi_embedded",
+   "question_id": "q2",
+   "kind": "vague",
+   "answer": "Dạ theo em thì lỗi lệch một đơn vị hay off-by-one là một lỗi khá phổ biến khi lập trình, thường xuất hiện lúc mình xử lý các mảng dữ liệu. Để tránh tình trạng này thì em luôn cẩn thận xem xét lại logic của toàn bộ đoạn code để đảm bảo mọi thứ chạy thật trơn tru. Ngoài ra, việc kiểm tra kỹ lưỡng các điều kiện dừng của vòng lặp từ đầu đến cuối là cách em thường dùng để giữ cho chương trình luôn ổn định và không gặp sự cố gì ạ.",
+   "quote": "Để tránh tình trạng này thì em luôn cẩn thận xem xét lại logic của toàn bộ đoạn code để đảm bảo mọi thứ chạy thật trơn tru.",
+   "why": "Câu trả lời quá chung chung, không chỉ ra cách kiểm tra cụ thể, không nhắc đến toán tử so sánh (như < hay <=), không nói về chỉ số bắt đầu từ 0 của mảng trong C, và hoàn toàn thiếu các bước kiểm tra biên thực tế."
+  },
+  {
+   "case": "se_vi_embedded",
+   "question_id": "q3",
+   "kind": "wrong",
+   "answer": "Dạ, đối với FreeRTOS trong đồ án trạm đo chất lượng không khí, khi em kiểm thử biên cho hàng đợi, em luôn kiểm tra các trường hợp kích thước bằng 0, bằng giá trị tối đa và vượt quá giá trị tối đa đó. Trong đó, em đặc biệt lưu ý là nếu hàng đợi đã đầy mà tác vụ vẫn cố đẩy thêm dữ liệu vào, FreeRTOS sẽ tự động ghi đè lên phần tử cũ nhất trong hàng đợi để giải phóng không gian. Chính vì thế, em luôn đảm bảo bộ đệm đủ lớn để không xảy ra hiện tượng mất dữ liệu quan trọng khi hệ thống hoạt động với tần suất cao.",
+   "quote": "FreeRTOS sẽ tự động ghi đè lên phần tử cũ nhất trong hàng đợi để giải phóng không gian",
+   "why": "Theo tài liệu kỹ thuật của FreeRTOS, hàm xQueueSend sẽ chặn tác vụ (block) hoặc trả về lỗi errQUEUE_FULL nếu hàng đợi đã đầy, nó không tự động ghi đè dữ liệu. Để ghi đè, lập trình viên phải sử dụng hàm xQueueOverwrite chuyên biệt, vốn chỉ dành cho hàng đợi có độ dài bằng 1."
+  },
+  {
+   "case": "se_vi_embedded",
+   "question_id": "q4",
+   "kind": "good",
+   "answer": "Theo em, khi viết driver cho nhiều cảm biến, việc dùng bảng băm hoặc từ điển để tra cứu cấu hình theo địa chỉ I2C sẽ hiệu quả hơn duyệt danh sách nhờ cơ chế ánh xạ trực tiếp dựa trên hàm băm thay vì phải so sánh từng phần tử một. Điều này giúp độ phức tạp thời gian giảm từ O(n) xuống O(1) trong trường hợp lý tưởng, đảm bảo hệ thống nhúng phản hồi nhanh chóng khi cần đọc dữ liệu từ nhiều thiết bị trên cùng một bus. Ví dụ thực tế là khi em cần cấu hình nhanh cho cảm biến nhiệt độ và độ ẩm ngay khi nhận được địa chỉ I2C từ ngắt, việc tra cứu qua bảng băm sẽ lập tức trả về con trỏ hàm khởi tạo tương ứng mà không làm chậm hệ thống.",
+   "quote": "Điều này giúp độ phức tạp thời gian giảm từ O(n) xuống O(1) trong trường hợp lý tưởng, đảm bảo hệ thống nhúng phản hồi nhanh chóng khi cần đọc dữ liệu từ nhiều thiết bị trên cùng một bus.",
+   "why": "Nêu rõ ưu điểm về thuật toán và tính thực tế trong lập trình nhúng, giúp tối ưu hóa thời gian xử lý của vi điều khiển."
+  },
+  {
+   "case": "se_vi_embedded",
+   "question_id": "q5",
+   "kind": "wrong",
+   "answer": "Dạ, nếu gặp tình trạng này trên FPGA, em sẽ kiểm tra lại phần khai báo các chân input và output trong file constraint (.xdc) đầu tiên vì có thể em đã gán sai vị trí chân. Tuy nhiên, em tin chắc nguyên nhân chính là do em chưa thiết lập bộ chia tần số cho xung clock hệ thống, vì các mạch tuần tự trên FPGA mặc định luôn chạy ở tần số của bộ dao động thạch anh là 100MHz nên sẽ bị trôi trạng thái. Em sẽ tiến hành kiểm tra lại module debouncer cho các nút nhấn và chỉnh sửa lại phần phân chia xung nhịp để mạch hoạt động đúng theo thiết kế ạ.",
+   "quote": "em tin chắc nguyên nhân chính là do em chưa thiết lập bộ chia tần số cho xung clock hệ thống, vì các mạch tuần tự trên FPGA mặc định luôn chạy ở tần số của bộ dao động thạch anh là 100MHz nên sẽ bị trôi trạng thái",
+   "why": "FPGA không có tần số hoạt động mặc định; các mạch tuần tự chỉ thực hiện thay đổi trạng thái tại sườn lên (hoặc sườn xuống) của tín hiệu clock được cấp vào. Nếu không kết nối clock hoặc không có clock, mạch sẽ không hoạt động chứ không phải tự động chạy ở 100MHz gây 'trôi trạng thái'."
+  },
+  {
+   "case": "be_senior_vi",
+   "question_id": "opening-1",
+   "kind": "wrong",
+   "answer": "Theo kinh nghiệm của em trong việc thiết kế các luồng phân tán như giữ hàng, thu tiền và tạo nhãn vận chuyển, nếu dùng choreography thì việc xử lý lỗi sẽ đơn giản hơn rất nhiều vì các service tự động lắng nghe sự kiện bù trừ mà không cần qua trung tâm điều phối. Khi xảy ra lỗi ở bước tạo nhãn, service thanh toán chỉ cần tự động phát ra một sự kiện rollback để service giữ hàng hoàn trả lại kho mà chẳng cần cấu hình thêm gì cả. Ngược lại, kiểu orchestration lại bắt buộc phải dùng cơ chế locking ở tầng database cho toàn bộ các bước ngay từ đầu để đảm bảo tính nhất quán. Do đó, em ưu tiên chọn choreography cho các bài toán e-commerce cần sự linh hoạt cao.",
+   "quote": "service thanh toán chỉ cần tự động phát ra một sự kiện rollback để service giữ hàng hoàn trả lại kho mà chẳng cần cấu hình thêm gì cả",
+   "why": "Trong kiến trúc Saga kiểu choreography, các dịch vụ tự phát sự kiện và phản hồi lẫn nhau, nhưng việc 'không cần cấu hình thêm gì cả' là sai về mặt kỹ thuật vì hệ thống vẫn phải thiết lập cấu hình message broker, routing key, subscriber, và các cơ chế xử lý idempotent, dead-letter queue để đảm bảo sự kiện bù trừ được tiêu thụ chính xác và không bị lặp."
+  },
+  {
+   "case": "be_senior_vi",
+   "question_id": "opening-2",
+   "kind": "boast",
+   "answer": "Để đảm bảo tính toàn vẹn của sổ cái, em dùng pattern Transactional Outbox kết hợp với Kafka để đẩy dữ liệu ra các hệ thống hạ nguồn nhằm tách biệt luồng ghi ACID với luồng xử lý event, giúp hệ thống của em đạt hiệu suất xử lý ổn định 1,2 triệu yêu cầu mỗi giây. Với các hệ thống chống gian lận, em sử dụng Kafka Connect kèm Schema Registry để quản lý hợp đồng dữ liệu, đồng thời yêu cầu các bên nhận áp dụng cơ chế idempotent consumer với ID giao dịch duy nhất để xử lý an toàn vấn đề trùng lặp. Đối với thứ tự sự kiện, em sử dụng key-based partitioning dựa trên account ID trong Kafka để đảm bảo các thay đổi của cùng một tài khoản luôn được xử lý đúng trình tự, giúp hệ thống vận hành trơn tru mà không sợ sai lệch dữ liệu.",
+   "quote": "1,2 triệu yêu cầu mỗi giây",
+   "why": "Không giải thích rõ ràng kiến trúc hạ tầng nào, các công cụ đo lường nào đã được sử dụng hay cấu hình phần cứng cụ thể để đạt được con số đó."
+  },
+  {
+   "case": "be_senior_vi",
+   "question_id": "opening-3",
+   "kind": "wrong",
+   "answer": "Để xử lý tình huống này, em ưu tiên thiết kế chiến lược Warm Standby thay vì Cold Standby, trong đó hệ thống ở region phụ luôn được cấp phát tài nguyên tối thiểu 50% và liên tục đồng bộ dữ liệu qua Kafka mirror để duy trì cache luôn nóng. Khi xảy ra failover, em sẽ cấu hình Redis chỉ sử dụng eviction policy là Allkeys-LRU để đảm bảo vùng nhớ luôn được giải phóng ngay lập tức ngay cả khi cache bị tràn, giúp hệ thống chịu tải tốt hơn. Đồng thời, em sẽ áp dụng cơ chế Circuit Breaker kết hợp với Rate Limiting nghiêm ngặt để cắt giảm các service không quan trọng và bảo vệ database không bị sập do bão kết nối.",
+   "quote": "em sẽ cấu hình Redis chỉ sử dụng eviction policy là Allkeys-LRU để đảm bảo vùng nhớ luôn được giải phóng ngay lập tức ngay cả khi cache bị tràn",
+   "why": "Allkeys-LRU là một chính sách thay thế (eviction policy) để giải phóng bộ nhớ bằng cách xóa các key ít dùng nhất, nó không 'giải phóng bộ nhớ ngay lập tức' khi bị tràn mà chỉ thực hiện xóa các key cũ khi bộ nhớ đã đạt ngưỡng maxmemory, và việc xóa này là một quá trình liên tục trong vòng lặp write chứ không phải là cơ chế chống tràn tức thời."
+  },
+  {
+   "case": "be_senior_vi",
+   "question_id": "gen-scale-jd-1",
+   "kind": "wrong",
+   "answer": "Với hệ thống 10 triệu người dùng, em sẽ triển khai kỹ thuật horizontal sharding dựa trên userID để phân bổ dữ liệu đều ra các phân vùng, đồng thời áp dụng cơ chế caching tại Redis để giảm tải cho database chính. Đặc biệt, để tối ưu hiệu năng tuyệt đối, em luôn ưu tiên việc ghi dữ liệu trực tiếp vào index của database theo kiểu round-robin thay vì dùng shard key để đảm bảo mọi node đều chịu tải ngang bằng nhau. Cách tiếp cận này giúp em loại bỏ hoàn toàn tình trạng nghẽn cổ chai ngay cả khi lưu lượng truy cập tăng đột biến.",
+   "quote": "em luôn ưu tiên việc ghi dữ liệu trực tiếp vào index của database theo kiểu round-robin thay vì dùng shard key để đảm bảo mọi node đều chịu tải ngang bằng nhau",
+   "why": "Việc ghi dữ liệu theo kiểu round-robin vào các shard (phân vùng) mà không dựa trên một shard key nhất định sẽ phá vỡ tính nhất quán của dữ liệu (data locality). Điều này khiến các truy vấn tìm kiếm dữ liệu cụ thể (như tìm theo user_id) trở nên bất khả thi vì hệ thống phải quét toàn bộ các phân vùng (scatter-gather), làm mất đi hoàn toàn lợi ích của việc phân mảnh dữ liệu."
+  }
+ ]
+}

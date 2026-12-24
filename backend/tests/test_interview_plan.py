@@ -6,7 +6,10 @@ from types import SimpleNamespace
 
 import pytest
 from langchain_core.messages import AIMessage
+from pydantic import ValidationError
 
+from interview_core import answer_check
+from interview_core.answer_check import AnswerCheck, Claim
 from interview_core.config import CoreSettings
 from interview_core.contracts import (
     AnswerAssessment,
@@ -18,7 +21,10 @@ from interview_core.contracts import (
     SessionConfig,
     SessionState,
     Turn,
+    TurnDecision,
 )
+from interview_core.decisions import words_meant
+from interview_core.errors import CoreError
 from interview_core.interviewing import InterviewWorkflow
 from interview_core.llm import Budget
 from interview_core.plan import (
@@ -125,6 +131,39 @@ def test_interview_keeps_half_of_the_approved_questions():
         revise(state, drop_question_ids=["A2", "A3", "A4", "A5", "A6", "A7"])
 
 
+@pytest.mark.parametrize(("belief", "remaining", "allowed"), [
+    ({"level": "strong"}, 900, True),
+    ({"level": "partial"}, 900, False),
+    ({"level": "partial"}, 300, True),  # no time for all of them anyway
+    ({"level": "weak"}, 300, False),
+])
+def test_a_question_is_dropped_only_when_its_answer_is_known(belief, remaining, allowed):
+    state = make_state()
+    state.assessments["API"] = AnswerAssessment(confidence="high", evidence="e", **belief)
+    if allowed:
+        revise(state, remaining=remaining, drop_question_ids=["A2"])
+    else:
+        with pytest.raises(PlanRejected, match="do not rate"):
+            revise(state, remaining=remaining, drop_question_ids=["A2"])
+    assert ("A2" in ids(state)) is not allowed
+
+
+def test_few_questions_are_dropped_while_there_is_time_for_all():
+    state = make_state(duration_min=60)
+    state.scenario.sections[0].questions += [question(f"A{n}", "API") for n in range(3, 8)]
+    revise(state, remaining=3000, drop_question_ids=["A2", "A3"])
+    with pytest.raises(PlanRejected, match="at most 2"):
+        revise(state, remaining=3000, drop_question_ids=["A4"])
+    revise(state, remaining=600, drop_question_ids=["A4"])
+
+
+def test_vietnamese_reason_about_the_candidate_is_turned_to_them():
+    state = make_state(language="vi")
+    revise_plan(state, RevisePlanArgs(reason="Ứng viên đã giải thích rõ, ứng viên nắm chắc phần này.",
+                                      drop_question_ids=["A2"]), remaining_seconds=900)
+    assert state.plan_changes[0].reason == "Bạn đã giải thích rõ, bạn nắm chắc phần này."
+
+
 # -- the agent loop -------------------------------------------------------------------------
 
 class Privacy:
@@ -145,13 +184,22 @@ class Knowledge:
 
 
 class Model:
-    """Replays tool calls, one list per model response, and keeps the messages it was given."""
+    """Replays tool calls, one list per model response, and keeps the messages it was given.
+    ``check`` is what the separate reading of the answer finds."""
 
-    def __init__(self, *responses):
+    def __init__(self, *responses, check=None):
         self.responses, self.seen = list(responses), []
+        self.check, self.checked = check or AnswerCheck(claims=[]), []
 
     async def count_tokens(self, messages):
         return 10
+
+    async def structured(self, messages, schema, budget):
+        assert schema is AnswerCheck
+        self.checked.append(messages)
+        if isinstance(self.check, Exception):
+            raise self.check
+        return self.check
 
     async def invoke_tools(self, messages, tools, budget):
         budget.model_request()
@@ -165,8 +213,8 @@ def submit(action, **extra):
     return ("submit_decision", {"action": action, "reason": "r", "utterance": "Thank you for your time.", **extra})
 
 
-def answer(state, *responses, text=ANSWER, knowledge=None):
-    model = Model(*responses)
+def answer(state, *responses, text=ANSWER, knowledge=None, check=None):
+    model = Model(*responses, check=check)
     deps = CoreDependencies(privacy=Privacy(), store=None, clock=SimpleNamespace(now=lambda: 30), model=model,
                             knowledge=knowledge)
     turn = Turn(turn_id=f"u{len(state.transcript)}", role="user",
@@ -207,27 +255,155 @@ def test_agent_skips_what_is_already_proven_even_if_it_names_the_old_action():
     assert state.current_question.question_id == "S1"
 
 
-def test_rejected_revision_goes_back_to_the_agent():
+def test_agent_cannot_end_early_by_dropping_everything():
     state = make_state()
-    model = answer(
-        state,
-        [("revise_plan", {"reason": "You asked to stop", "drop_question_ids": ["A2", "S1", "S2"]}), submit("end")],
-        [submit("next_question")],
-    )
-    assert any("PLAN_REJECTED" in str(m.content) for m in model.seen[1])
+    model = answer(state, [("revise_plan", {"reason": "You asked to stop", "drop_question_ids": ["A2", "S1", "S2"]}),
+                           submit("end")])
+    assert len(model.seen) == 1
     assert state.status == "ACTIVE" and state.current_question.question_id == "A2"
 
 
-def test_weak_belief_sent_with_the_revision_blocks_the_drop():
+def test_weak_belief_sent_with_the_revision_blocks_the_drop_without_another_model_call():
     state = make_state()
     weak = {"level": "weak", "confidence": "high", "evidence": "Only buzzwords"}
-    model = answer(
-        state,
-        [("revise_plan", {"reason": "You know this", "drop_question_ids": ["A2"]}), submit("next_section", assessment=weak)],
-        [submit("next_question", assessment=weak)],
-    )
-    assert any("rate the candidate weak" in str(m.content) for m in model.seen[1])
+    model = answer(state, [("revise_plan", {"reason": "You know this", "drop_question_ids": ["A2"]}),
+                           submit("next_question", assessment=weak)])
+    assert len(model.seen) == 1
+    assert state.current_question.question_id == "A2" and not state.plan_changes
+
+
+def test_a_refused_new_question_goes_back_to_the_agent():
+    state = make_state()
+    model = answer(state, [("revise_plan", {"reason": "One more", "add_question": "Are you married?"}),
+                           submit("next_question")], [submit("next_question")])
+    assert any("PLAN_REJECTED" in str(m.content) for m in model.seen[1])
+
+
+# -- wrong and unproven statements ----------------------------------------------------------
+
+WRONG = "two concurrent requests would otherwise both pass a read check"
+
+
+def false_claim(words=WRONG, false=True):
+    return AnswerCheck(claims=[Claim(words="I use a unique constraint", truth="Yes", false=False),
+                               Claim(words=words, truth="Something else", false=false)])
+
+
+@pytest.mark.parametrize("check", [false_claim(), AnswerCheck(claims=[], unproven_result=WRONG)])
+def test_agent_cannot_leave_wrong_or_unproven_words_unasked(check):
+    state = make_state()
+    model = answer(state, [submit("next_question")],
+                   [submit("follow_up", utterance="What would the second request see?", referenced_answer_span=WRONG)],
+                   check=check)
+    sent_back = next(str(m.content) for m in model.seen[1] if "ANSWER_NOT_SETTLED" in str(m.content))
+    assert WRONG in sent_back and "Something else" not in sent_back  # the truth could slip into the question
+    assert state.last_decision.action == "follow_up" and state.current_question.question_id == "A1"
+
+
+def test_agent_is_held_back_only_once():
+    state = make_state()
+    model = answer(state, *[[submit("next_question")]] * 2, check=false_claim())
+    assert len(model.seen) == 2 and state.current_question.question_id == "A2"
+
+
+@pytest.mark.parametrize("check", [
+    false_claim(false=False),
+    false_claim(words="words the candidate never said about caching"),
+    CoreError("MODEL_UNAVAILABLE", status=503, retryable=True),
+])
+def test_agent_moves_on_at_once_when_nothing_said_is_in_doubt(check):
+    state = make_state()
+    model = answer(state, [submit("next_question")], check=check)
+    assert len(model.seen) == 1 and state.current_question.question_id == "A2"
+
+
+def test_the_answer_is_checked_without_what_was_said_before():
+    state = make_state()
+    state.transcript.insert(0, Turn(turn_id="old", role="user", question_id="A0", text="Something said earlier"))
+    model = answer(state, [submit("next_question")])
+    seen = " ".join(str(m.content) for m in model.checked[0])
+    assert "Planned question A1?" in seen and ANSWER in seen and "Something said earlier" not in seen
+
+
+def test_the_answer_to_a_follow_up_is_not_checked_again():
+    state = make_state()
+    state.followup_count = 1
+    model = answer(state, [submit("next_question")], check=false_claim())
+    assert not model.checked and state.current_question.question_id == "A2"
+
+
+@pytest.mark.parametrize("action", [
+    submit("next_question"),
+    submit("follow_up", utterance="What would the second request see?", referenced_answer_span=WRONG),  # not needed
+])
+def test_the_candidate_does_not_wait_for_a_slow_check(monkeypatch, action):
+    stopped = []
+
+    async def slow(self, messages, schema, budget):
+        try:
+            await asyncio.sleep(30)
+        except asyncio.CancelledError:
+            stopped.append(True)
+            raise
+
+    monkeypatch.setattr(Model, "structured", slow)
+    monkeypatch.setattr(answer_check, "GRACE_S", 0.01)
+    state = make_state()
+    model = answer(state, [action])
+    assert len(model.seen) == 1 and stopped and state.last_decision.action == action[1]["action"]
+
+
+def test_moving_on_under_the_wrong_name_costs_no_model_call():
+    state = make_state()
+    model = answer(state, [submit("next_section")])
+    assert len(model.seen) == 1 and state.last_decision.action == "next_question"
     assert state.current_question.question_id == "A2"
+
+
+def test_the_answer_is_judged_before_the_action_is_chosen():
+    assert next(iter(TurnDecision.model_fields)) == "assessment"
+
+
+# -- decisions a small model writes slightly wrong --------------------------------------------
+
+def test_a_loosely_copied_phrase_does_not_cost_the_question():
+    state = make_state()
+    copied = "You use a unique constraint on the idempotency key and return the stored response"
+    model = answer(state, [submit("follow_up", utterance="What does the second request see?",
+                                  referenced_answer_span=copied)])
+    assert len(model.seen) == 1 and state.last_decision.action == "follow_up"
+    assert state.last_decision.referenced_answer_span == ANSWER
+
+
+@pytest.mark.parametrize(("copied", "found"), [
+    ("tôi sẽ ưu tiên đọc giá từ Redis thay vì database", "Em sẽ ưu tiên đọc giá từ Redis thay vì database."),
+    ("đọc giá TỪ  Redis", "đọc giá từ Redis"),
+    ("tôi sẽ khóa bản ghi trong database bằng transaction", None),
+    ("", None),
+    (None, None),
+])
+def test_words_meant_are_always_words_of_the_answer(copied, found):
+    said = "Đầu tiên em đo thời gian từng API. Em sẽ ưu tiên đọc giá từ Redis thay vì database. Sau đó em thử tải lại."
+    assert words_meant(copied, said) == found
+
+
+def test_a_field_written_into_the_assessment_is_still_read():
+    decision = TurnDecision.model_validate({
+        "action": "follow_up", "reason": "r", "assessment": {
+            "level": "weak", "confidence": "low", "evidence": "e", "referenced_answer_span": "a key", "utterance": "How?"}})
+    assert (decision.referenced_answer_span, decision.utterance) == ("a key", "How?")
+    assert decision.assessment.level == "weak"
+
+
+def test_only_what_the_candidate_hears_from_the_model_needs_words():
+    state = make_state()
+    answer(state, [("submit_decision", {"action": "next_question", "reason": "r"})])
+    assert state.last_decision.utterance == "Planned question A2?"
+    for action in ("follow_up", "clarify", "end"):
+        with pytest.raises(ValidationError, match="utterance is required"):
+            TurnDecision(action=action, reason="r")
+    # Still asked for: without it the model starts to leave out other fields as well.
+    assert "utterance" in TurnDecision.model_json_schema()["required"]
 
 
 def test_agent_can_finish_early_once_everything_is_covered():

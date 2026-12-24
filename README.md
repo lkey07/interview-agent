@@ -49,6 +49,7 @@ Measured on fictional CVs, answers and personas. Suites and results are in [`eva
 |---|---|
 | PII redaction | 120 of 120 values removed across 20 CVs |
 | Question retrieval | Recall@5 of 0.96 offline, 0.86 with live Gemini embeddings |
+| Questioning wrong answers | 27 to 31 of 31 false statements followed up in four live runs, late in a conversation (15 of 31 without the separate answer check) |
 | Grading accuracy | Mean absolute error of 0.13–0.16 on a 1–5 scale (45 reference answers, 2 runs) |
 | Question bank access control | 6 of 6 unauthorised calls blocked, 5 of 5 injection attempts resisted |
 

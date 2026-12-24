@@ -58,6 +58,7 @@ const LABELS: Record<string, { running: Message; done: Message }> = {
   read_candidate_memory: { running: 'Đang đọc hồ sơ tiến bộ…', done: 'Đọc hồ sơ tiến bộ' },
   ClaimProbe: { running: 'Đang phân tích câu trả lời…', done: 'Phân tích câu trả lời' },
   ClaimCheck: { running: 'Đang kiểm chứng nhận định…', done: 'Kiểm chứng nhận định' },
+  AnswerCheck: { running: 'Đang đọc lại câu trả lời…', done: 'Đọc lại câu trả lời' },
   TurnDecision: { running: 'Đang tạo câu hỏi tiếp theo…', done: 'Tạo câu hỏi tiếp theo' },
   SoftCheckpointSchema: { running: 'Đang tóm tắt hội thoại…', done: 'Tóm tắt hội thoại' },
 };
