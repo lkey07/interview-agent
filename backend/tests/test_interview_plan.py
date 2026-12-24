@@ -390,18 +390,23 @@ def test_the_answer_is_checked_without_what_was_said_before():
     assert "Planned question A1?" in seen and ANSWER in seen and "Something said earlier" not in seen
 
 
-def test_the_answer_to_a_follow_up_is_not_checked_again():
+@pytest.mark.parametrize("followups", [1, 2])  # After the second one no other follow-up is allowed.
+def test_what_is_false_in_the_answer_to_a_follow_up_is_kept_but_not_asked_about(followups):
     state = make_state()
-    state.followup_count = 1
+    state.followup_count, state.pending_question = followups, "What would the second request see?"
     model = answer(state, [submit("next_question")], check=false_claim())
-    assert not model.checked and state.current_question.question_id == "A2"
+    assert len(model.seen) == 1 and state.current_question.question_id == "A2"
+    assert [(doubt.question_id, doubt.words) for doubt in state.doubts] == [("A1", WRONG)]
+    seen = " ".join(str(m.content) for m in model.checked[0])
+    assert "What would the second request see?" in seen and "Planned question A1?" in seen
 
 
+@pytest.mark.parametrize("followups", [0, 1])
 @pytest.mark.parametrize("action", [
     submit("next_question"),
     submit("follow_up", utterance="What would the second request see?", referenced_answer_span=WRONG),
 ])
-def test_the_candidate_does_not_wait_for_a_slow_check(monkeypatch, action):
+def test_the_candidate_does_not_wait_for_a_slow_check(monkeypatch, action, followups):
     stopped = []
 
     async def slow(self, messages, schema, budget):
@@ -413,7 +418,9 @@ def test_the_candidate_does_not_wait_for_a_slow_check(monkeypatch, action):
 
     monkeypatch.setattr(Model, "structured", slow)
     monkeypatch.setattr(answer_check, "GRACE_S", 0.01)
+    monkeypatch.setattr(answer_check, "FOLLOW_UP_GRACE_S", 0.01)
     state = make_state()
+    state.followup_count = followups
     model = answer(state, [action])
     assert len(model.seen) == 1 and stopped and state.last_decision.action == action[1]["action"]
 

@@ -1,7 +1,7 @@
 """A second reading of each answer, next to the interviewer's own.
 
 After a few questions the interviewer lets false statements and unproven results pass, because it reads
-the answer among everything said before. This call sees only the question and the answer. It runs while
+the answer among everything said before. This call sees only what was asked and the answer. It runs while
 the interviewer decides, so the candidate hardly waits for it, and it may fail without consequence.
 What it takes for false is kept: the fact checker looks it up, and the graders weigh what stays open."""
 
@@ -23,6 +23,8 @@ MAX_REQUESTS = 4
 TIMEOUT_S = 15
 # How long to wait for the check once the interviewer has decided; mostly it is there already.
 GRACE_S = 4
+# After a follow-up nothing is decided with the result.
+FOLLOW_UP_GRACE_S = 1
 
 
 class Claim(BaseModel):
@@ -44,10 +46,12 @@ class Doubt(NamedTuple):
 
 async def doubtful_words(state, answer: str, settings, dependencies) -> list[Doubt]:
     """The words of the answer that are false, and then a result without proof."""
+    planned = state.current_question.text
     try:
         found = await structured(dependencies.model, 'answer_check', {
             'role': state.config.role, 'level': state.config.level,
-            'question': state.pending_question, 'answer': wrap_candidate_response(answer),
+            'question': state.pending_question,
+            **({'follows_up_on': planned} if state.followup_count else {}), 'answer': wrap_candidate_response(answer),
         }, AnswerCheck, settings, Budget(max_requests=MAX_REQUESTS, timeout=TIMEOUT_S), Redactor(dependencies.privacy))
     except Exception as exc:
         record_error('check_answer', exc)
@@ -80,10 +84,10 @@ def open_doubts(state) -> list[AnswerDoubt]:
         for check in state.fact_checks or [])]
 
 
-async def result_of(check: asyncio.Task) -> list[Doubt]:
+async def result_of(check: asyncio.Task, follow_up: bool = False) -> list[Doubt]:
     """What the check found, or nothing when the candidate would have to wait too long for it."""
     try:
-        await asyncio.wait({check}, timeout=GRACE_S)
+        await asyncio.wait({check}, timeout=FOLLOW_UP_GRACE_S if follow_up else GRACE_S)
         return check.result() if check.done() else []
     finally:
         check.cancel()

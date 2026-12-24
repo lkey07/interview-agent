@@ -136,6 +136,8 @@ class TurnLoop:
                 {'decision': None, 'steps': 0, 'tools_used': []},
                 config={'recursion_limit': max(25, self.max_steps * 4 + 10)},
             )
+            if self.check and self.state.followup_count:
+                self.doubts = await result_of(self.check, follow_up=True)
         finally:
             if self.check:
                 if self.check.done():
@@ -345,7 +347,7 @@ class TurnLoop:
             self.step.details['reason'] = 'loop_bound'
             return {'loop_messages': loop_messages, 'steps': steps, 'next_route': 'fallback_decide'}
 
-        if steps == 0 and self.state.followup_count == 0 and 'follow_up' in allowed_actions(self.state, self.answer):
+        if steps == 0 and not is_clarification_request(self.answer):
             self.check = asyncio.create_task(
                 doubtful_words(self.state, self.answer, self.settings, self.d))
         try:
@@ -412,7 +414,9 @@ class TurnLoop:
                         and too_long_to_hear(redacted_copy.utterance)):
                     self.holder['shortened'] = True  # Once: a long question is still better than none.
                     raise CoreError('FOLLOW_UP_TOO_LONG')
-                if (self.check and can_retry and 'follow_up' in actions and redacted_copy.action != 'clarify'
+                # What is false in the answer to a follow-up is only kept: asking on and on wears the candidate out.
+                if (self.check and can_retry and self.state.followup_count == 0
+                        and 'follow_up' in actions and redacted_copy.action != 'clarify'
                         and answer_kind(self.answer, redacted_copy.answer_kind) == 'answer'):
                     check, self.check = self.check, None  # Once: then the interviewer's decision stands.
                     doubtful = self.doubts = await result_of(check)
