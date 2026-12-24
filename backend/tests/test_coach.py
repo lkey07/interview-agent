@@ -109,10 +109,10 @@ class Sandbox:
 
 
 class Docs:
-    async def sources(self):
+    async def sources(self, ctx):
         return ["postgresql"]
 
-    async def search(self, query, source=None, limit=5):
+    async def search(self, ctx, query, source=None, limit=5):
         return [ReferencePassage(source="postgresql", title="11.1. Introduction #", url="https://www.postgresql.org/docs/17/indexes.html",
                                  text="Indexes add overhead to data manipulation operations.")]
 

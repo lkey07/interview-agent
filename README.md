@@ -39,7 +39,7 @@ flowchart LR
     DB <-->|job queue| SB[Isolated coding worker]
 ```
 
-- **Separated privileges:** the interviewer never sees expected answers, rubrics or hidden tests. The question bank sits behind an MCP server with scoped tokens and an audit log.
+- **Separated privileges:** the interviewer never sees expected answers, rubrics or hidden tests. The question bank and the documentation search sit behind an MCP server with scoped tokens and an audit log; the agents that check facts and coach can open only the documentation.
 - **Ports and adapters:** `interview_core` holds the agent workflow and contracts; `interview_app` holds the API, storage, retrieval and grading adapters.
 
 How each part works, and why, is in the [design notes](docs/architecture.md) (in Vietnamese).

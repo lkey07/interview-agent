@@ -38,6 +38,8 @@ from .scopes import (
 )
 from .service import (
     CONFIDENTIAL_FIELDS,
+    DocPassages,
+    DocSources,
     KbError,
     KnowledgeBankService,
     QuestionResult,
@@ -57,7 +59,8 @@ UNAUTHENTICATED = -32001
 INSTRUCTIONS = """Interview knowledge base of an app to practise job interviews.
 Scopes: questions:read (question text and metadata, competency frameworks, roles),
 rubric:read (rubric, expected_signals, follow_up_hints),
-questions:write (propose a question; it waits for administrator review).
+questions:write (propose a question; it waits for administrator review),
+docs:read (official documentation of common technologies).
 Question tools never return expected_signals or rubric, whatever the arguments."""
 
 _EMAIL = re.compile(r"[\w.+-]+@[\w-]+\.[\w.-]+")
@@ -109,6 +112,8 @@ def summarize_result(target: str, structured: dict[str, Any] | None) -> dict[str
                 "hint_count": len(s.get("follow_up_hints") or []),
                 "competency_rubric": rubric.get("competency_id"),
                 "competency_rubric_version": rubric.get("rubric_version")}
+    if target == "search_docs":
+        return {"count": len(s.get("passages", [])), "urls": [p.get("url") for p in s.get("passages", [])]}
     if target == "submit_question":
         return {"submission_id": s.get("submission_id"), "status": s.get("status"), "flags": s.get("flags", [])}
     return {}
@@ -393,6 +398,25 @@ def build_kb_server(service: KnowledgeBankService, audit, *, bound: ClientIdenti
         except KbError as exc:
             _raise(exc)
 
+    @server.tool(description="List the official documentation that search_docs covers. Needs docs:read.")
+    async def list_docs() -> DocSources:
+        try:
+            return await service.list_docs(caller())
+        except KbError as exc:
+            _raise(exc)
+
+    @server.tool(description="Search official documentation by English keywords. Needs docs:read. Returns passages with "
+                             "their source, title and URL.")
+    async def search_docs(
+        query: Annotated[str, Field(max_length=500, description="English keywords")],
+        source: Annotated[str | None, Field(max_length=100, description="One name from list_docs; empty for all")] = None,
+        limit: Annotated[int, Field(ge=1, le=10)] = 5,
+    ) -> DocPassages:
+        try:
+            return await service.search_docs(caller(), query=query, source=source, limit=limit)
+        except KbError as exc:
+            _raise(exc)
+
     def _json(data) -> str:
         return json.dumps(data, ensure_ascii=False)
 
@@ -460,7 +484,8 @@ async def describe() -> dict[str, Any]:
         "server": SERVER_NAME,
         "scopes": {"questions:read": "question text and metadata, competency frameworks, roles",
                    "rubric:read": "rubric scale, expected_signals, follow_up_hints",
-                   "questions:write": "propose a question (review queue only)"},
+                   "questions:write": "propose a question (review queue only)",
+                   "docs:read": "official documentation"},
         "tools": [{"name": t.name, "required_scopes": list(TOOL_SCOPES[t.name]), "description": t.description,
                    "input_schema": t.input_schema, "output_schema": t.output_schema} for t in tools],
         "resources": [{"uri": r.uri, "name": r.name, "required_scopes": list(RESOURCE_SCOPES),

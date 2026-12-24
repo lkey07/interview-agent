@@ -16,11 +16,17 @@ from typing import Any, Literal
 from pydantic import BaseModel, Field
 
 from interview_app.adapters.grading.rules import RUBRIC_LEVELS, RUBRIC_VERSION
-from interview_core.contracts import CallContext
+from interview_core.contracts import CallContext, ReferencePassage
 from interview_core.errors import CoreError
 
 from .catalog_search import canonical_role, word_overlap
-from .scopes import QUESTIONS_READ, QUESTIONS_WRITE, RUBRIC_READ, ClientIdentity
+from .scopes import (
+    DOCS_READ,
+    QUESTIONS_READ,
+    QUESTIONS_WRITE,
+    RUBRIC_READ,
+    ClientIdentity,
+)
 
 Level = Literal["intern", "junior", "middle", "senior"]
 Language = Literal["vi", "en"]
@@ -119,6 +125,14 @@ class RubricView(BaseModel):
     competency_rubric: CompetencyRubricView | None = None
 
 
+class DocSources(BaseModel):
+    sources: list[str]
+
+
+class DocPassages(BaseModel):
+    passages: list[ReferencePassage]
+
+
 class SimilarQuestion(BaseModel):
     question_id: str
     text: str
@@ -158,10 +172,11 @@ def _project(view: QuestionView, fields: list[str] | None) -> tuple[QuestionView
 
 
 class KnowledgeBankService:
-    def __init__(self, catalog, knowledge, guidance, submissions, approved, rubrics):
+    def __init__(self, catalog, knowledge, guidance, submissions, approved, rubrics, docs=None):
         self.catalog = catalog
         self.rubrics = rubrics  # Of the competencies.
         self.knowledge = knowledge
+        self.docs = docs  # ReferenceDocs; they need PostgreSQL.
         self.guidance = guidance
         self.submissions = submissions
         self.approved = approved
@@ -170,6 +185,16 @@ class KnowledgeBankService:
         self._marker: tuple[int, float] | None = None
         self._checked = 0.0
         self._sync_lock = asyncio.Lock()
+
+    # -- documentation -----------------------------------------------------------------------
+
+    async def list_docs(self, caller: ClientIdentity) -> DocSources:
+        _require(caller, DOCS_READ)
+        return DocSources(sources=await self.docs.sources() if self.docs else [])
+
+    async def search_docs(self, caller: ClientIdentity, *, query: str, source: str | None, limit: int) -> DocPassages:
+        _require(caller, DOCS_READ)
+        return DocPassages(passages=await self.docs.search(query, source, limit) if self.docs else [])
 
     # -- helpers -----------------------------------------------------------------------------
 

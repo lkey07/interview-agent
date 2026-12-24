@@ -157,7 +157,7 @@ class FactChecker:
     async def _search(self, args: SearchDocs) -> dict:
         if args.source and args.source not in self.doc_sources:
             raise InvalidToolUse(f'Unknown source. Choose from: {", ".join(self.doc_sources)}, or null.')
-        return {'passages': self._shown(await self.d.reference.search(args.keywords, args.source, 4))}
+        return {'passages': self._shown(await self.d.reference.search(self.ctx, args.keywords, args.source, 4))}
 
     def _shown(self, passages) -> list[dict]:
         return [{'evidence_id': self._keep(_Found('docs', f'{passage.source} · {passage.title}', body, passage.url)),
@@ -173,7 +173,7 @@ class FactChecker:
         async def passages(item: _Statement) -> dict:
             # Without a source, "test set" finds the documentation of a test framework.
             sources = [name for name in item.documentation if name in self.doc_sources] or [None]
-            found = await asyncio.gather(*(self.d.reference.search(keywords[:200], source, PASSAGES_PER_SEARCH)
+            found = await asyncio.gather(*(self.d.reference.search(self.ctx, keywords[:200], source, PASSAGES_PER_SEARCH)
                                            for source in sources for keywords in item.searches))
             unique = {(passage.url, passage.text): passage for group in found for passage in group}
             return {'question_id': item.question_id, 'statement': item.statement,
@@ -294,7 +294,7 @@ async def check_facts(state, questions, ctx, settings, dependencies) -> list[Fac
             checker = FactChecker(
                 answers, state.config.language, ctx, dependencies,
                 code=CodeBrowser(repositories) if repositories else None,
-                doc_sources=await reference.sources() if reference is not None else [],
+                doc_sources=await reference.sources(ctx) if reference is not None else [],
                 about_code={question.question_id for question in asked if question.code})
             if len(checker.tools) == 1:
                 return []

@@ -1,12 +1,11 @@
 """Assemble the ``interview-kb`` server and the agent-side MCP clients.
 
-``INTERVIEW_KB_URL`` empty (default): the backend hosts the server in-process. The interviewer
-and the grader still connect through an MCP client, each to a server bound to its own token's
-identity, so they get exactly that token's scopes.
+``INTERVIEW_KB_URL`` empty (default): the backend hosts the server in-process. The interviewer,
+the grader and the agents that read documentation still connect through an MCP client, each to a
+server bound to its own token's identity, so they get exactly that token's scopes.
 
 ``INTERVIEW_KB_URL`` set (e.g. ``http://interview-kb:8765/mcp``): the agents connect over
-Streamable HTTP to the separate ``interview-kb`` service with ``INTERVIEW_KB_INTERVIEWER_TOKEN``
-and ``INTERVIEW_KB_GRADER_TOKEN``.
+Streamable HTTP to the separate ``interview-kb`` service with the tokens of ``AGENT_TOKENS``.
 """
 from __future__ import annotations
 
@@ -17,15 +16,14 @@ from pathlib import Path
 from sqlalchemy import create_engine
 from sqlalchemy.engine import Engine
 
-from .client import KbConnection, McpKnowledgePort, McpRubricSource
-from .scopes import TokenRegistry
+from .client import KbConnection, McpKnowledgePort, McpReferencePort, McpRubricSource
+from .scopes import AGENT_TOKENS, TokenRegistry
 from .server import build_kb_server
 from .service import KnowledgeBankService
 from .storage import ApprovedQuestions, AuditLog, SubmissionQueue, ensure_schema
 
 URL_ENV = "INTERVIEW_KB_URL"
-INTERVIEWER = "INTERVIEW_KB_INTERVIEWER_TOKEN"
-GRADER = "INTERVIEW_KB_GRADER_TOKEN"
+INTERVIEWER, GRADER, DOCS = AGENT_TOKENS
 
 
 @dataclass
@@ -38,6 +36,7 @@ class KbRuntime:
     registry: TokenRegistry
     interviewer: McpKnowledgePort
     rubric_source: McpRubricSource
+    reference: McpReferencePort
     transport: str
 
 
@@ -53,13 +52,15 @@ def build_service(*, catalog, knowledge, engine: Engine, guidance=None, rubrics=
                   ) -> tuple[KnowledgeBankService, AuditLog, SubmissionQueue]:
     from interview_app.adapters.grading.competency_rubrics import CompetencyRubrics
     from interview_app.adapters.grading.rubric import QuestionGuidance
+    from interview_app.features.reference_docs import ReferenceDocs
 
     ensure_schema(engine)
     audit = AuditLog(engine)
     submissions = SubmissionQueue(engine)
     service = KnowledgeBankService(catalog, knowledge, guidance if guidance is not None else QuestionGuidance.from_env(),
                                    submissions, ApprovedQuestions(engine),
-                                   rubrics if rubrics is not None else CompetencyRubrics.from_env())
+                                   rubrics if rubrics is not None else CompetencyRubrics.from_env(),
+                                   ReferenceDocs(engine) if engine.dialect.name == "postgresql" else None)
     return service, audit, submissions
 
 
@@ -69,7 +70,7 @@ def build_kb_runtime(*, knowledge, engine: Engine, catalog=None, guidance=None, 
     url = (url if url is not None else os.getenv(URL_ENV, "")).strip()
     registry, tokens = TokenRegistry.from_env(ephemeral_builtins=not url)
     if url:
-        missing = [env for env in (INTERVIEWER, GRADER) if env not in tokens]
+        missing = [env for env in AGENT_TOKENS if env not in tokens]
         if missing:
             raise ValueError(f"{URL_ENV} is set but {missing} are not; the agents need their own tokens")
     service, audit, submissions = build_service(catalog=catalog or knowledge.catalog, knowledge=knowledge,
@@ -80,6 +81,7 @@ def build_kb_runtime(*, knowledge, engine: Engine, catalog=None, guidance=None, 
             interviewer=McpKnowledgePort(KbConnection(url=url, token=tokens[INTERVIEWER],
                                                       client_name="interviewer-agent")),
             rubric_source=McpRubricSource(KbConnection(url=url, token=tokens[GRADER], client_name="grader-agent")),
+            reference=McpReferencePort(KbConnection(url=url, token=tokens[DOCS], client_name="docs-agent")),
             transport="http")
 
     def bound_server(env: str):
@@ -90,4 +92,5 @@ def build_kb_runtime(*, knowledge, engine: Engine, catalog=None, guidance=None, 
         service=service, audit=audit, submissions=submissions, registry=registry,
         interviewer=McpKnowledgePort(KbConnection(server=bound_server(INTERVIEWER), client_name="interviewer-agent")),
         rubric_source=McpRubricSource(KbConnection(server=bound_server(GRADER), client_name="grader-agent")),
+        reference=McpReferencePort(KbConnection(server=bound_server(DOCS), client_name="docs-agent")),
         transport="in-process")
