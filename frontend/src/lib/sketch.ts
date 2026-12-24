@@ -123,31 +123,41 @@ function along([ax, ay, bx, by, cx, cy, dx, dy]: number[]): Point[] {
 }
 
 /** For each line with words, the place on it where they cover the least. */
-export function placeWords(lines: { points: Point[]; words: string }[], placed: PlacedPart[]) {
-  const done: (Point & { half: number })[] = [];
-  return lines.map(({ points, words }, index) => {
-    if (!words || !points.length) return null;
-    const half = words.length * 2.7 + 3;
+export function placeWords(lines: { points: Point[]; words: string[] }[], placed: PlacedPart[]) {
+  const done: (Point & { half: number; high: number })[] = [];
+  const places: (Point | null)[] = lines.map(() => null);
+  const place = ({ points, words }: { points: Point[]; words: string[] }, index: number) => {
+    if (!words.length || !points.length) return;
+    const half = Math.max(...words.map((text) => text.length)) * 2.7 + 3;
+    const high = words.length * 6.5;
     const cost = (at: Point) => {
       const covers = (other: Point) =>
-        Math.abs(other.x - at.x) < half && Math.abs(other.y - at.y) < 8;
+        Math.abs(other.x - at.x) < half && Math.abs(other.y - at.y) < high + 1;
       const texts = done.filter(
-        (other) => Math.abs(other.x - at.x) < half + other.half && Math.abs(other.y - at.y) < 13,
+        (other) =>
+          Math.abs(other.x - at.x) < half + other.half &&
+          Math.abs(other.y - at.y) < high + other.high,
       );
       const boxes = placed.filter(
         (box) =>
           at.x + half > box.x &&
           at.x - half < box.x + BOX.width &&
-          at.y + 7 > box.y &&
-          at.y - 7 < box.y + BOX.height,
+          at.y + high > box.y &&
+          at.y - high < box.y + BOX.height,
       );
       const crossed = lines.filter((line, one) => one !== index && line.points.some(covers));
       return 10 * (texts.length + boxes.length) + crossed.length;
     };
     const best = points.reduce((a, b) => (cost(b) < cost(a) ? b : a));
-    done.push({ ...best, half });
-    return best;
-  });
+    done.push({ ...best, half, high });
+    places[index] = best;
+  };
+  // The short lines first: a long one has more places to choose from.
+  lines
+    .map((line, index) => ({ line, index }))
+    .sort((a, b) => a.line.points.length - b.line.points.length)
+    .forEach(({ line, index }) => place(line, index));
+  return places;
 }
 
 /** The name on at most two lines of a box. */

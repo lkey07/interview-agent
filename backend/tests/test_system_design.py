@@ -263,6 +263,7 @@ def test_a_report_shows_what_was_said_what_is_missing_and_the_sketch():
     topic, = report.topics
     assert topic.said == [LINKS.deeps[0].points[1]["vi"]] and len(topic.missing) == 2
     assert report.facts_missed == [LINKS.facts[3].answer["vi"]] and len(report.open_needs) == 3
+    assert state.report.spoken_turn_ids == []  # It was typed.
     assert report.parts[0].name == "Redis" and report.practise and state.report.live_code is None
     conclusion = state.report.conclusion
     assert conclusion.strength.competency_id == "DSN-DEPTH"

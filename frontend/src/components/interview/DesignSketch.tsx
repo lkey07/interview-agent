@@ -32,12 +32,19 @@ export function DesignSketch({ parts, links }: { parts: DesignPart[]; links: Des
   const { placed, width, height } = layOut(parts, links);
   const at = new Map(placed.map((part) => [part.name, part]));
   const taken: number[] = [];
+  const short = (text: string) => (text.length > 24 ? `${text.slice(0, 23)}…` : text);
   const lines = links.flatMap((link) => {
     const from = at.get(link.source);
     const to = at.get(link.target);
     if (!from || !to) return [];
-    const words = link.label.length > 24 ? `${link.label.slice(0, 23)}…` : link.label;
-    return [{ key: `${link.source}→${link.target}`, words, ...route(from, to, placed, taken) }];
+    // Two parts that call each other share one line with two arrows, drawn from the upper one.
+    const back = links.find((one) => one.source === link.target && one.target === link.source);
+    if (back && (from.y - to.y || from.x - to.x) > 0) return [];
+    const words = [link.label, back?.label ?? ''].filter(Boolean).map(short);
+    const both = Boolean(back);
+    return [
+      { key: `${link.source}→${link.target}`, both, words, ...route(from, to, placed, taken) },
+    ];
   });
   const places = placeWords(lines, placed);
   const spoken = links.map(
@@ -71,6 +78,7 @@ export function DesignSketch({ parts, links }: { parts: DesignPart[]; links: Des
         <path
           key={line.key}
           d={line.path}
+          markerStart={line.both ? `url(#${arrow})` : undefined}
           markerEnd={`url(#${arrow})`}
           strokeWidth="1.5"
           className="fill-none stroke-muted"
@@ -113,13 +121,19 @@ export function DesignSketch({ parts, links }: { parts: DesignPart[]; links: Des
           place && (
             <text
               key={line.key}
-              x={place.x}
-              y={place.y + 3}
               textAnchor="middle"
               strokeWidth="4"
               className="fill-muted stroke-surface text-[10px] [paint-order:stroke]"
             >
-              {line.words}
+              {line.words.map((text, row) => (
+                <tspan
+                  key={row}
+                  x={place.x}
+                  y={place.y + 3 + (row - (line.words.length - 1) / 2) * 12}
+                >
+                  {text}
+                </tspan>
+              ))}
             </text>
           )
         );

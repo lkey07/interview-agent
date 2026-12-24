@@ -451,7 +451,8 @@ class AssessmentService:
             competencies=grading.competencies, feedback=grading.feedback, warnings=grading.warnings,
             competency_titles=dict(state.scenario_topics),
             **{'live_code' if state.live is not None else 'design': grading.report},
-            spoken_turn_ids=[turn.turn_id for turn in state.transcript if turn.role == 'user'],
+            spoken_turn_ids=[turn.turn_id for turn in state.transcript if turn.role == 'user'
+                             and (state.live is not None or turn.input_mode == 'voice')],
         ).model_dump()))
         if state.hints and state.report.conclusion:
             state.report.conclusion = with_hint_penalty(state.report.conclusion, state)
