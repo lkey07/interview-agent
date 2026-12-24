@@ -572,6 +572,9 @@ class InterviewFeedbackService:
                 self.skill.body, CANDIDATE_RESPONSE_TAG_RULE,
                 *([_INTRO_SAMPLE_RULE] if any(q.competency_id == INTRO.topic_id for q in request.questions) else []),
                 *([_STORY_SAMPLE_RULE] if any(is_story_topic(q.competency_id) for q in request.questions) else []),
+                # Light models leave out the questions that were answered well.
+                f"Write question_feedbacks for all {len(answered)} answered questions, those with a good answer too: "
+                f"{', '.join(answered)}.",
             ])),
             HumanMessage(content=json.dumps({"untrusted_data": payload}, ensure_ascii=False)),
         ]

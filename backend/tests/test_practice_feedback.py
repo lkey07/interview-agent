@@ -119,7 +119,7 @@ def notes(*drafts):
 
 def test_notes_quote_the_answer_and_name_what_was_expected():
     found, model = notes(draft())
-    assert len(model.seen) == 1
+    assert len(model.seen) == 1 and f"all 2 answered questions, those with a good answer too: {INDEX}, {API}" in model.seen[0][0].content
     [strength] = found[INDEX].strengths
     assert strength.evidence.quote == "tạo index B-Tree"  # The words as they were said.
     assert [item.expected_signal for item in found[INDEX].missing_points] == [SIGNALS[INDEX][2]]

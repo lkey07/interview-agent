@@ -27,6 +27,7 @@ from .quotes import locate_quote
 from .telemetry import span
 
 TIMEOUT_S = 50
+REQUEST_S = 10
 MAX_STEPS = 6
 MAX_CHECKS = 8
 MAX_STATEMENTS = 6
@@ -283,7 +284,7 @@ async def check_facts(state, questions, ctx, settings, dependencies) -> list[Fac
     if not asked or not hasattr(getattr(dependencies, 'model', None), 'invoke_tools'):
         return []
     checks: list[FactCheck] = []
-    budget = Budget(max_requests=MAX_STEPS + 4, max_tools=30, timeout=TIMEOUT_S, request_timeout=20)
+    budget = Budget(max_requests=MAX_STEPS + 4, max_tools=30, timeout=TIMEOUT_S, request_timeout=REQUEST_S)
     try:
         async with span('step', 'check_facts'), asyncio.timeout(TIMEOUT_S):
             commits = {source.source_id: source.version for source in state.source_scope.sources if source.kind == 'code'}

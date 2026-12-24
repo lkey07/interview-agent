@@ -13,6 +13,7 @@ from typing import Literal
 
 from pydantic import BaseModel, Field
 
+from .answer_parts import REQUEST_S
 from .answers import (
     answer_kind,
     answers_question,
@@ -223,7 +224,8 @@ async def check_stories(state, questions, settings, dependencies) -> list[PartCo
             try:
                 async with running, asyncio.timeout(CHECK_TIMEOUT_S):
                     reading = await read_story(question, answers, [], [*ASKED_PARTS, LESSON], language, settings,
-                                               Budget(max_requests=2, timeout=CHECK_TIMEOUT_S), dependencies)
+                                               Budget(max_requests=3, timeout=CHECK_TIMEOUT_S, request_timeout=REQUEST_S),
+                                               dependencies)
             except Exception as exc:
                 record_error('check_stories', exc)
                 return None

@@ -19,6 +19,7 @@ from .quotes import locate_in_any
 from .telemetry import record_error, span
 
 TIMEOUT_S = 25
+REQUEST_S = 8  # These small calls take 2 to 6 seconds; one that hangs leaves time for two more.
 PARALLEL = 3
 # Without any of these a question asks for one thing.
 _JOINS = re.compile(r'\b(?:và|rồi|hoặc|and|or)\b|[,;:]|\?.*\?', re.IGNORECASE | re.DOTALL)
@@ -50,7 +51,7 @@ async def check_parts(state, questions, settings, dependencies) -> list[PartCove
         try:
             async with running, asyncio.timeout(TIMEOUT_S):
                 reply = await structured(dependencies.model, 'answer_parts', {'question': question.text, 'answer': said},
-                                         _Parts, settings, Budget(max_requests=2, timeout=TIMEOUT_S),
+                                         _Parts, settings, Budget(max_requests=3, timeout=TIMEOUT_S, request_timeout=REQUEST_S),
                                          Redactor(dependencies.privacy))
         except Exception as exc:
             record_error('check_parts', exc)
