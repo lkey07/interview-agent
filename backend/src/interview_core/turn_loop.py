@@ -51,6 +51,9 @@ from .sessions import elapsed
 from .stories import next_story_step
 from .telemetry import span
 
+# How long a decision that was sent back may take to come again; then the first one stands.
+SECOND_LOOK_S = 8
+
 
 @dataclass(frozen=True)
 class GuardBlockResult:
@@ -368,15 +371,19 @@ class TurnLoop:
         if steps == 0 and not is_clarification_request(self.answer):
             self.check = asyncio.create_task(
                 doubtful_words(self.state, self.answer, self.settings, self.d))
+        first = self.holder.get('raw_decision')
         try:
-            ai_msg = await external(self.d.model.invoke_tools(loop_messages, self.tools, self.budget), self.budget)
-        except CoreError as exc:
-            if exc.code not in MODEL_AWAY:
+            async with asyncio.timeout(SECOND_LOOK_S if first else None):
+                ai_msg = await external(self.d.model.invoke_tools(loop_messages, self.tools, self.budget), self.budget)
+        except (CoreError, TimeoutError) as exc:
+            code = exc.code if isinstance(exc, CoreError) else 'DEADLINE_EXCEEDED'
+            if code not in MODEL_AWAY:
                 raise
-            # The interview does not stop at a busy model: it goes on as planned, and the answer is graded
-            # with the others.
-            self.step.error = exc.code
-            self.holder['decision'] = self.deterministic_fallback_decision()
+            # The interview does not stop at a busy model: it goes on with the decision that was only sent back
+            # for a second look, or else as planned, and the answer is graded with the others.
+            self.step.error = code
+            if not first:
+                self.holder['decision'] = self.deterministic_fallback_decision()
             return {'loop_messages': loop_messages, 'steps': steps, 'next_route': 'finalize'}
         loop_messages = [*loop_messages, ai_msg]
         steps += 1
@@ -470,6 +477,8 @@ class TurnLoop:
                     ))
                     route = 'agent_reason'
                     self.step.details['sent_back'] = err_code
+                    if err_code in ('FOLLOW_UP_TOO_LONG', 'ANSWER_NOT_SETTLED'):
+                        self.holder['raw_decision'] = raw_decision  # Fine as it is, only not the best one.
                 elif raw_decision is not None:
                     self.holder['raw_decision'] = raw_decision
                     route = 'finalize'
@@ -531,6 +540,8 @@ class TurnLoop:
         }
 
     async def fallback_decide(self, payload):
+        if self.holder.get('raw_decision'):
+            return {}  # The one that was only sent back for a second look.
         if self.budget.requests < self.budget.max_requests and self.budget.remaining > 3:
             instructions = await self.decision_instructions()
             try:
