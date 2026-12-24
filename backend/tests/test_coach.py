@@ -42,12 +42,14 @@ from interview_core.contracts import (
     ReferencePassage,
 )
 from interview_core.errors import CoreError
+from interview_core.observability import steps
 from interview_core.openers import (
     choose_openers,
     opening_questions,
     recheck_questions,
 )
 from interview_core.plan import PlanRejected, RevisePlanArgs, revise_plan
+from interview_core.telemetry import collect_events
 
 CTX = CallContext(owner_id="ana", session_id="s1", run_id="r", operation_id="o")
 WRONG = "Index làm mọi thao tác nhanh hơn, kể cả ghi"
@@ -63,7 +65,7 @@ class Model:
 
     def __init__(self, *responses, structured=None, reviews=()):
         self.responses, self.reply, self.messages, self.tools = list(responses), structured, [], []
-        self.reviews = list(reviews)
+        self.reviews, self.checked = list(reviews), []
 
     async def count_tokens(self, messages):
         return 1
@@ -74,6 +76,7 @@ class Model:
             found = {"several_ideas": False, "wordings": [], "off_target": False, "quiz_exercises": [],
                      "fair_points": [p["number"] for p in data["points"]], "useful_passages": [p["id"] for p in data["passages"]]}
             return schema.model_validate(found | (self.reviews.pop(0) if self.reviews else {}))
+        self.checked.append(data["task"])
         if EXPLAIN["solution"] in data.get("answer", ""):  # The coach tries its own exercise first.
             return schema.model_validate({"feedback": "Đúng.", "points": [
                 {"number": p["number"], "quote": EXPLAIN["solution"]} for p in data["points"] if "bịa" not in p["point"]]})
@@ -197,7 +200,8 @@ def test_plan_starts_from_the_candidates_own_words_and_verified_reading():
     assert [e.kind for e in item.exercises] == ["explain", "code"]
     assert [topic.competency_id for topic in plan.queue] == ["QUALITY"]  # What is already being worked on is not queued.
     assert (plan.reviewed, plan.next_interview_in_days) == (["s1"], 3)
-    assert model.tools == ["search_docs", "run_python", "save_weak_point", "finish_plan"]  # No earlier interview to read.
+    # No earlier interview to read.
+    assert model.tools == ["search_docs", "run_python", "save_weak_point", "correct_weak_point", "finish_plan"]
     # Only the weak competency is discussed.
     assert {row["competency_id"] for row in model.brief["latest_interview"]} == {"DATABASE"}
 
@@ -230,6 +234,61 @@ def test_invalid_plans_go_back_to_the_agent(bad, problem):
     plan, model = coach([interview()], saved(focus(**bad)), saved(focus()))
     assert len(plan.active) == 1
     assert problem in model.tool_output
+
+
+def corrected(**changes):
+    """One response that changes these parts of the first weak point that was not saved, and ends the work."""
+    return [("correct_weak_point", {"draft": "draft-1", **changes}), *saved()]
+
+
+def test_only_the_wrong_part_is_written_again():
+    """In 15 stored runs 82 of 99 weak points were refused, and each time all of it was written and checked again."""
+    bad = focus(quote="index giúp ghi nhanh gấp đôi", exercises=[EXPLAIN, CODE])
+    # Light models send "" and [] for what they leave as it is.
+    plan, model = coach([interview()], saved(bad), corrected(quote="kể cả ghi", weak_point="", recheck_points=[]))
+    [item] = plan.active
+    assert (item.quote, item.weak_point, item.recheck_points) == ("kể cả ghi", bad["weak_point"], bad["recheck_points"])
+    assert [e.task for e in item.exercises] == [EXPLAIN["task"], CODE["task"]]
+    assert model.checked == [EXPLAIN["task"]]  # What passed is not checked again.
+
+
+def test_an_exercise_is_replaced_by_its_number():
+    broken = {**CODE, "solution": "def double(x):\n    return 3 * x"}
+    plan, model = coach([interview()], saved(focus(quote="bịa ra", exercises=[broken, EXPLAIN])),
+                        corrected(quote="kể cả ghi", exercises=[{"number": 1, **CODE}]))
+    assert "Exercise 1: Your own solution fails" in model.tool_output
+    assert [e.solution for e in plan.active[0].exercises] == [CODE["solution"], EXPLAIN["solution"]]
+
+
+def test_a_correction_needs_a_weak_point_to_correct():
+    _, model = coach([interview()], [("correct_weak_point", {"draft": "draft-7", "quote": "kể cả ghi"})], saved(focus()))
+    assert "There is no draft-7" in model.tool_output
+
+
+def test_everything_a_rule_can_see_is_said_at_once():
+    leading = [{**EXPLAIN, "task": "Giải thích vì sao nhiều index làm ghi chậm hơn chứ không nhanh hơn."}]
+    _, model = coach([interview()], saved(focus(quote="bịa ra", exercises=leading, recheck_points=["Hiểu index", "Ít index"])),
+                     saved(focus()))
+    first = next(message.content for message in model.messages if message.type == "tool")
+    assert "copied verbatim" in first and "already tells the answer" in first and "as the fact" in first
+
+
+def test_the_reviewer_cannot_refuse_later_what_it_accepted():
+    told = {"id": "question", "wrong_answer": "Ghi nhanh hơn.", "told": "nhận hàng nghìn dòng"}
+    second = {"id": "exercise 1", "wrong_answer": "Không có gì.", "told": "khi thêm một dòng"}
+    other = "Trang tìm kiếm có thêm ba bộ lọc mới, bạn làm gì với bảng?"
+    plan, model = coach([interview()], saved(focus()), corrected(recheck_question=other),
+                        reviews=[{"wordings": [told]}, {"wordings": [second], "several_ideas": True}])
+    assert plan.active[0].recheck_question == other
+    assert "exercise 1 already tells" not in model.tool_output and "several ideas" not in model.tool_output
+
+
+def test_the_trace_says_which_rules_refused_a_weak_point():
+    with collect_events() as events:
+        coach([interview()], [("save_weak_point", {"competency_id": "DATABASE"})],
+              saved(focus(quote="bịa ra", reason="Ứng viên hiểu sai cái giá của index khi ghi.")), saved(focus()))
+    found = [step.get("problem") for step in steps(events, 0) if step["name"] == "save_weak_point"]
+    assert found == ["weak_point:missing", ["third_person", "quote"], None]
 
 
 def test_recheck_that_gives_the_answer_away_is_rewritten():
@@ -375,7 +434,7 @@ def test_what_was_saved_survives_a_failing_model():
 def test_code_exercises_need_a_sandbox():
     _, model = coach([interview()], saved(focus(exercises=[CODE])), saved(focus()), coding_sandbox=None)
     assert "cannot be run" in model.tool_output
-    assert model.tools == ["save_weak_point", "finish_plan"]
+    assert model.tools == ["save_weak_point", "correct_weak_point", "finish_plan"]
 
 
 def test_nothing_weak_needs_no_plan_and_no_model_call():

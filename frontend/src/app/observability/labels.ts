@@ -82,6 +82,7 @@ const STEPS: Record<string, string> = {
   // The coach
   read_history: 'Đọc lại các câu trả lời cũ',
   save_weak_point: 'Lưu điểm yếu và bài luyện',
+  correct_weak_point: 'Sửa phần chưa đạt của điểm yếu',
   finish_plan: 'Chốt lộ trình',
   _Review: 'Soát bài luyện',
   _Checked: 'Chấm bài luyện',
