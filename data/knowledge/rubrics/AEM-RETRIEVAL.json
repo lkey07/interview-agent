@@ -5,7 +5,7 @@
   "title": "Truy xuất và đánh giá RAG",
   "description": "Thiết kế chunking, hybrid retrieval, reranking và bộ đánh giá retrieval hoặc answer groundedness.",
   "language": "vi",
-  "rubric_version": "kb-rubric-v1",
+  "rubric_version": "kb-rubric-v2",
   "levels": {
     "1": "Ứng viên không nắm được các khái niệm cơ bản về RAG, không đưa ra được phương pháp chunking, retrieval hay đánh giá nào khả thi.",
     "2": "Ứng viên biết về RAG nhưng đề xuất giải pháp rời rạc, thiếu hiểu biết về sự đánh đổi giữa các chiến lược chunking hoặc cách triển khai hybrid retrieval.",
@@ -23,9 +23,9 @@
       "why": "Ứng viên chỉ đề xuất cách cộng điểm đơn giản mà không hiểu về vấn đề chuẩn hóa thang đo giữa BM25 và vector, cho thấy sự thiếu hiểu biết về triển khai hybrid retrieval thực tế."
     },
     "4": {
-      "answer": "Tôi sẽ thực hiện truy vấn song song giữa BM25 cho từ khóa và dense retrieval cho ngữ nghĩa, sau đó chuẩn hóa điểm số của cả hai trước khi kết hợp chúng lại. Để hợp nhất thứ hạng, tôi sử dụng thuật toán Reciprocal Rank Fusion (RRF) vì nó giúp cân bằng tốt giữa hai phương pháp mà không phụ thuộc vào thang đo điểm số khác biệt. Sau đó, tôi sẽ đưa các kết quả top-k này qua một bước reranking để tối ưu hóa thứ tự trước khi đưa vào LLM.",
+      "answer": "Tôi sẽ truy vấn song song: BM25 cho từ khóa và dense retrieval cho ngữ nghĩa. Để hợp nhất, tôi dùng Reciprocal Rank Fusion (RRF) vì nó chỉ dựa vào thứ hạng, nên không cần đưa hai loại điểm về cùng thang đo. Sau đó, tôi đưa các kết quả top-k qua một bước reranking để sắp lại thứ tự trước khi đưa vào LLM.",
       "why": "Ứng viên trình bày đúng quy trình song song, kỹ thuật RRF và reranking, tuy nhiên chưa đề cập đến việc đánh giá hệ thống bằng các bộ dữ liệu có nhãn hoặc các chỉ số đánh giá chuyên sâu."
     }
   },
-  "provenance": "drafted with gemini-3.1-flash-lite (scripts/draft_rubrics.py); reviewed 2026-12-13 with AI assistance (Claude) at the team's request"
+  "provenance": "drafted with gemini-3.1-flash-lite (scripts/draft_rubrics.py); reviewed 2026-12-13 with AI assistance (Claude) at the team's request; examples corrected 2026-12-23 with AI assistance (Claude), not yet scored again"
 }

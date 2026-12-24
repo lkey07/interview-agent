@@ -1,0 +1,31 @@
+{
+  "competency_id": "QAI-DEFECT",
+  "role": "QA Engineer",
+  "level": "intern",
+  "title": "Ghi nhận và theo dõi lỗi",
+  "description": "Viết báo cáo lỗi để người khác tái hiện được, phân biệt mức nghiêm trọng với độ ưu tiên, theo dõi vòng đời của lỗi và xử lý lỗi chập chờn hay lỗi không tái hiện được.",
+  "language": "vi",
+  "rubric_version": "kb-rubric-v2",
+  "levels": {
+    "1": "Báo lỗi bằng cảm nhận (\"không chạy được\"), không có bước tái hiện.",
+    "2": "Có mô tả lỗi nhưng thiếu phần quan trọng như môi trường hay kết quả mong đợi, hoặc lẫn mức nghiêm trọng với độ ưu tiên.",
+    "3": "Báo cáo đủ bước, kết quả thực tế và mong đợi, nhưng chưa biết làm gì tiếp khi lỗi chập chờn, bị trả lại hay phát hiện sát giờ phát hành.",
+    "4": "Báo cáo đủ để tái hiện ngay, kèm môi trường, dữ liệu và log; phân loại đúng; tự thu hẹp điều kiện trước khi mở lại lỗi; báo đúng người khi lỗi ảnh hưởng tới phát hành.",
+    "5": "Như mức 4, và còn nêu tần suất và tác động tới người dùng để nhóm quyết định, và đề xuất ca kiểm thử giữ lỗi không quay lại."
+  },
+  "examples": {
+    "question": {
+      "question_id": "QAI-TEST-EN-010-VI",
+      "text": "Lập trình viên đánh dấu lỗi của bạn là 'Cannot Reproduce'. Bạn làm những bước nào trước khi quyết định mở lại hay đóng nó?"
+    },
+    "2": {
+      "answer": "Em sẽ thử lại lỗi trên máy của mình. Nếu vẫn thấy lỗi thì em mở lại ngay và ghi là lỗi vẫn còn để lập trình viên xem tiếp.",
+      "why": "Có thử lại trước khi trả lời, nhưng mở lại mà không thêm thông tin gì mới nên lập trình viên vẫn không tái hiện được."
+    },
+    "4": {
+      "answer": "Em chạy lại đúng các bước trong báo cáo trên cùng bản build mà lập trình viên đã dùng. Nếu còn lỗi, em tìm điểm khác nhau giữa hai bên: trình duyệt, tài khoản, dữ liệu, mạng, rồi bổ sung vào báo cáo kèm video và log. Em có thể mời lập trình viên xem trực tiếp trên máy mình trước khi mở lại. Nếu em cũng không còn thấy lỗi sau nhiều lần thử trên bản mới thì em ghi lại đã thử những gì rồi đóng.",
+      "why": "So cùng bản build, tìm khác biệt môi trường, bổ sung bằng chứng và biết khi nào đóng, nhưng không nêu tần suất hay tác động tới người dùng để nhóm quyết định có theo tiếp không."
+    }
+  },
+  "provenance": "written 2026-12-23 with AI assistance (Claude); not yet scored by another model (scripts/draft_rubrics.py --calibrate)"
+}

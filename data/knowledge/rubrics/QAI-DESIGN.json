@@ -1,0 +1,31 @@
+{
+  "competency_id": "QAI-DESIGN",
+  "role": "QA Engineer",
+  "level": "intern",
+  "title": "Thiết kế ca kiểm thử",
+  "description": "Viết ca kiểm thử rõ ràng, chọn dữ liệu bằng phân vùng tương đương và giá trị biên, lập kế hoạch trong thời gian có hạn và lần theo yêu cầu.",
+  "language": "vi",
+  "rubric_version": "kb-rubric-v2",
+  "levels": {
+    "1": "Không nêu được một ca kiểm thử gồm những gì, hoặc chỉ thử ngẫu nhiên.",
+    "2": "Có nêu vài ca nhưng chỉ thử đường đúng, hoặc bước và kết quả mong đợi mơ hồ tới mức người khác không chạy lại được.",
+    "3": "Ca kiểm thử có bước và kết quả mong đợi, có cả dữ liệu đúng và sai, nhưng chọn dữ liệu chưa theo cách nào hoặc bỏ sót giá trị biên.",
+    "4": "Chọn dữ liệu theo phân vùng và biên, ghi rõ điều kiện tiên quyết và kết quả mong đợi, tách ca độc lập với nhau, và ưu tiên phần rủi ro cao.",
+    "5": "Như mức 4, và còn hỏi lại điều yêu cầu chưa nói rõ, giải thích vì sao bộ ca nhỏ là đủ, và lần được ca nào phủ yêu cầu nào."
+  },
+  "examples": {
+    "question": {
+      "question_id": "QAI-TEST-EN-013-VI",
+      "text": "Phân vùng tương đương là gì, và nó giúp bạn chọn dữ liệu thử thế nào cho ô giảm giá nhận từ 5% đến 50%?"
+    },
+    "2": {
+      "answer": "Phân vùng tương đương là chia dữ liệu thành các nhóm giống nhau. Với ô giảm giá, em sẽ thử hết các giá trị từ 5 tới 50 để chắc chắn số nào cũng được nhận.",
+      "why": "Nêu đúng ý chia nhóm, nhưng lại thử mọi giá trị hợp lệ, tức là không dùng kỹ thuật này, và bỏ qua dữ liệu không hợp lệ."
+    },
+    "4": {
+      "answer": "Phân vùng tương đương là chia dữ liệu thành các nhóm mà phần mềm phải xử lý giống nhau, rồi chọn một giá trị đại diện cho mỗi nhóm. Ở đây em có ba nhóm: dưới 5% như 3, từ 5% đến 50% như 20, và trên 50% như 70; nhóm giữa được nhận, hai nhóm kia phải báo lỗi. Em thêm nhóm không phải số, như để trống hoặc nhập chữ. Vì lỗi hay nằm ở mép nên em thử cả 4, 5, 50 và 51.",
+      "why": "Chia nhóm đúng, có nhóm không hợp lệ và giá trị biên, nhưng không hỏi lại điều yêu cầu chưa rõ, như số thập phân 5,5% có được nhận không."
+    }
+  },
+  "provenance": "written 2026-12-23 with AI assistance (Claude); not yet scored by another model (scripts/draft_rubrics.py --calibrate)"
+}

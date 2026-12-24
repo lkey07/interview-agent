@@ -1,0 +1,31 @@
+{
+  "competency_id": "FSJ-WEB",
+  "role": "Fullstack Engineer",
+  "level": "junior",
+  "title": "Giao diện và kết nối API",
+  "description": "Nối giao diện với API: tách phần lấy dữ liệu khỏi phần hiển thị, chia việc kiểm tra dữ liệu giữa hai phía, giữ kiểu dữ liệu khớp nhau và xử lý phiên hết hạn.",
+  "language": "vi",
+  "rubric_version": "kb-rubric-v2",
+  "levels": {
+    "1": "Không nói được giao diện và API trao đổi với nhau thế nào, hoặc để mọi việc trong một component.",
+    "2": "Gọi được API nhưng đặt việc sai chỗ, ví dụ chỉ kiểm tra dữ liệu ở giao diện, hoặc bỏ qua trạng thái lỗi và đang tải.",
+    "3": "Tách được phần gọi API và xử lý lỗi thường gặp, nhưng chưa nói phía nào chịu trách nhiệm cho việc gì hoặc dữ liệu lớn thì sao.",
+    "4": "Phân rõ việc của từng phía (giao diện kiểm tra để phản hồi nhanh, API kiểm tra để an toàn), gom lời gọi vào một lớp, và giữ dữ liệu người dùng đang nhập khi lỗi.",
+    "5": "Như mức 4, và còn giữ hai phía không lệch nhau (dùng chung schema, kiểm tra trong CI), và nêu đánh đổi khi gộp endpoint hay lọc ở client."
+  },
+  "examples": {
+    "question": {
+      "question_id": "FSJ-DESIGN-EN-013-VI",
+      "text": "Trong một tính năng fullstack, việc kiểm tra dữ liệu nên chia thế nào giữa biểu mẫu front-end, schema của request API và tầng nghiệp vụ back-end?"
+    },
+    "2": {
+      "answer": "Em kiểm tra hết ở biểu mẫu front-end: bắt buộc nhập, đúng định dạng email, giới hạn độ dài. Người dùng thấy lỗi ngay nên dễ dùng, và back-end không phải làm lại việc đó nữa.",
+      "why": "Đúng về lợi ích phản hồi nhanh ở biểu mẫu, nhưng sai khi bỏ kiểm tra ở back-end, vì ai cũng gọi thẳng API được."
+    },
+    "4": {
+      "answer": "Ở biểu mẫu em kiểm tra những gì giúp người dùng sửa ngay, như bắt buộc nhập và định dạng. Schema của API kiểm tra lại kiểu, độ dài và trường lạ, vì không thể tin dữ liệu từ client. Tầng nghiệp vụ kiểm tra những điều cần dữ liệu thật, như email đã có người dùng chưa hay còn đủ hàng không. Lỗi trả về theo từng trường để front-end hiện đúng chỗ.",
+      "why": "Chia đúng việc cho ba tầng, có lý do và cách trả lỗi, nhưng không nói làm sao giữ luật ở hai phía khỏi lệch nhau, như dùng chung schema."
+    }
+  },
+  "provenance": "written 2026-12-23 with AI assistance (Claude); not yet scored by another model (scripts/draft_rubrics.py --calibrate)"
+}

@@ -452,6 +452,18 @@ def test_a_topic_whose_bank_questions_were_all_asked_gets_written_ones():
     assert len(ids) == 9 and [name for name in ids if name.startswith("bank-")]
 
 
+def test_a_question_in_both_languages_is_one_question():
+    rows = [row for key in ("c0", "c1", "c2") for row in (
+        bank_row(1, key), bank_row(1, key, "vi", question_id=f"bank-{key}-1-VI"))]
+    prepared = preparation(rows=rows, language="vi")
+    asked_before(prepared)
+    assert [q.question_id for q in prepared.state.scenario.questions if q.bank_question_id] == [
+        "bank-c0-1-VI", "bank-c1-1-VI", "bank-c2-1-VI"]
+    # An interview in English asked it before.
+    ids = asked_before(preparation(rows=rows, language="vi"), bank_question(1))
+    assert [name for name in ids if name.startswith("bank-")] == ["bank-c1-1-VI", "bank-c2-1-VI"]
+
+
 def test_an_unreadable_past_does_not_stop_the_interview():
     prepared = preparation()
     prepared.dependencies.store = SimpleNamespace(asked_questions=AsyncMock(side_effect=OSError("database")))

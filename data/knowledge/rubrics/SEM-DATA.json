@@ -1,0 +1,31 @@
+{
+  "competency_id": "SEM-DATA",
+  "role": "Software Engineer",
+  "level": "middle",
+  "title": "Dữ liệu, hàng đợi và thay đổi lược đồ",
+  "description": "Giữ dữ liệu đúng khi hệ thống đang chạy: đổi lược đồ không gián đoạn, hàng đợi giao ít nhất một lần, backpressure, outbox và cache không bị cũ hay bị dồn tải.",
+  "language": "vi",
+  "rubric_version": "kb-rubric-v2",
+  "levels": {
+    "1": "Không nhận ra dữ liệu có thể mất, trùng hoặc cũ khi hệ thống đang chạy, hoặc đề xuất dừng hệ thống cho mọi thay đổi.",
+    "2": "Biết có hàng đợi, cache hay migration nhưng cách làm gây mất hoặc trùng dữ liệu, ví dụ đổi tên cột trong một bước khi hai phiên bản cùng chạy.",
+    "3": "Nêu đúng mẫu chính (thêm rồi mới bỏ, DLQ, khóa chống trùng, cache có hạn) nhưng thiếu một bước khiến nó chưa an toàn, như điền dữ liệu cũ theo lô hay ghi khóa cùng giao dịch.",
+    "4": "Các bước tương thích với cả hai phiên bản, consumer xử lý trùng được, hàng đợi có giới hạn và nơi chứa thông điệp lỗi, cache có cách làm mới, và biết bước nào quay lui được.",
+    "5": "Như mức 4, và còn đối chiếu dữ liệu trước khi chuyển hẳn, theo dõi độ trễ hàng đợi hay khóa bảng, và nêu cái giá như độ phức tạp của ghi song song."
+  },
+  "examples": {
+    "question": {
+      "question_id": "SEM-RELIABILITY-002-VI",
+      "text": "Bạn cần đổi lược đồ bảng trong khi hai phiên bản ứng dụng cùng chạy. Bạn sẽ chia việc triển khai thành các bước nào?"
+    },
+    "2": {
+      "answer": "Tôi viết một migration đổi tên cột và cập nhật mã cùng lúc, rồi triển khai vào buổi đêm khi ít người dùng. Tôi sao lưu bảng trước để nếu lỗi thì khôi phục lại được.",
+      "why": "Có sao lưu trước khi làm, nhưng đổi tên cột trong một bước khiến phiên bản cũ đang chạy bị lỗi ngay, nên sai ở yêu cầu chính."
+    },
+    "4": {
+      "answer": "Trước hết tôi thêm cột mới cho phép rỗng, phiên bản cũ không bị ảnh hưởng. Sau đó tôi phát hành bản ứng dụng ghi vào cả hai cột nhưng vẫn đọc cột cũ, rồi điền dữ liệu cũ sang cột mới theo từng lô nhỏ để không khóa bảng. Khi điền xong, tôi chuyển sang đọc cột mới, và chỉ xóa cột cũ khi không còn phiên bản nào dùng tới nó. Mỗi bước phát hành riêng nên quay lui được.",
+      "why": "Đủ các bước mở rộng rồi thu hẹp, điền dữ liệu theo lô và quay lui được, nhưng không nói cách đối chiếu hai cột trước khi chuyển sang đọc cột mới."
+    }
+  },
+  "provenance": "written 2026-12-23 with AI assistance (Claude); not yet scored by another model (scripts/draft_rubrics.py --calibrate)"
+}

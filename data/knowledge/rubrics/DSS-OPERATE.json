@@ -1,0 +1,31 @@
+{
+  "competency_id": "DSS-OPERATE",
+  "role": "Data Science",
+  "level": "senior",
+  "title": "Vận hành và quản trị mô hình",
+  "description": "Giữ mô hình đúng và an toàn sau triển khai: phân biệt các loại drift, lịch huấn luyện lại, vòng phản hồi làm mất nhãn, công bằng, nút dừng và phương án dự phòng.",
+  "language": "vi",
+  "rubric_version": "kb-rubric-v2",
+  "levels": {
+    "1": "Không có kế hoạch nào sau khi triển khai, hoặc luôn huấn luyện lại mà không tìm nguyên nhân.",
+    "2": "Có theo dõi một chỉ số nhưng phản ứng không khớp với nguyên nhân, ví dụ huấn luyện lại khi thật ra log đầu vào bị lỗi.",
+    "3": "Phân biệt được thay đổi đầu vào với thay đổi quan hệ giữa đầu vào và kết quả, nhưng chưa nói ai quyết định và dựa trên ngưỡng nào.",
+    "4": "Tìm nguyên nhân theo thứ tự (lỗi dữ liệu, đầu vào, quan hệ với kết quả), có ngưỡng cho theo dõi, huấn luyện lại và quay lui, và có phương án dự phòng khi mô hình sai.",
+    "5": "Như mức 4, và còn xử lý việc mô hình tự làm hỏng dữ liệu học của nó, kiểm tra tác động lên từng nhóm người, hoặc đặt quy trình duyệt theo mức rủi ro."
+  },
+  "examples": {
+    "question": {
+      "question_id": "DSS-DECISION-003-VI",
+      "text": "Hiệu quả mô hình giảm sau triển khai, trong khi thị trường vừa có biến động lớn. Bạn sẽ quyết định theo dõi, huấn luyện lại hay quay lui dựa trên bằng chứng nào?"
+    },
+    "2": {
+      "answer": "Thị trường biến động nên dữ liệu cũ không còn đúng, tôi sẽ huấn luyện lại ngay với dữ liệu mới nhất. Sau đó tôi đặt lịch huấn luyện lại mỗi tuần để mô hình luôn mới.",
+      "why": "Liên hệ đúng với biến động thị trường, nhưng huấn luyện lại ngay mà không loại trừ lỗi dữ liệu hay kiểm tra dữ liệu mới đã đủ nhãn chưa, nên có thể làm mô hình kém hơn."
+    },
+    "4": {
+      "answer": "Trước hết tôi loại trừ lỗi kỹ thuật: pipeline đầu vào, tỷ lệ giá trị thiếu, phiên bản đặc trưng. Rồi tôi so phân phối đầu vào, và so quan hệ giữa điểm dự đoán với kết quả thật trước và sau biến động. Nếu chỉ đầu vào đổi thì tôi theo dõi sát và chỉnh ngưỡng; nếu quan hệ đã đổi thì tôi huấn luyện lại, cho dữ liệu mới trọng số cao hơn, và so với bản cũ trên vài tuần gần nhất. Trong lúc đó, nếu thiệt hại vượt mức đã định thì tôi quay về bản trước hoặc luật đơn giản.",
+      "why": "Có thứ tự, phân biệt đúng các loại thay đổi, có ngưỡng và phương án dự phòng, nhưng không xem tác động có dồn vào một nhóm khách hàng nào không."
+    }
+  },
+  "provenance": "written 2026-12-23 with AI assistance (Claude); not yet scored by another model (scripts/draft_rubrics.py --calibrate)"
+}

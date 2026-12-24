@@ -1,0 +1,31 @@
+{
+  "competency_id": "SEI-DEBUG",
+  "role": "Software Engineer",
+  "level": "intern",
+  "title": "Gỡ lỗi và kiểm thử",
+  "description": "Đọc stack trace, thu nhỏ đầu vào để tái hiện lỗi, tìm thay đổi gây lỗi và viết kiểm thử cho trường hợp biên.",
+  "language": "vi",
+  "rubric_version": "kb-rubric-v2",
+  "levels": {
+    "1": "Không nêu được bước nào để tìm nguyên nhân, hoặc sửa mò mà không tái hiện lỗi.",
+    "2": "Biết cần chạy lại hoặc in giá trị ra xem, nhưng đoán nguyên nhân ngay từ đầu hoặc chỉ che chỗ báo lỗi mà không tìm vì sao nó sai.",
+    "3": "Tái hiện được lỗi và đọc đúng thông báo lỗi, nhưng thu hẹp nguyên nhân chưa có thứ tự hoặc chưa viết kiểm thử giữ lại bản sửa.",
+    "4": "Thu nhỏ đầu vào tới ví dụ nhỏ nhất, tách từng giả thuyết (dữ liệu, môi trường, thứ tự chạy, thay đổi gần đây), sửa đúng gốc và thêm kiểm thử cho trường hợp biên đó.",
+    "5": "Như mức 4, và còn kiểm tra bản sửa không làm hỏng nơi gọi khác, hoặc nói rõ làm sao tránh cả nhóm lỗi tương tự, ví dụ chạy test theo thứ tự ngẫu nhiên hay ghi rõ mã hóa khi đọc tệp."
+  },
+  "examples": {
+    "question": {
+      "question_id": "SEI-FUND-002-VI",
+      "text": "Hàm tính trung bình chạy đúng với danh sách có số nhưng lỗi khi danh sách rỗng. Bạn sẽ xác định nguyên nhân và xử lý đầu vào đó ra sao?"
+    },
+    "2": {
+      "answer": "Em nghĩ lỗi là do chia cho 0 vì danh sách rỗng không có phần tử nào. Em sẽ bọc đoạn đó trong try/catch để chương trình không bị dừng nữa, rồi cho chạy tiếp.",
+      "why": "Đoán đúng nguyên nhân chia cho 0, nhưng bắt lỗi rồi bỏ qua nên nơi gọi không biết có chuyện gì; không tái hiện và không quyết định kết quả cho danh sách rỗng."
+    },
+    "4": {
+      "answer": "Em gọi hàm với danh sách rỗng để thấy lại lỗi, rồi đọc stack trace: lỗi nằm ở phép chia tổng cho độ dài, mà độ dài bằng 0. Em kiểm tra danh sách rỗng ở đầu hàm, và theo yêu cầu thì trả về giá trị rỗng hoặc báo lỗi rõ ràng, chứ không tự ý trả 0 vì 0 cũng là một giá trị trung bình có nghĩa. Sau đó em thêm test cho danh sách rỗng và danh sách một phần tử.",
+      "why": "Tái hiện, tìm đúng gốc, xử lý có lý do và có kiểm thử biên, nhưng không xem các nơi đang gọi hàm có xử lý được kết quả mới hay không."
+    }
+  },
+  "provenance": "written 2026-12-23 with AI assistance (Claude); not yet scored by another model (scripts/draft_rubrics.py --calibrate)"
+}

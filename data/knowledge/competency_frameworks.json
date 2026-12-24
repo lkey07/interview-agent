@@ -1,17 +1,5 @@
 {
   "version": "uc02-v2",
-  "source": "private/catalog/catalog_frameworks.json",
-  "roles": {
-    "AI Engineer": 13,
-    "Backend Engineer": 14,
-    "Data Engineer": 11,
-    "Data Science": 4,
-    "DevOps Engineer": 10,
-    "Frontend Engineer": 10,
-    "Fullstack Engineer": 10,
-    "QA Engineer": 10,
-    "Software Engineer": 4
-  },
   "competencies": [
     {
       "competency_id": "AEI-DATA",
@@ -210,23 +198,56 @@
       "competency_id": "FEI-WEB",
       "role": "Frontend Engineer",
       "level": "intern",
-      "title": "Web fundamentals",
+      "title": "Nền tảng web",
       "titles": {
         "vi": "Nền tảng web",
         "en": "Web fundamentals"
       },
-      "description": "Explain browser behavior, HTML, CSS, JavaScript and basic accessibility."
+      "description": "Giải thích trình duyệt làm gì với HTML, script và biểu mẫu, nơi lưu dữ liệu ở client, HTML ngữ nghĩa và khả năng truy cập cơ bản."
+    },
+    {
+      "competency_id": "FEI-CSS",
+      "role": "Frontend Engineer",
+      "level": "intern",
+      "title": "CSS và bố cục đáp ứng",
+      "titles": {
+        "vi": "CSS và bố cục đáp ứng",
+        "en": "CSS and responsive layout"
+      },
+      "description": "Giải thích box model, vị trí, độ ưu tiên, stacking context, Flexbox và Grid, đơn vị đo, và tìm nguyên nhân bố cục vỡ trên màn hình nhỏ."
+    },
+    {
+      "competency_id": "FEI-JS",
+      "role": "Frontend Engineer",
+      "level": "intern",
+      "title": "JavaScript cơ bản",
+      "titles": {
+        "vi": "JavaScript cơ bản",
+        "en": "JavaScript basics"
+      },
+      "description": "Giải thích biến, closure, `this`, sự kiện DOM, event loop, Promise và state trong React, rồi dự đoán đúng đoạn mã ngắn chạy ra sao."
+    },
+    {
+      "competency_id": "DEJ-SQL",
+      "role": "Data Engineer",
+      "level": "junior",
+      "title": "SQL phân tích",
+      "titles": {
+        "vi": "SQL phân tích",
+        "en": "Analytical SQL"
+      },
+      "description": "Viết truy vấn phân tích: lọc và gom nhóm, CTE, window function, loại bản ghi trùng, tính trượt theo thời gian và chia phiên."
     },
     {
       "competency_id": "DEJ-WAREHOUSE",
       "role": "Data Engineer",
       "level": "junior",
-      "title": "SQL and analytical storage",
+      "title": "Kho dữ liệu và lưu trữ",
       "titles": {
-        "vi": "SQL và lưu trữ phân tích",
-        "en": "SQL and analytical storage"
+        "vi": "Kho dữ liệu và lưu trữ",
+        "en": "Data warehouse and storage"
       },
-      "description": "Explain analytical SQL, warehouse modeling, columnar formats and partitioning."
+      "description": "Mô hình hóa kho dữ liệu (fact, dimension, grain, SCD), lưu trữ theo cột, phân vùng và tệp trong data lake để truy vấn phân tích nhanh và đúng."
     },
     {
       "competency_id": "DEJ-PIPE",
@@ -243,56 +264,166 @@
       "competency_id": "DOJ-INFRA",
       "role": "DevOps Engineer",
       "level": "junior",
-      "title": "Infrastructure fundamentals",
+      "title": "Hạ tầng dưới dạng mã và đám mây",
       "titles": {
-        "vi": "Nền tảng hạ tầng",
-        "en": "Infrastructure fundamentals"
+        "vi": "Hạ tầng dưới dạng mã và đám mây",
+        "en": "Infrastructure as code and cloud"
       },
-      "description": "Explain containers, delivery, Linux administration, infrastructure as code and networking."
+      "description": "Quản lý hạ tầng bằng mã (Terraform, Ansible), trạng thái và drift, và mạng đám mây cơ bản: VPC, subnet, CIDR, NAT và security group."
+    },
+    {
+      "competency_id": "DOJ-CONTAINERS",
+      "role": "DevOps Engineer",
+      "level": "junior",
+      "title": "Container và CI/CD",
+      "titles": {
+        "vi": "Container và CI/CD",
+        "en": "Containers and CI/CD"
+      },
+      "description": "Giải thích container hoạt động thế nào, viết và chạy image với Docker và Compose, và đưa bản build qua CI/CD bằng các cách triển khai ít gián đoạn."
+    },
+    {
+      "competency_id": "DOJ-NETWORK",
+      "role": "DevOps Engineer",
+      "level": "junior",
+      "title": "Linux và mạng",
+      "titles": {
+        "vi": "Linux và mạng",
+        "en": "Linux and networking"
+      },
+      "description": "Dùng quyền, tiến trình và đĩa trên Linux, giải thích TCP, DNS, TLS, reverse proxy, cân bằng tải, và lần theo lỗi kết nối từng bước."
     },
     {
       "competency_id": "QAI-TEST",
       "role": "QA Engineer",
       "level": "intern",
-      "title": "Testing fundamentals",
+      "title": "Kiến thức nền về kiểm thử",
       "titles": {
-        "vi": "Nền tảng kiểm thử",
+        "vi": "Kiến thức nền về kiểm thử",
         "en": "Testing fundamentals"
       },
-      "description": "Explain test design, execution, test modes and defect tracking."
+      "description": "Phân biệt các loại kiểm thử (hộp đen và hộp trắng, thủ công và tự động, smoke, sanity, hồi quy, chức năng và phi chức năng, tĩnh và động) và biết dùng mỗi loại lúc nào."
+    },
+    {
+      "competency_id": "QAI-DESIGN",
+      "role": "QA Engineer",
+      "level": "intern",
+      "title": "Thiết kế ca kiểm thử",
+      "titles": {
+        "vi": "Thiết kế ca kiểm thử",
+        "en": "Test case design"
+      },
+      "description": "Viết ca kiểm thử rõ ràng, chọn dữ liệu bằng phân vùng tương đương và giá trị biên, lập kế hoạch trong thời gian có hạn và lần theo yêu cầu."
+    },
+    {
+      "competency_id": "QAI-DEFECT",
+      "role": "QA Engineer",
+      "level": "intern",
+      "title": "Ghi nhận và theo dõi lỗi",
+      "titles": {
+        "vi": "Ghi nhận và theo dõi lỗi",
+        "en": "Defect reporting and tracking"
+      },
+      "description": "Viết báo cáo lỗi để người khác tái hiện được, phân biệt mức nghiêm trọng với độ ưu tiên, theo dõi vòng đời của lỗi và xử lý lỗi chập chờn hay lỗi không tái hiện được."
     },
     {
       "competency_id": "FSJ-DESIGN",
       "role": "Fullstack Engineer",
       "level": "junior",
-      "title": "Application design",
+      "title": "Thiết kế ứng dụng",
       "titles": {
         "vi": "Thiết kế ứng dụng",
         "en": "Application design"
       },
-      "description": "Explain separation of responsibilities and object-oriented design principles."
+      "description": "Tách trách nhiệm giữa các lớp và module, dùng đóng gói, kết hợp, interface và các nguyên tắc SOLID đúng mức, và tái cấu trúc mã ôm quá nhiều việc."
+    },
+    {
+      "competency_id": "FSJ-WEB",
+      "role": "Fullstack Engineer",
+      "level": "junior",
+      "title": "Giao diện và kết nối API",
+      "titles": {
+        "vi": "Giao diện và kết nối API",
+        "en": "Frontend and API integration"
+      },
+      "description": "Nối giao diện với API: tách phần lấy dữ liệu khỏi phần hiển thị, chia việc kiểm tra dữ liệu giữa hai phía, giữ kiểu dữ liệu khớp nhau và xử lý phiên hết hạn."
+    },
+    {
+      "competency_id": "FSJ-DATA",
+      "role": "Fullstack Engineer",
+      "level": "junior",
+      "title": "API và cơ sở dữ liệu",
+      "titles": {
+        "vi": "API và cơ sở dữ liệu",
+        "en": "API and database"
+      },
+      "description": "Nối API với cơ sở dữ liệu: giao dịch, truy vấn N+1, phân trang, migration, tách thực thể khỏi phản hồi, và giữ quy tắc nghiệp vụ như chuyển trạng thái ở một chỗ."
     },
     {
       "competency_id": "SEI-FUND",
       "role": "Software Engineer",
       "level": "intern",
-      "title": "Lập trình và gỡ lỗi cơ bản",
+      "title": "Lập trình cơ bản",
       "titles": {
-        "vi": "Lập trình và gỡ lỗi cơ bản",
-        "en": "Basic programming and debugging"
+        "vi": "Lập trình cơ bản",
+        "en": "Programming basics"
       },
-      "description": "Giải thích cấu trúc dữ liệu cơ bản, dự đoán hành vi của đoạn mã ngắn và tái hiện lỗi bằng đầu vào tối thiểu."
+      "description": "Dự đoán hành vi của đoạn mã ngắn: đệ quy, giới hạn vòng lặp, sao chép và tham chiếu, so sánh số thực, chi phí nối chuỗi và lỗi khi hai luồng cùng ghi một biến."
+    },
+    {
+      "competency_id": "SEI-ALGO",
+      "role": "Software Engineer",
+      "level": "intern",
+      "title": "Cấu trúc dữ liệu và giải thuật cơ bản",
+      "titles": {
+        "vi": "Cấu trúc dữ liệu và giải thuật cơ bản",
+        "en": "Basic data structures and algorithms"
+      },
+      "description": "Chọn cấu trúc dữ liệu theo thao tác cần làm (mảng, tập hợp, hash map, stack, queue, heap) và giải thích các giải thuật cơ bản: tìm kiếm nhị phân, sắp xếp ổn định, duyệt cây và đồ thị."
+    },
+    {
+      "competency_id": "SEI-DEBUG",
+      "role": "Software Engineer",
+      "level": "intern",
+      "title": "Gỡ lỗi và kiểm thử",
+      "titles": {
+        "vi": "Gỡ lỗi và kiểm thử",
+        "en": "Debugging and testing"
+      },
+      "description": "Đọc stack trace, thu nhỏ đầu vào để tái hiện lỗi, tìm thay đổi gây lỗi và viết kiểm thử cho trường hợp biên."
     },
     {
       "competency_id": "SEJ-FEATURE",
       "role": "Software Engineer",
       "level": "junior",
-      "title": "Thiết kế và kiểm thử tính năng",
+      "title": "Thiết kế tính năng và hợp đồng API",
       "titles": {
-        "vi": "Thiết kế và kiểm thử tính năng",
-        "en": "Feature design and testing"
+        "vi": "Thiết kế tính năng và hợp đồng API",
+        "en": "Feature design and API contracts"
       },
-      "description": "Xây dựng tính năng có hợp đồng đầu vào rõ, xử lý lỗi dự đoán được và kiểm thử hành vi quan trọng."
+      "description": "Thiết kế tính năng có hợp đồng API rõ: kiểm tra đầu vào, mã lỗi, phân trang, tách model nội bộ khỏi phản hồi và thay đổi API mà không làm hỏng client cũ."
+    },
+    {
+      "competency_id": "SEJ-TEST",
+      "role": "Software Engineer",
+      "level": "junior",
+      "title": "Kiểm thử và bảo trì mã nguồn",
+      "titles": {
+        "vi": "Kiểm thử và bảo trì mã nguồn",
+        "en": "Testing and maintaining code"
+      },
+      "description": "Chọn loại kiểm thử cho từng phần của tính năng, viết test ổn định không phụ thuộc đồng hồ hay độ trễ, tái cấu trúc mã khó kiểm thử, ghi log và phát hành sau feature flag an toàn."
+    },
+    {
+      "competency_id": "SEJ-DATA",
+      "role": "Software Engineer",
+      "level": "junior",
+      "title": "Dữ liệu và xử lý đồng thời",
+      "titles": {
+        "vi": "Dữ liệu và xử lý đồng thời",
+        "en": "Data and concurrency"
+      },
+      "description": "Giữ dữ liệu đúng khi nhiều request chạy cùng lúc: giao dịch, khóa, thao tác lặp lại không gây hại, chỉ mục, cache và truy vấn N+1."
     },
     {
       "competency_id": "SEM-RELIABILITY",
@@ -303,62 +434,194 @@
         "vi": "Độ tin cậy của dịch vụ",
         "en": "Service reliability"
       },
-      "description": "Thiết kế thay đổi có thể vận hành, phân tích lỗi giữa các thành phần và chọn cơ chế giảm rủi ro dựa trên số liệu."
+      "description": "Giữ dịch vụ chạy được khi phần phụ thuộc chậm hoặc lỗi và khi tải tăng vọt: timeout, thử lại, circuit breaker, cô lập tài nguyên, bỏ tải, SLO và load test."
+    },
+    {
+      "competency_id": "SEM-OBSERVE",
+      "role": "Software Engineer",
+      "level": "middle",
+      "title": "Quan sát và xử lý sự cố",
+      "titles": {
+        "vi": "Quan sát và xử lý sự cố",
+        "en": "Observability and incident response"
+      },
+      "description": "Tìm nguyên nhân sự cố bằng metric, log và trace, thiết kế cảnh báo theo điều người dùng cảm nhận và theo dõi khi triển khai canary."
+    },
+    {
+      "competency_id": "SEM-DATA",
+      "role": "Software Engineer",
+      "level": "middle",
+      "title": "Dữ liệu, hàng đợi và thay đổi lược đồ",
+      "titles": {
+        "vi": "Dữ liệu, hàng đợi và thay đổi lược đồ",
+        "en": "Data, queues and schema changes"
+      },
+      "description": "Giữ dữ liệu đúng khi hệ thống đang chạy: đổi lược đồ không gián đoạn, hàng đợi giao ít nhất một lần, backpressure, outbox và cache không bị cũ hay bị dồn tải."
     },
     {
       "competency_id": "SES-ARCH",
       "role": "Software Engineer",
       "level": "senior",
-      "title": "Kiến trúc và quyết định kỹ thuật",
+      "title": "Ranh giới và kiểu kiến trúc",
       "titles": {
-        "vi": "Kiến trúc và quyết định kỹ thuật",
-        "en": "Architecture and technical decisions"
+        "vi": "Ranh giới và kiểu kiến trúc",
+        "en": "Boundaries and architecture styles"
       },
-      "description": "Dẫn dắt quyết định kiến trúc theo ràng buộc kinh doanh, xác định điểm đánh đổi và thiết kế chuyển đổi có thể đảo ngược."
+      "description": "Chọn ranh giới giữa các phần của hệ thống và kiểu kiến trúc (monolith có module, microservice, sự kiện, CQRS, nhiều khách thuê, nhiều vùng) theo ràng buộc về đội ngũ, dữ liệu và vận hành."
+    },
+    {
+      "competency_id": "SES-CHANGE",
+      "role": "Software Engineer",
+      "level": "senior",
+      "title": "Chuyển đổi và vận hành an toàn",
+      "titles": {
+        "vi": "Chuyển đổi và vận hành an toàn",
+        "en": "Safe migration and operation"
+      },
+      "description": "Thay một phần quan trọng của hệ thống đang chạy mà không mất dữ liệu hay gián đoạn: chuyển dần, chạy song song để so kết quả, tiêu chí quay lui, ngừng API cũ và chế độ giảm cấp."
+    },
+    {
+      "competency_id": "SES-DECIDE",
+      "role": "Software Engineer",
+      "level": "senior",
+      "title": "Quyết định kỹ thuật và dẫn dắt",
+      "titles": {
+        "vi": "Quyết định kỹ thuật và dẫn dắt",
+        "en": "Technical decisions and leadership"
+      },
+      "description": "Ra quyết định kỹ thuật cùng bên sản phẩm và các đội: ghi lại lý do và phương án bị loại, chọn tự xây hay mua, trình bày nợ kỹ thuật và chi phí theo tác động kinh doanh."
     },
     {
       "competency_id": "DSI-EXPLORE",
       "role": "Data Science",
       "level": "intern",
-      "title": "Khám phá và diễn giải dữ liệu",
+      "title": "Khám phá và trực quan hóa dữ liệu",
       "titles": {
-        "vi": "Khám phá và diễn giải dữ liệu",
-        "en": "Data exploration and interpretation"
+        "vi": "Khám phá và trực quan hóa dữ liệu",
+        "en": "Data exploration and visualization"
       },
-      "description": "Kiểm tra dữ liệu thiếu, chọn thống kê mô tả và giải thích giới hạn của kết luận từ một tập dữ liệu."
+      "description": "Chọn biểu đồ hợp với kiểu biến, đọc phân phối và nhận ra các bẫy khi diễn giải: biến gây nhiễu, nghịch lý Simpson, thiên lệch sống sót và dữ liệu bị cắt."
+    },
+    {
+      "competency_id": "DSI-STATS",
+      "role": "Data Science",
+      "level": "intern",
+      "title": "Thống kê cơ bản",
+      "titles": {
+        "vi": "Thống kê cơ bản",
+        "en": "Basic statistics"
+      },
+      "description": "Chọn thống kê mô tả phù hợp (trung bình, trung vị, IQR), hiểu tương quan, lấy mẫu và độ không chắc chắn của ước lượng."
+    },
+    {
+      "competency_id": "DSI-QUALITY",
+      "role": "Data Science",
+      "level": "intern",
+      "title": "Chất lượng dữ liệu và SQL",
+      "titles": {
+        "vi": "Chất lượng dữ liệu và SQL",
+        "en": "Data quality and SQL"
+      },
+      "description": "Kiểm tra dữ liệu thiếu, trùng và bất thường trước khi phân tích, chọn phép join đúng mức chi tiết và đối chiếu định nghĩa của số liệu."
     },
     {
       "competency_id": "DSJ-VALIDATE",
       "role": "Data Science",
       "level": "junior",
-      "title": "Xây dựng và đánh giá mô hình",
+      "title": "Chia dữ liệu và kiểm chứng",
       "titles": {
-        "vi": "Xây dựng và đánh giá mô hình",
-        "en": "Building and evaluating models"
+        "vi": "Chia dữ liệu và kiểm chứng",
+        "en": "Data splits and validation"
       },
-      "description": "Thiết lập baseline, chia tập hợp lý và chọn chỉ số theo chi phí sai lầm của bài toán dự đoán."
+      "description": "Chia tập huấn luyện, validation và test giống cách mô hình sẽ được dùng, tránh rò rỉ dữ liệu, dùng kiểm định chéo và backtest đúng chỗ."
+    },
+    {
+      "competency_id": "DSJ-METRICS",
+      "role": "Data Science",
+      "level": "junior",
+      "title": "Chọn chỉ số và phân tích lỗi",
+      "titles": {
+        "vi": "Chọn chỉ số và phân tích lỗi",
+        "en": "Metrics and error analysis"
+      },
+      "description": "Chọn chỉ số theo chi phí của từng loại sai, hiểu precision, recall, ROC-AUC, PR-AUC, MAE, RMSE và hiệu chỉnh xác suất, rồi phân tích lỗi theo nhóm."
+    },
+    {
+      "competency_id": "DSJ-MODEL",
+      "role": "Data Science",
+      "level": "junior",
+      "title": "Baseline, đặc trưng và mô hình",
+      "titles": {
+        "vi": "Baseline, đặc trưng và mô hình",
+        "en": "Baselines, features and models"
+      },
+      "description": "Bắt đầu từ baseline, tạo đặc trưng từ dữ liệu thô, chọn giữa mô hình tuyến tính và cây, xử lý overfitting và giải thích dự đoán cho người khác."
     },
     {
       "competency_id": "DSM-EXPERIMENT",
       "role": "Data Science",
       "level": "middle",
-      "title": "Thiết kế và phân tích thực nghiệm",
+      "title": "Thiết kế thí nghiệm",
       "titles": {
-        "vi": "Thiết kế và phân tích thực nghiệm",
-        "en": "Experiment design and analysis"
+        "vi": "Thiết kế thí nghiệm",
+        "en": "Experiment design"
       },
-      "description": "Chuyển câu hỏi kinh doanh thành giả thuyết, thiết kế thí nghiệm và kiểm tra sai lệch trước khi diễn giải kết quả."
+      "description": "Chuyển câu hỏi kinh doanh thành giả thuyết, chọn đơn vị phân nhóm, chỉ số chính, chỉ số bảo vệ và cỡ mẫu, thiết kế khi các nhóm ảnh hưởng lẫn nhau hoặc khi cần đo tác động dài hạn."
+    },
+    {
+      "competency_id": "DSM-ANALYSIS",
+      "role": "Data Science",
+      "level": "middle",
+      "title": "Phân tích kết quả và suy luận nhân quả",
+      "titles": {
+        "vi": "Phân tích kết quả và suy luận nhân quả",
+        "en": "Result analysis and causal inference"
+      },
+      "description": "Kiểm tra thí nghiệm trước khi tin kết quả, xử lý dừng sớm, nhiều so sánh, chỉ số dạng tỷ số và phương sai, đánh giá tác động khi không thể phân nhóm ngẫu nhiên."
+    },
+    {
+      "competency_id": "DSM-MODEL",
+      "role": "Data Science",
+      "level": "middle",
+      "title": "Mô hình trong sản phẩm",
+      "titles": {
+        "vi": "Mô hình trong sản phẩm",
+        "en": "Models in the product"
+      },
+      "description": "Biến vấn đề kinh doanh thành bài toán dự đoán có hành động đi kèm, chọn ngưỡng, kiểm tra phiên bản mới trước khi mở rộng và theo dõi khi kết quả thật đến muộn."
     },
     {
       "competency_id": "DSS-DECISION",
       "role": "Data Science",
       "level": "senior",
-      "title": "Chiến lược và quyết định dựa trên dữ liệu",
+      "title": "Ưu tiên và giá trị kinh doanh",
       "titles": {
-        "vi": "Chiến lược và quyết định dựa trên dữ liệu",
-        "en": "Data-driven strategy and decisions"
+        "vi": "Ưu tiên và giá trị kinh doanh",
+        "en": "Priorities and business value"
       },
-      "description": "Ưu tiên bài toán theo tác động, thiết kế đánh giá đáng tin cậy và xác định khi nào triển khai, xem xét lại hoặc dừng giải pháp."
+      "description": "Chọn bài toán đáng làm, quyết định khi nào cần mô hình, tự xây hay mua, đơn giản hóa hoặc dừng, và thống nhất định nghĩa số liệu giữa các bên."
+    },
+    {
+      "competency_id": "DSS-MEASURE",
+      "role": "Data Science",
+      "level": "senior",
+      "title": "Đo tác động",
+      "titles": {
+        "vi": "Đo tác động",
+        "en": "Measuring impact"
+      },
+      "description": "Đo tác động thật của mô hình hoặc chính sách: chỉ số gắn với quyết định, nhóm giữ lại, thiết kế khi không thể phân nhóm ngẫu nhiên, đánh giá từ log cũ và chỉ số đối trọng."
+    },
+    {
+      "competency_id": "DSS-OPERATE",
+      "role": "Data Science",
+      "level": "senior",
+      "title": "Vận hành và quản trị mô hình",
+      "titles": {
+        "vi": "Vận hành và quản trị mô hình",
+        "en": "Model operation and governance"
+      },
+      "description": "Giữ mô hình đúng và an toàn sau triển khai: phân biệt các loại drift, lịch huấn luyện lại, vòng phản hồi làm mất nhãn, công bằng, nút dừng và phương án dự phòng."
     },
     {
       "competency_id": "BEI-HTTP",

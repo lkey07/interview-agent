@@ -1,0 +1,31 @@
+{
+  "competency_id": "SEJ-TEST",
+  "role": "Software Engineer",
+  "level": "junior",
+  "title": "Kiểm thử và bảo trì mã nguồn",
+  "description": "Chọn loại kiểm thử cho từng phần của tính năng, viết test ổn định không phụ thuộc đồng hồ hay độ trễ, tái cấu trúc mã khó kiểm thử, ghi log và phát hành sau feature flag an toàn.",
+  "language": "vi",
+  "rubric_version": "kb-rubric-v2",
+  "levels": {
+    "1": "Không nói được cần kiểm thử gì, hoặc chỉ chạy thử bằng tay một lần.",
+    "2": "Có viết test nhưng test không bảo vệ hành vi cần giữ: mock hết mọi thứ, chờ bằng `sleep`, hoặc chỉ kiểm tra mã chạy mà không kiểm tra kết quả.",
+    "3": "Chọn đúng unit test hay integration test cho trường hợp chính và kiểm tra được kết quả, nhưng bỏ sót trường hợp biên hoặc nguyên nhân làm test chập chờn.",
+    "4": "Kiểm thử đúng tầng, điều khiển được thời gian và tác vụ nền trong test, giữ hành vi cũ bằng test trước khi tái cấu trúc, và log đủ để lần lại lỗi mà không lộ dữ liệu nhạy cảm.",
+    "5": "Như mức 4, và còn nêu giới hạn của từng loại test (mock lệch với dịch vụ thật nên cần contract test), chi phí bảo trì, hoặc cách gỡ feature flag và quay lui khi có sự cố."
+  },
+  "examples": {
+    "question": {
+      "question_id": "SEJ-FEATURE-EN-021-VI",
+      "text": "Tính năng của bạn chạy một tác vụ nền bất đồng bộ, và test đang dùng `sleep(2)` trước khi kiểm tra cơ sở dữ liệu, khiến CI chập chờn. Bạn làm test nhanh và ổn định thế nào?"
+    },
+    "2": {
+      "answer": "Test chập chờn là do tác vụ nền đôi khi chạy lâu hơn 2 giây, nên lúc kiểm tra thì chưa có dữ liệu. Em sẽ tăng lên `sleep(10)` cho chắc, như vậy CI sẽ không lỗi nữa.",
+      "why": "Hiểu đúng vì sao test lỗi, nhưng chỉ chờ lâu hơn: test chậm đi và vẫn có thể lỗi khi máy CI bận."
+    },
+    "4": {
+      "answer": "Vấn đề là test đoán thời gian thay vì chờ đúng điều kiện. Với phần lớn test, em gọi thẳng hàm xử lý của tác vụ nền để nó chạy đồng bộ rồi kiểm tra cơ sở dữ liệu. Với một test đi qua hàng đợi thật, em kiểm tra lặp lại mỗi vài chục mili giây cho tới khi thấy bản ghi, có thời hạn tối đa, hết hạn thì báo lỗi kèm trạng thái hiện tại.",
+      "why": "Bỏ được việc đoán thời gian, tách phần xử lý khỏi phần chạy nền và có thời hạn rõ, nhưng không nêu giới hạn: chạy đồng bộ sẽ không bắt được lỗi về thứ tự hay xử lý trùng."
+    }
+  },
+  "provenance": "written 2026-12-23 with AI assistance (Claude); not yet scored by another model (scripts/draft_rubrics.py --calibrate)"
+}

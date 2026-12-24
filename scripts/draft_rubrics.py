@@ -32,10 +32,14 @@ from difflib import SequenceMatcher
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "backend" / "src"))
+
+from interview_app.features.knowledge.catalog import read_bank  # noqa: E402
+
 KNOWLEDGE = ROOT / "data" / "knowledge"
 OUT = KNOWLEDGE / "rubrics"
 GOLD = ROOT / "evals" / "uc06" / "data" / "scored_answers.json"
-VERSION = "kb-rubric-v1"
+VERSION = "kb-rubric-v2"
 # Legacy ids of the gold set mapped to catalog competencies.
 ALIASES = {"DATABASE": "BEJ-DATA", "BACKEND_API": "BEJ-API", "QUALITY": "BEJ-QUALITY",
            "SYSTEM_DESIGN": "BEJ-SYSTEM", "VERSION_CONTROL": "BEJ-GIT"}
@@ -111,9 +115,13 @@ def competencies() -> list[dict]:
     return data["competencies"]
 
 
+def bank() -> list[dict]:
+    return read_bank(KNOWLEDGE / "question_bank.json")[1]
+
+
 def gold() -> dict:
     data = json.loads(GOLD.read_text(encoding="utf-8"))
-    return {"question_ids": {item["question_id"] for item in data["items"]},
+    return {"question_ids": {item["question_id"] + end for item in data["items"] for end in ("", "-VI")},
             "answers": [item["answer"] for item in data["items"]]}
 
 
@@ -232,7 +240,7 @@ def check() -> int:
     found = {path.stem for path in OUT.glob("*.json") if path.name != "index.json"}
     problems = [f"missing rubric {cid}" for cid in sorted(expected - found)]
     problems += [f"unknown rubric {cid}" for cid in sorted(found - expected)]
-    reference = gold()
+    reference, questions = gold(), {q["question_id"]: q for q in bank()}
     worst = 0.0
     for path in sorted(OUT.glob("*.json")):
         if path.name == "index.json":
@@ -244,6 +252,9 @@ def check() -> int:
         qid = rubric["examples"]["question"]["question_id"]
         if qid in reference["question_ids"]:
             problems.append(f"{cid}: example question {qid} is a gold question")
+        example = questions.get(qid, {})
+        if qid and (example.get("competency_id"), example.get("text")) != (cid, rubric["examples"]["question"]["text"]):
+            problems.append(f"{cid}: example question {qid} is not in the bank, or changed, or belongs to another topic")
         for level in ("2", "4"):
             answer = rubric["examples"][level]["answer"]
             if not answer:
@@ -391,7 +402,7 @@ def main() -> int:
                                 "gemini-3.5-flash-lite")
         return calibrate(client, [m.strip() for m in models.split(",") if m.strip()])
     model = os.environ.get("RUBRIC_DRAFT_MODEL", "gemini-3.5-flash")
-    questions = json.loads((KNOWLEDGE / "question_bank.json").read_text(encoding="utf-8"))["questions"]
+    questions = bank()
     banned = gold()["question_ids"]
     items = competencies()
     OUT.mkdir(parents=True, exist_ok=True)

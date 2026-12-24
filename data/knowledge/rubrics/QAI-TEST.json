@@ -2,30 +2,30 @@
   "competency_id": "QAI-TEST",
   "role": "QA Engineer",
   "level": "intern",
-  "title": "Testing fundamentals",
-  "description": "Explain test design, execution, test modes and defect tracking.",
-  "language": "en",
-  "rubric_version": "kb-rubric-v1",
+  "title": "Kiến thức nền về kiểm thử",
+  "description": "Phân biệt các loại kiểm thử (hộp đen và hộp trắng, thủ công và tự động, smoke, sanity, hồi quy, chức năng và phi chức năng, tĩnh và động) và biết dùng mỗi loại lúc nào.",
+  "language": "vi",
+  "rubric_version": "kb-rubric-v2",
   "levels": {
-    "1": "The candidate cannot define basic testing concepts, fails to describe a test case, or provides incorrect information regarding defect tracking.",
-    "2": "The candidate shows a fragmented understanding of test design and execution but struggles to link defects to the testing process or lacks knowledge of basic testing terminology.",
-    "3": "The candidate explains test design and defect tracking with basic accuracy but misses details on test modes or the practical application of test execution.",
-    "4": "The candidate demonstrates a solid grasp of test design techniques, execution steps, and defect lifecycle management, providing clear examples for each.",
-    "5": "The candidate provides a comprehensive explanation of testing fundamentals, effectively discussing the trade-offs between different test modes and justifying their approach to defect tracking with clear verification logic."
+    "1": "Không phân biệt được các loại kiểm thử được hỏi.",
+    "2": "Nhớ tên nhưng lẫn mục đích của chúng, ví dụ coi kiểm thử hồi quy chỉ là chạy lại ca của lỗi vừa sửa.",
+    "3": "Phân biệt đúng và cho được ví dụ, nhưng chưa nói khi nào dùng loại nào hoặc vì sao.",
+    "4": "Phân biệt đúng, có ví dụ sát với một sản phẩm cụ thể và nói được loại nào chạy ở thời điểm nào để trả lời câu hỏi gì.",
+    "5": "Như mức 4, và còn nêu giới hạn của từng loại (kiểm thử tự động không thay được khám phá) và cách chọn phạm vi khi thời gian có hạn."
   },
   "examples": {
     "question": {
-      "question_id": "QAI-TEST-EN-002",
-      "text": "How does smoke testing differ from sanity testing, and when would you run each after receiving a new build?"
+      "question_id": "QAI-TEST-EN-012-VI",
+      "text": "Giải thích sự khác nhau giữa kiểm thử xác nhận (retest) và kiểm thử hồi quy sau khi một bản sửa lỗi được gộp."
     },
     "2": {
-      "answer": "Smoke testing is done when you first get a build to make sure the application actually opens and doesn't crash immediately. Sanity testing is basically the same thing but you do it after the developers fix a bug to make sure the fix worked. I usually run both of them right at the start of the testing cycle to save time.",
-      "why": "The candidate correctly identifies the purpose of smoke testing but incorrectly equates sanity testing to smoke testing and fails to distinguish their specific timing and depth."
+      "answer": "Kiểm thử xác nhận là chạy lại đúng ca đã tìm ra lỗi để xem lỗi hết chưa. Kiểm thử hồi quy thì em nghĩ cũng tương tự, chỉ là chạy lại ca đó nhiều lần hơn cho chắc.",
+      "why": "Đúng về kiểm thử xác nhận, nhưng hiểu sai kiểm thử hồi quy, vốn là kiểm tra những phần khác có bị bản sửa làm hỏng không."
     },
     "4": {
-      "answer": "Smoke testing is a broad, shallow check of the critical functionality to ensure the build is stable enough for further testing, and I run this as the entry gate for every new build. Sanity testing is a narrow, deep check performed after a specific bug fix to verify that the fix works as expected without breaking the immediate area. I perform sanity testing after the smoke test passes but before we begin full regression testing.",
-      "why": "The candidate accurately defines both terms and their timing but misses the level 5 requirement of discussing the trade-offs or the specific verification logic used to justify the testing approach."
+      "answer": "Kiểm thử xác nhận là chạy lại đúng các bước trong báo cáo lỗi trên bản build có bản sửa, để biết lỗi đó đã hết. Kiểm thử hồi quy là kiểm tra những phần vốn đang chạy đúng, nhất là phần gần chỗ vừa sửa, xem có bị hỏng theo không. Em làm xác nhận trước, đạt rồi mới chạy hồi quy. Ví dụ sửa lỗi mã giảm giá thì em thử lại mã đó, rồi thử tổng tiền, phí vận chuyển và đặt hàng không có mã.",
+      "why": "Phân biệt đúng, có thứ tự và ví dụ cụ thể, nhưng không nói cách chọn phạm vi hồi quy khi ít thời gian hay phần nào nên tự động hóa."
     }
   },
-  "provenance": "drafted with gemini-3.1-flash-lite (scripts/draft_rubrics.py); reviewed 2026-12-13 with AI assistance (Claude) at the team's request"
+  "provenance": "written 2026-12-23 with AI assistance (Claude); not yet scored by another model (scripts/draft_rubrics.py --calibrate)"
 }

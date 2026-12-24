@@ -2,30 +2,30 @@
   "competency_id": "SEI-FUND",
   "role": "Software Engineer",
   "level": "intern",
-  "title": "Lập trình và gỡ lỗi cơ bản",
-  "description": "Giải thích cấu trúc dữ liệu cơ bản, dự đoán hành vi của đoạn mã ngắn và tái hiện lỗi bằng đầu vào tối thiểu.",
+  "title": "Lập trình cơ bản",
+  "description": "Dự đoán hành vi của đoạn mã ngắn: đệ quy, giới hạn vòng lặp, sao chép và tham chiếu, so sánh số thực, chi phí nối chuỗi và lỗi khi hai luồng cùng ghi một biến.",
   "language": "vi",
-  "rubric_version": "kb-rubric-v1",
+  "rubric_version": "kb-rubric-v2",
   "levels": {
-    "1": "Ứng viên không giải thích được các cấu trúc dữ liệu cơ bản, không dự đoán được hành vi của đoạn mã và không thể xác định được nguyên nhân gây lỗi.",
-    "2": "Ứng viên có hiểu biết rời rạc về cấu trúc dữ liệu, thường dự đoán sai hành vi của mã và gặp khó khăn lớn trong việc cô lập lỗi với đầu vào tối thiểu.",
-    "3": "Ứng viên nắm được các cấu trúc dữ liệu cơ bản, dự đoán đúng hành vi của đoạn mã đơn giản và có thể tái hiện lỗi nhưng còn thiếu sự hệ thống trong việc xác định nguyên nhân.",
-    "4": "Ứng viên giải thích rõ ràng cấu trúc dữ liệu, dự đoán chính xác hành vi của đoạn mã và sử dụng phương pháp logic để tái hiện lỗi với đầu vào tối thiểu.",
-    "5": "Ứng viên phân tích sâu sắc cấu trúc dữ liệu, dự đoán chính xác hành vi của các đoạn mã phức tạp và thực hiện quy trình gỡ lỗi bài bản, có khả năng giải thích các đánh đổi hiệu năng cơ bản."
+    "1": "Đoán sai đoạn mã ngắn làm gì, hoặc không phân biệt được biến với đối tượng mà biến đó trỏ tới.",
+    "2": "Nói đúng kết quả ở trường hợp đơn giản nhưng giải thích sai lý do, ví dụ cho rằng sao chép nông tạo ra bản sao độc lập hoàn toàn, hay `==` luôn dùng được với số thực.",
+    "3": "Nói đúng chuyện gì xảy ra (đệ quy không dừng làm tràn stack, hai biến cùng trỏ tới một danh sách, số thực bị làm tròn) nhưng chưa nêu cơ chế hoặc cách sửa.",
+    "4": "Giải thích đúng cơ chế và nêu được cách sửa: điều kiện dừng, duyệt ngược khi xóa, sao chép sâu, so sánh với sai số cho phép, gom chuỗi rồi nối một lần, khóa khi ghi chung.",
+    "5": "Như mức 4, và còn chỉ ra đầu vào nhỏ nhất làm lộ lỗi hoặc cái giá của cách sửa, ví dụ sao chép sâu tốn bộ nhớ, khóa làm chậm."
   },
   "examples": {
     "question": {
-      "question_id": "SEI-FUND-001-VI",
-      "text": "Khi nào bạn sẽ dùng tập hợp thay cho danh sách để kiểm tra một phần tử đã xuất hiện chưa?"
+      "question_id": "SEI-FUND-EN-009-VI",
+      "text": "Vì sao sao chép nông (shallow copy) một danh sách lồng nhau vẫn có thể làm thay đổi cấu trúc gốc, và khi nào cần sao chép sâu?"
     },
     "2": {
-      "answer": "Tôi nghĩ là mình nên dùng tập hợp khi muốn lưu trữ các phần tử không bị trùng lặp. Danh sách thì có thể chứa các phần tử giống nhau, nên nếu dùng tập hợp thì sẽ tiện hơn trong việc quản lý dữ liệu duy nhất.",
-      "why": "Ứng viên chỉ nêu được đặc điểm không trùng lặp của tập hợp mà bỏ qua hoàn toàn khía cạnh hiệu năng khi kiểm tra sự tồn tại của phần tử."
+      "answer": "Sao chép nông là tạo ra một danh sách mới, nên em thêm hay bớt phần tử ở bản sao thì danh sách gốc không bị gì. Vì vậy em nghĩ sửa bản sao là an toàn, kể cả các danh sách con bên trong. Sao chép sâu thì em chưa rõ khi nào cần.",
+      "why": "Nêu đúng rằng danh sách ngoài là bản mới, nhưng sai ở điểm chính: các danh sách con vẫn dùng chung, nên không giải thích được vì sao bản gốc bị đổi."
     },
     "4": {
-      "answer": "Tôi sẽ chọn tập hợp thay vì danh sách khi cần kiểm tra sự tồn tại của một phần tử nhiều lần trong tập dữ liệu lớn. Tập hợp sử dụng cấu trúc bảng băm nên việc tìm kiếm sẽ có độ phức tạp thời gian là O(1), trong khi danh sách phải duyệt qua từng phần tử với độ phức tạp O(n).",
-      "why": "Ứng viên giải thích chính xác lý do chọn tập hợp dựa trên hiệu năng nhưng chưa đề cập đến việc tập hợp không duy trì thứ tự phần tử như yêu cầu của thang điểm 5."
+      "answer": "Sao chép nông chỉ tạo danh sách ngoài mới, còn các phần tử bên trong vẫn là cùng những đối tượng cũ. Vì thế nếu em sửa một danh sách con qua bản sao, danh sách gốc cũng đổi theo vì cả hai cùng trỏ tới nó. Em cần sao chép sâu khi định sửa phần bên trong mà không muốn ảnh hưởng tới nơi đang giữ bản gốc.",
+      "why": "Giải thích đúng cơ chế dùng chung tham chiếu và nêu đúng lúc cần sao chép sâu, nhưng không nói tới cái giá về bộ nhớ và thời gian của sao chép sâu."
     }
   },
-  "provenance": "drafted with gemini-3.1-flash-lite (scripts/draft_rubrics.py); reviewed 2026-12-13 with AI assistance (Claude) at the team's request"
+  "provenance": "written 2026-12-23 with AI assistance (Claude); not yet scored by another model (scripts/draft_rubrics.py --calibrate)"
 }

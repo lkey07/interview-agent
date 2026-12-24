@@ -1,0 +1,31 @@
+{
+  "competency_id": "DOJ-NETWORK",
+  "role": "DevOps Engineer",
+  "level": "junior",
+  "title": "Linux và mạng",
+  "description": "Dùng quyền, tiến trình và đĩa trên Linux, giải thích TCP, DNS, TLS, reverse proxy, cân bằng tải, và lần theo lỗi kết nối từng bước.",
+  "language": "vi",
+  "rubric_version": "kb-rubric-v2",
+  "levels": {
+    "1": "Không giải thích được khái niệm mạng hay lệnh Linux được hỏi.",
+    "2": "Biết tên khái niệm nhưng giải thích sai vai trò, hoặc xử lý sự cố bằng cách khởi động lại hay mở hết quyền (`chmod 777`) mà không tìm nguyên nhân.",
+    "3": "Giải thích đúng ý chính và nêu được lệnh cần dùng, nhưng chưa nối các bước thành chuỗi từ triệu chứng tới nguyên nhân.",
+    "4": "Giải thích đúng cơ chế (DNS được cache theo TTL, TLS kết thúc ở proxy, tệp còn được tiến trình giữ), kiểm tra từng chặng theo thứ tự và sửa đúng chỗ.",
+    "5": "Như mức 4, và còn nêu đánh đổi của cách sửa và việc ngăn lặp lại: cảnh báo hạn chứng chỉ, giảm TTL trước khi chuyển, xoay vòng log, đưa việc dài sang xử lý nền."
+  },
+  "examples": {
+    "question": {
+      "question_id": "DOJ-INFRA-EN-014-VI",
+      "text": "Máy chủ Linux hết dung lượng, bạn xóa tệp log 20 GB bằng `rm`, nhưng `df -h` vẫn báo đầy 100%. Vì sao dung lượng chưa được trả lại, và bạn lấy lại an toàn thế nào?"
+    },
+    "2": {
+      "answer": "Em nghĩ `rm` chưa xóa hẳn mà chuyển vào thùng rác nên chưa có dung lượng. Em sẽ tìm tệp lớn khác bằng `du` rồi xóa thêm, hoặc khởi động lại máy cho chắc.",
+      "why": "Dùng `du` để tìm tệp lớn là đúng hướng, nhưng giải thích sai: `rm` không có thùng rác, dung lượng còn bị giữ vì một tiến trình vẫn mở tệp đó."
+    },
+    "4": {
+      "answer": "Dung lượng chưa trả lại vì tiến trình ghi log vẫn đang mở tệp: `rm` chỉ bỏ tên tệp, còn dữ liệu được giữ tới khi không ai mở nữa. Em chạy `lsof +L1` để tìm tiến trình đang giữ tệp đã xóa. Sau đó em cho dịch vụ mở lại log bằng reload, hoặc khởi động lại đúng dịch vụ đó lúc ít người dùng, rồi xem `df -h` đã giảm chưa. Lần sau với log đang ghi, em cắt về 0 bằng `truncate -s 0` thay vì xóa.",
+      "why": "Giải thích đúng cơ chế, tìm đúng tiến trình và lấy lại dung lượng an toàn, nhưng không nói cách ngăn lặp lại, như xoay vòng log bằng `logrotate` và cảnh báo đĩa đầy."
+    }
+  },
+  "provenance": "written 2026-12-23 with AI assistance (Claude); not yet scored by another model (scripts/draft_rubrics.py --calibrate)"
+}

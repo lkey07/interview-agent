@@ -312,12 +312,11 @@ def test_catalog_search_adds_the_focus_text_to_the_competency_query():
         KnowledgeCatalog,
     )
 
-    # The real catalog is private (issue #39), so the query wiring is checked on a synthetic one.
     catalog = KnowledgeCatalog("test-v1", [CatalogCompetency(
         competency_id="BEJ-API", level="junior", title="API design", description="Design and validate REST APIs.",
         role="Backend Engineer")], [CatalogQuestion(
             question_id=f"BEJ-API-{i}", competency_id="BEJ-API", level="junior", language="en",
-            text=f"Synthetic API question {i}.", bank_version="test-v1", origin_id=f"test-{i}",
+            text=f"Synthetic API question {i}.", bank_version="test-v1",
             role="Backend Engineer", difficulty="easy") for i in range(1, 5)])
 
     class _Store:

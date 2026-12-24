@@ -2,30 +2,30 @@
   "competency_id": "DEJ-WAREHOUSE",
   "role": "Data Engineer",
   "level": "junior",
-  "title": "SQL and analytical storage",
-  "description": "Explain analytical SQL, warehouse modeling, columnar formats and partitioning.",
-  "language": "en",
-  "rubric_version": "kb-rubric-v1",
+  "title": "Kho dữ liệu và lưu trữ",
+  "description": "Mô hình hóa kho dữ liệu (fact, dimension, grain, SCD), lưu trữ theo cột, phân vùng và tệp trong data lake để truy vấn phân tích nhanh và đúng.",
+  "language": "vi",
+  "rubric_version": "kb-rubric-v2",
   "levels": {
-    "1": "The candidate cannot explain basic SQL joins or the purpose of a data warehouse, showing no understanding of analytical storage concepts.",
-    "2": "The candidate demonstrates a basic understanding of SQL but struggles to differentiate between row-based and columnar storage or explain why partitioning is used.",
-    "3": "The candidate understands standard SQL and the basic concept of a star schema, though they provide incomplete explanations regarding the performance benefits of partitioning.",
-    "4": "The candidate correctly explains analytical SQL, star schema modeling, and the performance advantages of columnar formats and partitioning strategies.",
-    "5": "The candidate provides a comprehensive explanation of warehouse modeling and columnar storage, clearly articulating the trade-offs of different partitioning strategies and how to verify query performance."
+    "1": "Không phân biệt được hệ thống giao dịch với kho phân tích, hoặc bảng fact với dimension.",
+    "2": "Biết thuật ngữ nhưng áp dụng sai, ví dụ phân vùng theo mã người dùng có hàng triệu giá trị, hoặc trộn nhiều mức chi tiết trong một bảng fact.",
+    "3": "Giải thích đúng khái niệm và cho ví dụ, nhưng chưa nói nó ảnh hưởng thế nào tới lượng dữ liệu quét hay độ đúng của số liệu.",
+    "4": "Chọn grain trước khi chọn số liệu, giữ lịch sử bằng SCD Type 2 đúng cách, chọn cột phân vùng theo bộ lọc hay dùng, và giải thích vì sao lưu trữ theo cột quét ít hơn.",
+    "5": "Như mức 4, và còn nêu đánh đổi (bảng rộng so với star schema, chi phí phân vùng lại, nhiều tệp nhỏ) và cách kiểm chứng bằng kế hoạch truy vấn hoặc số byte đã quét."
   },
   "examples": {
     "question": {
-      "question_id": "Q_02003",
-      "text": "What is the difference between Row-oriented storage (e.g., CSV, Avro) and Columnar storage (e.g., Parquet, ORC)?"
+      "question_id": "DEJ-WAREHOUSE-EN-004-VI",
+      "text": "Người phân tích báo rằng một dashboard truy vấn bảng sự kiện 500 GB luôn quét toàn bộ bảng, kể cả khi chỉ lọc 7 ngày gần nhất. Sai lầm nào về phân vùng có thể gây ra việc này?"
     },
     "2": {
-      "answer": "Row-oriented storage is just a standard way to save files like CSVs, while columnar storage is a newer format used for big data. I think they both store data in the same way, but columnar formats are just faster because they are compressed more efficiently. I haven't really looked into how the disk I/O works differently for either one.",
-      "why": "The candidate fails to explain the fundamental difference in how data is physically arranged on disk, which is the core requirement for level 2."
+      "answer": "Bảng 500 GB thì quét lâu là dễ hiểu, em sẽ thêm chỉ mục cho cột ngày để tìm nhanh hơn. Dashboard chỉ lọc 7 ngày nên có chỉ mục là đủ.",
+      "why": "Nhận ra bộ lọc theo ngày cần được hỗ trợ, nhưng kho dữ liệu dạng này dựa vào phân vùng chứ không phải chỉ mục, nên không chỉ ra sai lầm nào về phân vùng."
     },
     "4": {
-      "answer": "Row-oriented storage keeps all fields of a record together, which is great for write-heavy operations or fetching a full record. Columnar storage, however, stores the values of each column together, which allows analytical engines to scan only the columns required for a query. This significantly reduces I/O and improves compression ratios, making it much faster for large-scale analytical aggregations.",
-      "why": "The candidate correctly identifies the storage structure and performance benefits for analytics but does not explicitly mention the OLTP use case or specific examples of when to prefer row-based formats."
+      "answer": "Khả năng đầu tiên là bảng không được phân vùng theo ngày sự kiện mà theo cột khác, như ngày nạp, nên bộ lọc 7 ngày không loại được phân vùng nào. Khả năng thứ hai là câu truy vấn bọc cột phân vùng trong một hàm, như `DATE(event_time)`, nên công cụ không cắt bớt được. Em xem kế hoạch truy vấn để biết bao nhiêu phân vùng bị đọc, rồi sửa bộ lọc về thẳng cột phân vùng hoặc phân vùng lại bảng theo `event_date`.",
+      "why": "Nêu đúng hai nguyên nhân về phân vùng, biết xem kế hoạch truy vấn và cách sửa, nhưng không nói cái giá khi phân vùng lại một bảng 500 GB hay rủi ro tạo nhiều tệp nhỏ."
     }
   },
-  "provenance": "drafted with gemini-3.1-flash-lite (scripts/draft_rubrics.py); reviewed 2026-12-13 with AI assistance (Claude) at the team's request"
+  "provenance": "written 2026-12-23 with AI assistance (Claude); not yet scored by another model (scripts/draft_rubrics.py --calibrate)"
 }

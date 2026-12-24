@@ -1,0 +1,31 @@
+{
+  "competency_id": "DEJ-SQL",
+  "role": "Data Engineer",
+  "level": "junior",
+  "title": "SQL phân tích",
+  "description": "Viết truy vấn phân tích: lọc và gom nhóm, CTE, window function, loại bản ghi trùng, tính trượt theo thời gian và chia phiên.",
+  "language": "vi",
+  "rubric_version": "kb-rubric-v2",
+  "levels": {
+    "1": "Không viết hoặc mô tả được truy vấn cần dùng, hoặc nhầm lọc dòng với lọc nhóm.",
+    "2": "Biết `GROUP BY` nhưng dùng sai mệnh đề, hoặc nhắc tới window function mà không giải thích được `PARTITION BY` và `ORDER BY` làm gì.",
+    "3": "Viết đúng hướng cho trường hợp thường gặp, nhưng bỏ sót giá trị `NULL`, ngày không có dữ liệu, hoặc chưa giải thích được vì sao truy vấn đúng.",
+    "4": "Truy vấn đúng và giải thích được thứ tự xử lý, chọn đúng hàm (`ROW_NUMBER`, `RANK`, `LAG`) và khung cửa sổ, xử lý được dòng trùng và ngày thiếu.",
+    "5": "Như mức 4, và còn nêu tiêu chí phụ khi các dòng bằng nhau, kiểm tra kết quả bằng mẫu nhỏ hoặc tổng đối chiếu, và biết truy vấn tốn gì trên bảng lớn."
+  },
+  "examples": {
+    "question": {
+      "question_id": "DEJ-WAREHOUSE-EN-001-VI",
+      "text": "Bạn dùng `ROW_NUMBER()` trong SQL thế nào để chỉ giữ bản ghi mới nhất của mỗi `customer_id` từ một bảng staging có nhiều lần cập nhật?"
+    },
+    "2": {
+      "answer": "Em dùng `GROUP BY customer_id` rồi lấy `MAX(updated_at)` để ra lần cập nhật mới nhất của mỗi khách. `ROW_NUMBER()` thì em nhớ là để đánh số dòng trong kết quả.",
+      "why": "Tìm được thời điểm mới nhất của mỗi khách và biết `ROW_NUMBER()` đánh số dòng, nhưng không dùng nó để giữ cả bản ghi, nên chưa trả lời được câu hỏi."
+    },
+    "4": {
+      "answer": "Em đánh số các bản ghi trong từng khách: `ROW_NUMBER() OVER (PARTITION BY customer_id ORDER BY updated_at DESC) AS rn`. Phần này đặt trong một CTE, rồi truy vấn ngoài lọc `WHERE rn = 1`, vì window function chạy sau `WHERE` nên không lọc trực tiếp được. Mỗi khách còn đúng một dòng là lần cập nhật mới nhất, với đầy đủ các cột.",
+      "why": "Truy vấn đúng và giải thích được vì sao phải lọc ở lớp ngoài, nhưng không nói tới hai bản ghi có cùng `updated_at`, khi đó cần thêm cột phụ để kết quả ổn định."
+    }
+  },
+  "provenance": "written 2026-12-23 with AI assistance (Claude); not yet scored by another model (scripts/draft_rubrics.py --calibrate)"
+}

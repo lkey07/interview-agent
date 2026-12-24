@@ -1,0 +1,31 @@
+{
+  "competency_id": "SES-CHANGE",
+  "role": "Software Engineer",
+  "level": "senior",
+  "title": "Chuyển đổi và vận hành an toàn",
+  "description": "Thay một phần quan trọng của hệ thống đang chạy mà không mất dữ liệu hay gián đoạn: chuyển dần, chạy song song để so kết quả, tiêu chí quay lui, ngừng API cũ và chế độ giảm cấp.",
+  "language": "vi",
+  "rubric_version": "kb-rubric-v2",
+  "levels": {
+    "1": "Đề xuất thay toàn bộ trong một lần, hoặc không nói được làm gì nếu hệ thống mới sai.",
+    "2": "Có nhắc tới chuyển dần hoặc quay lui nhưng không nói dữ liệu đi đâu trong lúc chuyển, nên vẫn mất hoặc lệch dữ liệu.",
+    "3": "Chuyển theo phần trăm lưu lượng và có phương án quay lui, nhưng tiêu chí đi tiếp còn cảm tính hoặc chưa xử lý việc đang làm dở khi quay lui.",
+    "4": "Có điểm định tuyến để chuyển từng phần, so kết quả cũ và mới trước khi tin, đặt ngưỡng cụ thể để đi tiếp hay quay lui, và giữ dữ liệu khớp ở cả hai bên.",
+    "5": "Như mức 4, và còn chỉ ra bước không thể đảo ngược cùng cách làm nhỏ nó lại, tìm ra các bên dùng ẩn bằng số liệu thật, và lên lịch ngừng hệ thống cũ."
+  },
+  "examples": {
+    "question": {
+      "question_id": "SES-ARCH-002-VI",
+      "text": "Bạn cần chuyển luồng đặt hàng sang hệ thống mới mà không mất đơn. Bạn sẽ thiết kế tiêu chí chuyển traffic và quay lui như thế nào?"
+    },
+    "2": {
+      "answer": "Tôi cho 10% người dùng sang hệ thống mới trước, thấy ổn thì tăng dần lên 100%. Nếu có lỗi thì tôi chuyển tất cả về hệ thống cũ.",
+      "why": "Chuyển dần là đúng hướng, nhưng \"thấy ổn\" không phải tiêu chí, và không nói những đơn đã tạo ở hệ thống mới sẽ ra sao khi quay lui, nên vẫn có thể mất đơn."
+    },
+    "4": {
+      "answer": "Trước khi chuyển, tôi cho hệ thống mới chạy song song với cùng đầu vào mà không tạo đơn thật, rồi so tổng tiền và trạng thái với hệ thống cũ. Sau đó tôi chuyển 1%, 10%, 50% theo khách hàng, chỉ đi tiếp khi tỷ lệ đặt hàng thành công không thấp hơn bản cũ và số đơn đối chiếu khớp trong khoảng thời gian đã định. Đơn tạo ở hệ thống mới được đồng bộ về cơ sở dữ liệu cũ, nên khi quay lui chỉ cần đổi định tuyến mà không mất đơn.",
+      "why": "Có so kết quả trước, ngưỡng đi tiếp, dữ liệu khớp hai bên và quay lui được, nhưng không nói khi nào ngừng đồng bộ và tắt hệ thống cũ, tức là bước không thể quay lại."
+    }
+  },
+  "provenance": "written 2026-12-23 with AI assistance (Claude); not yet scored by another model (scripts/draft_rubrics.py --calibrate)"
+}

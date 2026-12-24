@@ -1,0 +1,31 @@
+{
+  "competency_id": "SES-DECIDE",
+  "role": "Software Engineer",
+  "level": "senior",
+  "title": "Quyết định kỹ thuật và dẫn dắt",
+  "description": "Ra quyết định kỹ thuật cùng bên sản phẩm và các đội: ghi lại lý do và phương án bị loại, chọn tự xây hay mua, trình bày nợ kỹ thuật và chi phí theo tác động kinh doanh.",
+  "language": "vi",
+  "rubric_version": "kb-rubric-v2",
+  "levels": {
+    "1": "Áp đặt ý kiến cá nhân hoặc né quyết định, không nêu lý do hay người chịu ảnh hưởng.",
+    "2": "Nêu ý kiến rõ nhưng chỉ nhìn từ phía kỹ thuật, không có số liệu hoặc phương án nào khác để bên kia cân nhắc.",
+    "3": "Nghe được hai phía và đưa ra phương án hợp lý, nhưng tiêu chí chọn còn chung chung hoặc không nói ai quyết định và khi nào xem lại.",
+    "4": "Đặt tiêu chí chung trước khi chọn, nói bằng tác động tới người dùng, doanh thu và rủi ro, so ít nhất hai phương án, và ghi lại quyết định cùng lý do loại phương án kia.",
+    "5": "Như mức 4, và còn phân biệt quyết định dễ đảo ngược với khó đảo ngược để chọn mức kiểm tra, đề xuất bước nhỏ để giảm điều chưa biết, và đặt mốc xem lại bằng số liệu."
+  },
+  "examples": {
+    "question": {
+      "question_id": "SES-ARCH-003-VI",
+      "text": "Đội sản phẩm muốn ra mắt ngay, còn đội vận hành lo tính năng sẽ vượt SLO. Bạn sẽ đưa ra quyết định thế nào?"
+    },
+    "2": {
+      "answer": "Tôi sẽ ưu tiên độ ổn định, nên yêu cầu hoãn ra mắt tới khi đội vận hành đồng ý. SLO là cam kết của cả nhóm nên phải giữ. Tôi sẽ giải thích cho đội sản phẩm hiểu điều đó.",
+      "why": "Thấy đúng SLO là cam kết cần giữ, nhưng chọn ngay một phía, không hỏi số liệu về mức vượt SLO và không đưa phương án nào ngoài việc hoãn."
+    },
+    "4": {
+      "answer": "Tôi hỏi hai bên số liệu trước: ngân sách lỗi còn bao nhiêu, load test cho thấy vượt SLO ở mức tải nào, và lùi một tuần thì mất gì về kinh doanh. Rồi tôi đưa ra các lựa chọn: ra mắt cho 5% người dùng sau feature flag, ra mắt đủ nhưng tắt phần nặng nhất, hoặc lùi lại để sửa truy vấn chậm. Tôi nghiêng về cách đầu, vì đội sản phẩm có phản hồi thật ngay mà rủi ro nằm trong ngân sách lỗi, và ghi lại lý do để cả hai bên cùng theo.",
+      "why": "Dùng số liệu, so được nhiều phương án và nói bằng tác động của hai phía, nhưng không đặt mốc xem lại hay ngưỡng để mở rộng hoặc tắt tính năng."
+    }
+  },
+  "provenance": "written 2026-12-23 with AI assistance (Claude); not yet scored by another model (scripts/draft_rubrics.py --calibrate)"
+}

@@ -55,7 +55,7 @@ def kb(tmp_path, monkeypatch):
     catalog = load_catalog(str(FIXTURES / "catalog"))
     engine = create_engine(f"sqlite:///{(tmp_path / 'kb.sqlite3').as_posix()}")
     return build_kb_runtime(knowledge=CatalogKnowledgePort(catalog), engine=engine, catalog=catalog,
-                            guidance=QuestionGuidance.load(FIXTURES / "question_guidance.json"), url="")
+                            guidance=QuestionGuidance.load(FIXTURES / "catalog" / "question_bank.json"), url="")
 
 
 def test_token_registry_scopes_and_validation(monkeypatch):
@@ -205,7 +205,7 @@ def test_admin_review_queue(kb):
     published = client.get("/api/v1/admin/kb/questions?status=active", headers=admin).json()["questions"]
     assert [q["question_id"] for q in published] == [sid] and published[0]["follow_up_hints"] == ["Why not offsets?"]
     export = client.get("/api/v1/admin/kb/questions/export", headers=admin).json()
-    assert export["questions"][0]["question_id"] == sid and sid in export["guidance"]
+    assert [(q["question_id"], q["follow_up_hints"]) for q in export["questions"]] == [(sid, ["Why not offsets?"])]
     assert client.post(f"/api/v1/admin/kb/questions/{sid}/retire", json={"reason": "x"},
                        headers=admin).json()["status"] == "retired"
     assert client.post(f"/api/v1/admin/kb/questions/{sid}/retire", headers=admin).status_code == 409
@@ -238,8 +238,7 @@ def test_vector_port_indexes_and_retires_approved_questions():
     asyncio.run(port.ensure_index())
     extra = CatalogQuestion(question_id="kbsub-7", competency_id="be_junior_api", role="Backend Engineer",
                             level="junior", type="technical", language="en", difficulty="hard",
-                            text="How would you version a public REST API?", bank_version="kb-approved-v1",
-                            origin_id="kbsub-7")
+                            text="How would you version a public REST API?", bank_version="kb-approved-v1")
     first = asyncio.run(port.apply_overlay([extra]))
     again = asyncio.run(port.apply_overlay([extra]))
     assert first["indexed"] == 1 and again["indexed"] == 0  # unchanged documents are not embedded twice
@@ -268,8 +267,7 @@ def test_search_survives_a_question_retired_by_another_process():
     admin, service = VectorKnowledgePort(store, catalog), VectorKnowledgePort(store, catalog)
     extra = CatalogQuestion(question_id="kbsub-9", competency_id="be_junior_sql", role="Backend Engineer",
                             level="junior", type="technical", language="en", difficulty="easy",
-                            text="When would you denormalize a table?", bank_version="kb-approved-v1",
-                            origin_id="kbsub-9")
+                            text="When would you denormalize a table?", bank_version="kb-approved-v1")
     for port in (admin, service):
         asyncio.run(port.ensure_index())
         asyncio.run(port.apply_overlay([extra]))

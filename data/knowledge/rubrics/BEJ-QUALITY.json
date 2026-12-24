@@ -5,7 +5,7 @@
   "title": null,
   "description": "Xây dựng dịch vụ tin cậy: kiểm thử, xử lý lỗi, quan sát hệ thống và bảo vệ dữ liệu nhạy cảm.",
   "language": "vi",
-  "rubric_version": "kb-rubric-v1",
+  "rubric_version": "kb-rubric-v2",
   "levels": {
     "1": "Ứng viên không thể trình bày các khái niệm cơ bản về kiểm thử, xử lý lỗi hoặc bảo mật dữ liệu, hoặc đưa ra các giải pháp sai lệch nghiêm trọng.",
     "2": "Ứng viên có hiểu biết rời rạc về kiểm thử và xử lý lỗi, nhưng thiếu khả năng áp dụng vào thực tế hoặc bỏ qua các khía cạnh quan trọng như bảo mật dữ liệu nhạy cảm.",
@@ -15,17 +15,17 @@
   },
   "examples": {
     "question": {
-      "question_id": "BEJ-QUALITY-001",
-      "text": "Bạn phân biệt kiểm thử đơn vị và kiểm thử tích hợp cho một endpoint backend như thế nào?"
+      "question_id": "BEJ-QUALITY-EN-002-VI",
+      "text": "Khi kiểm thử tầng service và repository của back-end, hành vi nào bạn để ở unit test dùng mock, hành vi nào để ở integration test với cơ sở dữ liệu thật, và vì sao?"
     },
     "2": {
-      "answer": "Kiểm thử đơn vị là khi mình viết code để test từng hàm nhỏ trong project, còn kiểm thử tích hợp là mình chạy thử toàn bộ hệ thống xem nó có lên được không. Mình thường chỉ tập trung vào việc viết code cho chạy được thôi chứ ít khi quan tâm đến việc bảo mật dữ liệu hay xử lý lỗi phức tạp khi test.",
-      "why": "Ứng viên hiểu sai bản chất của kiểm thử tích hợp là kiểm tra tương tác giữa các thành phần và bỏ qua các khía cạnh quan trọng như bảo mật dữ liệu."
+      "answer": "Unit test thì em mock hết các phần bên ngoài để chạy nhanh, kể cả repository và câu SQL. Khi unit test đã qua thì em nghĩ là đủ, vì từng phần đều đúng thì ghép lại cũng đúng. Integration test em để dành cho lúc phát hành bản lớn.",
+      "why": "Đúng khi dùng mock cho unit test để chạy nhanh, nhưng mock cả câu SQL nên không kiểm tra được truy vấn, và sai khi cho rằng từng phần đúng thì ghép lại cũng đúng."
     },
     "4": {
-      "answer": "Unit test tập trung kiểm tra logic nghiệp vụ của từng hàm hoặc class riêng lẻ bằng cách mock các phụ thuộc để cô lập môi trường. Ngược lại, integration test sẽ kiểm tra sự tương tác thực tế giữa endpoint với database hoặc các dịch vụ bên ngoài để đảm bảo luồng dữ liệu đi đúng từ đầu đến cuối. Mình thường dùng unit test để đảm bảo tính đúng đắn của logic và integration test để xác nhận hệ thống kết nối ổn định.",
-      "why": "Ứng viên trả lời đúng về định nghĩa và sự khác biệt giữa unit test và integration test nhưng chưa đề cập đến chiến lược kiểm thử chuyên sâu hoặc các đánh đổi kỹ thuật."
+      "answer": "Ở unit test, em mock repository để kiểm tra quy tắc nghiệp vụ trong service: tính giá, kiểm tra quyền, xử lý khi repository báo lỗi, vì chúng không cần dữ liệu thật và chạy rất nhanh. Câu SQL, ràng buộc duy nhất, giao dịch và migration thì em kiểm tra bằng integration test với cơ sở dữ liệu thật chạy trong container, vì mock không biết truy vấn sai cú pháp hay vi phạm ràng buộc.",
+      "why": "Chia đúng việc cho hai loại test và nêu được lý do, nhưng chưa nêu đánh đổi của integration test về thời gian chạy và công giữ dữ liệu thử."
     }
   },
-  "provenance": "drafted with gemini-3.1-flash-lite (scripts/draft_rubrics.py); reviewed 2026-12-13 with AI assistance (Claude) at the team's request"
+  "provenance": "drafted with gemini-3.1-flash-lite (scripts/draft_rubrics.py); reviewed 2026-12-13 with AI assistance (Claude) at the team's request; examples corrected 2026-12-23 with AI assistance (Claude), not yet scored again"
 }

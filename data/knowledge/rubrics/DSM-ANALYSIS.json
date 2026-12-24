@@ -1,0 +1,31 @@
+{
+  "competency_id": "DSM-ANALYSIS",
+  "role": "Data Science",
+  "level": "middle",
+  "title": "Phân tích kết quả và suy luận nhân quả",
+  "description": "Kiểm tra thí nghiệm trước khi tin kết quả, xử lý dừng sớm, nhiều so sánh, chỉ số dạng tỷ số và phương sai, đánh giá tác động khi không thể phân nhóm ngẫu nhiên.",
+  "language": "vi",
+  "rubric_version": "kb-rubric-v2",
+  "levels": {
+    "1": "Đọc thẳng p-value hoặc mức chênh lệch thành kết luận, không kiểm tra thí nghiệm có chạy đúng không.",
+    "2": "Biết p-value và khoảng tin cậy nhưng mắc một lỗi làm sai kết luận, như dừng ngay khi p < 0,05 hoặc chọn riêng nhóm có kết quả đẹp.",
+    "3": "Nhận ra vấn đề (lệch mẫu, nhiều so sánh, ngoại lai) và biết không nên kết luận vội, nhưng chưa nêu cách xử lý cụ thể.",
+    "4": "Kiểm tra tỷ lệ phân bổ và dữ liệu ghi nhận trước, dùng đúng cách tính sai số cho đơn vị phân nhóm, hiệu chỉnh nhiều so sánh, và tách ý nghĩa thống kê khỏi ý nghĩa thực tế.",
+    "5": "Như mức 4, và còn nêu giả định của phương pháp nhân quả (xu hướng song song, không có biến gây nhiễu ẩn) cùng cách kiểm tra, rồi đưa khuyến nghị kèm mức độ chắc chắn."
+  },
+  "examples": {
+    "question": {
+      "question_id": "DSM-EXPERIMENT-002-VI",
+      "text": "Thí nghiệm cho thấy tỷ lệ chuyển đổi tăng, nhưng số người ở hai nhóm lệch đáng kể so với tỷ lệ phân bổ dự kiến. Bạn sẽ làm gì trước khi kết luận?"
+    },
+    "2": {
+      "answer": "Số người hai nhóm lệch thì tôi lấy mẫu lại ở nhóm đông hơn cho hai nhóm bằng nhau, rồi tính lại tỷ lệ chuyển đổi. Nếu kết quả vẫn tăng thì tôi kết luận là phiên bản mới tốt hơn.",
+      "why": "Có để ý số người lệch, nhưng cắt bớt mẫu không sửa được nguyên nhân khiến hai nhóm khác nhau, nên kết luận vẫn không tin được."
+    },
+    "4": {
+      "answer": "Tôi kiểm định chi bình phương xem độ lệch có phải do ngẫu nhiên không. Nếu không, tôi coi kết quả chuyển đổi là chưa dùng được, vì những người bị mất khỏi một nhóm thường khác những người còn lại. Tôi tìm nguyên nhân theo trình duyệt, thiết bị và ngày: chuyển hướng làm rớt người, bot, hay log thiếu ở một nhóm. Sửa xong thì chạy lại thí nghiệm, chứ không hiệu chỉnh con số cũ.",
+      "why": "Kiểm định độ lệch, hiểu vì sao kết quả không dùng được và tìm nguyên nhân có thứ tự, nhưng chưa đưa khuyến nghị cho đội sản phẩm kèm mức độ chắc chắn trong lúc chờ chạy lại."
+    }
+  },
+  "provenance": "written 2026-12-23 with AI assistance (Claude); not yet scored by another model (scripts/draft_rubrics.py --calibrate)"
+}

@@ -208,8 +208,7 @@ class KnowledgeBankService:
 
         return CatalogQuestion(question_id=row["question_id"], competency_id=row["competency_id"], role=row["role"],
                                level=row["level"], type=row["type"], language=row["language"],
-                               difficulty=row["difficulty"], text=row["text"], bank_version=APPROVED_BANK_VERSION,
-                               origin_id=row["question_id"])
+                               difficulty=row["difficulty"], text=row["text"], bank_version=APPROVED_BANK_VERSION)
 
     async def sync(self, force: bool = False) -> bool:
         """Bring the searchable approved questions in line with the database.
@@ -528,14 +527,8 @@ class KnowledgeBankService:
         return {**result, "indexed": indexed}
 
     async def export_approved(self) -> dict[str, Any]:
-        """Active approved questions in the catalog file format, for the next catalog release."""
+        """Active approved questions as rows of question_bank.json, to be added to it."""
         rows = await self.approved.list("active", with_guidance=True) if self.approved is not None else []
-        return {
-            "catalog_version": self.catalog.version,
-            "questions": [{"question_id": r["question_id"], "competency_id": r["competency_id"], "role": r["role"],
-                           "level": r["level"], "type": r["type"], "language": r["language"],
-                           "difficulty": r["difficulty"], "text": r["text"], "bank_version": self.catalog.version,
-                           "origin_id": r["question_id"]} for r in rows],
-            "guidance": {r["question_id"]: {"expected_signals": r["expected_signals"],
-                                            "follow_up_hints": r["follow_up_hints"]} for r in rows},
-        }
+        fields = ("question_id", "role", "level", "competency_id", "type", "language", "difficulty", "text",
+                  "expected_signals", "follow_up_hints")
+        return {"version": self.catalog.version, "questions": [{key: row[key] for key in fields} for row in rows]}

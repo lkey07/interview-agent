@@ -1,0 +1,31 @@
+{
+  "competency_id": "DSI-STATS",
+  "role": "Data Science",
+  "level": "intern",
+  "title": "Thống kê cơ bản",
+  "description": "Chọn thống kê mô tả phù hợp (trung bình, trung vị, IQR), hiểu tương quan, lấy mẫu và độ không chắc chắn của ước lượng.",
+  "language": "vi",
+  "rubric_version": "kb-rubric-v2",
+  "levels": {
+    "1": "Nhầm các khái niệm cơ bản như trung bình với trung vị, hoặc không giải thích được con số nói lên điều gì.",
+    "2": "Biết định nghĩa nhưng dùng sai chỗ, ví dụ chọn trung bình cho dữ liệu lệch mạnh hay coi tương quan gần 0 là không có quan hệ.",
+    "3": "Chọn đúng thống kê cho trường hợp thường gặp, nhưng lý do còn ngắn hoặc chưa nhắc tới cỡ mẫu và độ không chắc chắn.",
+    "4": "Giải thích được lựa chọn theo hình dạng phân phối và giá trị ngoại lai, nêu đúng giới hạn của tương quan Pearson, trung bình không trọng số và mẫu nhỏ.",
+    "5": "Như mức 4, và còn kèm khoảng tin cậy hoặc cách kiểm tra (biểu đồ, thang log, làm trơn), và nói được kết quả áp dụng cho nhóm nào."
+  },
+  "examples": {
+    "question": {
+      "question_id": "DSI-EXPLORE-001-VI",
+      "text": "Khi dữ liệu thu nhập có một vài giá trị rất lớn, bạn sẽ chọn trung bình hay trung vị để mô tả mức thu nhập điển hình?"
+    },
+    "2": {
+      "answer": "Em chọn trung bình vì nó tính tới tất cả các giá trị nên đại diện được cho cả nhóm. Các giá trị rất lớn cũng là dữ liệu thật nên em không bỏ chúng đi.",
+      "why": "Đúng khi không tự ý bỏ giá trị lớn, nhưng chọn sai: vài thu nhập rất lớn kéo trung bình lên xa mức của đa số, nên nó không mô tả mức điển hình."
+    },
+    "4": {
+      "answer": "Em chọn trung vị vì nó là mức của người ở giữa, vài người thu nhập rất cao gần như không làm nó thay đổi. Trung bình thì bị những giá trị đó kéo lên, có khi cao hơn thu nhập của phần lớn mọi người. Em vẫn báo trung bình khi cần tính tổng, ví dụ ước lượng tổng quỹ lương. Em cũng kèm khoảng tứ phân vị để thấy thu nhập phân tán ra sao.",
+      "why": "Chọn đúng, giải thích bằng ảnh hưởng của giá trị lớn, biết khi nào dùng trung bình và kèm độ phân tán, nhưng không nói sẽ xem biểu đồ phân phối để kiểm tra, ví dụ dữ liệu có hai cụm."
+    }
+  },
+  "provenance": "written 2026-12-23 with AI assistance (Claude); not yet scored by another model (scripts/draft_rubrics.py --calibrate)"
+}

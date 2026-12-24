@@ -13,6 +13,11 @@ def _key(text: str) -> str:
     return ' '.join(text.casefold().split())
 
 
+def bank_key(question_id: str) -> str:
+    """The same for a question of the bank and its version in the other language, "X-EN" or "X" and "X-VI"."""
+    return question_id.removesuffix('-VI').removesuffix('-EN')
+
+
 class RecheckQuestion(BankQuestion):
     """The coach's question about an earlier weak point, in the place of a bank question."""
 

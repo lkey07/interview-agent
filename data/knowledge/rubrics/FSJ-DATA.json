@@ -1,0 +1,31 @@
+{
+  "competency_id": "FSJ-DATA",
+  "role": "Fullstack Engineer",
+  "level": "junior",
+  "title": "API và cơ sở dữ liệu",
+  "description": "Nối API với cơ sở dữ liệu: giao dịch, truy vấn N+1, phân trang, migration, tách thực thể khỏi phản hồi, và giữ quy tắc nghiệp vụ như chuyển trạng thái ở một chỗ.",
+  "language": "vi",
+  "rubric_version": "kb-rubric-v2",
+  "levels": {
+    "1": "Không nói được dữ liệu đi từ request tới cơ sở dữ liệu thế nào, hoặc trả mọi thứ trong bảng ra ngoài.",
+    "2": "Làm được truy vấn cơ bản nhưng tìm sai nguyên nhân hoặc để dữ liệu có thể sai, ví dụ ghi nhiều bảng mà không dùng giao dịch, hay lặp cùng một quy tắc ở nhiều endpoint.",
+    "3": "Dùng đúng giao dịch, phân trang hoặc DTO cho trường hợp chính, nhưng chưa nói điều gì xảy ra khi lỗi giữa chừng hay khi dữ liệu lớn lên.",
+    "4": "Ghi những gì phải khớp nhau trong một giao dịch, nhận ra N+1 từ log truy vấn và sửa bằng join hoặc tải theo lô, giới hạn kích thước trang, và đặt quy tắc nghiệp vụ ở một nơi.",
+    "5": "Như mức 4, và còn có ràng buộc ở cơ sở dữ liệu làm lớp bảo vệ cuối, migration tương thích với bản đang chạy, hoặc test giữ cho lỗi không quay lại."
+  },
+  "examples": {
+    "question": {
+      "question_id": "FSJ-DATA-EN-002-VI",
+      "text": "Endpoint liệt kê đơn hàng kèm khách hàng chạy chậm. Bạn nhận ra truy vấn N+1 bằng cách nào, và sửa thế nào?"
+    },
+    "2": {
+      "answer": "Endpoint chậm chắc do bảng đơn hàng lớn, nên em thêm chỉ mục cho cột ngày tạo và lưu tạm kết quả vài phút. N+1 thì em hiểu là khi có quá nhiều truy vấn chạy cùng lúc.",
+      "why": "Chỉ mục và lưu tạm có thể giúp endpoint chậm, nhưng hiểu sai N+1 nên không nhận ra và không sửa được đúng nguyên nhân."
+    },
+    "4": {
+      "answer": "N+1 là khi lấy danh sách đơn bằng một truy vấn, rồi mỗi đơn lại thêm một truy vấn để lấy khách hàng. Em bật log truy vấn và đếm: danh sách 50 đơn mà có 51 truy vấn, trong đó 50 câu chỉ khác nhau mã khách, thì đúng là nó. Em sửa bằng cách join với bảng khách hàng, hoặc gom hết mã khách rồi truy vấn một lần với `IN`; trong ORM là bật eager loading cho quan hệ đó. Sửa xong em đếm lại, số truy vấn không còn tăng theo số đơn.",
+      "why": "Giải thích đúng, nhận ra bằng số truy vấn, sửa và đo lại, nhưng không nói cách giữ lỗi không quay lại, như test đếm số truy vấn của endpoint."
+    }
+  },
+  "provenance": "written 2026-12-23 with AI assistance (Claude); not yet scored by another model (scripts/draft_rubrics.py --calibrate)"
+}

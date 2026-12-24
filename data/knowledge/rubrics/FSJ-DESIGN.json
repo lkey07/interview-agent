@@ -2,30 +2,30 @@
   "competency_id": "FSJ-DESIGN",
   "role": "Fullstack Engineer",
   "level": "junior",
-  "title": "Application design",
-  "description": "Explain separation of responsibilities and object-oriented design principles.",
-  "language": "en",
-  "rubric_version": "kb-rubric-v1",
+  "title": "Thiết kế ứng dụng",
+  "description": "Tách trách nhiệm giữa các lớp và module, dùng đóng gói, kết hợp, interface và các nguyên tắc SOLID đúng mức, và tái cấu trúc mã ôm quá nhiều việc.",
+  "language": "vi",
+  "rubric_version": "kb-rubric-v2",
   "levels": {
-    "1": "The candidate fails to identify any separation of concerns and cannot explain basic object-oriented principles like classes or inheritance.",
-    "2": "The candidate mentions basic concepts like classes but struggles to apply them, showing confusion between frontend and backend responsibilities.",
-    "3": "The candidate correctly identifies basic separation of concerns and explains fundamental object-oriented principles, though they struggle to justify design choices.",
-    "4": "The candidate demonstrates a solid understanding of modular design and object-oriented principles, clearly explaining how to separate logic from presentation.",
-    "5": "The candidate articulates a coherent design strategy, discussing specific trade-offs between different architectural patterns and explaining how they verify their design choices through testing or modularity."
+    "1": "Không nói được vì sao tách mã thành nhiều phần, hoặc mô tả sai nguyên tắc được hỏi.",
+    "2": "Đọc được tên nguyên tắc nhưng ví dụ sai ý, hoặc áp dụng làm mã rối hơn mà không giải quyết vấn đề.",
+    "3": "Giải thích đúng nguyên tắc và cho ví dụ đơn giản, nhưng chưa nói nó giúp gì khi thay đổi hay kiểm thử.",
+    "4": "Chọn ranh giới theo lý do thay đổi, giấu chi tiết sau interface ở chỗ có nhiều cách làm, truyền phụ thuộc từ ngoài vào, và tái cấu trúc từng bước nhỏ có test giữ hành vi.",
+    "5": "Như mức 4, và còn nói khi nào không nên thêm lớp trừu tượng, so cái giá của các phương án, hoặc nêu dấu hiệu cho biết thiết kế đang cản việc thay đổi."
   },
   "examples": {
     "question": {
-      "question_id": "FSJ-DESIGN-EN-020",
-      "text": "Give a concrete example of how a subclass can break a caller's expectations under the Liskov Substitution Principle—for instance, by throwing an unexpected exception or weakening guarantees."
+      "question_id": "FSJ-DESIGN-EN-017-VI",
+      "text": "Module thông báo hiện gửi email, quý sau sẽ thêm SMS và Slack. Bạn tổ chức lớp hoặc interface thế nào để thêm kênh mới mà ít phải sửa?"
     },
     "2": {
-      "answer": "The Liskov Substitution Principle means a subclass should work anywhere the base class is expected. A classic example is a Square class extending Rectangle, which is a violation because a square is a special kind of shape. To avoid that, I would simply not use inheritance for shapes.",
-      "why": "The candidate states the principle correctly and names a known example, but does not show how the subclass breaks a caller's expectation (for example setting width also changes height) and draws a vague conclusion, so the answer stays at level 2."
+      "answer": "Em thêm tham số `type` vào hàm gửi thông báo rồi dùng `if` để chọn email, SMS hay Slack. Khi có kênh mới thì em thêm một nhánh `if` nữa, như vậy mọi thứ nằm ở một chỗ, dễ tìm.",
+      "why": "Chạy được và gom về một chỗ, nhưng mỗi kênh mới lại phải sửa hàm cũ, đúng điều câu hỏi muốn tránh."
     },
     "4": {
-      "answer": "LSP means that a subclass should be substitutable for its base class without changing the correctness of the program. A clear violation is if you have a base class called FileSystem with a delete method, and you create a ReadOnlyFileSystem subclass that throws an UnsupportedOperationException when delete is called. The caller expects the file to be deleted based on the base class contract, so the subclass breaks the expected behavior.",
-      "why": "The candidate correctly explains the principle and provides a valid, standard example of a contract violation, though they do not discuss the broader architectural trade-offs or verification methods required for level 5."
+      "answer": "Em định nghĩa interface `NotificationChannel` với hàm `send(message)`, rồi mỗi kênh là một lớp riêng: email, SMS, Slack. Module chính nhận danh sách kênh từ bên ngoài và chỉ gọi interface, nên thêm kênh mới là viết thêm một lớp và đăng ký nó. Phần chọn kênh nào cho người dùng nào nằm riêng, không nằm trong từng kênh. Khi test, em thay bằng một kênh giả để kiểm tra nội dung gửi đi.",
+      "why": "Tách kênh sau interface, thêm kênh mới không sửa mã cũ và dễ kiểm thử, nhưng không nói cái giá của lớp trừu tượng này hay khi nào chưa cần tới nó."
     }
   },
-  "provenance": "drafted with gemini-3.1-flash-lite (scripts/draft_rubrics.py); reviewed 2026-12-13 with AI assistance (Claude) at the team's request"
+  "provenance": "written 2026-12-23 with AI assistance (Claude); not yet scored by another model (scripts/draft_rubrics.py --calibrate)"
 }

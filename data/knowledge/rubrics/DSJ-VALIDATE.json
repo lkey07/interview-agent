@@ -2,30 +2,30 @@
   "competency_id": "DSJ-VALIDATE",
   "role": "Data Science",
   "level": "junior",
-  "title": "Xây dựng và đánh giá mô hình",
-  "description": "Thiết lập baseline, chia tập hợp lý và chọn chỉ số theo chi phí sai lầm của bài toán dự đoán.",
+  "title": "Chia dữ liệu và kiểm chứng",
+  "description": "Chia tập huấn luyện, validation và test giống cách mô hình sẽ được dùng, tránh rò rỉ dữ liệu, dùng kiểm định chéo và backtest đúng chỗ.",
   "language": "vi",
-  "rubric_version": "kb-rubric-v1",
+  "rubric_version": "kb-rubric-v2",
   "levels": {
-    "1": "Ứng viên không thể thiết lập baseline, không biết cách chia tập dữ liệu hoặc không hiểu về các chỉ số đánh giá cơ bản.",
-    "2": "Ứng viên có thể chia tập dữ liệu nhưng chọn sai chỉ số đánh giá hoặc không hiểu rõ sự khác biệt giữa các loại sai lầm trong bài toán.",
-    "3": "Ứng viên thiết lập được baseline đơn giản, chia tập dữ liệu đúng cách và chọn được chỉ số đánh giá cơ bản phù hợp với bài toán.",
-    "4": "Ứng viên thiết lập baseline hợp lý, thực hiện chia tập dữ liệu tránh rò rỉ thông tin và giải thích được tại sao chỉ số đã chọn phản ánh đúng chi phí sai lầm.",
-    "5": "Ứng viên thiết lập baseline vững chắc, phân tích kỹ lưỡng chiến lược chia tập dữ liệu và biện luận sâu sắc về sự đánh đổi giữa các chỉ số đánh giá dựa trên chi phí thực tế của bài toán."
+    "1": "Đánh giá trên chính dữ liệu đã huấn luyện, hoặc không giải thích được vì sao cần chia dữ liệu.",
+    "2": "Có chia dữ liệu nhưng cách chia làm lộ thông tin, ví dụ trộn ngẫu nhiên chuỗi thời gian hoặc chuẩn hóa trên toàn bộ dữ liệu trước khi chia.",
+    "3": "Chia đúng cho trường hợp chính và biết rò rỉ là gì, nhưng bỏ sót một nguồn rò rỉ (người dùng có nhiều dòng, mã hóa theo nhãn) hoặc dùng tập test nhiều lần.",
+    "4": "Chia theo thời gian hoặc theo nhóm cho giống lúc dùng thật, đặt mọi bước tiền xử lý vào trong từng lần chia, giữ riêng tập test tới cuối, và giải thích được lý do.",
+    "5": "Như mức 4, và còn biết cách tìm rò rỉ khi điểm cao bất thường, nêu độ dao động giữa các lần chia, và chọn kiểu backtest theo cách dữ liệu thay đổi."
   },
   "examples": {
     "question": {
-      "question_id": "DSJ-VALIDATE-003-VI",
-      "text": "Bạn sẽ chọn mô hình baseline cho dự đoán giá bán nhà dựa trên nguyên tắc nào?"
+      "question_id": "DSJ-VALIDATE-002-VI",
+      "text": "Bạn dự đoán doanh số tháng sau từ lịch sử nhiều năm. Bạn sẽ chia tập huấn luyện và đánh giá thế nào?"
     },
     "2": {
-      "answer": "Tôi sẽ lấy giá trung bình của các căn nhà trong tập huấn luyện làm baseline, vì mô hình nào muốn dùng được cũng phải tốt hơn cách đoán đơn giản này. Sau đó tôi chia ngẫu nhiên 80/20 và dùng accuracy để xem mô hình dự đoán đúng bao nhiêu phần trăm số căn nhà.",
-      "why": "Ứng viên chọn đúng baseline là giá trung bình, nhưng dùng accuracy cho bài toán hồi quy giá (chỉ số sai cho loại bài toán, không phản ánh chi phí sai lầm theo tiền) và chia ngẫu nhiên mà không cân nhắc rò rỉ theo thời gian, nên ở mức 2."
+      "answer": "Em chia ngẫu nhiên 80% để huấn luyện và 20% để đánh giá, như vậy mô hình được học từ mọi giai đoạn. Em đặt seed cố định để kết quả lặp lại được.",
+      "why": "Biết tách tập đánh giá và giữ kết quả lặp lại được, nhưng chia ngẫu nhiên khiến mô hình học từ các tháng sau tháng cần đoán, nên điểm đánh giá không tin được."
     },
     "4": {
-      "answer": "Tôi sẽ chọn mô hình baseline là một mô hình hồi quy tuyến tính cơ bản hoặc giá trị trung bình của tập train để làm mốc so sánh. Tôi sẽ chia tập dữ liệu theo thời gian để tránh rò rỉ thông tin và sử dụng chỉ số MAE vì nó phản ánh trực tiếp sai số giá trị tiền tệ, giúp dễ dàng giải thích chi phí sai lầm cho các bên liên quan.",
-      "why": "Ứng viên đã đáp ứng được các yêu cầu về baseline, cách chia dữ liệu và chỉ số, nhưng chưa đề cập đến việc phân tích sự đánh đổi giữa các chỉ số đánh giá khác nhau như RMSE hay MAPE."
+      "answer": "Em chia theo thời gian: huấn luyện trên các tháng trước, đánh giá trên các tháng ngay sau đó, vì lúc dùng thật ta chỉ biết quá khứ. Em làm backtest nhiều lần, mỗi lần dời mốc thêm một tháng, để không phụ thuộc vào một tháng đặc biệt. Các đặc trưng như trung bình trượt chỉ được tính từ dữ liệu trước mốc dự đoán. Em giữ vài tháng gần nhất làm tập test, chỉ dùng một lần ở cuối.",
+      "why": "Chia đúng theo thời gian, backtest nhiều mốc và tránh rò rỉ, nhưng không nói sẽ báo sai số dao động thế nào giữa các mốc."
     }
   },
-  "provenance": "drafted with gemini-3.1-flash-lite (scripts/draft_rubrics.py); reviewed 2026-12-13 with AI assistance (Claude) at the team's request"
+  "provenance": "written 2026-12-23 with AI assistance (Claude); not yet scored by another model (scripts/draft_rubrics.py --calibrate)"
 }

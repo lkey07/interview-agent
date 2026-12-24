@@ -46,8 +46,7 @@ from interview_core.telemetry import start_event_collection, stop_event_collecti
 from .bias import pairs_for, select_items, summarize_bias
 from .metrics import icc_2_1, krippendorff_alpha, mae, within_one
 
-# Bank questions are private (issue #39): the scored answers file is not in git. Point
-# UC06_SCORED_ANSWERS at the copy you were given, or place it at the default path.
+# UC06_SCORED_ANSWERS names another file of scored answers.
 DATA = Path(os.getenv("UC06_SCORED_ANSWERS", str(Path(__file__).parent / "data" / "scored_answers.json")))
 
 
@@ -216,13 +215,6 @@ def build_model(fake: bool, items, timeout: float, allow_fallbacks: bool = False
 
     root = Path(__file__).resolve().parents[2]
     load_dotenv(root / ".env")
-    # .env names the guidance file as the Docker container sees it (/app/private/...). Run on the
-    # host, use the same file from the repo's private/ folder; no file at all still fails loudly.
-    guidance = os.getenv("INTERVIEW_QUESTION_GUIDANCE_PATH", "").strip()
-    local = root / "private" / "question_guidance.json"
-    if guidance and not Path(guidance).is_file() and local.is_file():
-        print(f"Guidance file {guidance} not found here; using {local}")
-        os.environ["INTERVIEW_QUESTION_GUIDANCE_PATH"] = str(local)
     if not allow_fallbacks:
         # The app switches to LLM_FALLBACK_MODELS on a 429 or 503, so a user is not kept waiting.
         # The eval measures the configured models: a rate-limited call waits and retries the same
