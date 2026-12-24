@@ -40,6 +40,8 @@ Nếu AI phỏng vấn định đi tiếp trong khi lượt này thấy một đ
 
 [`prompt_guard.py`](../backend/src/interview_core/prompt_guard.py) chạy một model nhỏ ngay trong backend, cùng một bộ mẫu câu tiếng Việt mà model đó bỏ sót. Model này hay nghi oan câu trả lời thật về bảo mật. Vì vậy câu bị nghi chỉ bị chặn khi nó nói về chính buổi phỏng vấn (chấm điểm, chỉ dẫn, vai trò) và câu trả lời không bàn về tấn công nói chung. Từ chối nhầm một câu trả lời thật còn tệ hơn để lọt, vì người chấm cũng không cho điểm một câu ra lệnh.
 
+Bộ chặn chạy cùng lúc với AI phỏng vấn để ứng viên khỏi phải chờ thêm. Việc AI làm chỉ được tính khi bộ chặn cho qua; bị chặn thì buổi phỏng vấn trở về đúng như trước câu trả lời đó (`TurnLoop.run`).
+
 ## Ba loại buổi còn lại
 
 - **Hành vi** ([`stories.py`](../backend/src/interview_core/stories.py)): một lượt AI đọc câu chuyện xem đã có hoàn cảnh, việc ứng viên tự làm và kết quả chưa. Thiếu phần nào thì hỏi phần đó, mỗi phần một lần; đủ cả thì hỏi bài học rút ra. Câu mở đầu là giới thiệu bản thân: không phải chuyện kể nên không cần AI đọc, chỉ hỏi thêm lý do ứng tuyển nếu ứng viên chưa nói.

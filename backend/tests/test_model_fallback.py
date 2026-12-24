@@ -82,6 +82,14 @@ def test_busy_models_are_asked_again_when_the_provider_says_so(waits):
     assert waits == [37] and (primary.calls, fallback.calls) == (2, 1)
 
 
+@pytest.mark.parametrize("seconds, pause", [(25, 4), (240, 15)])  # An answer in the interview, and the grading.
+def test_a_pause_takes_only_a_part_of_the_time_there_is(waits, seconds, pause):
+    providers = [_Provider(name, [OVERLOADED]) for name in "abcd"]
+    client = LLMClient(provider=providers[0], fallback_providers=providers[1:])
+    asyncio.run(client._invoke(lambda p: p, [], Budget(timeout=seconds)))
+    assert waits == [pause]
+
+
 @pytest.mark.parametrize("limit, seconds, says_when", [(PER_DAY, 240, True), (PER_MINUTE, 25, False)])
 def test_nobody_waits_for_models_that_cannot_answer_in_time(waits, limit, seconds, says_when):
     primary, fallback = _Provider("primary", [limit] * 9), _Provider("fallback", [limit] * 9)

@@ -64,7 +64,6 @@ class GuardBlockResult:
 
 class InterviewPayload(TypedDict, total=False):
     decision: TurnDecision | None
-    blocked: bool
     messages: list[BaseMessage] | None
     loop_messages: list[BaseMessage] | None
     steps: int
@@ -95,8 +94,41 @@ class TurnLoop:
         self.max_steps = max(1, int(getattr(self.settings, 'max_agent_steps', 4)))
 
     async def run(self) -> GuardBlockResult | None:
+        """The guard reads the answer while the interviewer does. What the interviewer did counts only when the
+        guard lets the answer through; otherwise the interview stays as it was before the answer."""
+        before = self.state.model_copy(deep=True)
+        self.holder['decision'] = self.out_of_time()
+        guard, work = asyncio.create_task(self.guard()), asyncio.create_task(self.decide())
+        try:
+            refused = await guard
+            if refused is None:
+                await work
+        finally:
+            guard.cancel()
+            work.cancel()
+            await asyncio.gather(guard, work, return_exceptions=True)
+        if refused is not None:
+            for name in type(self.state).model_fields:
+                setattr(self.state, name, getattr(before, name))
+            return refused
+        decision = self.holder['decision']
+        latest = self.state.transcript[-1] if self.state.transcript and self.state.transcript[-1].role == 'user' else None
+        if self.guided and latest:
+            latest.kind = self.holder.get('answer_kind', latest.kind)
+        elif latest and is_clarification_request(self.answer):
+            # The candidate asked about the question; that message is not an answer to grade.
+            latest.kind = 'clarification_request'
+        elif latest and self.holder.get('answer_kind') in ('skip', 'dont_know'):
+            latest.kind = self.holder['answer_kind']
+        self.record_assessment(latest)
+        if latest and answers_question(latest):
+            keep_doubts(self.state, latest, self.doubts)
+        apply_decision(self.state, decision, self.d.clock.now())
+        return None
+
+    async def decide(self) -> None:
+        """Read the answer and choose what to say next."""
         graph = StateGraph(InterviewPayload)
-        graph.add_node('guard', self.traced('guard', self.guard_node))
         reads = 'read_story' if self.state.config.kind == 'behavioral' else 'read_design'
         graph.add_node('read_answer', self.traced(reads, self.guided_node))
         graph.add_node('build_context', self.traced('build_context', self.context_node))
@@ -105,11 +137,9 @@ class TurnLoop:
         graph.add_node('fallback_decide', self.traced('fallback_decide', self.fallback_decide))
         graph.add_node('finalize', self.traced('finalize', self.finalize_node))
 
-        graph.add_edge(START, 'guard')
         graph.add_conditional_edges(
-            'guard',
-            lambda p: p['next_route'],
-            {'blocked': END, 'finalize': 'finalize', 'build_context': 'build_context', 'read_answer': 'read_answer'},
+            START, self.first_step,
+            {'finalize': 'finalize', 'build_context': 'build_context', 'read_answer': 'read_answer'},
         )
         graph.add_edge('read_answer', 'finalize')
         graph.add_edge('build_context', 'agent_reason')
@@ -143,22 +173,6 @@ class TurnLoop:
                 if self.check.done():
                     self.doubts = self.check.result()
                 self.check.cancel()
-        if self.holder.get('blocked') is not None:
-            return self.holder['blocked']
-        decision = self.holder['decision']
-        latest = self.state.transcript[-1] if self.state.transcript and self.state.transcript[-1].role == 'user' else None
-        if self.guided and latest:
-            latest.kind = self.holder.get('answer_kind', latest.kind)
-        elif latest and is_clarification_request(self.answer):
-            # The candidate asked about the question; that message is not an answer to grade.
-            latest.kind = 'clarification_request'
-        elif latest and self.holder.get('answer_kind') in ('skip', 'dont_know'):
-            latest.kind = self.holder['answer_kind']
-        self.record_assessment(latest)
-        if latest and answers_question(latest):
-            keep_doubts(self.state, latest, self.doubts)
-        apply_decision(self.state, decision, self.d.clock.now())
-        return None
 
     async def record_submitted_assessment(self, submit: dict) -> None:
         """The plan is checked against the belief sent with it, not the one from the previous answer."""
@@ -209,26 +223,31 @@ class TurnLoop:
             await ensure_budget(self.d.model, candidate, schema, self.settings, self.budget)
         return candidate
 
-    async def guard_node(self, payload):
-        now = self.d.clock.now()
-        spent = elapsed(self.state, now)
-        self.holder['signals'] = answer_signals(self.answer)
+    def out_of_time(self) -> TurnDecision | None:
+        spent = elapsed(self.state, self.d.clock.now())
         if spent >= self.state.config.duration_min * 60:
-            self.append_user_turn()
-            self.holder['decision'] = time_expired_decision(self.state)
-            return {'decision': self.holder['decision'], 'next_route': 'finalize'}
+            return time_expired_decision(self.state)
         if spent - self.state.section_started_seconds >= section_budget_seconds(self.state):
-            self.append_user_turn()
-            self.holder['decision'] = advance(self.state, section=True)
-            return {'decision': self.holder['decision'], 'next_route': 'finalize'}
+            return advance(self.state, section=True)
+        return None
 
-        if not self.answer.strip():
-            return self.block('empty_answer')
-        prompt_guard = getattr(self.d, 'prompt_guard', None)
-        if prompt_guard is not None and (verdict := await prompt_guard.check(self.answer)).blocked:
-            return self.block(verdict.reason or 'prompt_injection', verdict)
+    async def guard(self) -> GuardBlockResult | None:
+        """Why this answer is refused, or None."""
+        if self.holder['decision'] is not None:
+            return None
+        async with span('step', 'guard'):
+            if not self.answer.strip():
+                return self.block('empty_answer')
+            prompt_guard = getattr(self.d, 'prompt_guard', None)
+            if prompt_guard is not None and (verdict := await prompt_guard.check(self.answer)).blocked:
+                return self.block(verdict.reason or 'prompt_injection', verdict)
+        return None
 
+    def first_step(self, payload) -> str:
         self.append_user_turn()
+        if self.holder['decision'] is not None:
+            return 'finalize'
+        self.holder['signals'] = answer_signals(self.answer)
         # A candidate without a story for this question is asked for a similar one first. A system design interview
         # is a single question, so skipping only passes over the part being asked about.
         session = self.state.config.kind
@@ -236,14 +255,13 @@ class TurnLoop:
             kind = answer_kind(self.answer)
             self.holder['answer_kind'] = kind
             self.holder['decision'] = advance(self.state)
-            return {'decision': self.holder['decision'], 'next_route': 'finalize'}
-        return {'decision': None, 'next_route': 'read_answer' if self.guided else 'build_context'}
+            return 'finalize'
+        return 'read_answer' if self.guided else 'build_context'
 
-    def block(self, reason: str, verdict=None) -> dict:
-        self.holder['blocked'] = GuardBlockResult(
+    def block(self, reason: str, verdict=None) -> GuardBlockResult:
+        return GuardBlockResult(
             reason=reason, message=blocked_user_message(reason, self.state.config.language), text=self.answer,
             **({'score': verdict.malicious_score, 'threshold': verdict.threshold} if verdict else {}))
-        return {'decision': None, 'blocked': True, 'next_route': 'blocked'}
 
     async def guided_node(self, payload):
         if not self.d.model:
