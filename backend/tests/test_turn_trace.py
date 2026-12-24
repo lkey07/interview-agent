@@ -229,7 +229,11 @@ def test_step_name_is_readable_before_post_returns_and_trace_reopens_after(tmp_p
             assert "retrieve_context" in running
             retrieve = next(e for e in mid["events"] if e["name"] == "retrieve_context")
             assert retrieve["type"] == "tool"
-            assert next(e for e in mid["events"] if e["name"] == "guard" and e["status"] == "ok")
+            async with asyncio.timeout(5):  # The guard works at the same time and ends while the interviewer waits.
+                while not any(e["name"] == "guard" and e["status"] == "ok" for e in mid["events"]):
+                    await asyncio.sleep(0.01)
+                    mid = (await h.read(client, auth, "s-1", "turn-1")).json()
+            assert not post.done()
 
             gate.release.set()
             response = await post

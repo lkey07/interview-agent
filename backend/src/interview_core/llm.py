@@ -324,9 +324,9 @@ class LLMClient:
                     busy[model_name] = now + asked_delay(exc)
                     backoff = 0.0  # Another model has its own capacity: retry there right away.
                     if len(busy) == len(chain):
-                        # Every model is busy: back off long enough for a demand spike to pass, and until the
-                        # first of them may be asked again.
-                        backoff = max(min(2.0 * (2 ** min(attempt, 3)), 15.0), min(busy.values()) - now)
+                        # Every model is busy: back off long enough for a demand spike to pass, but only a part of
+                        # the time there is, and until the first of them may be asked again.
+                        backoff = max(min(2.0 * (2 ** min(attempt, 3)), 15.0, budget.timeout / 6), min(busy.values()) - now)
                         busy = {name: until for name, until in busy.items() if until > now + backoff}
                     model_name, provider = next(item for item in chain if item[0] not in busy)
                 else:

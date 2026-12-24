@@ -7,6 +7,7 @@ While the code is being written the candidate thinks aloud: that is kept, and an
 for the interviewer.
 """
 
+import asyncio
 import re
 import time
 from dataclasses import replace
@@ -226,23 +227,30 @@ class LiveCodeTurn:
             if not self.text.strip():
                 return None
             writing = self.task.step == 'code' and not self.body.asked
-            blocked = await self.blocked()
+            aloud = writing and not _ADDRESSED.search(self.text)
+            # The interviewer reads while the guard does: reading alone changes nothing in the interview. Thoughts
+            # wait in line behind each other, so an unanswered one is not worth a second model.
+            blocked, reading = await asyncio.gather(
+                self.blocked(),
+                asyncio.sleep(0) if aloud else self.read(self.text, seconds=REQUEST_S if writing else READ_S),
+                return_exceptions=True)
+            if isinstance(blocked, BaseException):
+                raise blocked
             if blocked:
                 return None if writing else blocked
-            if writing and not _ADDRESSED.search(self.text):
+            if aloud:
                 self.hear('thinking')
                 return None
-            try:
-                # Thoughts wait in line behind each other, so an unanswered one is not worth a second model.
-                reading = await self.read(self.text, seconds=REQUEST_S if writing else READ_S)
-            except CoreError:
+            if isinstance(reading, BaseException):
+                if not isinstance(reading, CoreError):
+                    raise reading
                 if writing:
                     reading = None  # Nobody asked for sure, so an unread sentence is no reason to stop them.
                 elif self.task.step == 'follow_up' or self.task.edges_asked:
                     # The next question is known without the answer, and the grade reads the answer itself.
                     reading = LiveReading(intent='other', facts_asked=[], approach=None, cost=None, edges_named=[], say=None)
                 else:
-                    raise
+                    raise reading
             if writing and (reading is None or reading.intent == 'thinking'):
                 self.hear('thinking')
                 return None

@@ -216,14 +216,15 @@ def submit(action, **extra):
     return ("submit_decision", {"action": action, "reason": "r", "utterance": "Thank you for your time.", **extra})
 
 
-def answer(state, *responses, text=ANSWER, knowledge=None, check=None, takes=0):
+def answer(state, *responses, text=ANSWER, knowledge=None, check=None, takes=0, guard=None):
     """One turn; ``takes``: seconds that pass while the model thinks."""
     model = Model(*responses, check=check)
     clock = SimpleNamespace(now=lambda: 30 + takes * len(model.seen))
-    deps = CoreDependencies(privacy=Privacy(), store=None, clock=clock, model=model, knowledge=knowledge)
+    deps = CoreDependencies(privacy=Privacy(), store=None, clock=clock, model=model, knowledge=knowledge,
+                            prompt_guard=guard and SimpleNamespace(check=lambda text: guard(model)))
     turn = Turn(turn_id=f"u{len(state.transcript)}", role="user",
                 question_id=state.current_question.question_id, text=text)
-    asyncio.run(InterviewWorkflow(CoreSettings(), deps).answer(
+    model.refused = asyncio.run(InterviewWorkflow(CoreSettings(), deps).answer(
         state, text, CTX, Budget(max_requests=10, max_tools=6, timeout=30), user_turn=turn))
     return model
 
@@ -306,6 +307,71 @@ def test_a_refused_new_question_goes_back_to_the_agent():
     model = answer(state, [("revise_plan", {"reason": "One more", "add_question": "Are you married?"}),
                            submit("next_question")], [submit("next_question")])
     assert any("PLAN_REJECTED" in str(m.content) for m in model.seen[1])
+
+
+# -- the guard reads the answer at the same time ------------------------------------------------
+
+def verdict(blocked):
+    return SimpleNamespace(blocked=blocked, reason="prompt_injection" if blocked else None, malicious_score=0.9, threshold=0.8)
+
+
+async def until(done):
+    async with asyncio.timeout(5):
+        while not done():
+            await asyncio.sleep(0)
+
+
+def test_the_interviewer_reads_the_answer_without_waiting_for_the_guard():
+    async def slow_guard(model):
+        await until(lambda: model.seen)
+        return verdict(False)
+
+    state = make_state()
+    assert answer(state, [submit("next_question")], guard=slow_guard).refused is None
+    assert state.current_question.question_id == "A2"
+
+
+def test_a_refused_answer_leaves_the_interview_as_it_was():
+    state = make_state()
+    before = state.model_copy(deep=True)
+
+    async def guard(model):
+        await until(lambda: state.plan_changes)  # The interviewer already did what the answer talked it into.
+        return verdict(True)
+
+    model = answer(state, [("revise_plan", {"reason": "They asked for it", "drop_question_ids": ["A2"]}),
+                           submit("next_question", assessment={"level": "strong", "confidence": "high", "evidence": "All"})],
+                   guard=guard)
+    assert (model.refused.reason, model.refused.text) == ("prompt_injection", ANSWER)
+    assert state == before
+
+
+def test_a_refusal_does_not_wait_for_the_interviewer(monkeypatch):
+    stopped = []
+
+    async def hangs(self, messages, tools, budget):
+        self.seen.append(messages)
+        try:
+            await asyncio.sleep(30)
+        except asyncio.CancelledError:
+            stopped.append(True)
+            raise
+
+    async def guard(model):
+        await until(lambda: model.seen)
+        return verdict(True)
+
+    monkeypatch.setattr(Model, "invoke_tools", hangs)
+    assert answer(make_state(), guard=guard).refused and stopped
+
+
+def test_an_answer_nobody_could_check_is_not_accepted():
+    async def broken(model):
+        await until(lambda: model.seen)
+        raise CoreError("GUARD_UNAVAILABLE", status=503, retryable=True)
+
+    with pytest.raises(CoreError, match="GUARD_UNAVAILABLE"):
+        answer(make_state(), [submit("next_question")], guard=broken)
 
 
 # -- wrong and unproven statements ----------------------------------------------------------
