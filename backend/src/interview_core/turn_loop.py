@@ -42,7 +42,7 @@ from .decisions import (
 from .design import next_design_step
 from .errors import MODEL_AWAY, CoreError
 from .language import too_long_to_hear
-from .llm import external
+from .llm import external, misfit
 from .plan import PLAN_TASK, plan_view
 from .privacy import Redactor
 from .prompt_guard import blocked_user_message
@@ -330,8 +330,7 @@ class TurnLoop:
                 final = validate_decision(decision, self.state, self.answer)
         except CoreError as exc:
             if exc.code not in {
-                'INVALID_DECISION_SPAN', 'INVALID_DECISION_SOURCE',
-                'INVALID_DECISION_LANGUAGE', 'INVALID_DECISION_REPEAT',
+                'INVALID_DECISION_SPAN', 'INVALID_DECISION_LANGUAGE', 'INVALID_DECISION_REPEAT',
             }:
                 raise
             # Keep the accepted answer if a follow-up lacks valid grounding or repeats a prior prompt.
@@ -462,7 +461,7 @@ class TurnLoop:
                               'they are fine.')
                 if err_code not in {
                     'INVALID_DECISION_SCHEMA', 'INVALID_DECISION', 'INVALID_DECISION_SPAN',
-                    'INVALID_DECISION_SOURCE', 'INVALID_DECISION_LANGUAGE', 'INVALID_DECISION_REPEAT',
+                    'INVALID_DECISION_LANGUAGE', 'INVALID_DECISION_REPEAT',
                     'FOLLOW_UP_TOO_LONG', 'ANSWER_NOT_SETTLED',
                 }:
                     raise
@@ -479,6 +478,8 @@ class TurnLoop:
                     self.step.details['sent_back'] = err_code
                     if err_code in ('FOLLOW_UP_TOO_LONG', 'ANSWER_NOT_SETTLED'):
                         self.holder['raw_decision'] = raw_decision  # Fine as it is, only not the best one.
+                    if isinstance(exc, ValidationError):
+                        self.step.details['misfit'] = misfit(exc)
                 elif raw_decision is not None:
                     self.holder['raw_decision'] = raw_decision
                     route = 'finalize'

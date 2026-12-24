@@ -2,6 +2,7 @@ from datetime import date
 from typing import Annotated, Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
+from pydantic.json_schema import SkipJsonSchema
 
 
 class Contract(BaseModel):
@@ -519,30 +520,31 @@ class TurnDecision(Contract):
         'Your updated belief about the current competency after the latest answer. Write it before the action.'))
     action: Literal['follow_up', 'next_question', 'next_section', 'clarify', 'end']
     reason: str = Field(min_length=1, max_length=500)
-    utterance: str = Field(max_length=3000)
-    question_id: str | None = None
-    competency_id: str | None = None
+    utterance: str = Field(max_length=3000, description=(
+        'What the candidate hears. Leave it empty for next_question and next_section: the application asks the '
+        'planned question in its own words.'))
+    # Set by the application from the scenario (the next question, or the current one for follow_up and clarify),
+    # so the model is not asked for them.
+    question_id: SkipJsonSchema[str | None] = None
+    competency_id: SkipJsonSchema[str | None] = None
     referenced_answer_span: str | None = None
-    source_refs: list[SourceRef] = Field(default_factory=list)
     # The model's reading of the latest candidate message; the application accepts dont_know
     # or skip only when the text also carries an admission or skip phrase.
     answer_kind: Literal['answer', 'dont_know', 'skip'] = 'answer'
-    # question_id/competency_id are optional here: the application always sets them from the
-    # scenario (the next question, or the current one for follow_up/clarify).
 
     @model_validator(mode='before')
     @classmethod
     def _forgive_small_slips(cls, data):
-        """Small models write fields of the decision, such as the copied span, inside the assessment, and leave
-        out the words of an action that the application words itself. Neither is worth another call."""
+        """Small models write fields of the decision, such as the copied span, inside the assessment, add fields
+        that nobody asked for, and leave out the words of an action that the application words itself. None of
+        this is worth another call. Older sessions also carry the sources a decision once cited."""
         if not isinstance(data, dict):
             return data
         stray = {}
         if isinstance(belief := data.get('assessment'), dict):
-            stray = {key: value for key, value in belief.items()
-                     if key in cls.model_fields and key not in AnswerAssessment.model_fields}
+            stray = {key: value for key, value in belief.items() if key not in AnswerAssessment.model_fields}
             data = {**data, 'assessment': {key: value for key, value in belief.items() if key not in stray}}
-        return {'utterance': '', **stray, **data}
+        return {'utterance': '', **{key: value for key, value in {**stray, **data}.items() if key in cls.model_fields}}
 
     @model_validator(mode='after')
     def _spoken_actions_have_words(self):

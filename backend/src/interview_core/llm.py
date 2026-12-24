@@ -53,7 +53,7 @@ class Budget:
         self.corrections += 1
 
 
-def _misfit(exc: Exception) -> str:
+def misfit(exc: Exception) -> str:
     """Where an output does not fit its schema, without the output itself."""
     if isinstance(exc, ValidationError):
         first = exc.errors(include_url=False, include_context=False, include_input=False)[0]
@@ -355,7 +355,7 @@ class LLMClient:
                 # Tell the model what was wrong; a generic retry tends to repeat the same mistake.
                 reason = ' '.join(str(exc).split())[:600]
                 record_event('error', 'invalid_output', error='INVALID_OUTPUT', model=model, schema=schema.__name__,
-                             problem=_misfit(parsing_error or exc) if parsing_error or result.get('parsed') else 'empty')
+                             problem=misfit(parsing_error or exc) if parsing_error or result.get('parsed') else 'empty')
                 if correction == 2:
                     # The model, not the client request, produced the invalid data.
                     raise CoreError('INVALID_MODEL_OUTPUT', status=502, retryable=True) from None
