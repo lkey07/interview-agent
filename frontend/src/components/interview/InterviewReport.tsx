@@ -43,10 +43,20 @@ const WARNING_TEXT: Record<string, Message | undefined> = {
   PARTIAL_GRADING: 'Điểm chỉ tính các câu có dẫn chứng đã được xác minh.',
   GRADING_PENDING: 'Phần chấm điểm đang được xử lý.',
   NEEDS_HUMAN_REVIEW: 'Một số điểm chưa chắc chắn vì các giám khảo AI chấm lệch nhau.',
+  TOO_FEW_GRADERS: 'Một số điểm chưa chắc chắn vì có giám khảo AI không chấm được.',
   PRACTICE_FEEDBACK_UNAVAILABLE: 'Chưa tạo được phản hồi chi tiết và kế hoạch cải thiện.',
   MEMORY_WRITE_FAILED: 'Chưa lưu được kết quả vào tiến bộ của bạn.',
   CODE_NOT_TESTED: 'Không chạy được code của bạn với test ẩn, nên AI chỉ đọc code để chấm.',
 };
+
+/** A flagged score is uncertain because graders failed, not because they disagreed. */
+function tooFewGraders(report: CoreReport, competencyId: string) {
+  return Boolean(
+    report.council?.competencies
+      .find((item) => item.competency_id === competencyId)
+      ?.review_reasons.includes('too_few_valid_graders'),
+  );
+}
 
 /** What a hint takes from the score of its question; the backend takes the same from the average. */
 const HINT_PENALTY = 0.5;
@@ -384,7 +394,9 @@ function CompetencyCard({
         <div className="space-y-4 border-t border-border-strong px-4 pb-4 pt-3 text-sm">
           {competency.needs_human_review && (
             <p className="rounded-lg bg-warning-bg px-3 py-2 text-[13px] text-warning">
-              {t('Các giám khảo AI chấm lệch nhau khá nhiều, hãy xem điểm này là tham khảo.')}
+              {tooFewGraders(report, cid)
+                ? t('Có giám khảo AI không chấm được, hãy xem điểm này là tham khảo.')
+                : t('Các giám khảo AI chấm lệch nhau khá nhiều, hãy xem điểm này là tham khảo.')}
             </p>
           )}
 
@@ -469,7 +481,18 @@ export function InterviewReport({
   const conclusion = report.conclusion;
   const plan = report.practice_feedback?.improvement_plan;
   const gradingFailed = report.warnings.includes('GRADING_UNAVAILABLE');
-  const warnings = [...new Set(report.warnings)]
+  const uncertain = report.competencies
+    .filter((item) => item.needs_human_review)
+    .map((item) =>
+      tooFewGraders(report, item.competency_id) ? 'TOO_FEW_GRADERS' : 'NEEDS_HUMAN_REVIEW',
+    );
+  const warnings = [
+    ...new Set(
+      report.warnings.flatMap((code) =>
+        code === 'NEEDS_HUMAN_REVIEW' && uncertain.length ? uncertain : [code],
+      ),
+    ),
+  ]
     .filter((code) => code !== 'GRADING_UNAVAILABLE')
     .map((code) => (WARNING_TEXT[code] ? t(WARNING_TEXT[code]) : code));
   const spokenTurnIds = new Set(report.spoken_turn_ids ?? []);

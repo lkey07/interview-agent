@@ -640,7 +640,7 @@ async def case_budget_reserved_for_moderator() -> CaseResult:
 
 
 async def case_feedback_fallback_covers_every_competency() -> CaseResult:
-    """Moderator down and no grader wrote an improvement: the council still returns valid feedback."""
+    """Moderator down and no grader wrote an improvement: what is missing is said instead, never praise."""
     graders = {TECH: ScriptedGrader({"DATABASE": 3, "BACKEND_API": 4}, omit_improvement=True),
                BEHAV: ScriptedGrader({"DATABASE": 3, "BACKEND_API": 4}, omit_improvement=True),
                CRITIC: ScriptedGrader({"DATABASE": 3, "BACKEND_API": 4}, omit_improvement=True)}
@@ -651,8 +651,7 @@ async def case_feedback_fallback_covers_every_competency() -> CaseResult:
                         details={"feedback": sorted(f"{c}/{k}" for c, k in feedback)})
     result.checks.update({
         "completed": status == 200 and state.status == "COMPLETED",
-        "improvement_for_each_competency": {("DATABASE", "improvement"), ("BACKEND_API", "improvement")}
-        <= set(feedback),
+        "nothing_missing_nothing_to_improve": ("BACKEND_API", "improvement") not in feedback,
         "improvement_cites_answer_evidence": all(f.evidence for (c, k), f in feedback.items() if k == "improvement"),
         "missing_signals_used": feedback.get(("DATABASE", "improvement")) is not None
         and "s2" in feedback[("DATABASE", "improvement")].text,

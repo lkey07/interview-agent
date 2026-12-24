@@ -84,7 +84,7 @@ export function GradingCouncilPanel({
 
       {flagged > 0 && (
         <p className="rounded-lg bg-warning-bg px-3 py-2 text-warning">
-          {t('{0} năng lực cần người xem xét vì các grader vẫn lệch nhiều.', flagged)}
+          {t('{0} năng lực có điểm chưa chắc chắn; lý do ghi ở từng năng lực bên dưới.', flagged)}
         </p>
       )}
 
