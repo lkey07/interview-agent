@@ -93,6 +93,10 @@ LEVEL_EXPECTATIONS = {
 SELF_CLAIM_RULE = """- Statements about the candidate's own background (titles, leading or owning work, team size, scale such as "50 pipelines" or "20 microservices", years of experience, employers) are claims, not demonstrated competence. Give credit only for knowledge and reasoning the answer itself shows. An answer that mainly lists such claims without explaining how the work was done scores at most 2 on completeness and explanation. When the candidate later corrects an exaggerated claim, judge the corrected statement and its technical substance."""
 
 
+# Added when something in the answers looked false during the interview.
+DOUBT_RULE = """
+- doubted_statements, when present, are words of the answer that a quick reader took for false during the interview, with what that reader thinks is the case. Nobody looked them up, and that reader is sometimes wrong. Decide about each one yourself: when documentation or basic theory clearly contradicts the words, count a factual error; when they are right, simplified, loosely worded or debatable, ignore the note. Never mention the note or the reader in a comment."""
+
 # The counterpart for behavioural interviews, where the candidate's own past is the answer.
 STORY_RULE = """- This is a behavioural interview: every question asks for a true story from the candidate's own past, so their experience IS the answer. Take what they tell at face value and grade how it is told: do not lower a score because a CV or anything else does not mention it, because the occasion was small, or because it comes from school or a private project. Never judge technical correctness and leave errors_found empty. Only what the candidate did themselves on that occasion counts as their action: what "we" did without their part, what they usually do and what they would do are not a story. General opinions or qualities ("I am very responsible") without an occasion are not a story either."""
 
@@ -122,12 +126,14 @@ INTRO_RUBRIC = """The question of competency BHV-INTRO asks the candidate to int
 Its three key_points are: who they are now, experience that fits this job, why they want this job. Claims about their background are not checked here. Short is good: do not ask for more length. Name, age, home town, family and other private matters add nothing: neither reward, quote nor ask for them."""
 
 
-def verified_facts_for(request: GradeRequest, question_id: str) -> dict:
-    """The fact checker's conclusions about the answers to one question, as grader input."""
+def findings_for(request: GradeRequest, question_id: str) -> dict:
+    """What others found out, or only suspect, about the answers to one question, as grader input."""
     facts = [{"claim": check.claim, "verdict": check.verdict, "explanation": check.explanation,
               "sources": [{"title": source.title, "quote": source.quote} for source in check.sources]}
              for check in request.fact_checks if check.question_id == question_id]
-    return {"verified_facts": facts} if facts else {}
+    doubts = [{"statement": doubt.words, "reader_thinks": doubt.truth}
+              for doubt in request.doubts if doubt.question_id == question_id]
+    return {**({"verified_facts": facts} if facts else {}), **({"doubted_statements": doubts} if doubts else {})}
 
 
 def group_answers(request: GradeRequest):

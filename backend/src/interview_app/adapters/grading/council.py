@@ -73,6 +73,7 @@ from interview_core.telemetry import collect_events, record_event, span
 from .protected import redact_grade_request, restore_quotes
 from .rules import (
     DONT_KNOW_COMPETENCY_CAP,
+    DOUBT_RULE,
     INTRO_RUBRIC,
     LEVEL_EXPECTATIONS,
     RUBRIC,
@@ -83,11 +84,11 @@ from .rules import (
     STORY_RUBRIC_VERSION,
     STORY_RULE,
     dont_know_question_ids,
+    findings_for,
     group_answers,
     load_rubric_grading_skill_rules,
     missing_evaluation,
     question_was_skipped,
-    verified_facts_for,
 )
 
 COUNCIL_VERSION = "council-v1"
@@ -506,7 +507,9 @@ class _CouncilRun:
 
     def _grader_messages(self, persona: GraderPersona, base_payload: dict) -> list:
         """Keep static system+rubric+skill and shared base payload at the prefix for prompt caching."""
-        system = (_GRADER_SYSTEM + (STORY_RULE if self.stories else SELF_CLAIM_RULE) + "\n- " + CANDIDATE_RESPONSE_TAG_RULE
+        doubts = any("doubted_statements" in item for item in base_payload["question_answers"])
+        system = (_GRADER_SYSTEM + (STORY_RULE if self.stories else SELF_CLAIM_RULE) + (DOUBT_RULE if doubts else "")
+                  + "\n- " + CANDIDATE_RESPONSE_TAG_RULE
                   + "\n\n" + self.rubric)
         if self._skill_rules:
             system += "\n\nSkill contract constraints (skills/rubric-grading/SKILL.md):\n" + self._skill_rules
@@ -976,7 +979,7 @@ class _CouncilRun:
                  "competency_id": question.competency_id,
                  "question": question.text,
                  **({"code": question.code} if question.code else {}),
-                 **verified_facts_for(request, question.question_id),
+                 **findings_for(request, question.question_id),
                  **({"unanswered_parts": coverage.unanswered}
                     if (coverage := self._part_coverage.get(question.question_id)) and coverage.unanswered else {}),
                  **({"candidate_could_not_answer": True}

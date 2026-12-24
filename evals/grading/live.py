@@ -7,8 +7,8 @@
 - interviews: the ten interviews of evals/interviewer, each graded as a whole. Does an answer with a false
   statement lose points for accuracy, and does a good answer keep them?
 
-Everything is graded the way the app does it; only the fact checker, which searches the stored documentation,
-stays out.
+Everything is graded the way the app does it, with the quick check that the interviewer gives every answer; only
+the fact checker, which searches the stored documentation, stays out.
 """
 from __future__ import annotations
 
@@ -24,6 +24,7 @@ sys.path[:0] = [str(ROOT), str(ROOT / "backend" / "src")]
 
 from evals.common import Privacy, arguments, interview, measure
 from interview_app.main import build_grader
+from interview_core.answer_check import doubtful_words, keep_doubts
 from interview_core.assessment import AssessmentService
 from interview_core.config import CoreSettings
 from interview_core.contracts import CallContext
@@ -55,8 +56,15 @@ def items(chosen) -> dict:
 
 async def grade(item, service) -> dict:
     state = interview(*item, status="FINISHING", grading_operation_id="eval")
+    asked = {turn.question_id: turn.text for turn in state.transcript if turn.role == "assistant"}
+    said = [turn for turn in state.transcript if turn.role == "user"]
     started = time.time()
     with collect_events() as events:
+        for turn in said:
+            state.pending_question = asked[turn.question_id]
+            keep_doubts(state, turn, await doubtful_words(state, turn.text, service.settings, service.d))
+        if away := next((event for event in events if event.name == "check_answer" and event.error), None):
+            raise RuntimeError(f"an answer was not checked: {away.error}")
         await service.finish(state, CallContext(owner_id="eval", session_id="eval", run_id="r", operation_id="o"),
                              Budget(timeout=240))
     graders = state.report.council.graders if state.report and state.report.council else []
@@ -65,6 +73,7 @@ async def grade(item, service) -> dict:
     return {"score": state.report.competencies[0].score, "answers": {
                 q.question_id: {"accuracy": q.accuracy, "completeness": q.completeness, "explanation": q.explanation,
                                 "comment": q.comment} for q in state.report.question_evaluations if q.status == "scored"},
+            "doubts": [doubt.model_dump(include={"question_id", "words", "truth"}) for doubt in state.doubts],
             "graders": len(graders), "calls": sum(event.kind == "model_call" for event in events),
             "seconds": round(time.time() - started, 1)}
 

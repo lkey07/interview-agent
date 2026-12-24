@@ -574,6 +574,14 @@ class FactCheck(Contract):
     sources: list[FactSource] = Field(min_length=1)
 
 
+class AnswerDoubt(Contract):
+    """Words of an answer that its quick check during the interview took for false. Nobody looked them up."""
+    question_id: str
+    turn_id: str
+    words: str = Field(min_length=1)
+    truth: str  # What the check thinks is the case.
+
+
 class PartCoverage(Contract):
     """A question that asks for several things, and those the answer says nothing about."""
     question_id: str
@@ -613,6 +621,8 @@ class GradeRequest(Contract):
     competency_descriptions: dict[str, str] = Field(default_factory=dict)
     # Technical statements verified against documentation, code or a run.
     fact_checks: list[FactCheck] = Field(default_factory=list)
+    # Statements that looked false in the interview and that no evidence settled.
+    doubts: list[AnswerDoubt] = Field(default_factory=list)
     part_coverage: list[PartCoverage] = Field(default_factory=list)
 
 
@@ -1213,6 +1223,8 @@ class SessionState(Contract):
     recheck_points: dict[str, list[str]] = Field(default_factory=dict)
     # question_id -> what a good answer to a question written for this interview contains. For the graders only.
     answer_points: dict[str, list[str]] = Field(default_factory=dict)
+    # What looked false while the candidate answered, for the fact checker and the graders. Never shown.
+    doubts: list[AnswerDoubt] = Field(default_factory=list)
     # None until the finished interview was checked, so a retried grading does not check again.
     fact_checks: list[FactCheck] | None = None
     part_coverage: list[PartCoverage] | None = None
