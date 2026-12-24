@@ -202,6 +202,9 @@ def test_report_records_and_backfills_spoken_turn_ids():
     scored = [c for c in result.body["competencies"] if c["status"] == "scored"]
     assert len(scored) == 2 and all(c["signals_found"] for c in scored)
     assert all(c["confidence"] > 0 for c in scored)
+    config = state.config
+    assert [result.body[key] for key in ("kind", "mode", "role", "level", "language", "duration_min")] == [
+        config.kind, config.mode, config.role, config.level, config.language, config.duration_min]
 
 
 def test_public_score_preserves_and_backfills_confidence():
@@ -367,6 +370,14 @@ def test_what_to_improve_is_never_praise(score, found, text):
     report, feedback = _report_with(ScriptedModerator(fail=UNAVAILABLE), change=no_improvement, score=score)
     assert _database_score(report) == score and feedback.get("improvement") == text
     assert (report.conclusion.improvement and report.conclusion.improvement.text) == text
+
+
+def test_praise_written_as_an_improvement_is_left_out_at_full_marks():
+    for moderator in (ScriptedModerator(), ScriptedModerator(fail=UNAVAILABLE)):
+        report, feedback = _report_with(moderator, score=5, change=lambda draft: [
+            item.update(signals_missing=[]) for item in draft["competencies"]])
+        assert _database_score(report) == 5 and set(feedback) == {"strength"}
+        assert report.conclusion.improvement is None
 
 
 def test_a_single_grader_is_not_reported_as_a_disagreement():

@@ -35,7 +35,7 @@ function Task({ task }: { task: LiveTaskReport }) {
     return minutes > 0 ? [`${t(label)} ${t('{0} phút', minutes)}`] : [];
   });
   return (
-    <section className="ui-card space-y-4 p-5 text-sm sm:p-6">
+    <section className="ui-card min-w-0 space-y-4 p-5 text-sm sm:p-6">
       <div>
         <h3 className="text-xl font-bold">{task.title}</h3>
         <p className="mt-1 whitespace-pre-line leading-relaxed text-muted">
@@ -62,7 +62,20 @@ function Task({ task }: { task: LiveTaskReport }) {
             aria-label={t('Code của bạn')}
             className="mt-1.5 max-h-96 overflow-auto rounded-xl bg-secondary p-3 font-mono text-[13px] leading-relaxed"
           >
-            {task.code}
+            {task.code
+              .trimEnd()
+              .split('\n')
+              .map((line, index) => (
+                <span key={index} className="block">
+                  <span
+                    aria-hidden="true"
+                    className="mr-4 inline-block w-6 select-none text-right text-muted"
+                  >
+                    {index + 1}
+                  </span>
+                  {line || ' '}
+                </span>
+              ))}
           </pre>
         </div>
       )}
@@ -107,7 +120,7 @@ export function LiveCodeReport({
   return (
     <>
       {live.sides.length > 0 && (
-        <section className="ui-card p-5 sm:p-6" aria-labelledby="report-sides">
+        <section className="ui-card min-w-0 p-5 sm:p-6" aria-labelledby="report-sides">
           <h3 id="report-sides" className="text-xl font-bold">
             {t('Bốn mặt được chấm')}
           </h3>
@@ -119,7 +132,7 @@ export function LiveCodeReport({
               return (
                 <li
                   key={side.competency_id}
-                  className="flex gap-3.5 rounded-2xl bg-surface p-4 text-sm"
+                  className="flex gap-3.5 rounded-2xl bg-inset p-4 text-sm"
                 >
                   <span
                     className={`inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-lg font-semibold tabular-nums ${badgeTone(graded?.score)}`}

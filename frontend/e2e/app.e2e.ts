@@ -302,7 +302,7 @@ test('errors of the server are shown in English too', async ({ page, baseURL }) 
   });
   await page.getByRole('button', { name: 'Enter text' }).click();
   await page.locator('textarea').fill('Backend Engineer with REST API and SQL.');
-  await page.getByRole('button', { name: 'Send documents and create session' }).click();
+  await page.getByRole('button', { name: 'Send and prepare the interview' }).click();
   await expect(
     page.getByText(/You have used all your practice interviews.*2 Jan 2030/),
   ).toBeVisible();

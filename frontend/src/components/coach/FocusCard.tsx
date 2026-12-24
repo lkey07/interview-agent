@@ -1,4 +1,5 @@
 import { useT, type Message } from '@/lib/i18n';
+import { ChevronDown } from 'lucide-react';
 import { ExerciseCard } from '@/components/coach/ExerciseCard';
 import { shortName } from '@/lib/wording';
 import type { CoachApproach, CoachFocus, CoachResponse, RecheckResult } from '@/types/coach';
@@ -59,7 +60,7 @@ function History({ focus }: { focus: CoachFocus }) {
       {earlier.length > 0 && (
         <li>
           <details>
-            <summary className="cursor-pointer text-muted">
+            <summary className="cursor-pointer rounded text-muted hover:text-foreground">
               {t('{0} lần hỏi lại trước đó', earlier.length)}
             </summary>
             <ol className="mt-2 space-y-2">{earlier.map((result) => recheck(result, false))}</ol>
@@ -83,16 +84,16 @@ export function FocusCard({
   const changed = focus.rechecks.length > 0 && focus.rechecks.at(-1)?.approach !== focus.approach;
   return (
     <article className="ui-card min-w-0 overflow-hidden">
-      <header className="bg-field px-5 py-6 text-white sm:px-7 sm:py-7">
+      <header className="bg-field px-5 py-5 text-white sm:px-6">
         <p className="text-sm">{shortName(focus.title)}</p>
-        <h3 className="mt-1 text-balance text-2xl font-bold leading-snug [overflow-wrap:anywhere]">
+        <h3 className="mt-1 text-balance text-xl font-bold leading-snug [overflow-wrap:anywhere]">
           {focus.weak_point}
         </h3>
       </header>
-      <div className="space-y-5 p-5 sm:p-7">
+      <div className="space-y-5 p-5 sm:p-6">
         <History focus={focus} />
 
-        <div className="rounded-2xl bg-surface p-4 text-sm leading-relaxed">
+        <div className="rounded-2xl bg-inset p-4 text-sm leading-relaxed">
           <p className="font-semibold text-primary">
             {changed ? t('Đổi cách luyện') : t('Cách luyện')}: {t(APPROACHES[focus.approach])}
           </p>
@@ -138,15 +139,21 @@ export function FocusCard({
 export function DoneFocus({ focus }: { focus: CoachFocus }) {
   const t = useT();
   return (
-    <li className="rounded-2xl bg-card p-4 text-sm">
-      <details>
-        <summary className="cursor-pointer leading-relaxed [overflow-wrap:anywhere]">
-          <span
-            className={`font-semibold ${focus.status === 'solved' ? 'text-success' : 'text-muted'}`}
-          >
-            {focus.status === 'solved' ? t('Đã khắc phục') : t('Đã khép lại')}:
-          </span>{' '}
-          {focus.weak_point}
+    <li className="py-3 text-sm">
+      <details className="group/done">
+        <summary className="flex cursor-pointer list-none items-start gap-3 rounded leading-relaxed [overflow-wrap:anywhere] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary [&::-webkit-details-marker]:hidden">
+          <span className="min-w-0 flex-1">
+            <span
+              className={`font-semibold ${focus.status === 'solved' ? 'text-success' : 'text-muted'}`}
+            >
+              {focus.status === 'solved' ? t('Đã khắc phục') : t('Đã khép lại')}:
+            </span>{' '}
+            {focus.weak_point}
+          </span>
+          <ChevronDown
+            className="mt-1 h-4 w-4 shrink-0 text-muted transition-transform group-open/done:rotate-180"
+            aria-hidden="true"
+          />
         </summary>
         <div className="mt-3">
           <History focus={focus} />

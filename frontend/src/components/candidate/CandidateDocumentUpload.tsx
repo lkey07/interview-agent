@@ -200,7 +200,7 @@ export function CandidateDocumentUpload({ draft, onChange, sentFiles, disabled }
         </div>
         {/* Cùng chiều cao với hàng chọn cách thêm JD để hai ô thẳng nhau. */}
         <p className="my-4 flex min-h-12 items-center text-sm leading-relaxed text-muted">
-          {t('Dùng để soạn câu hỏi và đối chiếu điều bạn kể khi phỏng vấn.')}
+          {t('AI hỏi về dự án và kinh nghiệm bạn ghi trong này.')}
         </p>
         <FileDrop
           name="CV"

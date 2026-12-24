@@ -46,7 +46,7 @@ export function ExerciseCard({ exercise, number, onChecked }: Props) {
   };
 
   return (
-    <li className="rounded-2xl bg-surface p-4 sm:p-5">
+    <li className="rounded-2xl bg-inset p-4 sm:p-5">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h4 className="text-base font-bold">
           {t('Bài {0} · {1}', number, code ? t('Viết mã') : t('Giải thích'))}

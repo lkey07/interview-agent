@@ -17,7 +17,7 @@ const config: Config = {
         'primary-light': 'var(--primary-light)',
         field: 'var(--field)',
         'field-deep': 'var(--field-deep)',
-        card: 'var(--card)',
+        inset: 'var(--inset)',
         band: 'var(--band)',
         'band-foreground': 'var(--band-foreground)',
         sun: 'var(--sun)',
@@ -47,6 +47,7 @@ const config: Config = {
         surface: 'var(--surface)',
       },
       boxShadow: {
+        card: '0 1px 2px rgb(34 26 51 / 0.04), 0 12px 32px -24px rgb(34 26 51 / 0.2)',
         soft: '0 1px 2px rgb(34 26 51 / 0.08), 0 10px 24px -16px rgb(34 26 51 / 0.3)',
         lift: '0 2px 4px rgb(34 26 51 / 0.08), 0 28px 56px -24px rgb(34 26 51 / 0.4)',
       },

@@ -166,7 +166,7 @@ function Job({
           </p>
         </div>
 
-        <ul className="divide-y divide-border rounded-2xl bg-surface">
+        <ul className="divide-y divide-border rounded-2xl bg-inset">
           {job.items.map((item, index) => {
             const status = STATUS[item.status];
             const Icon = status.icon;

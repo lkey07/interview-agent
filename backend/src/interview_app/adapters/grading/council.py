@@ -1275,7 +1275,9 @@ class _CouncilRun:
             for kind in ("strength", "improvement"):
                 if kind == "strength" and item.competency_id in no_strength:
                     continue
-                if (item.competency_id, kind) in written:
+                # At full marks the models write praise into it: say only what they noted as missing or wrong.
+                praise = kind == "improvement" and target == 5
+                if (item.competency_id, kind) in written and not praise:
                     picked.append(written[item.competency_id, kind])
                     continue
                 if kind == "strength" and low and moderation is not None:
@@ -1283,7 +1285,7 @@ class _CouncilRun:
                 if kind == "strength" and low:
                     ranked_kind = [s for s in ranked if (s.final_score or 0) <= OPTIONAL_STRENGTH_MAX_SCORE] or ranked
                 else:
-                    ranked_kind = ranked
+                    ranked_kind = [] if praise else ranked
                 for score in ranked_kind:
                     match = next((f for f in by_id[score.grader_id].draft.feedback
                                   if f.competency_id == item.competency_id and f.kind == kind), None)

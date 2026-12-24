@@ -377,7 +377,7 @@ export default function CandidateConsentPage() {
                   statusMessage
                     ? `flex flex-wrap items-center justify-between gap-3 rounded-2xl border px-4 py-3 text-sm ${
                         checking
-                          ? 'border-transparent bg-card text-muted'
+                          ? 'border-transparent bg-inset text-muted'
                           : 'border-transparent bg-warning-bg text-warning'
                       }`
                     : 'sr-only'
@@ -555,7 +555,7 @@ export default function CandidateConsentPage() {
                       </>
                     ) : (
                       <>
-                        {t('Gửi tài liệu và tạo phiên')}
+                        {t('Gửi và soạn buổi phỏng vấn')}
                         <ArrowRight
                           className="h-5 w-5 transition-transform group-hover:translate-x-1"
                           aria-hidden="true"

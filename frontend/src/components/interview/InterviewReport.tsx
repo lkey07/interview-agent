@@ -14,7 +14,12 @@ import { Portrait } from '@/components/ui/Room';
 import { PracticeSchedulerCard } from '@/components/memory/PracticeSchedulerCard';
 import { LiveCodeReport } from '@/components/interview/LiveCodeReport';
 import { badgeTone, Label, Quotes, WithCode } from '@/components/interview/ReportParts';
-import { kindLabel, kindOfTopic } from '@/lib/interview-options';
+import {
+  interviewLanguages,
+  interviewLevels,
+  kindLabel,
+  kindOfTopic,
+} from '@/lib/interview-options';
 import { dimensionsOf, isVietnamese, scoreWords } from '@/lib/wording';
 import type { CoreReport, FactCheck, QuestionFeedback } from '@/types/interview';
 
@@ -27,7 +32,7 @@ const RUBRIC_LEVELS: Record<number, Message> = {
   2: 'Yếu: thiếu nhiều ý hoặc có lỗi lớn',
   3: 'Cơ bản đúng nhưng chưa đủ ý hoặc giải thích còn ít',
   4: 'Đúng, gần đủ ý, lập luận rõ',
-  5: 'Chính xác, đủ ý cho cấp mục tiêu và giải thích tốt',
+  5: 'Chính xác, đủ ý và giải thích tốt',
 };
 
 const STORY_LEVELS: Record<number, Message> = {
@@ -126,7 +131,13 @@ function QuestionBlock({
       <FactChecks checks={factChecks} />
 
       {practice && (practice.strengths.length > 0 || practice.missing_points.length > 0) && (
-        <div className="mt-2.5 grid gap-3 sm:grid-cols-2">
+        <div
+          className={`mt-2.5 grid gap-3 ${
+            practice.strengths.length > 0 && practice.missing_points.length > 0
+              ? 'sm:grid-cols-2'
+              : ''
+          }`}
+        >
           {practice.strengths.length > 0 && (
             <div className="min-w-0">
               <Label tone="text-success">{t('Làm tốt')}</Label>
@@ -239,7 +250,7 @@ function QuestionCard({
   const delivery = report.delivery?.find((item) => item.question_id === id);
   return (
     <li>
-      <details className="group/question rounded-2xl bg-surface">
+      <details className="group/question rounded-2xl bg-inset">
         <summary className={SECTION_SUMMARY}>
           <span
             className={`inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-lg font-bold tabular-nums ${badgeTone(score)}`}
@@ -260,7 +271,7 @@ function QuestionCard({
             aria-hidden="true"
           />
         </summary>
-        <div className="space-y-3 border-t border-border-strong px-4 pb-4 pt-3 text-sm">
+        <div className="space-y-3 border-t border-border px-4 pb-4 pt-3 text-sm">
           <div>
             <Label>{t('Câu trả lời của bạn')}</Label>
             {answers.some((answer) => answer.role !== 'assistant') ? (
@@ -345,11 +356,19 @@ function CompetencyCard({
   const cid = competency.competency_id;
   const feedback = report.feedback.filter((item) => item.competency_id === cid);
   const strength = feedback.find((item) => item.kind === 'strength');
-  const improvement = feedback.find((item) => item.kind === 'improvement');
+  // At 5/5 older reports have praise here; what a grader found missing or wrong starts like this.
+  const improvement = feedback.find(
+    (item) =>
+      item.kind === 'improvement' &&
+      (competency.score !== 5 ||
+        /^(Cần bổ sung|Cần sửa|Still missing|To correct): /.test(item.text)),
+  );
   const found = competency.signals_found ?? [];
   const missing = competency.signals_missing ?? [];
   // Quotes already shown under a strength or improvement are not repeated.
-  const shown = new Set(feedback.flatMap((item) => item.evidence.map((e) => e.quote)));
+  const shown = new Set(
+    [strength, improvement].flatMap((item) => item?.evidence.map((e) => e.quote) ?? []),
+  );
   const otherEvidence = competency.evidence.filter((e) => !shown.has(e.quote));
   // Not rubric_level_matched: it describes what is typical for the level, for example an error that
   // this candidate did not make.
@@ -362,7 +381,7 @@ function CompetencyCard({
 
   return (
     <li>
-      <details className="group/comp rounded-2xl bg-surface">
+      <details className="group/comp rounded-2xl bg-inset">
         <summary className={SECTION_SUMMARY}>
           <span
             className={`inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-lg font-bold tabular-nums ${badgeTone(competency.score)}`}
@@ -375,23 +394,18 @@ function CompetencyCard({
             </span>
             <span className="block text-[13px] text-muted">{level}</span>
             {competency.needs_human_review && (
-              <span className="block text-xs font-medium text-warning sm:hidden">
+              <span className="block text-xs font-medium text-warning">
                 {t('Điểm chưa chắc chắn')}
               </span>
             )}
           </span>
-          {competency.needs_human_review && (
-            <span className="hidden shrink-0 rounded-md bg-warning-bg px-2 py-0.5 text-xs font-medium text-warning sm:inline">
-              {t('Điểm chưa chắc chắn')}
-            </span>
-          )}
           <ChevronDown
             className="h-4 w-4 shrink-0 text-muted transition-transform duration-200 group-open/comp:rotate-180"
             aria-hidden="true"
           />
         </summary>
 
-        <div className="space-y-4 border-t border-border-strong px-4 pb-4 pt-3 text-sm">
+        <div className="space-y-4 border-t border-border px-4 pb-4 pt-3 text-sm">
           {competency.needs_human_review && (
             <p className="rounded-lg bg-warning-bg px-3 py-2 text-[13px] text-warning">
               {tooFewGraders(report, cid)
@@ -401,7 +415,7 @@ function CompetencyCard({
           )}
 
           {(strength || improvement) && (
-            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-1">
+            <div className="grid gap-3">
               {strength && (
                 <div className="min-w-0">
                   <Label tone="text-success">{t('Điểm làm tốt')}</Label>
@@ -420,7 +434,7 @@ function CompetencyCard({
           )}
 
           {(found.length > 0 || missing.length > 0) && (
-            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-1">
+            <div className="grid gap-3">
               {found.length > 0 && (
                 <div className="min-w-0">
                   <Label>{t('Ý đã nêu')}</Label>
@@ -494,7 +508,7 @@ export function InterviewReport({
     .filter((code) => code !== 'GRADING_UNAVAILABLE')
     .map((code) => (WARNING_TEXT[code] ? t(WARNING_TEXT[code]) : code));
   const spokenTurnIds = new Set(report.spoken_turn_ids ?? []);
-  const aside = !live && report.competencies.length > 0;
+  const aside = Boolean(plan || report.delivery?.length || (!live && report.competencies.length));
 
   return (
     <section className="break-words" aria-label={t('Báo cáo phiên')}>
@@ -509,9 +523,21 @@ export function InterviewReport({
                 <span className="ml-2 align-middle text-sm font-medium">({t('Luyện tập')})</span>
               )}
             </h2>
+            {report.role && (
+              <p className="mt-1 text-sm">
+                {[
+                  report.role,
+                  interviewLevels.find((item) => item.value === report.level)?.label,
+                  report.duration_min && t('{0} phút', report.duration_min),
+                  interviewLanguages.find((item) => item.value === report.language)?.label,
+                ]
+                  .filter(Boolean)
+                  .join(' · ')}
+              </p>
+            )}
             {conclusion?.average_score != null ? (
-              <p className="mt-2">
-                <span className="block font-display text-8xl font-bold tabular-nums leading-none sm:text-9xl sm:leading-none">
+              <p className="mt-5">
+                <span className="block font-display text-7xl font-bold tabular-nums leading-none sm:text-8xl sm:leading-none">
                   {formatAverage(conclusion.average_score, t.locale)}
                   <span className="text-3xl">/5</span>
                 </span>
@@ -616,7 +642,7 @@ export function InterviewReport({
       <div className="mx-auto max-w-6xl space-y-5 px-4 pt-8 sm:px-6 sm:pt-10">
         <div
           className={
-            aside ? 'grid items-start gap-5 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]' : ''
+            aside ? 'grid items-start gap-5 lg:grid-cols-[minmax(0,1.7fr)_minmax(0,1fr)]' : ''
           }
         >
           <div className="grid min-w-0 gap-5">
@@ -646,115 +672,115 @@ export function InterviewReport({
               </section>
             )}
 
-            {report.delivery && report.delivery.length > 0 && (
-              <DeliverySummary items={report.delivery} />
-            )}
-
             {live && <LiveCodeReport live={live} report={report} spokenTurnIds={spokenTurnIds} />}
           </div>
           {aside && (
             <div className="grid min-w-0 gap-5">
-              {/* One card per competency: score, feedback and signals */}
-              <section className="ui-card p-5 sm:p-6" aria-labelledby="report-competencies">
-                <h3 id="report-competencies" className="text-xl font-bold">
-                  {t('Từng chủ đề')}
-                </h3>
-                <p className="mt-1 text-[13px] text-muted">
-                  {t('Điểm và nhận xét chung cho từng chủ đề.')}
-                </p>
-                <ul className="mt-4 space-y-2">
-                  {report.competencies.map((item) => (
-                    <CompetencyCard
-                      key={item.competency_id}
-                      competency={item}
-                      title={titleOf(item.competency_id)}
-                      report={report}
-                      spokenTurnIds={spokenTurnIds}
-                    />
-                  ))}
-                </ul>
-              </section>
+              {/* What next: the exercises live on the practice page, so this only points there. */}
+              {plan && (
+                <section className="ui-card space-y-3 p-5 sm:p-6" aria-labelledby="report-plan">
+                  <div className="space-y-4">
+                    <div className="min-w-0">
+                      <h3 id="report-plan" className="text-xl font-bold">
+                        {t('Nên làm gì tiếp')}
+                      </h3>
+                      <p className="mt-1 text-sm leading-relaxed">
+                        {plan.next_session_focus ? (
+                          <>
+                            <span className="font-semibold">{t('Buổi sau tập trung vào:')}</span>{' '}
+                            {plan.next_session_focus}
+                          </>
+                        ) : (
+                          plan.summary
+                        )}
+                      </p>
+                    </div>
+                    {kind === 'technical' && (
+                      <Link href="/coach" className="ui-btn ui-btn-secondary w-full">
+                        {t('Mở bài luyện tập')}
+                      </Link>
+                    )}
+                  </div>
+                  {plan.action_items.length > 0 && (
+                    <details className="group/actions border-t border-border-strong pt-2 text-sm">
+                      <summary className="flex min-h-10 cursor-pointer list-none items-center gap-2 font-medium [&::-webkit-details-marker]:hidden">
+                        <span className="min-w-0 flex-1">{t('Việc cụ thể cho từng chủ đề')}</span>
+                        <ChevronDown
+                          className="h-4 w-4 shrink-0 text-muted transition-transform group-open/actions:rotate-180"
+                          aria-hidden="true"
+                        />
+                      </summary>
+                      <ol className="space-y-3 pt-2">
+                        {plan.action_items.map((act) => (
+                          <li key={act.competency_id} className="[overflow-wrap:anywhere]">
+                            <p className="font-semibold">{titleOf(act.competency_id)}</p>
+                            <p className="leading-relaxed">{act.goal}</p>
+                            {act.concrete_actions.length > 0 && (
+                              <ul className="mt-1 list-disc space-y-0.5 pl-5 text-[13px] leading-relaxed text-muted">
+                                {act.concrete_actions.map((step, index) => (
+                                  <li key={index}>{step}</li>
+                                ))}
+                              </ul>
+                            )}
+                            {act.practice_focus && (
+                              <p className="mt-1 text-[13px] text-muted">
+                                {t('Luyện tập: {0}', act.practice_focus)}
+                              </p>
+                            )}
+                          </li>
+                        ))}
+                      </ol>
+                    </details>
+                  )}
+                </section>
+              )}
+
+              {!live && report.competencies.length > 0 && (
+                <section className="ui-card p-5 sm:p-6" aria-labelledby="report-competencies">
+                  <h3 id="report-competencies" className="text-xl font-bold">
+                    {t('Từng chủ đề')}
+                  </h3>
+                  <p className="mt-1 text-[13px] text-muted">
+                    {t('Điểm và nhận xét chung cho từng chủ đề.')}
+                  </p>
+                  <ul className="mt-4 space-y-2">
+                    {report.competencies.map((item) => (
+                      <CompetencyCard
+                        key={item.competency_id}
+                        competency={item}
+                        title={titleOf(item.competency_id)}
+                        report={report}
+                        spokenTurnIds={spokenTurnIds}
+                      />
+                    ))}
+                  </ul>
+                </section>
+              )}
+
+              {report.delivery && report.delivery.length > 0 && (
+                <DeliverySummary items={report.delivery} />
+              )}
             </div>
           )}
         </div>
 
-        {/* What next: the exercises live on the practice page, so this only points there. */}
         {plan && (
-          <section className="ui-card space-y-3 p-5 sm:p-6" aria-labelledby="report-plan">
-            <div className="flex flex-wrap items-start justify-between gap-3">
-              <div className="min-w-0 flex-1 basis-64">
-                <h3 id="report-plan" className="text-xl font-bold">
-                  {t('Nên làm gì tiếp')}
-                </h3>
-                <p className="mt-1 text-sm leading-relaxed">
-                  {plan.next_session_focus ? (
-                    <>
-                      <span className="font-semibold">{t('Buổi sau tập trung vào:')}</span>{' '}
-                      {plan.next_session_focus}
-                    </>
-                  ) : (
-                    plan.summary
-                  )}
-                </p>
-              </div>
-              {kind === 'technical' && (
-                <Link href="/coach" className="ui-btn ui-btn-secondary w-full sm:w-auto">
-                  {t('Mở bài luyện tập')}
-                </Link>
-              )}
-            </div>
-            {plan.action_items.length > 0 && (
-              <details className="group/actions border-t border-border-strong pt-2 text-sm">
-                <summary className="flex min-h-10 cursor-pointer list-none items-center gap-2 font-medium [&::-webkit-details-marker]:hidden">
-                  <span className="min-w-0 flex-1">{t('Việc cụ thể cho từng chủ đề')}</span>
-                  <ChevronDown
-                    className="h-4 w-4 shrink-0 text-muted transition-transform group-open/actions:rotate-180"
-                    aria-hidden="true"
-                  />
-                </summary>
-                <ol className="space-y-3 pt-2">
-                  {plan.action_items.map((act) => (
-                    <li key={act.competency_id} className="[overflow-wrap:anywhere]">
-                      <p className="font-semibold">{titleOf(act.competency_id)}</p>
-                      <p className="leading-relaxed">{act.goal}</p>
-                      {act.concrete_actions.length > 0 && (
-                        <ul className="mt-1 list-disc space-y-0.5 pl-5 text-[13px] leading-relaxed text-muted">
-                          {act.concrete_actions.map((step, index) => (
-                            <li key={index}>{step}</li>
-                          ))}
-                        </ul>
-                      )}
-                      {act.practice_focus && (
-                        <p className="mt-1 text-[13px] text-muted">
-                          {t('Luyện tập: {0}', act.practice_focus)}
-                        </p>
-                      )}
-                    </li>
-                  ))}
-                </ol>
-              </details>
-            )}
-            <div className="[&>section]:bg-surface">
-              <PracticeSchedulerCard
-                defaultCollapsed
-                targetRole=""
-                weakCompetencies={plan.priority_competencies.map(titleOf)}
-                improvementPlan={[
-                  plan.summary,
-                  plan.next_session_focus
-                    ? t('Trọng tâm phiên sau: {0}', plan.next_session_focus)
-                    : '',
-                  ...plan.action_items.map((act) =>
-                    act.concrete_actions.length > 0
-                      ? `${titleOf(act.competency_id)}: ${act.concrete_actions.join('; ')}`
-                      : `${titleOf(act.competency_id)}: ${act.goal}`,
-                  ),
-                ]
-                  .filter(Boolean)
-                  .join('\n')}
-              />
-            </div>
-          </section>
+          <PracticeSchedulerCard
+            defaultCollapsed
+            targetRole=""
+            weakCompetencies={plan.priority_competencies.map(titleOf)}
+            improvementPlan={[
+              plan.summary,
+              plan.next_session_focus ? t('Trọng tâm phiên sau: {0}', plan.next_session_focus) : '',
+              ...plan.action_items.map((act) =>
+                act.concrete_actions.length > 0
+                  ? `${titleOf(act.competency_id)}: ${act.concrete_actions.join('; ')}`
+                  : `${titleOf(act.competency_id)}: ${act.goal}`,
+              ),
+            ]
+              .filter(Boolean)
+              .join('\n')}
+          />
         )}
 
         {/* Coding exercises of interviews from before they were removed */}
@@ -809,11 +835,13 @@ export function InterviewReport({
         {/* Grading council: kept for transparency, collapsed by default */}
         {report.council && (
           <details className="group/council ui-card">
-            <summary className={SECTION_SUMMARY}>
+            <summary className={`${SECTION_SUMMARY} rounded-3xl sm:px-6`}>
               <span className="min-w-0 flex-1">
-                <span className="block text-base font-semibold">{t('AI đã chấm thế nào')}</span>
+                <span className="block font-display text-lg font-bold">
+                  {t('AI đã chấm thế nào')}
+                </span>
                 <span className="block text-[13px] text-muted">
-                  {t('Điểm của từng giám khảo AI, chỗ họ chấm lệch nhau và cách chốt điểm')}
+                  {t('Điểm và lý do của từng giám khảo AI')}
                 </span>
               </span>
               <ChevronDown
@@ -821,12 +849,8 @@ export function InterviewReport({
                 aria-hidden="true"
               />
             </summary>
-            <div className="px-4 pb-4 sm:px-5">
-              <GradingCouncilPanel
-                council={report.council}
-                titles={titles}
-                spokenTurnIds={spokenTurnIds}
-              />
+            <div className="px-4 pb-5 pt-1 sm:px-6">
+              <GradingCouncilPanel council={report.council} titles={titles} />
             </div>
           </details>
         )}

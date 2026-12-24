@@ -217,8 +217,8 @@ export function PracticeSchedulerCard({
           onSubmit={handleSubmit}
           className="rise-in mt-4 space-y-4 border-t border-border-strong pt-4"
         >
-          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-            <label className="flex min-w-0 flex-col justify-end text-[13px] font-medium text-foreground sm:col-span-2 lg:col-span-1">
+          <div className="grid grid-cols-[repeat(auto-fit,minmax(12.5rem,1fr))] gap-3">
+            <label className="flex min-w-0 flex-col justify-end text-[13px] font-medium text-foreground">
               {t('Tiêu đề lịch nhắc')}
               <input
                 type="text"

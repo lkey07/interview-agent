@@ -4,17 +4,21 @@ import type { CoreReport } from '@/types/interview';
 
 /** Tên ngắn của một năng lực: phần trước dấu hai chấm của mô tả đầy đủ. */
 export function shortName(title: string): string {
-  return (title.split(':')[0] || title).trim().replace(/[.,;]$/, '');
+  const name = (title.split(':')[0] || title).trim().replace(/[.,;]$/, '');
+  // A line of a job description often starts in lower case; "iOS" keeps its own.
+  return /^\p{Ll}+(?:\s|$)/u.test(name) ? name[0].toUpperCase() + name.slice(1) : name;
 }
 
 const CODES_IN_BRACKETS = /\s*\([A-Z]{3}-[A-Z0-9]{2,}(?:\s*,\s*[A-Z]{3}-[A-Z0-9]{2,})*\)/g;
-const CODES = /\b[A-Z]{3}-[A-Z0-9]{2,}\b/g;
+// Topics of the catalogue, and lines of the job description that are topics of their own.
+const CODES = /\b(?:[A-Z]{3}-[A-Z0-9]{2,}|jdline_[0-9a-f]{10})\b/g;
 
 /** Lời AI viết cho người chấm, nói lại với chính người dùng: bỏ mã năng lực, xưng "bạn". */
 export function toReader(text: string, names: Record<string, string> = {}): string {
   return text
     .replace(CODES_IN_BRACKETS, '')
     .replace(CODES, (code) => (names[code] ? shortName(names[code]) : code))
+    .replace(/\(score (\d)\)/g, '($1/5)')
     .replace(/Ứng viên/g, 'Bạn')
     .replace(/ứng viên/g, 'bạn');
 }
@@ -41,6 +45,17 @@ export function readableReport(report: CoreReport): CoreReport {
       rubric_level_matched: competency.rubric_level_matched && say(competency.rubric_level_matched),
     })),
     feedback: report.feedback.map(item),
+    council: report.council && {
+      ...report.council,
+      competencies: report.council.competencies.map((competency) => ({
+        ...competency,
+        grader_scores: competency.grader_scores.map((score) => ({
+          ...score,
+          rationale: say(score.rationale),
+          justification: score.justification && say(score.justification),
+        })),
+      })),
+    },
     retries: report.retries?.map((retry) => ({
       ...retry,
       evaluation: {
@@ -59,7 +74,13 @@ export function readableReport(report: CoreReport): CoreReport {
         strengths: question.strengths.map((s) => ({ ...s, point: say(s.point) })),
         missing_points: question.missing_points.map((m) => ({
           ...m,
-          explanation: say(m.explanation),
+          // Some reports keep the square brackets of the grader's template.
+          explanation: say(
+            m.explanation.replace(
+              /^\[(.)([\s\S]*)\]$/,
+              (_, first, rest) => first.toUpperCase() + rest,
+            ),
+          ),
         })),
       })),
       improvement_plan: {

@@ -40,7 +40,6 @@ export const en = {
     'You are not signed in or your login has expired, so the session was not created. Sign in on a new tab, then come back here and send again. The documents you picked are still here.',
   'Đăng nhập ở thẻ mới': 'Sign in on a new tab',
   'Xem lại thông báo': 'Read the notice again',
-  'Gửi tài liệu và tạo phiên': 'Send documents and create session',
   'Tài liệu chỉ được gửi đi khi bạn bấm nút này.':
     'Your documents are only sent when you press this button.',
   'Thêm CV và JD để tiếp tục.': 'Add your CV and the job description to continue.',
@@ -52,7 +51,6 @@ export const en = {
   'Đã đến lúc phỏng vấn lại.': 'It is time for the next interview.',
   'Nên phỏng vấn lại vào khoảng {0}.': 'Your next interview should be around {0}.',
   'Không tải được lộ trình.': 'Could not load your plan.',
-  'Lộ trình của bạn': 'Your plan',
   'Sau mỗi buổi phỏng vấn, huấn luyện viên AI chọn điểm yếu cần xử lý, giao bài luyện và hỏi lại ở buổi sau. Nếu chưa tiến bộ, bạn sẽ luyện theo cách khác.':
     'After every interview the AI coach picks the weak points to work on, gives you exercises and asks about them again next time. If you are not improving, you practise in a different way.',
   'Phỏng vấn lại': 'Interview again',
@@ -100,7 +98,6 @@ export const en = {
   'Lượt {0}': 'Turn {0}',
   'Bây giờ': 'Now',
   'Kết quả': 'Result',
-  'Bài lập trình': 'Coding',
   'Không thể tải kết quả.': 'Could not load the result.',
   'Không thể tải phiên.': 'Could not load the session.',
   'Không thể xử lý phiên.': 'Could not process the session.',
@@ -224,7 +221,6 @@ export const en = {
   'Hoàn thành buổi đầu tiên, điểm từng chủ đề sẽ hiện ở đây.':
     'Finish your first interview and the score per topic appears here.',
   'Điểm qua các buổi': 'Your scores over time',
-  'Điểm trung bình buổi gần nhất': 'Average score of the latest interview',
   'Sau buổi thứ hai, bạn sẽ thấy mình tiến bộ bao nhiêu.':
     'After the second interview you will see how much you improved.',
   'so với buổi đầu': 'compared with the first interview',
@@ -300,13 +296,13 @@ export const en = {
   'người phỏng vấn AI': 'AI interviewer',
   'Cách hoạt động': 'How it works',
   'Cách luyện': 'How to practise',
-  'Interview Agent · Luyện phỏng vấn kỹ thuật theo CV của bạn':
-    'Interview Agent · Technical interview practice based on your CV',
-  // components/AuthStatusNav.tsx
+  // components/SiteHeader.tsx, components/AccountMenu.tsx
+  'Tài khoản {0}': 'Account {0}',
+  'Đang đăng nhập bằng': 'Signed in as',
+  'Theo dõi hệ thống': 'Monitoring',
   'Ngân hàng câu hỏi': 'Question bank',
   'Câu hỏi': 'Questions',
   'Điều hướng chính': 'Main navigation',
-  'Đăng xuất ({0})': 'Sign out ({0})',
   'Đăng xuất': 'Sign out',
   // components/candidate/AiInterviewNotice.tsx
   'Bạn sẽ được phỏng vấn bởi AI': 'You will be interviewed by an AI',
@@ -323,7 +319,6 @@ export const en = {
   'Lưu bao lâu': 'Kept for',
   'tuỳ loại dữ liệu, phần lớn 90 ngày; một số chưa tự xoá.':
     'depends on the data, mostly 90 days; some of it is not deleted automatically.',
-  'Điều khoản dữ liệu': 'Data terms',
   '1. Dữ liệu được ghi lại': '1. What is recorded',
   'Văn bản và số liệu:': 'Text and usage data:',
   '2. Dùng vào việc gì': '2. What it is used for',
@@ -357,8 +352,6 @@ export const en = {
   'Kéo thả hoặc bấm để chọn': 'Drag and drop, or click to choose',
   'PDF, DOCX, TXT · tối đa 5 MB': 'PDF, DOCX, TXT · up to 5 MB',
   'CV của bạn': 'Your CV',
-  'Dùng để soạn câu hỏi và đối chiếu điều bạn kể khi phỏng vấn.':
-    'Used to write questions and to check what you say in the interview.',
   'Mô tả công việc (JD)': 'Job description (JD)',
   'Cách thêm JD': 'How to add the JD',
   'Tải tệp': 'Upload file',
@@ -368,7 +361,6 @@ export const en = {
   // components/candidate/FlowSteps.tsx
   'Đồng ý': 'Consent',
   'Tài liệu': 'Documents',
-  'Duyệt kịch bản': 'Plan',
   'Các bước của phiên': 'Steps of the session',
   '(đã xong)': '(done)',
   // components/coach/ExerciseCard.tsx
@@ -460,7 +452,6 @@ export const en = {
   'Gửi câu trả lời': 'Send answer',
   // Used in several places
   Thêm: 'Add',
-  'Độ phức tạp & Tối ưu': 'Complexity & optimisation',
   'Thu gọn': 'Collapse',
   'Câu trả lời của bạn': 'Your answer',
   // components/interview/EndPanels.tsx
@@ -480,43 +471,19 @@ export const en = {
   'Hành vi': 'Behavioural',
   'Phản biện': 'Critic',
   'hợp lệ': 'valid',
-  'output sai, đã loại': 'invalid output, left out',
   'không khả dụng': 'unavailable',
-  'vẫn lệch ≥ 2 điểm sau vòng giải trình':
-    'still 2 or more points apart after the justification round',
-  'lệch ≥ 2 điểm': '2 or more points apart',
-  'không đủ grader hợp lệ': 'not enough valid graders',
-  'grader đánh giá khác nhau về việc đủ bằng chứng':
-    'graders disagree on whether there is enough evidence',
   'Hội đồng chấm điểm': 'Grading panel',
-  'Các grader chấm độc lập, không thấy điểm của nhau. Hai người chấm trước; người thứ ba chỉ chấm năng lực mà hai người cho điểm khác nhau. Năng lực lệch từ {0} điểm được mở một vòng giải trình; nếu vẫn lệch thì gắn cờ cần người xem xét. Điểm cuối là trung vị của các grader hợp lệ.':
-    "The graders work independently and do not see each other's scores. Two grade first; the third only grades topics on which the two differ. A topic {0} or more points apart gets a round of justification; if they still differ, it is flagged for human review. The final score is the median of the valid graders.",
-  ' · sửa {0} lần': ' · {0} {0|correction|corrections}',
-  '{0} năng lực có điểm chưa chắc chắn; lý do ghi ở từng năng lực bên dưới.':
-    '{0} {0|topic has|topics have} an uncertain score; the reason is given under each topic below.',
-  'Điểm của từng grader theo năng lực': 'Scores of each grader per topic',
   'Năng lực': 'Topic',
   Lệch: 'Spread',
   Cuối: 'Final',
-  'Cần người xem xét': 'Needs human review',
   'không cần': 'not needed',
   loại: 'left out',
-  'Đã sửa sau giải trình': 'Changed after justification',
-  'thiếu bằng chứng': 'not enough evidence',
-  'giữ điểm': 'kept the score',
   'từ {0}': 'from {0}',
-  '· lý do từng grader': "· each grader's reasons",
-  'Lý do gắn cờ:': 'Why it was flagged:',
-  'Độ tự tin {0}%': 'Confidence {0}%',
-  'Lỗi kiến thức phát hiện': 'Mistakes found',
   'Ý đã nêu': 'Points you made',
   'Ý còn thiếu': 'Missing points',
-  'Giải trình:': 'Justification:',
   'Trích từ câu trả lời bằng giọng nói (chép tự động)':
     'Quoted from a spoken answer (transcribed automatically)',
   'giọng nói': 'spoken',
-  '{0} · {1}{2} · {3} lượt gọi model · {4} token vào · {5} token ra · {6} giây. Đây là phản hồi luyện tập, không phải quyết định tuyển dụng.':
-    '{0} · {1}{2} · {3} model calls · {4} tokens in · {5} tokens out · {6} seconds. This is practice feedback, not a hiring decision.',
   // components/interview/InterviewReport.tsx
   'Thiếu hoặc sai cơ bản': 'Missing or basically wrong',
   'Yếu: thiếu nhiều ý hoặc có lỗi lớn': 'Weak: many points missing or a major mistake',
@@ -560,7 +527,6 @@ export const en = {
   'Điểm làm tốt': 'What went well',
   'Cần cải thiện': 'To improve',
   'Dẫn chứng khác': 'Other evidence',
-  'Câu hỏi ({0})': 'Questions ({0})',
   'Báo cáo phiên': 'Session report',
   'Kết quả phỏng vấn': 'Interview result',
   'AI gặp lỗi khi chấm': 'The AI failed to grade',
@@ -573,8 +539,6 @@ export const en = {
   '{0} chủ đề chưa chấm được vì bạn chưa trả lời.':
     '{0} {0|topic was|topics were} not graded because you did not answer.',
   'Từng chủ đề': 'Topic by topic',
-  'Bấm vào một chủ đề để xem nhận xét, trích câu trả lời của bạn và câu trả lời mẫu.':
-    'Open a topic to see feedback, quotes from your answers and model answers.',
   'Nên làm gì tiếp': 'What to do next',
   'Hỏi thêm:': 'Follow-up:',
   'Lần trả lời lại {0}': 'Answer again {0}',
@@ -619,8 +583,6 @@ export const en = {
   'Nhận xét phần giải thích': 'Feedback on your explanation',
   'Chưa gửi phần giải thích.': 'No explanation was sent.',
   'AI đã chấm thế nào': 'How the AI graded',
-  'Điểm của từng giám khảo AI, chỗ họ chấm lệch nhau và cách chốt điểm':
-    'Scores of each AI judge, where they disagreed and how the final score was set',
   // components/interview/PlanChanges.tsx
   'Thêm câu hỏi': 'Question added',
   'Bỏ câu hỏi': 'Question dropped',
@@ -936,8 +898,6 @@ export const en = {
   'Khá, còn vài chỗ cần bù': 'Fair, with a few gaps',
   'Cần luyện thêm': 'Needs more practice',
   'Cần ôn lại từ nền tảng': 'Go back to the basics',
-  // components/AuthStatusNav.tsx
-  'Theo dõi': 'Monitoring',
   // components/interview/room, lib/voice
   'Bạn đã đồng ý với thông báo về dữ liệu.': 'You agreed to the data notice.',
   'Ở bước sau bạn chọn nói chuyện hoặc gõ chữ; micro chỉ bật khi bạn cho phép.':
@@ -1057,7 +1017,6 @@ export const en = {
   '{0} lần ngừng trên 3 giây': '{0} {0|pause|pauses} over 3 seconds',
   'ít nhất {0} tiếng đệm': 'at least {0} {0|filler|fillers}',
   '{0}/{1} câu': '{0} of {1} {1|question|questions}',
-  'Mở từng câu hỏi ở trên để xem lời khuyên.': 'Open each question above for advice.',
   'Độ dài và nhịp nói ổn ở mọi câu.': 'Length and pace were fine on every question.',
   'Bố cục STAR': 'STAR structure',
   'đã kể': 'told',
@@ -1186,4 +1145,33 @@ export const en = {
   'Bạn đang chỉ nghe, câu hỏi không hiện chữ.':
     'You are only listening; the question is not shown.',
   'Ẩn đồng hồ': 'Hide the clock',
+  // The report
+  'Kiến thức': 'Knowledge',
+  'Cách trình bày': 'Presentation',
+  'Chưa chắc chắn: có giám khảo không chấm được': 'Uncertain: a grader could not give a score',
+  'Chưa chắc chắn: các giám khảo vẫn chấm lệch nhau': 'Uncertain: the graders still disagree',
+  'Ba giám khảo AI chấm riêng, không thấy điểm của nhau. Hai người chấm trước; người thứ ba chỉ chấm chủ đề mà hai người cho điểm khác nhau. Lệch từ {0} điểm thì họ phải giải thích và xem lại điểm. Điểm cuối là điểm nằm giữa.':
+    "Three AI graders score on their own and never see each other's scores. Two go first; the third only scores topics where those two differ. When scores are {0} or more points apart, the graders explain themselves and look again. The final score is the middle one.",
+  'Lần này có giám khảo không chấm được: {0}.': 'This time a grader could not give a score: {0}.',
+  'Chỗ sai tìm thấy': 'Mistakes found',
+  'Giải thích khi chấm lệch:': 'Explanation when scores differed:',
+  'Đây là phản hồi để luyện tập, không phải quyết định tuyển dụng.':
+    'This is feedback for practice, not a hiring decision.',
+  'Chính xác, đủ ý và giải thích tốt': 'Accurate, complete and well explained',
+  'Điểm và lý do của từng giám khảo AI': 'The score and the reasons of each AI grader',
+  'Mở từng câu hỏi để xem lời khuyên.': 'Open each question to see the advice.',
+  // The pages about past interviews
+  'Lộ trình luyện tập': 'Your practice plan',
+  'Tất cả': 'All',
+  'Xem thêm {0} chủ đề': 'Show {0} more topics',
+  // Home, consent and documents
+  'Xem trước': 'Preview',
+  'AI hỏi về dự án và kinh nghiệm bạn ghi trong này.':
+    'The AI asks about the projects and experience in it.',
+  'Gửi và soạn buổi phỏng vấn': 'Send and prepare the interview',
+  'Interview Agent · Luyện phỏng vấn theo CV và công việc bạn nhắm tới':
+    'Interview Agent · Interview practice for your CV and the job you want',
+  '{0} yêu cầu chưa hỏi.': '{0} requirements not asked yet.',
+  '{0} yêu cầu còn yếu.': '{0} requirements still weak.',
+  'Đọc đầy đủ điều khoản dữ liệu': 'Read the full data terms',
 } as const;

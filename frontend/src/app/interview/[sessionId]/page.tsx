@@ -996,7 +996,7 @@ export default function InterviewSessionPage({
               <div
                 role="tablist"
                 aria-label={t('Các phần của buổi phỏng vấn')}
-                className={`mx-auto max-w-6xl gap-1 px-4 sm:px-6 ${
+                className={`gap-1 border-b border-border bg-surface px-4 sm:px-[max(1.5rem,calc((100%-72rem)/2+1.5rem))] ${
                   visibleTabs.length > 1 ? 'flex' : 'hidden'
                 }`}
               >

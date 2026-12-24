@@ -54,17 +54,17 @@ export function AiInterviewNotice({
       <h1
         ref={heading}
         tabIndex={-1}
-        className="text-balance text-3xl font-bold leading-tight text-foreground outline-none sm:text-4xl sm:leading-tight"
+        className="text-balance text-3xl font-bold leading-tight text-foreground outline-none"
       >
         {t('Bạn sẽ được phỏng vấn bởi AI')}
       </h1>
-      <p className="mt-3 leading-relaxed text-muted">
+      <p className="mt-2 text-[15px] leading-relaxed text-muted">
         {t(
           'Không có người phỏng vấn thật. Mô hình AI đặt câu hỏi, hỏi tiếp theo câu trả lời của bạn và chấm điểm. Điểm số và nhận xét có thể sai, hãy xem đó là gợi ý để luyện tập.',
         )}
       </p>
       {/* Bốn ý bắt buộc hiện ngay, không cần cuộn trong khung bên dưới. */}
-      <dl className="ui-card mt-5 grid gap-x-8 gap-y-3 p-5 text-sm leading-relaxed text-muted sm:grid-cols-2 sm:p-6">
+      <dl className="ui-card mt-4 grid gap-x-8 gap-y-3 p-5 text-sm leading-relaxed text-muted sm:grid-cols-2">
         {[
           [
             t('Ghi lại'),
@@ -79,67 +79,67 @@ export function AiInterviewNotice({
         ].map(([term, text]) => (
           <div key={term}>
             <dt className="font-semibold text-foreground">{term}</dt>
-            <dd>{text}</dd>
+            <dd className="first-letter:uppercase">{text}</dd>
           </div>
         ))}
       </dl>
 
-      <div
-        role="region"
-        tabIndex={0}
-        aria-label={t('Điều khoản dữ liệu')}
-        className="mt-4 h-[30vh] min-h-40 space-y-4 overflow-y-auto rounded-3xl border-2 border-border-strong p-5 text-sm leading-relaxed text-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
-      >
-        <Term id="notice-data" title={t('1. Dữ liệu được ghi lại')}>
-          <p>{t('Văn bản và số liệu:')}</p>
-          <ul className={list}>
-            {recordedText.map((item) => (
-              <li key={item}>{t(item)}</li>
-            ))}
-          </ul>
-          <p>{audio.detail}</p>
-        </Term>
+      <details className="ui-card mt-3 text-sm leading-relaxed text-muted">
+        <summary className="cursor-pointer rounded-3xl px-5 py-3 font-semibold text-foreground hover:bg-item-hover focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary">
+          {t('Đọc đầy đủ điều khoản dữ liệu')}
+        </summary>
+        <div className="space-y-4 border-t border-border p-5">
+          <Term id="notice-data" title={t('1. Dữ liệu được ghi lại')}>
+            <p>{t('Văn bản và số liệu:')}</p>
+            <ul className={list}>
+              {recordedText.map((item) => (
+                <li key={item}>{t(item)}</li>
+              ))}
+            </ul>
+            <p>{audio.detail}</p>
+          </Term>
 
-        <Term id="notice-purpose" title={t('2. Dùng vào việc gì')}>
-          <ul className={list}>
-            {purposes.map(({ title, text }) => (
-              <li key={title}>
-                {t(title)}: {t(text)}
-              </li>
-            ))}
-          </ul>
-        </Term>
+          <Term id="notice-purpose" title={t('2. Dùng vào việc gì')}>
+            <ul className={list}>
+              {purposes.map(({ title, text }) => (
+                <li key={title}>
+                  {t(title)}: {t(text)}
+                </li>
+              ))}
+            </ul>
+          </Term>
 
-        <Term id="notice-retention" title={t('3. Lưu bao lâu')}>
-          <ul className={list}>
-            {retention.map(({ data, period, detail }) => (
-              <li key={data}>
-                {t(data)}: {t(period).toLowerCase()}
-                {detail ? ` (${t(detail)})` : ''}.
-              </li>
-            ))}
-          </ul>
-          <p>
-            {t(
-              'Đăng nhập rồi vào trang Tiến bộ, bạn xoá được hồ sơ tiến bộ, hoặc xoá tài khoản (cần mật khẩu). Xoá tài khoản sẽ xoá các phiên, code, chữ trích từ tài liệu và mọi dữ liệu gắn với tài khoản; không xoá nhật ký kỹ thuật hay bản bên thứ ba đang giữ. Chưa xoá riêng được từng phiên hoặc tài liệu, và chưa rút riêng được đồng ý đã ghi.',
-            )}
-          </p>
-        </Term>
+          <Term id="notice-retention" title={t('3. Lưu bao lâu')}>
+            <ul className={list}>
+              {retention.map(({ data, period, detail }) => (
+                <li key={data}>
+                  {t(data)}: {t(period).toLowerCase()}
+                  {detail ? ` (${t(detail)})` : ''}.
+                </li>
+              ))}
+            </ul>
+            <p>
+              {t(
+                'Đăng nhập rồi vào trang Tiến bộ, bạn xoá được hồ sơ tiến bộ, hoặc xoá tài khoản (cần mật khẩu). Xoá tài khoản sẽ xoá các phiên, code, chữ trích từ tài liệu và mọi dữ liệu gắn với tài khoản; không xoá nhật ký kỹ thuật hay bản bên thứ ba đang giữ. Chưa xoá riêng được từng phiên hoặc tài liệu, và chưa rút riêng được đồng ý đã ghi.',
+              )}
+            </p>
+          </Term>
 
-        <Term id="notice-processing" title={t('4. Ai xử lý và xem dữ liệu')}>
-          <ul className={list}>
-            {processing.map((item) => (
-              <li key={item}>{t(item)}</li>
-            ))}
-          </ul>
-        </Term>
-      </div>
+          <Term id="notice-processing" title={t('4. Ai xử lý và xem dữ liệu')}>
+            <ul className={list}>
+              {processing.map((item) => (
+                <li key={item}>{t(item)}</li>
+              ))}
+            </ul>
+          </Term>
+        </div>
+      </details>
 
-      <p className="mt-4 text-sm text-foreground">
+      <p className="mt-3 text-sm text-foreground">
         {t('Ở bước sau bạn chọn nói chuyện hoặc gõ chữ; micro chỉ bật khi bạn cho phép.')}
       </p>
 
-      <p className="mt-2 text-sm text-muted">
+      <p className="mt-1 text-sm text-muted">
         {alreadySent
           ? t(
               'Nếu từ chối, tài liệu đã gửi ở lần này tự xoá sau 1–2 ngày; đồng ý đã ghi được giữ cùng tài khoản.',
@@ -148,7 +148,7 @@ export function AiInterviewNotice({
               'Nếu từ chối, không có dữ liệu nào của lần này được lưu. Dữ liệu từ trước vẫn giữ nguyên.',
             )}
       </p>
-      <div className="mt-5 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+      <div className="sticky bottom-0 -mx-4 mt-3 flex flex-row-reverse gap-2 border-t border-border bg-background px-4 py-3 sm:mx-0 sm:flex-row sm:justify-end sm:px-0">
         <button type="button" onClick={onDecline} className="ui-btn ui-btn-secondary">
           {t('Từ chối')}
         </button>
@@ -156,7 +156,7 @@ export function AiInterviewNotice({
           type="button"
           onClick={onAgree}
           disabled={agreeDisabled}
-          className="ui-btn ui-btn-primary px-7 font-bold"
+          className="ui-btn ui-btn-primary flex-1 px-7 font-bold sm:flex-none"
         >
           {t('Đồng ý và tiếp tục')}
         </button>
@@ -180,7 +180,7 @@ export function DeclinedNotice({
       <h1
         ref={heading}
         tabIndex={-1}
-        className="text-balance text-3xl font-bold leading-tight text-foreground outline-none sm:text-4xl sm:leading-tight"
+        className="text-balance text-3xl font-bold leading-tight text-foreground outline-none"
       >
         {t('Bạn đã từ chối')}
       </h1>

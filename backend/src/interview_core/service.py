@@ -554,8 +554,7 @@ class CoreService:
                                         'input_mode': t.input_mode, 'role': t.role})
         # While coding, pauses and half sentences are part of the work.
         body['delivery'] = [] if state.live else delivery(state)
-        body['mode'] = state.config.mode
-        body['kind'] = state.config.kind
+        body |= state.config.model_dump(include={'mode', 'kind', 'role', 'level', 'language', 'duration_min'})
         body['hints'] = [hint.model_dump(mode='json') for hint in state.hints]
         # What the hints really took: an average cannot go below 1.
         body['hint_penalty'] = (round(graded.average_score - conclusion.average_score, 2)

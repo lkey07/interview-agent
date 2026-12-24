@@ -165,8 +165,8 @@ export default async function HomePage({
           )}
         </div>
       </main>
-      <footer className="bg-[#221a33] px-4 py-8 text-center text-sm text-white">
-        {t('Interview Agent · Luyện phỏng vấn kỹ thuật theo CV của bạn')}
+      <footer className="bg-[#221a33] px-4 py-6 text-center text-sm text-white">
+        {t('Interview Agent · Luyện phỏng vấn theo CV và công việc bạn nhắm tới')}
       </footer>
     </div>
   );

@@ -3,7 +3,7 @@
 import { useT, type Translate } from '@/lib/i18n';
 import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
-import { ArrowRight } from 'lucide-react';
+import { ArrowRight, CalendarDays } from 'lucide-react';
 import { SiteHeader } from '@/components/SiteHeader';
 import { NothingYet } from '@/components/ui/Room';
 import { PageHeader } from '@/components/ui/PageHeader';
@@ -67,7 +67,7 @@ export default function CoachPage() {
       <SiteHeader active="coach" />
       <main>
         <PageHeader
-          title={t('Lộ trình của bạn')}
+          title={t('Lộ trình luyện tập')}
           description={t(
             'Sau mỗi buổi phỏng vấn, huấn luyện viên AI chọn điểm yếu cần xử lý, giao bài luyện và hỏi lại ở buổi sau. Nếu chưa tiến bộ, bạn sẽ luyện theo cách khác.',
           )}
@@ -90,7 +90,7 @@ export default function CoachPage() {
             </Link>
           }
         />
-        <div className="mx-auto max-w-5xl space-y-5 px-4 pb-20 pt-8 sm:px-6 sm:pt-10">
+        <div className="mx-auto max-w-6xl space-y-5 px-4 pb-20 pt-6 sm:px-6 sm:pt-8">
           {error && (
             <div
               role="alert"
@@ -152,61 +152,72 @@ export default function CoachPage() {
 
           {/* While a newer interview is being reviewed the old exercises are about to be replaced. */}
           {plan && !working && (
-            <>
-              {active.length > 0 ? (
-                <>
-                  {(plan.summary || when) && (
-                    <section className="max-w-3xl space-y-2 leading-relaxed">
-                      {plan.summary && <p className="whitespace-pre-line">{plan.summary}</p>}
-                      {when && <p className="font-semibold">{when}</p>}
-                    </section>
-                  )}
-                  {active.map((focus) => (
-                    <FocusCard key={focus.focus_id} focus={focus} onChecked={setData} />
-                  ))}
-                </>
-              ) : (
-                data?.status === 'ready' && (
-                  <NothingYet
-                    title={t('Không còn điểm yếu nào đang mở')}
-                    text={t(
-                      'Thử một buổi phỏng vấn khó hơn hoặc một vị trí khác để tìm ra điều cần luyện tiếp.',
+            <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1.7fr)_minmax(0,1fr)]">
+              <div className="grid min-w-0 gap-5">
+                {active.length > 0 ? (
+                  <>
+                    {active.map((focus) => (
+                      <FocusCard key={focus.focus_id} focus={focus} onChecked={setData} />
+                    ))}
+                  </>
+                ) : (
+                  data?.status === 'ready' && (
+                    <NothingYet
+                      title={t('Không còn điểm yếu nào đang mở')}
+                      text={t(
+                        'Thử một buổi phỏng vấn khó hơn hoặc một vị trí khác để tìm ra điều cần luyện tiếp.',
+                      )}
+                      href="/"
+                      action={t('Phỏng vấn mới')}
+                    />
+                  )
+                )}
+              </div>
+              <div className="grid min-w-0 gap-5">
+                {active.length > 0 && (plan.summary || when) && (
+                  <section className="ui-card space-y-3 p-5 text-sm leading-relaxed sm:p-6">
+                    {plan.summary && <p className="whitespace-pre-line">{plan.summary}</p>}
+                    {when && (
+                      <p className="flex items-start gap-2 font-semibold">
+                        <CalendarDays
+                          className="mt-0.5 h-4 w-4 shrink-0 text-primary"
+                          aria-hidden="true"
+                        />
+                        {when}
+                      </p>
                     )}
-                    href="/"
-                    action={t('Phỏng vấn mới')}
-                  />
-                )
-              )}
+                  </section>
+                )}
+                {plan.queue.length > 0 && (
+                  <section className="ui-card p-5 sm:p-6" aria-labelledby="coach-queue">
+                    <h2 id="coach-queue" className="text-xl font-bold">
+                      {t('Luyện sau')}
+                    </h2>
+                    <ol className="mt-3 list-decimal space-y-3 pl-5 text-sm leading-relaxed">
+                      {plan.queue.map((topic) => (
+                        <li key={topic.competency_id}>
+                          <p className="font-medium">{shortName(topic.title)}</p>
+                          <p className="text-muted">{topic.reason}</p>
+                        </li>
+                      ))}
+                    </ol>
+                  </section>
+                )}
 
-              {plan.queue.length > 0 && (
-                <section className="space-y-2" aria-labelledby="coach-queue">
-                  <h2 id="coach-queue" className="text-xl font-bold">
-                    {t('Luyện sau')}
-                  </h2>
-                  <ol className="list-decimal space-y-2 rounded-3xl bg-card p-5 pl-10 text-sm leading-relaxed">
-                    {plan.queue.map((topic) => (
-                      <li key={topic.competency_id}>
-                        <p className="font-medium">{shortName(topic.title)}</p>
-                        <p className="text-muted">{topic.reason}</p>
-                      </li>
-                    ))}
-                  </ol>
-                </section>
-              )}
-
-              {done.length > 0 && (
-                <section className="space-y-2" aria-labelledby="coach-done">
-                  <h2 id="coach-done" className="text-xl font-bold">
-                    {t('Đã xong')}
-                  </h2>
-                  <ul className="space-y-2">
-                    {done.map((focus) => (
-                      <DoneFocus key={focus.focus_id} focus={focus} />
-                    ))}
-                  </ul>
-                </section>
-              )}
-            </>
+                {done.length > 0 && (
+                  <section className="ui-card p-5 sm:p-6" aria-labelledby="coach-done">
+                    <h2 id="coach-done" className="text-xl font-bold">
+                      {t('Đã xong')}
+                    </h2>
+                    <ul className="mt-2 divide-y divide-border">
+                      {done.map((focus) => (
+                        <DoneFocus key={focus.focus_id} focus={focus} />
+                      ))}
+                    </ul>
+                  </section>
+                )}
+              </div>
+            </div>
           )}
         </div>
       </main>

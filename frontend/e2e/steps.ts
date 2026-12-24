@@ -22,7 +22,7 @@ export async function uploadDocuments(page: Page, fromHome = true) {
   });
   await page.getByRole('button', { name: 'Nhập nội dung' }).click();
   await page.locator('textarea').fill('Tuyển Backend Engineer biết REST API và SQL.');
-  await page.getByRole('button', { name: 'Gửi tài liệu và tạo phiên' }).click();
+  await page.getByRole('button', { name: 'Gửi và soạn buổi phỏng vấn' }).click();
 }
 
 export async function startInterview(page: Page) {

@@ -130,7 +130,7 @@ export function DeliverySummary({ items }: { items: SpokenDelivery[] }) {
               </li>
             ))}
           </ul>
-          <p className="text-[13px] text-muted">{t('Mở từng câu hỏi ở trên để xem lời khuyên.')}</p>
+          <p className="text-[13px] text-muted">{t('Mở từng câu hỏi để xem lời khuyên.')}</p>
         </>
       ) : (
         <p className="text-sm text-success">{t('Độ dài và nhịp nói ổn ở mọi câu.')}</p>

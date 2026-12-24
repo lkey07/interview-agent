@@ -3,8 +3,9 @@
 import { useT, type Translate } from '@/lib/i18n';
 import { FormEvent, useCallback, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
-import { ArrowRight, CheckCircle2, ChevronDown, ShieldCheck } from 'lucide-react';
+import { ArrowRight, Check, CheckCircle2, ChevronDown, ShieldCheck } from 'lucide-react';
 import { SiteHeader } from '@/components/SiteHeader';
+import { SegmentedControl } from '@/components/ui/SegmentedControl';
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
 import { NothingYet, Portrait } from '@/components/ui/Room';
 import { PageHeader } from '@/components/ui/PageHeader';
@@ -16,7 +17,6 @@ import {
   interviewLevels,
   interviewRoles,
   kindOfTopic,
-  kindLabel,
   type InterviewKind,
   type InterviewLevel,
 } from '@/lib/interview-options';
@@ -39,59 +39,83 @@ const deltaWords = (delta: number, t: Translate) =>
       ? t('Giảm {0} điểm', formatScore(-delta, t))
       : t('Chưa đổi');
 
-/** One kind of interview: the last average in the colour of its room, and every topic over time. */
-function KindScores({
-  kind,
-  sessions,
-  trends,
+/** How many topics are shown before the rest is asked for. */
+const FIRST_TOPICS = 8;
+
+/** The scores of one kind of interview at a time: they mean different things. */
+function Scores({
+  sessions: every,
+  trends: everyTrend,
   nameOf,
 }: {
-  kind: InterviewKind;
   sessions: MemorySessionRecord[];
   trends: CompetencyProgressTrend[];
   nameOf: (competencyId: string) => string;
 }) {
   const t = useT();
+  const kinds = interviewKinds.filter(({ value }) => every.some((item) => kindOf(item) === value));
+  const [kind, setKind] = useState<InterviewKind>(kindOf(every[every.length - 1]));
+  const [all, setAll] = useState(false);
+  const sessions = every.filter((item) => kindOf(item) === kind);
+  const trends = everyTrend.filter((trend) => kindOfTopic(trend.competency_id) === kind);
   const averages = sessions.flatMap((item) =>
     item.average_score == null ? [] : [item.average_score],
   );
   const latest = averages.at(-1);
   return (
-    <div
-      data-kind={kind}
-      className="overflow-hidden rounded-[2rem] bg-card text-foreground md:grid md:grid-cols-[17rem_minmax(0,1fr)]"
-    >
-      <div className="flex items-start justify-between gap-4 bg-field p-5 text-white sm:p-7 md:flex-col md:justify-start">
-        <div>
-          <h3 className="text-xl font-bold">{t(kindLabel(kind))}</h3>
+    <section data-kind={kind} className="ui-card overflow-hidden" aria-labelledby="scores">
+      <div className="space-y-4 p-5 sm:p-6">
+        <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-1">
+          <h2 id="scores" className="text-xl font-bold">
+            {t('Điểm qua các buổi')}
+          </h2>
+          <Link
+            href="/interview/resume"
+            className="inline-flex min-h-9 items-center text-sm font-medium text-primary underline-offset-4 hover:underline"
+          >
+            {t('Xem {0} buổi đã làm', every.length)}
+          </Link>
+        </div>
+        {kinds.length > 1 && (
+          <SegmentedControl
+            label={t('Loại phỏng vấn')}
+            options={kinds.map((item) => ({ value: item.value, label: t(item.label) }))}
+            value={kind}
+            onChange={(next) => {
+              setKind(next);
+              setAll(false);
+            }}
+          />
+        )}
+        <div className="flex items-center gap-4">
+          <Portrait kind={kind} className="h-16 w-16 rounded-2xl" />
           {latest !== undefined && (
-            <>
-              <p className="mt-3 text-sm">{t('Điểm trung bình buổi gần nhất')}</p>
-              <p className="font-display text-6xl font-bold tabular-nums">
-                {formatScore(latest, t)}
-                <span className="text-2xl">/5</span>
-              </p>
-              <p className="font-semibold">{t(scoreWords(latest))}</p>
-            </>
+            <p className="font-display text-5xl font-bold tabular-nums">
+              {formatScore(latest, t)}
+              <span className="text-lg text-muted">/5</span>
+            </p>
           )}
-          <p className="mt-2 text-sm">
-            {latest === undefined || averages.length < 2 ? (
-              t('Sau buổi thứ hai, bạn sẽ thấy mình tiến bộ bao nhiêu.')
-            ) : (
-              <>
-                <span className="font-semibold">{deltaWords(latest - averages[0], t)}</span>{' '}
-                {t('so với buổi đầu')}
-              </>
+          <p className="min-w-0 text-sm leading-snug">
+            {latest !== undefined && (
+              <span className="block font-semibold">{t(scoreWords(latest))}</span>
             )}
+            <span className="text-muted">
+              {latest === undefined || averages.length < 2 ? (
+                t('Sau buổi thứ hai, bạn sẽ thấy mình tiến bộ bao nhiêu.')
+              ) : (
+                <>
+                  {deltaWords(latest - averages[0], t)} {t('so với buổi đầu')}
+                </>
+              )}
+            </span>
           </p>
         </div>
-        <Portrait kind={kind} className="h-24 w-24 rounded-full" />
       </div>
-      <ul className="grid content-start gap-2 p-3 sm:p-4">
-        {trends.map((trend) => (
+      <ul className="divide-y divide-border border-t border-border">
+        {trends.slice(0, all ? undefined : FIRST_TOPICS).map((trend) => (
           <li
             key={trend.competency_id}
-            className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-1 rounded-2xl bg-surface px-4 py-2.5 sm:grid-cols-[minmax(0,1fr)_10.5rem_5.5rem]"
+            className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-1 px-5 py-2.5 sm:grid-cols-[minmax(0,1fr)_10.5rem_4.5rem] sm:px-6"
           >
             <span className="min-w-0 text-sm font-medium">
               {nameOf(trend.competency_id)}
@@ -107,7 +131,7 @@ function KindScores({
               </span>
             )}
             <span className="text-right tabular-nums sm:col-start-3">
-              <span className="font-display text-lg font-bold">{trend.latest_score}/5</span>
+              <span className="font-display font-bold">{trend.latest_score}/5</span>
               {!!trend.delta && (
                 <span
                   className={`ml-1.5 text-sm font-semibold ${trend.delta > 0 ? 'text-success' : 'text-danger'}`}
@@ -119,7 +143,21 @@ function KindScores({
           </li>
         ))}
       </ul>
-    </div>
+      {trends.length > FIRST_TOPICS && (
+        <button
+          type="button"
+          aria-expanded={all}
+          onClick={() => setAll(!all)}
+          className="flex min-h-12 w-full items-center justify-center gap-1.5 border-t border-border text-sm font-semibold text-primary transition-colors hover:bg-item-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary"
+        >
+          {all ? t('Thu gọn') : t('Xem thêm {0} chủ đề', trends.length - FIRST_TOPICS)}
+          <ChevronDown
+            className={`h-4 w-4 transition-transform ${all ? 'rotate-180' : ''}`}
+            aria-hidden="true"
+          />
+        </button>
+      )}
+    </section>
   );
 }
 
@@ -132,8 +170,10 @@ function competencyNames(data: MemoryResponse | null, t: Translate): Record<stri
     ...Object.fromEntries(
       (data?.available_competencies ?? []).map((item) => [
         item.competency_id,
-        item.titles?.[t.language] ??
-          shortName(item.title !== item.competency_id ? item.title : item.description),
+        shortName(
+          item.titles?.[t.language] ??
+            (item.title !== item.competency_id ? item.title : item.description),
+        ),
       ]),
     ),
     ...Object.fromEntries(
@@ -144,7 +184,10 @@ function competencyNames(data: MemoryResponse | null, t: Translate): Record<stri
     ),
     ...Object.fromEntries(
       (data?.memory?.job_targets ?? []).flatMap((job) =>
-        job.requirements.flatMap((item) => (item.title ? [[item.competency_id, item.title]] : [])),
+        job.requirements.map((item) => [
+          item.competency_id,
+          shortName(item.title || item.quote || ''),
+        ]),
       ),
     ),
   };
@@ -322,10 +365,6 @@ export default function MemoryDashboardPage() {
   const nameOf = (id: string) => names[id] ?? id;
   const sessions = dashboard?.sessions ?? [];
   const trends = dashboard?.competency_trends ?? [];
-  // Scores of the two kinds of interview mean different things, so they are shown apart.
-  const kinds = interviewKinds
-    .map((item) => item.value)
-    .filter((kind) => sessions.some((item) => kindOf(item) === kind));
   // Topics of the chosen role and level, plus what is already selected.
   const topics = [
     ...new Set([
@@ -354,18 +393,19 @@ export default function MemoryDashboardPage() {
         return (
           <label
             key={id}
-            className={`inline-flex min-h-10 cursor-pointer items-center gap-2 rounded-2xl px-4 py-2 text-sm leading-snug transition-colors focus-within:ring-2 focus-within:ring-primary ${
+            className={`inline-flex min-h-10 cursor-pointer items-center gap-1.5 rounded-2xl border px-3.5 py-1.5 text-[13px] leading-snug transition-colors focus-within:ring-2 focus-within:ring-primary ${
               selected
-                ? 'bg-primary font-semibold text-primary-foreground'
-                : 'bg-surface text-foreground hover:bg-item-hover'
+                ? 'border-primary bg-primary font-semibold text-primary-foreground'
+                : 'border-border-strong text-foreground hover:bg-item-hover'
             }`}
           >
             <input
               type="checkbox"
               checked={selected}
               onChange={() => toggleWeakCompetency(id)}
-              className="h-4 w-4 shrink-0 accent-sun"
+              className="sr-only"
             />
+            {selected && <Check className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />}
             {nameOf(id)}
           </label>
         );
@@ -390,7 +430,7 @@ export default function MemoryDashboardPage() {
             </Link>
           }
         />
-        <div className="mx-auto max-w-5xl space-y-5 px-4 pb-20 pt-8 sm:px-6 sm:pt-10">
+        <div className="mx-auto max-w-6xl space-y-5 px-4 pb-20 pt-6 sm:px-6 sm:pt-8">
           {notice && (
             <p
               role="status"
@@ -447,309 +487,290 @@ export default function MemoryDashboardPage() {
           )}
 
           {!loading && data && (
-            <ReadinessMap
-              readiness={dashboard?.readiness ?? []}
-              nameOf={nameOf}
-              practiceLink={(jdId, kind) => practiceHref(jdId, interviews, kind)}
-              onSaved={(saved) => setData({ ...data, dashboard: saved })}
-            />
-          )}
-
-          {!loading && sessions.length > 0 && (
-            <section className="space-y-4" aria-labelledby="scores">
-              <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-1">
-                <h2 id="scores" className="text-2xl font-bold sm:text-3xl">
-                  {t('Điểm qua các buổi')}
-                </h2>
-                <Link
-                  href="/interview/resume"
-                  className="inline-flex min-h-9 items-center text-sm font-medium text-primary underline-offset-4 hover:underline"
-                >
-                  {t('Xem {0} buổi đã làm', sessions.length)}
-                </Link>
-              </div>
-              {kinds.map((kind) => (
-                <KindScores
-                  key={kind}
-                  kind={kind}
-                  sessions={sessions.filter((item) => kindOf(item) === kind)}
-                  trends={trends.filter((trend) => kindOfTopic(trend.competency_id) === kind)}
+            <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1.7fr)_minmax(0,1fr)]">
+              <div className="grid min-w-0 gap-5 empty:hidden">
+                <ReadinessMap
+                  readiness={dashboard?.readiness ?? []}
                   nameOf={nameOf}
+                  practiceLink={(jdId, kind) => practiceHref(jdId, interviews, kind)}
+                  onSaved={(saved) => setData({ ...data, dashboard: saved })}
                 />
-              ))}
-            </section>
-          )}
 
-          {!loading && data && (
-            <>
-              <form onSubmit={handleSave} className="ui-card space-y-5 p-5 sm:p-6">
-                <div>
-                  <h2 className="text-xl font-bold">{t('Buổi sau tập trung vào đâu')}</h2>
-                  <p className="mt-0.5 text-sm text-muted">
-                    {t('AI tự cập nhật sau mỗi buổi. Bạn có thể đổi theo ý mình.')}
-                  </p>
-                </div>
-
-                <div className="grid gap-3 sm:grid-cols-2">
-                  <label className="block min-w-0 text-sm font-medium">
-                    {t('Vị trí mục tiêu')}
-                    <select
-                      value={targetRole}
-                      onChange={(e) => {
-                        setTargetRole(e.target.value);
-                        setWeakCompetencies((prev) =>
-                          prev.filter((id) => kindOfTopic(id) !== 'technical'),
-                        );
-                      }}
-                      className="ui-field mt-1.5 cursor-pointer rounded-xl px-3 py-2.5 font-normal"
-                    >
-                      <option value="">{t('Chọn vị trí…')}</option>
-                      {interviewRoles.map((role) => (
-                        <option key={role} value={role}>
-                          {role}
-                        </option>
-                      ))}
-                      {targetRole.trim() && !interviewRoles.some((role) => role === targetRole) && (
-                        <option value={targetRole}>{targetRole}</option>
-                      )}
-                    </select>
-                  </label>
-                  <label className="block min-w-0 text-sm font-medium">
-                    {t('Cấp độ')}
-                    <select
-                      value={targetLevel}
-                      onChange={(e) => {
-                        setTargetLevel(e.target.value as InterviewLevel);
-                        setWeakCompetencies((prev) =>
-                          prev.filter((id) => kindOfTopic(id) !== 'technical'),
-                        );
-                      }}
-                      className="ui-field mt-1.5 cursor-pointer rounded-xl px-3 py-2.5 font-normal"
-                    >
-                      {interviewLevels.map((level) => (
-                        <option key={level.value} value={level.value}>
-                          {level.label}
-                        </option>
-                      ))}
-                    </select>
-                  </label>
-                </div>
-
-                <fieldset>
-                  <legend className="text-sm font-medium">
-                    {t('Chủ đề muốn được hỏi nhiều hơn')}
-                  </legend>
-                  {topics.length === 0 ? (
-                    <p className="mt-1.5 text-sm text-muted">
-                      {t('Chọn vị trí để xem các chủ đề.')}
-                    </p>
-                  ) : (
-                    topicChoices(topics)
-                  )}
-                  {storyTopics.length > 0 && (
-                    <>
-                      <p className="mt-4 text-sm text-muted">{t('Trong buổi hành vi')}</p>
-                      {topicChoices(storyTopics)}
-                    </>
-                  )}
-                </fieldset>
-
-                {improvementPlan && (
-                  <details className="group/plan rounded-2xl bg-surface px-4 py-2.5 text-sm">
-                    <summary className="flex min-h-9 cursor-pointer list-none items-center gap-2 font-medium [&::-webkit-details-marker]:hidden">
-                      <span className="min-w-0 flex-1">{t('AI sẽ tập trung vào gì')}</span>
-                      <ChevronDown
-                        className="h-4 w-4 shrink-0 text-muted transition-transform group-open/plan:rotate-180"
-                        aria-hidden="true"
-                      />
-                    </summary>
-                    <p className="mt-1 whitespace-pre-line leading-relaxed text-muted">
-                      {improvementPlan}
-                    </p>
-                  </details>
+                {sessions.length > 0 && (
+                  <Scores sessions={sessions} trends={trends} nameOf={nameOf} />
                 )}
+              </div>
+              <div className="grid min-w-0 gap-5">
+                <form onSubmit={handleSave} className="ui-card space-y-5 p-5 sm:p-6">
+                  <div>
+                    <h2 className="text-xl font-bold">{t('Buổi sau tập trung vào đâu')}</h2>
+                    <p className="mt-0.5 text-sm text-muted">
+                      {t('AI tự cập nhật sau mỗi buổi. Bạn có thể đổi theo ý mình.')}
+                    </p>
+                  </div>
 
-                <label className="block text-sm font-medium">
-                  {t('Lời nhắn của bạn cho buổi sau')}
-                  <span className="block font-normal text-muted">
-                    {t('Không bắt buộc. AI đọc lời nhắn này khi soạn câu hỏi.')}
-                  </span>
-                  <textarea
-                    rows={3}
-                    maxLength={1000}
-                    value={note}
-                    onChange={(e) => setNote(e.target.value)}
-                    placeholder={t(
-                      'Ví dụ: hỏi thêm về index và transaction. Đừng ghi thông tin cá nhân.',
-                    )}
-                    className="ui-field mt-1.5 rounded-xl px-3 py-2.5 font-normal leading-relaxed"
-                  />
-                </label>
-
-                <div className="flex justify-end">
-                  <button
-                    type="submit"
-                    disabled={saving}
-                    className="ui-btn ui-btn-primary w-full sm:w-auto"
-                  >
-                    {saving ? t('Đang lưu…') : t('Lưu thay đổi')}
-                  </button>
-                </div>
-              </form>
-
-              <PracticeSchedulerCard
-                defaultCollapsed
-                targetRole={targetRole}
-                weakCompetencies={weakNames}
-                improvementPlan={improvementPlan}
-              />
-
-              <details className="group/data ui-card">
-                <summary className="flex min-h-14 cursor-pointer list-none items-center gap-3 rounded-3xl px-5 py-3 text-lg font-bold hover:bg-item-hover focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary sm:px-6 [&::-webkit-details-marker]:hidden">
-                  <ShieldCheck className="h-4 w-4 shrink-0 text-muted" aria-hidden="true" />
-                  <span className="min-w-0 flex-1">{t('Dữ liệu của bạn')}</span>
-                  <ChevronDown
-                    className="h-4 w-4 shrink-0 text-muted transition-transform group-open/data:rotate-180"
-                    aria-hidden="true"
-                  />
-                </summary>
-                <div className="space-y-5 border-t border-border-strong px-5 py-5 text-sm leading-relaxed sm:px-6">
-                  <p className="text-muted">
-                    {t(
-                      'Trang này lưu vị trí mục tiêu, điểm các buổi, chủ đề cần luyện, lộ trình luyện tập (có trích câu trả lời của bạn), các yêu cầu trích từ mô tả công việc và ngày phỏng vấn bạn đặt. Nó không lưu họ tên, số điện thoại hay nội dung CV.{0}',
-                      memory &&
-                        t(
-                          ' Dữ liệu tự xoá vào {0}, và được gia hạn sau mỗi buổi.',
-                          shortDate(memory.expires_at, t.locale),
-                        ),
-                    )}
-                  </p>
-                  <form onSubmit={handleSave} className="flex flex-wrap items-end gap-3">
-                    <label className="block font-medium">
-                      {t('Tự xoá nếu không luyện trong')}
+                  <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2">
+                    <label className="block min-w-0 text-sm font-medium">
+                      {t('Vị trí mục tiêu')}
                       <select
-                        value={retentionDays}
-                        onChange={(e) => setRetentionDays(Number(e.target.value))}
-                        className="ui-field mt-1.5 block cursor-pointer rounded-xl px-3 py-2.5 font-normal sm:w-48"
+                        value={targetRole}
+                        onChange={(e) => {
+                          setTargetRole(e.target.value);
+                          setWeakCompetencies((prev) =>
+                            prev.filter((id) => kindOfTopic(id) !== 'technical'),
+                          );
+                        }}
+                        className="ui-field mt-1.5 cursor-pointer rounded-xl px-3 py-2.5 font-normal"
                       >
-                        {[30, 60, 90, 180].map((days) => (
-                          <option key={days} value={days}>
-                            {t('{0} ngày', days)}
+                        <option value="">{t('Chọn vị trí…')}</option>
+                        {interviewRoles.map((role) => (
+                          <option key={role} value={role}>
+                            {role}
+                          </option>
+                        ))}
+                        {targetRole.trim() &&
+                          !interviewRoles.some((role) => role === targetRole) && (
+                            <option value={targetRole}>{targetRole}</option>
+                          )}
+                      </select>
+                    </label>
+                    <label className="block min-w-0 text-sm font-medium">
+                      {t('Cấp độ')}
+                      <select
+                        value={targetLevel}
+                        onChange={(e) => {
+                          setTargetLevel(e.target.value as InterviewLevel);
+                          setWeakCompetencies((prev) =>
+                            prev.filter((id) => kindOfTopic(id) !== 'technical'),
+                          );
+                        }}
+                        className="ui-field mt-1.5 cursor-pointer rounded-xl px-3 py-2.5 font-normal"
+                      >
+                        {interviewLevels.map((level) => (
+                          <option key={level.value} value={level.value}>
+                            {level.label}
                           </option>
                         ))}
                       </select>
                     </label>
-                    <button type="submit" disabled={saving} className="ui-btn ui-btn-secondary">
-                      {t('Lưu')}
-                    </button>
-                  </form>
-
-                  <div className="space-y-3 border-t border-border-strong pt-5">
-                    <div className="flex flex-wrap items-center justify-between gap-3">
-                      <div className="min-w-0 flex-1 basis-64">
-                        <h3 className="font-semibold">{t('Xoá tiến bộ')}</h3>
-                        <p className="text-muted">
-                          {t(
-                            'Xoá điểm, chủ đề cần luyện và lộ trình. Các buổi phỏng vấn vẫn còn trong Lịch sử.',
-                          )}
-                        </p>
-                      </div>
-                      <button
-                        type="button"
-                        disabled={!data.exists || deleting}
-                        onClick={() => setConfirmDelete(true)}
-                        className="ui-btn ui-btn-secondary text-danger enabled:hover:border-danger enabled:hover:bg-danger-bg"
-                      >
-                        {deleting ? t('Đang xoá…') : t('Xoá tiến bộ')}
-                      </button>
-                    </div>
-                    <ConfirmDialog
-                      open={confirmDelete}
-                      title={t('Xoá toàn bộ tiến bộ?')}
-                      confirmLabel={t('Xoá vĩnh viễn')}
-                      cancelLabel={t('Giữ lại')}
-                      onCancel={() => setConfirmDelete(false)}
-                      onConfirm={() => {
-                        setConfirmDelete(false);
-                        void handleDelete();
-                      }}
-                    >
-                      <p>
-                        {t(
-                          'Điểm qua các buổi, chủ đề cần luyện và cả lộ trình luyện tập sẽ mất. Không khôi phục được.',
-                        )}
-                      </p>
-                    </ConfirmDialog>
                   </div>
 
-                  <div className="space-y-3 border-t border-border-strong pt-5">
-                    <div className="flex flex-wrap items-center justify-between gap-3">
-                      <div className="min-w-0 flex-1 basis-64">
-                        <h3 className="font-semibold">{t('Xoá tài khoản')}</h3>
-                        <p className="text-muted">
-                          {t(
-                            'Xoá vĩnh viễn tài khoản cùng mọi buổi phỏng vấn, bài làm và tài liệu.',
-                          )}
-                        </p>
-                      </div>
-                      {!confirmDeleteAccount && (
+                  <fieldset>
+                    <legend className="text-sm font-medium">
+                      {t('Chủ đề muốn được hỏi nhiều hơn')}
+                    </legend>
+                    {topics.length === 0 ? (
+                      <p className="mt-1.5 text-sm text-muted">
+                        {t('Chọn vị trí để xem các chủ đề.')}
+                      </p>
+                    ) : (
+                      topicChoices(topics)
+                    )}
+                    {storyTopics.length > 0 && (
+                      <>
+                        <p className="mt-4 text-sm text-muted">{t('Trong buổi hành vi')}</p>
+                        {topicChoices(storyTopics)}
+                      </>
+                    )}
+                  </fieldset>
+
+                  {improvementPlan && (
+                    <details className="group/plan rounded-2xl bg-inset px-4 py-2.5 text-sm">
+                      <summary className="flex min-h-9 cursor-pointer list-none items-center gap-2 font-medium [&::-webkit-details-marker]:hidden">
+                        <span className="min-w-0 flex-1">{t('AI sẽ tập trung vào gì')}</span>
+                        <ChevronDown
+                          className="h-4 w-4 shrink-0 text-muted transition-transform group-open/plan:rotate-180"
+                          aria-hidden="true"
+                        />
+                      </summary>
+                      <p className="mt-1 whitespace-pre-line leading-relaxed text-muted">
+                        {improvementPlan}
+                      </p>
+                    </details>
+                  )}
+
+                  <label className="block text-sm font-medium">
+                    {t('Lời nhắn của bạn cho buổi sau')}
+                    <span className="block font-normal text-muted">
+                      {t('Không bắt buộc. AI đọc lời nhắn này khi soạn câu hỏi.')}
+                    </span>
+                    <textarea
+                      rows={3}
+                      maxLength={1000}
+                      value={note}
+                      onChange={(e) => setNote(e.target.value)}
+                      placeholder={t(
+                        'Ví dụ: hỏi thêm về index và transaction. Đừng ghi thông tin cá nhân.',
+                      )}
+                      className="ui-field mt-1.5 rounded-xl px-3 py-2.5 font-normal leading-relaxed"
+                    />
+                  </label>
+
+                  <div className="flex justify-end">
+                    <button
+                      type="submit"
+                      disabled={saving}
+                      className="ui-btn ui-btn-primary w-full sm:w-auto"
+                    >
+                      {saving ? t('Đang lưu…') : t('Lưu thay đổi')}
+                    </button>
+                  </div>
+                </form>
+
+                <PracticeSchedulerCard
+                  defaultCollapsed
+                  targetRole={targetRole}
+                  weakCompetencies={weakNames}
+                  improvementPlan={improvementPlan}
+                />
+
+                <details className="group/data ui-card">
+                  <summary className="flex min-h-14 cursor-pointer list-none items-center gap-3 rounded-3xl px-5 py-3 text-lg font-bold hover:bg-item-hover focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary sm:px-6 [&::-webkit-details-marker]:hidden">
+                    <ShieldCheck className="h-4 w-4 shrink-0 text-muted" aria-hidden="true" />
+                    <span className="min-w-0 flex-1">{t('Dữ liệu của bạn')}</span>
+                    <ChevronDown
+                      className="h-4 w-4 shrink-0 text-muted transition-transform group-open/data:rotate-180"
+                      aria-hidden="true"
+                    />
+                  </summary>
+                  <div className="space-y-5 border-t border-border-strong px-5 py-5 text-sm leading-relaxed sm:px-6">
+                    <p className="text-muted">
+                      {t(
+                        'Trang này lưu vị trí mục tiêu, điểm các buổi, chủ đề cần luyện, lộ trình luyện tập (có trích câu trả lời của bạn), các yêu cầu trích từ mô tả công việc và ngày phỏng vấn bạn đặt. Nó không lưu họ tên, số điện thoại hay nội dung CV.{0}',
+                        memory &&
+                          t(
+                            ' Dữ liệu tự xoá vào {0}, và được gia hạn sau mỗi buổi.',
+                            shortDate(memory.expires_at, t.locale),
+                          ),
+                      )}
+                    </p>
+                    <form onSubmit={handleSave} className="flex flex-wrap items-end gap-3">
+                      <label className="block font-medium">
+                        {t('Tự xoá nếu không luyện trong')}
+                        <select
+                          value={retentionDays}
+                          onChange={(e) => setRetentionDays(Number(e.target.value))}
+                          className="ui-field mt-1.5 block cursor-pointer rounded-xl px-3 py-2.5 font-normal sm:w-48"
+                        >
+                          {[30, 60, 90, 180].map((days) => (
+                            <option key={days} value={days}>
+                              {t('{0} ngày', days)}
+                            </option>
+                          ))}
+                        </select>
+                      </label>
+                      <button type="submit" disabled={saving} className="ui-btn ui-btn-secondary">
+                        {t('Lưu')}
+                      </button>
+                    </form>
+
+                    <div className="space-y-3 border-t border-border-strong pt-5">
+                      <div className="flex flex-wrap items-center justify-between gap-3">
+                        <div className="min-w-0 flex-1 basis-64">
+                          <h3 className="font-semibold">{t('Xoá tiến bộ')}</h3>
+                          <p className="text-muted">
+                            {t(
+                              'Xoá điểm, chủ đề cần luyện và lộ trình. Các buổi phỏng vấn vẫn còn trong Lịch sử.',
+                            )}
+                          </p>
+                        </div>
                         <button
                           type="button"
-                          onClick={() => {
-                            setConfirmDeleteAccount(true);
-                            setDeletePassword('');
-                            setDeleteAccountError(null);
-                          }}
+                          disabled={!data.exists || deleting}
+                          onClick={() => setConfirmDelete(true)}
                           className="ui-btn ui-btn-secondary text-danger enabled:hover:border-danger enabled:hover:bg-danger-bg"
                         >
-                          {t('Xoá tài khoản')}
+                          {deleting ? t('Đang xoá…') : t('Xoá tiến bộ')}
                         </button>
-                      )}
-                    </div>
-                    {confirmDeleteAccount && (
-                      <form
-                        onSubmit={handleDeleteAccount}
-                        className="pop-in space-y-3 rounded-xl border border-danger bg-danger-bg p-4"
+                      </div>
+                      <ConfirmDialog
+                        open={confirmDelete}
+                        title={t('Xoá toàn bộ tiến bộ?')}
+                        confirmLabel={t('Xoá vĩnh viễn')}
+                        cancelLabel={t('Giữ lại')}
+                        onCancel={() => setConfirmDelete(false)}
+                        onConfirm={() => {
+                          setConfirmDelete(false);
+                          void handleDelete();
+                        }}
                       >
-                        <label className="block font-medium text-danger">
-                          {t('Không khôi phục được. Nhập mật khẩu hiện tại để xác nhận:')}
-                          <input
-                            type="password"
-                            required
-                            autoComplete="current-password"
-                            value={deletePassword}
-                            onChange={(e) => setDeletePassword(e.target.value)}
-                            className="ui-field mt-1.5 rounded-xl px-3 py-2.5 font-normal"
-                          />
-                        </label>
-                        {deleteAccountError && (
-                          <p role="alert" className="font-medium text-danger">
-                            {deleteAccountError}
+                        <p>
+                          {t(
+                            'Điểm qua các buổi, chủ đề cần luyện và cả lộ trình luyện tập sẽ mất. Không khôi phục được.',
+                          )}
+                        </p>
+                      </ConfirmDialog>
+                    </div>
+
+                    <div className="space-y-3 border-t border-border-strong pt-5">
+                      <div className="flex flex-wrap items-center justify-between gap-3">
+                        <div className="min-w-0 flex-1 basis-64">
+                          <h3 className="font-semibold">{t('Xoá tài khoản')}</h3>
+                          <p className="text-muted">
+                            {t(
+                              'Xoá vĩnh viễn tài khoản cùng mọi buổi phỏng vấn, bài làm và tài liệu.',
+                            )}
                           </p>
-                        )}
-                        <div className="flex flex-wrap justify-end gap-2">
+                        </div>
+                        {!confirmDeleteAccount && (
                           <button
                             type="button"
-                            disabled={deletingAccount}
-                            onClick={() => setConfirmDeleteAccount(false)}
-                            className="ui-btn ui-btn-secondary"
+                            onClick={() => {
+                              setConfirmDeleteAccount(true);
+                              setDeletePassword('');
+                              setDeleteAccountError(null);
+                            }}
+                            className="ui-btn ui-btn-secondary text-danger enabled:hover:border-danger enabled:hover:bg-danger-bg"
                           >
-                            {t('Huỷ')}
+                            {t('Xoá tài khoản')}
                           </button>
-                          <button
-                            type="submit"
-                            disabled={deletingAccount}
-                            className="ui-btn bg-danger text-surface hover:bg-danger-hover"
-                          >
-                            {deletingAccount ? t('Đang xoá…') : t('Xoá vĩnh viễn')}
-                          </button>
-                        </div>
-                      </form>
-                    )}
+                        )}
+                      </div>
+                      {confirmDeleteAccount && (
+                        <form
+                          onSubmit={handleDeleteAccount}
+                          className="pop-in space-y-3 rounded-xl border border-danger bg-danger-bg p-4"
+                        >
+                          <label className="block font-medium text-danger">
+                            {t('Không khôi phục được. Nhập mật khẩu hiện tại để xác nhận:')}
+                            <input
+                              type="password"
+                              required
+                              autoComplete="current-password"
+                              value={deletePassword}
+                              onChange={(e) => setDeletePassword(e.target.value)}
+                              className="ui-field mt-1.5 rounded-xl px-3 py-2.5 font-normal"
+                            />
+                          </label>
+                          {deleteAccountError && (
+                            <p role="alert" className="font-medium text-danger">
+                              {deleteAccountError}
+                            </p>
+                          )}
+                          <div className="flex flex-wrap justify-end gap-2">
+                            <button
+                              type="button"
+                              disabled={deletingAccount}
+                              onClick={() => setConfirmDeleteAccount(false)}
+                              className="ui-btn ui-btn-secondary"
+                            >
+                              {t('Huỷ')}
+                            </button>
+                            <button
+                              type="submit"
+                              disabled={deletingAccount}
+                              className="ui-btn bg-danger text-surface hover:bg-danger-hover"
+                            >
+                              {deletingAccount ? t('Đang xoá…') : t('Xoá vĩnh viễn')}
+                            </button>
+                          </div>
+                        </form>
+                      )}
+                    </div>
                   </div>
-                </div>
-              </details>
-            </>
+                </details>
+              </div>
+            </div>
           )}
         </div>
       </main>
