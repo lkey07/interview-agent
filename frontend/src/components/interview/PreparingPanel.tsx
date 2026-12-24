@@ -54,7 +54,7 @@ export function PreparingPanel({
             )}
             {failed
               ? t('Chưa soạn được câu hỏi')
-              : kind === 'live_code'
+              : kind === 'live_code' || kind === 'system_design'
                 ? t('AI đang chọn bài cho bạn')
                 : t('AI đang soạn câu hỏi cho riêng bạn')}
           </h2>
@@ -69,9 +69,13 @@ export function PreparingPanel({
                   ? t(
                       'AI chọn bài toán hợp với cấp độ của bạn và chưa làm lần nào, rồi xem mô tả công việc cần gì về thuật toán.',
                     )
-                  : t(
-                      'AI đọc CV, mô tả công việc và mã nguồn GitHub (nếu CV có liên kết), rồi chọn chủ đề cần hỏi. Bạn được xem các chủ đề trước khi bắt đầu.',
-                    )}
+                  : kind === 'system_design'
+                    ? t(
+                        'AI chọn bài thiết kế hợp với vai trò, cấp độ của bạn và chưa làm lần nào, rồi xem mô tả công việc cần gì về thiết kế hệ thống.',
+                      )
+                    : t(
+                        'AI đọc CV, mô tả công việc và mã nguồn GitHub (nếu CV có liên kết), rồi chọn chủ đề cần hỏi. Bạn được xem các chủ đề trước khi bắt đầu.',
+                      )}
           </p>
         </div>
         {failed ? (

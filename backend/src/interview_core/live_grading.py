@@ -11,6 +11,7 @@ from typing import Literal, get_args
 from pydantic import BaseModel, Field
 
 from .contracts import (
+    DesignReport,
     Evidence,
     LiveReport,
     LiveSide,
@@ -45,17 +46,17 @@ CODE_TURN = 'code'
 _SideName = Literal['understanding', 'coding', 'testing', 'communication']
 
 
-class _Side(BaseModel):
+class GradedSide(BaseModel):
     score: int = Field(ge=1, le=5)
     quotes: list[str]
     comment: str = Field(min_length=1)
 
 
 class _LiveGrade(BaseModel):
-    understanding: _Side
-    coding: _Side
-    testing: _Side
-    communication: _Side
+    understanding: GradedSide
+    coding: GradedSide
+    testing: GradedSide
+    communication: GradedSide
     strength_side: _SideName
     strength: str = Field(min_length=1)
     improvement_side: _SideName
@@ -64,10 +65,10 @@ class _LiveGrade(BaseModel):
 
 
 @dataclass
-class LiveGrading:
+class Grading:
     status: str  # scored, insufficient_evidence, unavailable
     competencies: list[PublicScore]
-    report: LiveReport
+    report: LiveReport | DesignReport
     feedback: list[PublicFeedbackItem] = field(default_factory=list)
     warnings: list[str] = field(default_factory=list)
 
@@ -142,13 +143,21 @@ def _task_report(state, task) -> LiveTaskReport:
         hints=task.hint_level + task.code_hints, runs=task.runs, better=problem.better[language])
 
 
-def _in_language(grade: _LiveGrade, language: str) -> bool:
-    written = ' '.join([*(side.comment for side in (grade.understanding, grade.coding, grade.testing, grade.communication)),
-                        grade.strength, grade.improvement, grade.practise])
+def in_language(written: str, language: str) -> bool:
     return has_vietnamese_diacritics(written) if language == 'vi' else not has_vietnamese_prose(written)
 
 
-async def grade_live(state, ctx, settings, budget, dependencies) -> LiveGrading:
+def best_and_weakest(grade, named: dict[str, PublicScore]) -> list[PublicFeedbackItem]:
+    """The conclusion shows the strength of the best side and the improvement of the weakest; among equals, the side
+    that the sentence is about."""
+    best = max(named.values(), key=lambda item: (item.score, item is named.get(grade.strength_side)))
+    weakest = min(named.values(), key=lambda item: (item.score, item is not named.get(grade.improvement_side)))
+    return [PublicFeedbackItem(competency_id=item.competency_id, text=text.strip(), evidence=item.evidence,
+                               basis='answer_evidence', kind=kind)
+            for item, text, kind in ((best, grade.strength, 'strength'), (weakest, grade.improvement, 'improvement'))]
+
+
+async def grade_live(state, ctx, settings, budget, dependencies) -> Grading:
     language, live = state.config.language, state.live
     said = [turn for turn in state.transcript if turn.role == 'user' and turn.text.strip()]
     written = any(has_code(task, language) for task in live.tasks)
@@ -156,9 +165,9 @@ async def grade_live(state, ctx, settings, budget, dependencies) -> LiveGrading:
     tasks = [_task_report(state, task) for task in live.tasks]
     warnings = ['CODE_NOT_TESTED'] if any(task.code and task.tests_total is None for task in tasks) else []
 
-    def without_scores(status: str, *more: str) -> LiveGrading:
-        return LiveGrading(status, [PublicScore(competency_id=side.side_id, status=status, score=None, evidence=[])
-                                    for side in LIVE_SIDES], LiveReport(sides=[], tasks=tasks), warnings=[*warnings, *more])
+    def without_scores(status: str, *more: str) -> Grading:
+        return Grading(status, [PublicScore(competency_id=side.side_id, status=status, score=None, evidence=[])
+                                for side in LIVE_SIDES], LiveReport(sides=[], tasks=tasks), warnings=[*warnings, *more])
 
     if not said and not written:
         return without_scores('insufficient_evidence')
@@ -177,7 +186,9 @@ async def grade_live(state, ctx, settings, budget, dependencies) -> LiveGrading:
         for _ in range(2):
             grade = await structured(dependencies.model, 'live_grade', data, _LiveGrade, settings, budget,
                                      Redactor(dependencies.privacy))
-            if _in_language(grade, language):
+            sides = (grade.understanding, grade.coding, grade.testing, grade.communication)
+            if in_language(' '.join([*(side.comment for side in sides), grade.strength, grade.improvement, grade.practise]),
+                           language):
                 break
     except CoreError as exc:
         if exc.retryable or exc.code == 'DEADLINE_EXCEEDED':
@@ -209,13 +220,6 @@ async def grade_live(state, ctx, settings, budget, dependencies) -> LiveGrading:
         competencies.append(PublicScore(competency_id=side.side_id, status='scored', score=score,
                                         evidence=evidence(given.quotes), rubric_version=RUBRIC_VERSION))
 
-    # The conclusion shows the strength of the best side and the improvement of the weakest; among equals, the side
-    # that the sentence is about.
     named = dict(zip(get_args(_SideName), competencies, strict=True))
-    best = max(competencies, key=lambda item: (item.score, item is named[grade.strength_side]))
-    weakest = min(competencies, key=lambda item: (item.score, item is not named[grade.improvement_side]))
-    feedback = [PublicFeedbackItem(competency_id=item.competency_id, text=text.strip(), evidence=item.evidence,
-                                   basis='answer_evidence', kind=kind)
-                for item, text, kind in ((best, grade.strength, 'strength'), (weakest, grade.improvement, 'improvement'))]
-    return LiveGrading('scored', competencies, LiveReport(sides=sides, tasks=tasks, practise=grade.practise.strip()),
-                       feedback, warnings)
+    return Grading('scored', competencies, LiveReport(sides=sides, tasks=tasks, practise=grade.practise.strip()),
+                   best_and_weakest(grade, named), warnings)

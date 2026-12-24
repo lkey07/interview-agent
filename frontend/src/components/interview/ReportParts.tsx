@@ -44,6 +44,16 @@ export function Quotes({
   );
 }
 
+export function BulletList({ items }: { items: string[] }) {
+  return (
+    <ul className="mt-1 list-disc space-y-0.5 pl-5 leading-relaxed">
+      {items.map((item) => (
+        <li key={item}>{item}</li>
+      ))}
+    </ul>
+  );
+}
+
 export function Label({ children, tone = 'text-muted' }: { children: ReactNode; tone?: string }) {
   return <p className={`text-sm font-semibold ${tone}`}>{children}</p>;
 }

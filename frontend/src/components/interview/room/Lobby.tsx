@@ -52,6 +52,7 @@ export function Lobby({
   const stories = kind === 'behavioral';
   // Talking is part of it, so there is no choice and no way in without a microphone.
   const live = kind === 'live_code';
+  const design = kind === 'system_design';
   const needsMicrophone = (live || mode === 'voice') && !inCall;
 
   return (
@@ -62,7 +63,7 @@ export function Lobby({
           <p className="mt-1 text-muted">
             {kind !== 'technical' && `${t(kindLabel(kind))} · `}
             {t(
-              live ? '{0} phút · {1} bài · {2}' : '{0} phút · {1} câu hỏi chính · {2}',
+              live || design ? '{0} phút · {1} bài · {2}' : '{0} phút · {1} câu hỏi chính · {2}',
               preview?.duration_min ?? 0,
               sections.reduce((sum, item) => sum + item.question_count, 0),
               t(languageLabel(view.language ?? preview?.language ?? 'vi')),
@@ -163,7 +164,7 @@ export function Lobby({
               <li key={`${section.topic}-${index}`} className="flex gap-3 text-sm">
                 <span className="w-4 shrink-0 text-muted">{index + 1}</span>
                 <span className="min-w-0 flex-1 [overflow-wrap:anywhere]">{section.topic}</span>
-                {!live && (
+                {!live && !design && (
                   <span className="shrink-0 text-muted">
                     {t('{0} câu', section.question_count)}
                   </span>
@@ -197,9 +198,13 @@ export function Lobby({
               ? t(
                   'Đồng hồ chạy khi bạn bấm bắt đầu. Câu đầu là giới thiệu bản thân. Các câu sau hỏi về chuyện có thật: bối cảnh, chính bạn đã làm gì và vì sao, kết quả và bài học. Thiếu phần nào thì AI hỏi thêm.',
                 )
-              : t(
-                  'Đồng hồ chạy khi bạn bấm bắt đầu. AI có thể thêm, bỏ hoặc đổi thứ tự câu hỏi tùy theo câu trả lời của bạn.',
-                )}
+              : design
+                ? t(
+                    'Đồng hồ chạy khi bạn bấm bắt đầu. Đề cố ý thiếu vài thông tin, bạn hãy hỏi trước khi thiết kế. Sau đó bạn kể hệ thống gồm những phần nào, AI vẽ sơ đồ theo lời bạn, hỏi sâu vài phần rồi đưa ra tình huống.',
+                  )
+                : t(
+                    'Đồng hồ chạy khi bạn bấm bắt đầu. AI có thể thêm, bỏ hoặc đổi thứ tự câu hỏi tùy theo câu trả lời của bạn.',
+                  )}
         </p>
       </div>
     </section>

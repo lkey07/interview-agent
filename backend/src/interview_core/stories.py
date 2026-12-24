@@ -113,7 +113,7 @@ async def read_story(question, answers: list[str], follow_ups: list[str], alread
     }, _StoryTurn, settings, budget, Redactor(dependencies.privacy))
 
 
-def _speakable(text: str | None, state) -> bool:
+def speakable(text: str | None, state) -> bool:
     text = (text or '').strip()
     if not text or too_long_to_hear(text) or has_protected_attribute_question(text):
         return False
@@ -126,7 +126,7 @@ def _ask(state, part: str, text: str | None) -> TurnDecision:
     question = state.current_question
     state.asked_story_parts.append('situation' if part == 'occasion' else part)
     return TurnDecision(action='follow_up', reason=f'Story part not told: {part}',
-                        utterance=text.strip() if _speakable(text, state) else _ASK[state.config.language][part],
+                        utterance=text.strip() if speakable(text, state) else _ASK[state.config.language][part],
                         question_id=question.question_id, competency_id=question.competency_id)
 
 
@@ -169,7 +169,7 @@ async def next_story_step(state, answer: str, settings, budget, dependencies) ->
         if not may_ask or state.clarifications >= MAX_CLARIFICATIONS:
             return advance(state), 'clarification_request'
         decision = clarification_fallback(state)
-        if reading and _speakable(reading.say, state):
+        if reading and speakable(reading.say, state):
             decision.utterance = reading.say.strip()
         return decision, 'clarification_request'
 

@@ -1182,4 +1182,48 @@ export const en = {
   'Bỏ JD': 'Remove',
   'Mới có {0} buổi, chưa đủ để nói bạn tiến hay lùi.':
     'Only {0} interviews so far: too few to say whether you are moving up or down.',
+  // System design interviews
+  'Thiết kế hệ thống': 'System design',
+  'Thiết kế một hệ thống bằng lời, AI vẽ sơ đồ theo những gì bạn nói.':
+    'Design a system in words; the AI draws the diagram from what you say.',
+  'Được xin hai gợi ý (mỗi gợi ý trừ 0,5 điểm) và làm lại câu trả lời vừa gửi.':
+    'You may ask for two hints (each takes 0.5 points) and redo the answer you just sent.',
+  'Luyện thiết kế hệ thống với JD này': 'Practise system design for this job',
+  'Hỏi rõ': 'Requirements',
+  'Tổng thể': 'Overall design',
+  'Đi sâu': 'In depth',
+  'Tình huống': 'What if',
+  'Đề bài và bản thiết kế': 'Problem and design',
+  'Thông tin đã biết': 'What is known',
+  'Bản thiết kế của bạn': 'Your design',
+  'AI vẽ theo lời bạn. Thấy sai thì cứ nói lại, sơ đồ sẽ đổi theo.':
+    'The AI draws what you say. If something is wrong, say so and the diagram will change.',
+  'Khi bạn nói tới từng phần của hệ thống, AI sẽ vẽ chúng ở đây.':
+    'When you talk about the parts of the system, the AI draws them here.',
+  'Sơ đồ: {0}': 'Diagram: {0}',
+  'Chỗ nói sai': 'What was wrong',
+  'Nên hỏi trước khi thiết kế': 'Worth asking before designing',
+  'Thiết kế còn bỏ ngỏ': 'Left open in the design',
+  'Một cách thiết kế hợp lý': 'One reasonable design',
+  'Các phần đã đi sâu': 'Parts you went into',
+  'Bạn đã nói:': 'You said:',
+  'Còn thiếu:': 'Missing:',
+  'Điểm mục này bị giới hạn vì bạn thiết kế mà chưa hỏi những thông tin quan trọng của đề.':
+    'This score is limited because you designed without asking for what matters in the problem.',
+  'Điểm mục này bị giới hạn vì phần lớn thiết kế chỉ có sau khi AI hỏi tới.':
+    'This score is limited because most of the design came only after the AI asked for it.',
+  'Điểm mục này bị giới hạn vì có chỗ nói sai kiến thức.':
+    'This score is limited because some statements were wrong.',
+  'Điểm mục này bị giới hạn vì buổi phỏng vấn dừng trước khi đi sâu vào phần nào.':
+    'This score is limited because the interview ended before going into any part.',
+  'Thường mất dưới một phút: AI đọc lại cả buổi, tìm chỗ nói sai rồi chấm bốn mặt. Kết quả sẽ tự hiện ở đây.':
+    'This usually takes under a minute: the AI reads the whole interview, looks for wrong statements and grades four sides. The result appears here by itself.',
+  'AI chọn bài thiết kế hợp với vai trò, cấp độ của bạn và chưa làm lần nào, rồi xem mô tả công việc cần gì về thiết kế hệ thống.':
+    'The AI picks a design problem that fits your role and level and is new to you, then looks at what the job description says about system design.',
+  'Đồng hồ chạy khi bạn bấm bắt đầu. Đề cố ý thiếu vài thông tin, bạn hãy hỏi trước khi thiết kế. Sau đó bạn kể hệ thống gồm những phần nào, AI vẽ sơ đồ theo lời bạn, hỏi sâu vài phần rồi đưa ra tình huống.':
+    'The clock starts when you press start. The problem leaves some things out on purpose, so ask before you design. Then describe the parts of the system; the AI draws them, goes into a few parts and brings up a situation.',
+  'Đang xem bản thiết kế của bạn…': 'Looking at your design…',
+  'Đọc bản thiết kế': 'Read the design',
+  'Buổi thiết kế hệ thống: thông tin bạn đã hỏi, sơ đồ AI vẽ theo lời bạn, các ý bạn đã nêu và thời gian từng bước':
+    'System design interviews: what you asked, the diagram the AI drew from your words, the points you made and the time per step',
 } as const;

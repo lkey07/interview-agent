@@ -8,12 +8,13 @@ import type { Interviewer } from '@/lib/interviewers';
 import { BROWSER_SPEECH, type SpeechCapabilities } from '@/lib/speech';
 import type { CallPhase, VoiceCall } from '@/lib/voice/call';
 import type { SpeechTiming } from '@/lib/voice/timing';
-import type { AnswerInputMode, ChatMessage, TraceStep } from '@/types/interview';
+import type { AnswerInputMode, ChatMessage, DesignView, TraceStep } from '@/types/interview';
 import type { AnswerMode } from './AnswerMode';
 import { AnswerPanel } from './AnswerPanel';
 import { CameraView } from './CameraView';
 import { ControlBar } from './ControlBar';
 import { Conversation } from './Conversation';
+import { DesignBoard } from './DesignBoard';
 import { PracticeHelp } from './PracticeHelp';
 import { Question } from './Question';
 import type { Camera } from './useCamera';
@@ -87,6 +88,7 @@ export function InterviewRoom({
   liveTurnId,
   failedTurnId,
   practice,
+  design,
 }: {
   messages: ChatMessage[];
   /** inputMode is 'voice' when any part of the answer was spoken; timing says how it was spoken. */
@@ -124,6 +126,8 @@ export function InterviewRoom({
   failedTurnId: string | null;
   /** Hints and taking back an answer; null in the real mode. */
   practice: ComponentProps<typeof PracticeHelp> | null;
+  /** The problem and the sketch of a system design interview. */
+  design: DesignView | null;
 }) {
   const t = useT();
   const state = useCallState(call);
@@ -259,84 +263,93 @@ export function InterviewRoom({
         <div ref={areaRef} className="flex-1" />
       </div>
 
-      <div className="room-glass relative mx-auto w-full max-w-3xl rounded-3xl">
-        <div className="space-y-3 px-4 py-4 sm:px-6">
-          {question && (
-            <div className="flex items-start justify-between gap-3">
-              {hidden ? (
-                <p className="py-1 text-base text-muted">
-                  {t('Bạn đang chỉ nghe, câu hỏi không hiện chữ.')}
-                </p>
-              ) : (
-                <div aria-live="polite" className="min-w-0">
-                  <Question key={question.id} message={question} />
-                </div>
-              )}
-              {talking && (
-                <button
-                  type="button"
-                  aria-pressed={hideText}
-                  aria-label={t('Chỉ nghe, ẩn chữ của câu hỏi')}
-                  title={t('Chỉ nghe, ẩn chữ của câu hỏi')}
-                  onClick={() => setHideText(!hideText)}
-                  className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-muted transition-colors hover:bg-item-hover hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
-                >
-                  {hideText ? (
-                    <CaptionsOff className="h-5 w-5" aria-hidden="true" />
-                  ) : (
-                    <Captions className="h-5 w-5" aria-hidden="true" />
-                  )}
-                </button>
-              )}
+      <div
+        className={
+          design
+            ? 'mx-auto grid w-full max-w-6xl items-start gap-3 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)]'
+            : 'mx-auto w-full max-w-3xl'
+        }
+      >
+        <div className="room-glass relative rounded-3xl">
+          <div className="space-y-3 px-4 py-4 sm:px-6">
+            {question && (
+              <div className="flex items-start justify-between gap-3">
+                {hidden ? (
+                  <p className="py-1 text-base text-muted">
+                    {t('Bạn đang chỉ nghe, câu hỏi không hiện chữ.')}
+                  </p>
+                ) : (
+                  <div aria-live="polite" className="min-w-0">
+                    <Question key={question.id} message={question} />
+                  </div>
+                )}
+                {talking && (
+                  <button
+                    type="button"
+                    aria-pressed={hideText}
+                    aria-label={t('Chỉ nghe, ẩn chữ của câu hỏi')}
+                    title={t('Chỉ nghe, ẩn chữ của câu hỏi')}
+                    onClick={() => setHideText(!hideText)}
+                    className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-muted transition-colors hover:bg-item-hover hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+                  >
+                    {hideText ? (
+                      <CaptionsOff className="h-5 w-5" aria-hidden="true" />
+                    ) : (
+                      <Captions className="h-5 w-5" aria-hidden="true" />
+                    )}
+                  </button>
+                )}
+              </div>
+            )}
+            {question?.traceTurnId && traces[question.traceTurnId] && (
+              <TraceDisclosure steps={traces[question.traceTurnId]} />
+            )}
+            {practice && question && !isStreaming && <PracticeHelp {...practice} />}
+          </div>
+
+          {guardWarning && (
+            <div
+              role="alert"
+              className="mx-4 mb-3 flex items-start gap-2.5 rounded-xl border border-danger bg-danger-bg px-3.5 py-2.5 text-sm text-danger sm:mx-6"
+            >
+              <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+              <span>{guardWarning}</span>
             </div>
           )}
-          {question?.traceTurnId && traces[question.traceTurnId] && (
-            <TraceDisclosure steps={traces[question.traceTurnId]} />
-          )}
-          {practice && question && !isStreaming && <PracticeHelp {...practice} />}
-        </div>
 
-        {guardWarning && (
-          <div
-            role="alert"
-            className="mx-4 mb-3 flex items-start gap-2.5 rounded-xl border border-danger bg-danger-bg px-3.5 py-2.5 text-sm text-danger sm:mx-6"
+          <section
+            aria-label={t('Phần trả lời của bạn')}
+            className="space-y-3 border-t border-white/10 px-4 py-4 sm:px-6"
           >
-            <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
-            <span>{guardWarning}</span>
-          </div>
-        )}
-
-        <section
-          aria-label={t('Phần trả lời của bạn')}
-          className="space-y-3 border-t border-white/10 px-4 py-4 sm:px-6"
-        >
-          {!isStreaming && failedTurnId && traces[failedTurnId] && (
-            <TraceDisclosure steps={traces[failedTurnId]} failed />
-          )}
-          {(state.notice || (talking && camera.problem)) && (
-            <p role="alert" className="text-sm leading-relaxed text-warning">
-              {t((state.notice ?? camera.problem)!)}
-            </p>
-          )}
-          <AnswerPanel
-            call={call}
-            state={state}
-            phase={phase}
-            talking={talking}
-            input={input}
-            onInputChange={(text) => {
-              setInput(text);
-              if (!text.trim()) spoken.current = false;
-              if (guardWarning) onClearGuardWarning();
-            }}
-            onSend={() => void send(input)}
-            sentAnswer={sentAnswer}
-            liveSteps={isStreaming ? (liveTurnId && traces[liveTurnId]) || [] : null}
-            disabled={disabled}
-            joining={joining}
-            onJoinCall={onJoinCall}
-          />
-        </section>
+            {!isStreaming && failedTurnId && traces[failedTurnId] && (
+              <TraceDisclosure steps={traces[failedTurnId]} failed />
+            )}
+            {(state.notice || (talking && camera.problem)) && (
+              <p role="alert" className="text-sm leading-relaxed text-warning">
+                {t((state.notice ?? camera.problem)!)}
+              </p>
+            )}
+            <AnswerPanel
+              call={call}
+              state={state}
+              phase={phase}
+              talking={talking}
+              input={input}
+              onInputChange={(text) => {
+                setInput(text);
+                if (!text.trim()) spoken.current = false;
+                if (guardWarning) onClearGuardWarning();
+              }}
+              onSend={() => void send(input)}
+              sentAnswer={sentAnswer}
+              liveSteps={isStreaming ? (liveTurnId && traces[liveTurnId]) || [] : null}
+              disabled={disabled}
+              joining={joining}
+              onJoinCall={onJoinCall}
+            />
+          </section>
+        </div>
+        {design && <DesignBoard design={design} />}
       </div>
 
       <ControlBar

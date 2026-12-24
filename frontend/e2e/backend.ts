@@ -8,6 +8,7 @@ import type {
   CandidateMemory,
   CoreReport,
   CoreSessionView,
+  DesignView,
   LiveView,
   MemoryResponse,
 } from '../src/types/interview';
@@ -71,18 +72,34 @@ const LIVE = {
   summary: 'Chạy đúng, còn ít kiểm thử.',
   improvement: 'Bạn chưa tự nêu trường hợp biên.',
 };
+/** A system design interview, also in Vietnamese. */
+const DESIGN = {
+  ...CONTENT.vi,
+  questions: [
+    'Bạn hãy thiết kế một dịch vụ rút gọn liên kết. Bạn muốn hỏi mình điều gì?',
+    'Mỗi ngày mười triệu lượt mở. Giờ bạn phác thảo hệ thống nhé.',
+    'Làm sao để hai liên kết không bao giờ nhận cùng một mã ngắn?',
+  ],
+  topics: ['Làm rõ yêu cầu', 'Thiết kế tổng thể'],
+  summary: 'Thiết kế chạy được, còn ít nói tới sự cố.',
+  improvement: 'Bạn nên hỏi số lượt mở trước khi thiết kế.',
+};
 const contentOf = (session: CoreSessionView) =>
   session.kind === 'live_code'
     ? LIVE
-    : session.kind === 'behavioral'
-      ? STORIES
-      : CONTENT[session.language ?? 'vi'];
+    : session.kind === 'system_design'
+      ? DESIGN
+      : session.kind === 'behavioral'
+        ? STORIES
+        : CONTENT[session.language ?? 'vi'];
 const topicIds = (session: CoreSessionView) =>
   session.kind === 'live_code'
     ? ['LIVE-APPROACH', 'LIVE-CODING']
-    : session.kind === 'behavioral'
-      ? ['BHV-TEAMWORK', 'BHV-FAILURE']
-      : ['BEJ-API', 'BEJ-DATA'];
+    : session.kind === 'system_design'
+      ? ['DSN-REQUIREMENTS', 'DSN-ARCHITECTURE']
+      : session.kind === 'behavioral'
+        ? ['BHV-TEAMWORK', 'BHV-FAILURE']
+        : ['BEJ-API', 'BEJ-DATA'];
 
 type Account = {
   session: (CoreSessionView & { created_at: string }) | null;
@@ -184,6 +201,31 @@ const PROBLEM: LiveView = {
   code_seconds_left: null,
   output: null,
 };
+
+/** The table of a system design interview after so many answers. */
+const DESIGN_TABLES: DesignView[] = [
+  { step: 'requirements', facts: [], parts: [], links: [] },
+  { step: 'design', facts: ['Mỗi ngày khoảng mười triệu lượt mở.'], parts: [], links: [] },
+  {
+    step: 'deep',
+    facts: ['Mỗi ngày khoảng mười triệu lượt mở.'],
+    parts: [
+      { name: 'Trình duyệt', kind: 'client' },
+      { name: 'Máy chủ web', kind: 'service' },
+      { name: 'Redis', kind: 'cache' },
+      { name: 'PostgreSQL', kind: 'database' },
+    ],
+    links: [
+      { source: 'Trình duyệt', target: 'Máy chủ web', label: 'mở liên kết' },
+      { source: 'Máy chủ web', target: 'Redis', label: '' },
+      { source: 'Máy chủ web', target: 'PostgreSQL', label: 'lưu liên kết' },
+    ],
+  },
+].map((table) => ({
+  ...(table as Pick<DesignView, 'step' | 'facts' | 'parts' | 'links'>),
+  title: 'Rút gọn liên kết',
+  statement: 'Ai mở địa chỉ ngắn sẽ được đưa tới địa chỉ ban đầu.',
+}));
 
 /** One event of a live-coding interview; it has no revision, because talking and typing overlap. */
 function liveEvent(session: CoreSessionView, body: Record<string, unknown>) {
@@ -299,6 +341,10 @@ function control(session: CoreSessionView, action: string, body: Record<string, 
     session.status = 'ACTIVE';
     ask(session, 0);
     if (session.kind === 'live_code') session.live = structuredClone(PROBLEM);
+    if (session.kind === 'system_design') {
+      session.design = DESIGN_TABLES[0];
+      session.progress.total = DESIGN_TABLES.length;
+    }
   } else if (action === 'pause') session.status = 'PAUSED';
   else if (action === 'resume') session.status = 'ACTIVE';
   else if (action === 'finish') status = finish(session);
@@ -317,8 +363,13 @@ function control(session: CoreSessionView, action: string, body: Record<string, 
         input_mode: body.input_mode === 'voice' ? 'voice' : 'text',
       });
       if (body.timing) timings.set(String(body.client_turn_id), body.timing as never);
-      if (session.progress.asked < session.progress.total) ask(session, session.progress.asked);
-      else finish(session);
+      if (session.progress.asked < session.progress.total) {
+        ask(session, session.progress.asked);
+        if (session.design) session.design = DESIGN_TABLES[session.progress.asked - 1];
+      } else {
+        finish(session);
+        session.design = null;
+      }
       session.can_redo = session.mode === 'practice' && session.status === 'ACTIVE';
     }
   }
@@ -328,6 +379,7 @@ function control(session: CoreSessionView, action: string, body: Record<string, 
 
 function report(session: CoreSessionView): CoreReport {
   if (session.kind === 'live_code') return liveReport(session);
+  if (session.kind === 'system_design') return designReport(session);
   const content = contentOf(session);
   const [graded, unanswered] = topicIds(session);
   const hints = givenHints.get(session.session_id) ?? [];
@@ -483,6 +535,57 @@ function liveReport(session: CoreSessionView): CoreReport {
   };
 }
 
+/** The conclusion is that of a live-coding interview, which is graded as a whole too. */
+function designReport(session: CoreSessionView): CoreReport {
+  const titles: Record<string, string> = {
+    'DSN-REQUIREMENTS': 'Làm rõ yêu cầu',
+    'DSN-ARCHITECTURE': 'Thiết kế tổng thể',
+    'DSN-DEPTH': 'Đi sâu và đánh đổi',
+    'DSN-COMMUNICATION': 'Trình bày',
+  };
+  const base = liveReport(session);
+  const said = session.transcript!.find((turn) => turn.role === 'user')!;
+  return {
+    ...base,
+    kind: 'system_design',
+    live_code: null,
+    competency_titles: titles,
+    competencies: Object.keys(titles).map((id, index) => ({
+      ...base.competencies[index],
+      competency_id: id,
+      rubric_version: 'system-design-rubric-v1',
+    })),
+    design: {
+      ...DESIGN_TABLES[2],
+      sides: Object.keys(titles).map((id) => ({
+        competency_id: id,
+        comment: `Nhận xét cho ${id}.`,
+        limit: id === 'DSN-DEPTH' ? 'mistakes' : null,
+      })),
+      seconds: { requirements: 300, design: 700, deep: 900 },
+      facts_asked: ['Mỗi ngày khoảng mười triệu lượt mở.'],
+      facts_missed: ['Người tạo muốn biết liên kết được mở bao nhiêu lần.'],
+      open_needs: ['Đếm lượt mở'],
+      topics: [
+        {
+          question: 'Làm sao để hai liên kết không bao giờ nhận cùng một mã ngắn?',
+          said: ['Mã sinh từ số tăng dần'],
+          missing: ['Ràng buộc duy nhất trong cơ sở dữ liệu'],
+        },
+      ],
+      mistakes: [
+        {
+          quote: said.text,
+          turn_id: said.turn_id,
+          correction: 'Redis giữ dữ liệu trong bộ nhớ và có thể mất khi khởi động lại.',
+        },
+      ],
+      good: 'Một dịch vụ web, một cơ sở dữ liệu và một bộ nhớ đệm cho lượt mở.',
+      practise: 'Mỗi ngày chọn một ứng dụng và viết năm câu hỏi về yêu cầu.',
+    },
+  };
+}
+
 function coach({ session, exercise }: Account): CoachResponse {
   return {
     status: 'ready',
@@ -555,32 +658,33 @@ function memory({ session, interviewDate, forgotten }: Account): MemoryResponse 
       average_delta: 0,
       sessions,
       competency_trends: [],
-      readiness: session && !forgotten
-        ? [
-            {
-              jd_id: 'jd',
-              role: 'Backend Engineer',
-              level: 'junior',
-              last_practiced: session.created_at,
-              interview_date: interviewDate,
-              kinds: [session.kind ?? 'technical'],
-              items: [
-                {
-                  competency_id: topicIds(session)[0],
-                  quotes: [CONTENT[session.language ?? 'vi'].requirements[0]],
-                  status: 'weak',
-                  latest_score: 3,
-                },
-                {
-                  competency_id: null,
-                  quotes: [CONTENT[session.language ?? 'vi'].requirements[1]],
-                  status: 'not_asked',
-                  latest_score: null,
-                },
-              ],
-            },
-          ]
-        : [],
+      readiness:
+        session && !forgotten
+          ? [
+              {
+                jd_id: 'jd',
+                role: 'Backend Engineer',
+                level: 'junior',
+                last_practiced: session.created_at,
+                interview_date: interviewDate,
+                kinds: [session.kind ?? 'technical'],
+                items: [
+                  {
+                    competency_id: topicIds(session)[0],
+                    quotes: [CONTENT[session.language ?? 'vi'].requirements[0]],
+                    status: 'weak',
+                    latest_score: 3,
+                  },
+                  {
+                    competency_id: null,
+                    quotes: [CONTENT[session.language ?? 'vi'].requirements[1]],
+                    status: 'not_asked',
+                    latest_score: null,
+                  },
+                ],
+              },
+            ]
+          : [],
     },
     available_competencies: [],
     live_topics: [

@@ -2,7 +2,7 @@
 
 import hashlib
 
-from .contracts import Question, Scenario, Section
+from .contracts import CompetencyProfile, Question, Scenario, Section
 from .errors import CoreError
 from .live_code import new_live_state, opening
 from .live_problems import DIFFICULTIES, LIVE_PROBLEMS, LIVE_SIDES, LiveProblem
@@ -12,7 +12,7 @@ from .telemetry import record_error
 
 # From this length on there is time for a second problem.
 TWO_PROBLEMS_MIN = 60
-_LEVEL_WORD = {'vi': {'easy': 'dễ', 'medium': 'vừa', 'hard': 'khó'},
+LEVEL_WORD = {'vi': {'easy': 'dễ', 'medium': 'vừa', 'hard': 'khó'},
                'en': {'easy': 'easy', 'medium': 'medium', 'hard': 'hard'}}
 
 
@@ -28,15 +28,13 @@ def choose_problems(level: str, count: int, *, done: list[str], seed: str) -> li
     return sorted(chosen, key=lambda item: order.index(item.difficulty))
 
 
-async def plan_live_code(state, bundle, memory, budget, settings, dependencies, redactor, earlier) -> list[str]:
-    """Fill the profile, scenario and problems of a live-coding session; returns the warnings."""
-    config, language = state.config, state.config.language
+async def read_requirements(config, bundle, phase: str, topic: dict, settings, budget, dependencies,
+                            redactor) -> tuple[CompetencyProfile, list[str]]:
+    """The job description's lines, with those about the one topic of this interview; and the warnings."""
     jd = [chunk for document in bundle.documents if document.source.kind == 'jd' for chunk in document.chunks]
-    topic = {'topic_id': LIVE_SIDES[0].side_id, 'covers': 'algorithms, data structures and problem solving in code'}
-    lines = []
-    warnings = []
+    lines, warnings = [], []
     try:
-        found = await structured(dependencies.model, 'live_requirements', {
+        found = await structured(dependencies.model, phase, {
             'topics': [topic], 'job_description': [chunk.text for chunk in jd]}, RequirementLines, settings, budget, redactor)
         lines = found.lines
     except CoreError as exc:
@@ -44,8 +42,17 @@ async def plan_live_code(state, bundle, memory, budget, settings, dependencies, 
             raise
         # Without the lines the readiness map cannot show them after this interview.
         warnings.append('JOB_REQUIREMENTS_UNREAD')
-        record_error('live_requirements', exc)
-    state.profile = requirement_profile(lines, jd, {topic['topic_id']}, config)
+        record_error(phase, exc)
+    return requirement_profile(lines, jd, {topic['topic_id']}, config), warnings
+
+
+async def plan_live_code(state, bundle, memory, budget, settings, dependencies, redactor, earlier) -> list[str]:
+    """Fill the profile, scenario and problems of a live-coding session; returns the warnings."""
+    config, language = state.config, state.config.language
+    state.profile, warnings = await read_requirements(
+        config, bundle, 'live_requirements',
+        {'topic_id': LIVE_SIDES[0].side_id, 'covers': 'algorithms, data structures and problem solving in code'},
+        settings, budget, dependencies, redactor)
 
     done = [problem_id for session in (memory.sessions if memory else []) for problem_id in session.problems]
     # Also the problems of interviews that were left before the end; the latest one comes last.
@@ -54,7 +61,7 @@ async def plan_live_code(state, bundle, memory, budget, settings, dependencies, 
                                done=done, seed=state.session_id)
     word = 'Bài' if language == 'vi' else 'Problem'
     state.scenario = Scenario(role=config.role, level=config.level, duration_min=config.duration_min, sections=[
-        Section(competency_id=LIVE_SIDES[0].side_id, title=f'{word} {number} ({_LEVEL_WORD[language][problem.difficulty]})',
+        Section(competency_id=LIVE_SIDES[0].side_id, title=f'{word} {number} ({LEVEL_WORD[language][problem.difficulty]})',
                 time_budget_min=config.duration_min / len(problems),
                 questions=[Question(question_id=problem.problem_id, competency_id=LIVE_SIDES[0].side_id,
                                     source='generated', text=opening(problem, language))])

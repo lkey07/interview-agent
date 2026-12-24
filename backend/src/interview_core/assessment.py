@@ -25,6 +25,7 @@ from .contracts import (
     QuestionEvaluation,
     Turn,
 )
+from .design_grading import grade_design
 from .errors import CoreError
 from .fact_checking import check_facts
 from .job_lines import is_job_line
@@ -292,8 +293,8 @@ class AssessmentService:
         self.settings, self.d = settings, dependencies
 
     async def finish(self, state, ctx, budget):
-        if state.live is not None:
-            return await self._finish_live(state, ctx, budget)
+        if state.live is not None or state.design is not None:
+            return await self._finish_problem(state, ctx, budget)
         redactor = Redactor(self.d.privacy)
         questions = grade_questions(state)
         behavioral = state.config.kind == 'behavioral'
@@ -431,9 +432,11 @@ class AssessmentService:
         state.status, state.warnings = 'COMPLETED', warnings
         return 200
 
-    async def _finish_live(self, state, ctx, budget):
+    async def _finish_problem(self, state, ctx, budget):
+        """Live coding and system design are graded as a whole, not question by question."""
         try:
-            grading = await grade_live(state, ctx, self.settings, budget, self.d)
+            grade = grade_live if state.live is not None else grade_design
+            grading = await grade(state, ctx, self.settings, budget, self.d)
         except CoreError as exc:
             if not exc.retryable:
                 raise
@@ -446,9 +449,13 @@ class AssessmentService:
         state.report = FeedbackReport.model_validate(await Redactor(self.d.privacy).structure(FeedbackReport(
             summary=final_conclusion(conclusion, state.config.language), conclusion=conclusion,
             competencies=grading.competencies, feedback=grading.feedback, warnings=grading.warnings,
-            competency_titles=dict(state.scenario_topics), live_code=grading.report,
+            competency_titles=dict(state.scenario_topics),
+            **{'live_code' if state.live is not None else 'design': grading.report},
             spoken_turn_ids=[turn.turn_id for turn in state.transcript if turn.role == 'user'],
         ).model_dump()))
+        if state.hints and state.report.conclusion:
+            state.report.conclusion = with_hint_penalty(state.report.conclusion, state)
+            state.report.summary = final_conclusion(state.report.conclusion, state.config.language)
         warnings = list(grading.warnings)
         if grading.status == 'scored':
             await self._remember(state, budget, warnings)
@@ -477,7 +484,8 @@ class AssessmentService:
                 mode=state.config.mode,
                 kind=state.config.kind,
                 jd_id=state.config.jd_id,
-                problems=[task.problem_id for task in state.live.tasks] if state.live else [],
+                problems=([task.problem_id for task in state.live.tasks] if state.live else
+                          [state.design.problem_id] if state.design else []),
             )
             plan_parts: list[str] = []
             if state.report.practice_feedback is not None:

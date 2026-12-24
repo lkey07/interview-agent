@@ -75,13 +75,66 @@ export interface LiveTaskReport {
   better: string;
 }
 
+export interface GradedSide {
+  competency_id: string;
+  comment: string;
+  /** Why the application lowered the score. The last four belong to system design. */
+  limit:
+    | 'hints'
+    | 'not_asked'
+    | 'tests'
+    | 'not_tested'
+    | 'silent'
+    | 'no_questions'
+    | 'prompted'
+    | 'mistakes'
+    | 'not_reached'
+    | null;
+}
+
+export type DesignStep = 'requirements' | 'design' | 'deep' | 'change';
+
+/** A part of the system, as the candidate named it. */
+export interface DesignPart {
+  name: string;
+  kind: 'client' | 'service' | 'database' | 'cache' | 'queue' | 'storage' | 'external' | 'other';
+}
+
+export interface DesignLink {
+  source: string;
+  target: string;
+  label: string;
+}
+
+/** The problem of a system design interview and the design so far. */
+export interface DesignView {
+  title: string;
+  statement: string;
+  step: DesignStep;
+  /** Answers to what the statement leaves out. */
+  facts: string[];
+  parts: DesignPart[];
+  links: DesignLink[];
+}
+
+export interface DesignReport {
+  sides: GradedSide[];
+  title: string;
+  statement: string;
+  seconds: Partial<Record<DesignStep, number>>;
+  facts_asked: string[];
+  facts_missed: string[];
+  open_needs: string[];
+  topics: { question: string; said: string[]; missing: string[] }[];
+  mistakes: { quote: string; turn_id: string; correction: string }[];
+  parts: DesignPart[];
+  links: DesignLink[];
+  good: string;
+  practise: string;
+}
+
 export interface LiveReport {
-  sides: {
-    competency_id: string;
-    comment: string;
-    /** Why the application lowered the score. */
-    limit: 'hints' | 'not_asked' | 'tests' | 'not_tested' | 'silent' | null;
-  }[];
+  sides: GradedSide[];
   tasks: LiveTaskReport[];
   practise: string;
 }
@@ -97,7 +150,8 @@ export interface CoreSessionView {
   bank_question_id?: string | null;
   /** 'practice' offers hints and taking back the last answer. */
   mode?: InterviewMode;
-  /** 'behavioral' asks for stories of the candidate's own past, 'live_code' for code while talking. */
+  /** 'behavioral' asks for stories of the candidate's own past, 'live_code' for code while talking,
+   * 'system_design' for a system described in words. */
   kind?: InterviewKind;
   /** Practice: hints for the question being asked, how many more it may have, whether the last answer can be taken back. */
   hints?: string[];
@@ -105,6 +159,8 @@ export interface CoreSessionView {
   can_redo?: boolean;
   /** Only in a live-coding interview that is going on. */
   live?: LiveView | null;
+  /** Only in a system design interview that is going on. */
+  design?: DesignView | null;
   utterance: string | null;
   progress: { asked: number; total: number };
   warnings: string[];
@@ -380,6 +436,7 @@ export interface CoreReport {
   feedback: CoreFeedbackItem[];
   practice_feedback?: PracticeFeedback | null;
   live_code?: LiveReport | null;
+  design?: DesignReport | null;
   warnings: string[];
 }
 

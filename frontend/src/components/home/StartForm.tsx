@@ -213,6 +213,7 @@ const ABOUT: Record<InterviewKind, Message> = {
   behavioral: 'Kể chuyện thật của bạn: làm việc nhóm, mâu thuẫn, thất bại, tự học…',
   live_code:
     'Giải một bài toán bằng Python, vừa viết code vừa nói với AI. Bạn cần micro và bàn phím.',
+  system_design: 'Thiết kế một hệ thống bằng lời, AI vẽ sơ đồ theo những gì bạn nói.',
 };
 
 function Choice({ label, children }: { label: string; children: ReactNode }) {
@@ -246,7 +247,7 @@ export function StartForm({
   const chooseKind = (next: InterviewKind) => {
     setKind(next);
     // Half an hour is short for a problem that is also explained, tested and discussed.
-    if (next === 'live_code' && duration < 45) setDuration(45);
+    if ((next === 'live_code' || next === 'system_design') && duration < 45) setDuration(45);
   };
 
   return (
@@ -373,9 +374,13 @@ export function StartForm({
                   ? t('Có nút xin gợi ý. Dùng càng nhiều gợi ý thì điểm cách giải càng thấp.')
                   : t('Như phỏng vấn thật: AI chỉ gợi ý khi thấy bạn bí.')
                 : mode === 'practice'
-                  ? t(
-                      'Được xin gợi ý (mỗi gợi ý trừ 0,5 điểm của câu đó) và làm lại câu trả lời vừa gửi.',
-                    )
+                  ? kind === 'system_design'
+                    ? t(
+                        'Được xin hai gợi ý (mỗi gợi ý trừ 0,5 điểm) và làm lại câu trả lời vừa gửi.',
+                      )
+                    : t(
+                        'Được xin gợi ý (mỗi gợi ý trừ 0,5 điểm của câu đó) và làm lại câu trả lời vừa gửi.',
+                      )
                   : t('Như phỏng vấn thật: không gợi ý, không làm lại.')}
             </p>
           </div>

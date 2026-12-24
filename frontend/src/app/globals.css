@@ -30,6 +30,13 @@
   --k-light: #bcb5f7;
   --k-night: #2d2958;
 }
+[data-kind='system_design'] {
+  --k-main: #1f5c99;
+  --k-deep: #153f6b;
+  --k-soft: #dbeafa;
+  --k-light: #96c5f2;
+  --k-night: #17324d;
+}
 
 :root {
   --font-geist-sans:

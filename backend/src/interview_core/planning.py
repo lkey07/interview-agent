@@ -32,6 +32,7 @@ from .contracts import (
     SourceDocument,
     SourceRef,
 )
+from .design_planning import plan_design
 from .errors import CoreError
 from .investigation import MAX_STEPS, investigate
 from .job_lines import choose_job_lines, is_job_line
@@ -378,7 +379,8 @@ class PreparationWorkflow:
 
         async def plan():
             if state.config.kind != 'technical':
-                plan_other = plan_stories if state.config.kind == 'behavioral' else plan_live_code
+                plan_other = {'behavioral': plan_stories, 'live_code': plan_live_code,
+                              'system_design': plan_design}[state.config.kind]
                 warnings = await plan_other(state, holder['bundle'], holder['memory'], budget, self.settings,
                                             self.d, redactor, holder['earlier'])
                 state.status, state.warnings = 'READY', [*holder['memory_warnings'], *warnings]

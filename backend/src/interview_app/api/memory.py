@@ -15,6 +15,7 @@ from interview_core.contracts import (
     MemoryUpdateInput,
     Principal,
 )
+from interview_core.design_problems import DESIGN_SIDES
 from interview_core.errors import CoreError
 from interview_core.job_lines import is_job_line
 from interview_core.live_problems import LIVE_SIDES
@@ -33,8 +34,8 @@ _LEVEL_ORDER = {"intern": 0, "junior": 1, "middle": 2, "senior": 3}
 # Asked in a behavioural interview, whatever the role.
 _STORY_TOPICS = [{"competency_id": topic.topic_id, "titles": topic.titles, "levels": topic.levels}
                  for topic in (INTRO, *STORY_TOPICS)]
-# What every live-coding interview is graded on.
-_LIVE_TOPICS = [{"competency_id": side.side_id, "titles": side.titles} for side in LIVE_SIDES]
+# What every live-coding and every system design interview is graded on.
+_LIVE_TOPICS = [{"competency_id": side.side_id, "titles": side.titles} for side in (*LIVE_SIDES, *DESIGN_SIDES)]
 
 
 def _list_available_competencies(catalog=None) -> list[dict]:

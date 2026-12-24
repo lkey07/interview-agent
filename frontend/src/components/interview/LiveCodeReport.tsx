@@ -1,14 +1,7 @@
 import { useT, type Message } from '@/lib/i18n';
 import type { CoreReport, LiveReport, LiveStep, LiveTaskReport } from '@/types/interview';
-import { badgeTone, Label, Quotes, WithCode } from './ReportParts';
-
-const LIMITS: Record<string, Message> = {
-  hints: 'Điểm mục này bị giới hạn vì bạn đã dùng gợi ý về cách giải.',
-  not_asked: 'Điểm mục này bị giới hạn vì bạn chưa hỏi gì về những điều đề bài bỏ ngỏ.',
-  tests: 'Điểm mục này bị giới hạn vì code qua chưa tới một nửa số test ẩn.',
-  not_tested: 'Điểm mục này bị giới hạn vì bạn chưa chạy thử và chưa tự nêu trường hợp nào.',
-  silent: 'Điểm mục này bị giới hạn vì bạn viết code mà không nói mình đang nghĩ gì.',
-};
+import { GradedSides } from './GradedSides';
+import { BulletList, Label, WithCode } from './ReportParts';
 
 const STEP_TIMES: [LiveStep, Message][] = [
   ['clarify', 'Hiểu đề'],
@@ -17,16 +10,6 @@ const STEP_TIMES: [LiveStep, Message][] = [
   ['test', 'Kiểm thử'],
   ['follow_up', 'Hỏi thêm'],
 ];
-
-function List({ items }: { items: string[] }) {
-  return (
-    <ul className="mt-1 list-disc space-y-0.5 pl-5 leading-relaxed">
-      {items.map((item) => (
-        <li key={item}>{item}</li>
-      ))}
-    </ul>
-  );
-}
 
 function Task({ task }: { task: LiveTaskReport }) {
   const t = useT();
@@ -83,13 +66,13 @@ function Task({ task }: { task: LiveTaskReport }) {
         {task.facts_asked.length > 0 && (
           <div className="min-w-0">
             <Label tone="text-success">{t('Thông tin bạn đã hỏi ra')}</Label>
-            <List items={task.facts_asked} />
+            <BulletList items={task.facts_asked} />
           </div>
         )}
         {task.facts_missed.length > 0 && (
           <div className="min-w-0">
             <Label tone="text-warning">{t('Nên hỏi trước khi viết')}</Label>
-            <List items={task.facts_missed} />
+            <BulletList items={task.facts_missed} />
           </div>
         )}
       </div>
@@ -120,48 +103,12 @@ export function LiveCodeReport({
   return (
     <>
       {live.sides.length > 0 && (
-        <section className="ui-card min-w-0 p-5 sm:p-6" aria-labelledby="report-sides">
-          <h3 id="report-sides" className="text-xl font-bold">
-            {t('Bốn mặt được chấm')}
-          </h3>
-          <ul className="mt-3 space-y-2">
-            {live.sides.map((side) => {
-              const graded = report.competencies.find(
-                (item) => item.competency_id === side.competency_id,
-              );
-              return (
-                <li
-                  key={side.competency_id}
-                  className="flex gap-3.5 rounded-2xl bg-inset p-4 text-sm"
-                >
-                  <span
-                    className={`inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-lg font-semibold tabular-nums ${badgeTone(graded?.score)}`}
-                  >
-                    {graded?.score ?? '—'}
-                  </span>
-                  <div className="min-w-0 flex-1">
-                    <h4 className="font-semibold">
-                      {report.competency_titles?.[side.competency_id] ?? side.competency_id}
-                    </h4>
-                    <p className="mt-0.5 leading-relaxed">
-                      <WithCode>{side.comment}</WithCode>
-                    </p>
-                    {side.limit && (
-                      <p className="mt-1 text-[13px] text-warning">{t(LIMITS[side.limit])}</p>
-                    )}
-                    <Quotes items={graded?.evidence ?? []} spokenTurnIds={spokenTurnIds} />
-                  </div>
-                </li>
-              );
-            })}
-          </ul>
-          {live.practise && (
-            <div className="mt-2 rounded-2xl bg-field px-5 py-4 text-sm text-white">
-              <p className="font-semibold">{t('Nên luyện tiếp')}</p>
-              <p className="mt-1 leading-relaxed">{live.practise.replaceAll('`', '')}</p>
-            </div>
-          )}
-        </section>
+        <GradedSides
+          sides={live.sides}
+          practise={live.practise}
+          report={report}
+          spokenTurnIds={spokenTurnIds}
+        />
       )}
       {live.tasks.map((task) => (
         <Task key={task.problem_id} task={task} />

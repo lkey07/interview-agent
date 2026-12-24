@@ -38,11 +38,12 @@ export const interviewModes = [
 
 export type InterviewModeChoice = (typeof interviewModes)[number]['value'];
 
-/** What a whole interview is about: the skills of the job, the candidate's own past, or solving a problem in code. */
+/** What a whole interview is about: the skills of the job, the candidate's own past, a problem in code, or a system. */
 export const interviewKinds = [
   { value: 'technical', label: 'Kỹ thuật' },
   { value: 'behavioral', label: 'Hành vi' },
   { value: 'live_code', label: 'Live code' },
+  { value: 'system_design', label: 'Thiết kế hệ thống' },
 ] as const;
 
 export type InterviewKind = (typeof interviewKinds)[number]['value'];
@@ -53,9 +54,10 @@ export const interviewKind = (value: unknown): InterviewKind =>
 export const kindLabel = (kind: InterviewKind): Message =>
   interviewKinds.find((item) => item.value === kind)!.label;
 
-/** The kind of interview a topic belongs to. Those of the other two are the same for every role. */
+/** The kind of interview a topic belongs to. Only technical topics differ between roles. */
 export function kindOfTopic(competencyId: string): InterviewKind {
   if (competencyId.startsWith('BHV-')) return 'behavioral'; // story_topics.py
+  if (competencyId.startsWith('DSN-')) return 'system_design'; // design_problems.py
   return competencyId.startsWith('LIVE-') ? 'live_code' : 'technical'; // live_problems.py
 }
 

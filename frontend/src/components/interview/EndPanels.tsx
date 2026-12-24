@@ -38,9 +38,13 @@ export function GradingPanel({
                   ? t(
                       'Thường mất dưới một phút: code của bạn được chạy với các test ẩn, rồi AI đọc lại cả buổi và viết nhận xét. Kết quả sẽ tự hiện ở đây.',
                     )
-                  : t(
-                      'Thường mất dưới một phút: AI kiểm chứng các ý kỹ thuật, nhiều giám khảo chấm độc lập rồi viết nhận xét. Kết quả sẽ tự hiện ở đây.',
-                    )}
+                  : kind === 'system_design'
+                    ? t(
+                        'Thường mất dưới một phút: AI đọc lại cả buổi, tìm chỗ nói sai rồi chấm bốn mặt. Kết quả sẽ tự hiện ở đây.',
+                      )
+                    : t(
+                        'Thường mất dưới một phút: AI kiểm chứng các ý kỹ thuật, nhiều giám khảo chấm độc lập rồi viết nhận xét. Kết quả sẽ tự hiện ở đây.',
+                      )}
             </p>
           )}
         </div>
