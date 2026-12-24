@@ -99,6 +99,38 @@ test('the readiness map counts down to the interview and leads back to that job'
   await expect(page.getByRole('heading', { name: 'Điểm qua các buổi' })).toBeVisible();
 });
 
+test('a system is designed in words and drawn along', async ({ page }) => {
+  await signIn(page);
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Thiết kế hệ thống', exact: true }).click();
+  await expectUsable(page);
+  await uploadDocuments(page, false);
+  await expect(page.getByText(/Thiết kế hệ thống · \d+ phút/)).toBeVisible();
+  await expectUsable(page);
+  await page.getByText('Gõ chữ', { exact: true }).click();
+  await page.getByRole('button', { name: 'Bắt đầu phỏng vấn' }).click();
+
+  const board = page.getByRole('region', { name: 'Đề bài và bản thiết kế' });
+  await expect(board.getByRole('heading', { name: 'Rút gọn liên kết' })).toBeVisible();
+  await expect(board.getByText('Khi bạn nói tới từng phần của hệ thống')).toBeVisible();
+  await answer(page, 'Mỗi ngày có bao nhiêu lượt mở?');
+  await expect(board.getByText('Mỗi ngày khoảng mười triệu lượt mở.')).toBeVisible();
+  await answer(page, 'Trình duyệt gọi máy chủ web, máy chủ đọc Redis rồi PostgreSQL.');
+  await expect(board.getByRole('img', { name: /Máy chủ web → Redis/ })).toBeVisible();
+  await expect(board.locator('[aria-current=step]')).toHaveText('Đi sâu');
+  await expectUsable(page);
+  await answer(page, 'Mã sinh từ số tăng dần.');
+
+  await page.getByRole('tab', { name: 'Kết quả' }).click();
+  await expect(
+    page.getByRole('heading', { name: /Kết quả phỏng vấn\s*Thiết kế hệ thống/ }),
+  ).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Chỗ nói sai' })).toBeVisible();
+  await expect(page.getByRole('img', { name: /Máy chủ web → PostgreSQL/ })).toBeVisible();
+  await expect(page.getByText('Ràng buộc duy nhất trong cơ sở dữ liệu')).toBeVisible();
+  await expectUsable(page);
+});
+
 test('a behavioural interview asks for stories', async ({ page }) => {
   await signIn(page);
   await page.goto('/');

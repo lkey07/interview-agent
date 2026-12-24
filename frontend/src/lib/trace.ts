@@ -15,6 +15,7 @@ export const LABELS: Record<string, { running: Message; done: Message }> = {
     done: 'Chép giọng nói thành chữ',
   },
   read_story: { running: 'Đang nghe câu chuyện của bạn…', done: 'Đọc câu chuyện' },
+  read_design: { running: 'Đang xem bản thiết kế của bạn…', done: 'Đọc bản thiết kế' },
   retrieve_context: { running: 'Đang truy xuất ngữ cảnh…', done: 'Truy xuất ngữ cảnh' },
   build_context: { running: 'Đang dựng lịch sử hội thoại…', done: 'Dựng lịch sử hội thoại' },
   decide: { running: 'Đang chọn bước tiếp theo…', done: 'Chọn bước tiếp theo' },

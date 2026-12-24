@@ -47,6 +47,9 @@ def hint_penalty(state) -> float:
     """What the hints take from the interview's average: each takes HINT_PENALTY from the score of
     its question, and the average is over the graded questions."""
     report = state.report
+    if state.design is not None:
+        # The whole interview is one question.
+        return HINT_PENALTY * len(state.hints)
     graded = [item.question_id for item in (report.question_evaluations if report else [])
               if item.status == 'scored']
     if not graded:

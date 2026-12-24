@@ -12,6 +12,7 @@ import {
 } from '@/components/interview/SpeechDelivery';
 import { Portrait } from '@/components/ui/Room';
 import { PracticeSchedulerCard } from '@/components/memory/PracticeSchedulerCard';
+import { DesignReport } from '@/components/interview/DesignReport';
 import { LiveCodeReport } from '@/components/interview/LiveCodeReport';
 import { badgeTone, Label, Quotes, WithCode } from '@/components/interview/ReportParts';
 import {
@@ -487,7 +488,9 @@ export function InterviewReport({
   // The practice page has exercises for technical topics only; a story is practised by telling it again.
   // The same holds for a problem solved in code.
   const kind = report.kind ?? 'technical';
+  // Graded as a whole, in a card of its own.
   const live = report.live_code;
+  const design = report.design;
   const titles = report.competency_titles ?? {};
   const titleOf = (cid: string) => titles[cid] || cid;
   const conclusion = report.conclusion;
@@ -508,7 +511,9 @@ export function InterviewReport({
     .filter((code) => code !== 'GRADING_UNAVAILABLE')
     .map((code) => (WARNING_TEXT[code] ? t(WARNING_TEXT[code]) : code));
   const spokenTurnIds = new Set(report.spoken_turn_ids ?? []);
-  const aside = Boolean(plan || report.delivery?.length || (!live && report.competencies.length));
+  const aside = Boolean(
+    plan || report.delivery?.length || (!live && !design && report.competencies.length),
+  );
 
   return (
     <section className="break-words" aria-label={t('Báo cáo phiên')}>
@@ -673,6 +678,9 @@ export function InterviewReport({
             )}
 
             {live && <LiveCodeReport live={live} report={report} spokenTurnIds={spokenTurnIds} />}
+            {design && (
+              <DesignReport design={design} report={report} spokenTurnIds={spokenTurnIds} />
+            )}
           </div>
           {aside && (
             <div className="grid min-w-0 gap-5">
@@ -735,7 +743,7 @@ export function InterviewReport({
                 </section>
               )}
 
-              {!live && report.competencies.length > 0 && (
+              {!live && !design && report.competencies.length > 0 && (
                 <section className="ui-card p-5 sm:p-6" aria-labelledby="report-competencies">
                   <h3 id="report-competencies" className="text-xl font-bold">
                     {t('Từng chủ đề')}

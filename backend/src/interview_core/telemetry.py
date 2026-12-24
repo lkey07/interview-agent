@@ -186,10 +186,13 @@ def _classify(exc: Exception) -> tuple[TraceStatus, str]:
         return ("timeout" if timed_out else "error"), (exc.code if _CODE.match(exc.code) else "ERROR")
     if isinstance(exc, TimeoutError):
         return "timeout", "TIMEOUT"
-    # Gemini errors carry the HTTP status in ``code`` rather than ``status_code``.
-    status_code = getattr(exc, "status_code", None) or getattr(exc, "code", None)
-    if isinstance(status_code, int) and 100 <= status_code <= 599:
-        return "error", f"HTTP_{status_code}"
+    # Gemini errors carry the HTTP status in ``code`` rather than ``status_code``, and LangChain wraps them in its own.
+    cause: BaseException | None = exc
+    while cause is not None:
+        status_code = getattr(cause, "status_code", None) or getattr(cause, "code", None)
+        if isinstance(status_code, int) and 100 <= status_code <= 599:
+            return "error", f"HTTP_{status_code}"
+        cause = cause.__cause__
     if isinstance(exc, ConnectionError):
         return "error", "CONNECTION_ERROR"
     return "error", "INTERNAL_ERROR"

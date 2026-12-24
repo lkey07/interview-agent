@@ -50,6 +50,7 @@ const PRACTICE_LABELS: Record<InterviewKind, Message> = {
   technical: 'Luyện kỹ thuật với JD này',
   behavioral: 'Luyện hành vi với JD này',
   live_code: 'Luyện live code với JD này',
+  system_design: 'Luyện thiết kế hệ thống với JD này',
 };
 export const practiceLabel = (kind: InterviewKind): Message => PRACTICE_LABELS[kind];
 

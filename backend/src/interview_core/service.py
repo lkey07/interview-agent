@@ -16,6 +16,7 @@ from .contracts import (
     SessionState,
     SessionView,
 )
+from .design import design_view
 from .errors import CoreError
 from .fact_checking import TIMEOUT_S as FACT_CHECK_TIMEOUT_S
 from .live_code import live_view
@@ -155,7 +156,7 @@ class CoreService:
                            plan_changes=state.plan_changes if state.status == 'COMPLETED' else [],
                            blocked=refused is not None, block_reason=refused and refused.reason,
                            block_message=refused and refused.message,
-                           kind=state.config.kind, live=live_view(state, now),
+                           kind=state.config.kind, live=live_view(state, now), design=design_view(state),
                            **self._practice_view(state, asking))
 
     @staticmethod
@@ -384,7 +385,7 @@ class CoreService:
 
         async def apply(state, ctx):
             asked = {t.question_id for t in state.transcript if t.role == 'assistant'}
-            if state.status != 'COMPLETED' or not state.report or state.live:
+            if state.status != 'COMPLETED' or not state.report or state.live or state.design:
                 raise CoreError('INVALID_TRANSITION', status=409)
             if body.question_id not in asked or body.question_id not in {q.question_id for q in state.questions}:
                 raise CoreError('QUESTION_CONFLICT', status=409)
@@ -556,8 +557,8 @@ class CoreService:
             if t.text.strip() and not first and (t.role == 'assistant' or answers_question(t)):
                 body['answers'].append({'question_id': t.question_id, 'turn_id': t.turn_id, 'text': t.text,
                                         'input_mode': t.input_mode, 'role': t.role})
-        # While coding, pauses and half sentences are part of the work.
-        body['delivery'] = [] if state.live else delivery(state)
+        # While solving a problem aloud, pauses and half sentences are part of the work.
+        body['delivery'] = [] if state.live or state.design else delivery(state)
         body |= state.config.model_dump(include={'mode', 'kind', 'role', 'level', 'language', 'duration_min'})
         body['hints'] = [hint.model_dump(mode='json') for hint in state.hints]
         # What the hints really took: an average cannot go below 1.

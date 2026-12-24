@@ -110,9 +110,9 @@ class ReadmeSelection(Contract):
 Level =Literal['intern', 'junior', 'middle', 'senior']
 QuestionType = Literal['technical', 'behavioral', 'situational']
 # What a whole session is about: the skills of the job, stories of the candidate's own past
-# (interview_core.story_topics), or solving a problem in code while talking (interview_core.live_code).
-# Their scores mean different things and are never averaged together.
-SessionKind = Literal['technical', 'behavioral', 'live_code']
+# (interview_core.story_topics), solving a problem in code while talking (interview_core.live_code), or designing
+# a system (interview_core.design). Their scores mean different things and are never averaged together.
+SessionKind = Literal['technical', 'behavioral', 'live_code', 'system_design']
 
 
 class CompetencyDefinition(Contract):
@@ -434,6 +434,54 @@ class LiveView(Contract):
     # Seconds until the interviewer wants the code to be finished; None when it is not being written.
     code_seconds_left: float | None = None
     output: str | None = None
+
+
+DesignStep = Literal['requirements', 'design', 'deep', 'change']
+DesignPartKind = Literal['client', 'service', 'database', 'cache', 'queue', 'storage', 'external', 'other']
+
+
+class DesignPart(Contract):
+    """A part of the system the candidate described, as they named it."""
+    name: str = Field(min_length=1)
+    kind: DesignPartKind
+
+
+class DesignLink(Contract):
+    source: str
+    target: str
+    label: str = ''
+
+
+class DesignState(Contract):
+    """A system design interview and how far the candidate got."""
+    problem_id: str
+    step: DesignStep = 'requirements'
+    seconds: dict[DesignStep, float] = Field(default_factory=dict)
+    # When the seconds of the steps were last added up, on the clock of the interview.
+    counted_seconds: float = 0
+    # What the statement leaves out: asked for by the candidate, or told before the design started.
+    facts_asked: list[str] = Field(default_factory=list)
+    facts_told: list[str] = Field(default_factory=list)
+    # Ids of the needs and points (interview_core.design_problems) that the candidate's words settled, and of the
+    # needs and topics the interviewer had to ask about.
+    settled: list[str] = Field(default_factory=list)
+    needs_asked: list[str] = Field(default_factory=list)
+    deeps_asked: list[str] = Field(default_factory=list)
+    changes_asked: int = 0
+    # What the interviewer says only once.
+    prompts: list[str] = Field(default_factory=list)
+    parts: list[DesignPart] = Field(default_factory=list)
+    links: list[DesignLink] = Field(default_factory=list)
+
+
+class DesignView(Contract):
+    """What the candidate may see of the problem and of their own design."""
+    title: str
+    statement: str
+    step: DesignStep
+    facts: list[str] = Field(default_factory=list)
+    parts: list[DesignPart] = Field(default_factory=list)
+    links: list[DesignLink] = Field(default_factory=list)
 
 
 class RetryInput(Contract):
@@ -826,10 +874,11 @@ class FeedbackRequest(Contract):
 
 
 class LiveSide(Contract):
-    """One of the four things a live-coding interview is graded on."""
+    """One of the four things a live-coding or a system design interview is graded on."""
     competency_id: str
     comment: str
-    # Why the application lowered the score, if it did: 'hints', 'not_asked', 'tests', 'not_tested', 'silent'.
+    # Why the application lowered the score, if it did. Live coding: 'hints', 'not_asked', 'tests', 'not_tested',
+    # 'silent'. System design: 'no_questions', 'prompted', 'mistakes', 'not_reached'.
     limit: str | None = None
 
 
@@ -858,6 +907,36 @@ class LiveReport(Contract):
     practise: str = ''
 
 
+class DesignTopicReport(Contract):
+    """One part that was gone into: what a good answer contains, and what of it was said."""
+    question: str
+    said: list[str] = Field(default_factory=list)
+    missing: list[str] = Field(default_factory=list)
+
+
+class DesignMistake(Contract):
+    quote: str
+    turn_id: str
+    correction: str
+
+
+class DesignReport(Contract):
+    sides: list[LiveSide]
+    title: str
+    statement: str
+    seconds: dict[DesignStep, float] = Field(default_factory=dict)
+    facts_asked: list[str] = Field(default_factory=list)
+    facts_missed: list[str] = Field(default_factory=list)
+    # Questions any design has to answer that this one left open.
+    open_needs: list[str] = Field(default_factory=list)
+    topics: list[DesignTopicReport] = Field(default_factory=list)
+    mistakes: list[DesignMistake] = Field(default_factory=list)
+    parts: list[DesignPart] = Field(default_factory=list)
+    links: list[DesignLink] = Field(default_factory=list)
+    good: str
+    practise: str = ''
+
+
 class FeedbackReport(Contract):
     summary: str
     competencies: list[PublicScore]
@@ -873,6 +952,7 @@ class FeedbackReport(Contract):
     spoken_turn_ids: list[str] = Field(default_factory=list)
     fact_checks: list[FactCheck] = Field(default_factory=list)
     live_code: LiveReport | None = None
+    design: DesignReport | None = None
 
 
 class MemorySessionRecord(Contract):
@@ -886,7 +966,7 @@ class MemorySessionRecord(Contract):
     kind: SessionKind = 'technical'
     # Empty in records from before the readiness map.
     jd_id: str = ''
-    # Live coding: the problems of the interview, so that the next one brings others.
+    # Live coding and system design: the problems of the interview, so that the next one brings others.
     problems: list[str] = Field(default_factory=list)
 
 
@@ -1148,6 +1228,7 @@ class SessionState(Contract):
     hints: list[Hint] = Field(default_factory=list)
     redo_point: dict[str, Any] | None = None
     live: LiveState | None = None
+    design: DesignState | None = None
 
     @property
     def questions(self) -> list[Question]:
@@ -1232,6 +1313,7 @@ class SessionView(Contract):
     hints_left: int = 0
     can_redo: bool = False
     live: LiveView | None = None
+    design: DesignView | None = None
 
 
 class CommandResult(Contract):

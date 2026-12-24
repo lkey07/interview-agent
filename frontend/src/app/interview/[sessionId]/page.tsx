@@ -1114,6 +1114,7 @@ export default function InterviewSessionPage({
                         traces={traces}
                         liveTurnId={liveTurnId}
                         failedTurnId={failedTurnId}
+                        design={view.design ?? null}
                         practice={
                           view.mode === 'practice'
                             ? {

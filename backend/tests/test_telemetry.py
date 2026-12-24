@@ -172,6 +172,21 @@ def test_why_a_model_call_failed_in_one_word(exc, reason):
     assert failure_reason(exc) == reason
 
 
+def test_a_failed_call_carries_the_status_of_the_provider_also_when_a_library_wrapped_it():
+    async def call(exc):
+        async with span("model_call", "AnswerCheck") as step:
+            try:
+                raise exc
+            finally:
+                steps.append(step)
+
+    steps = []
+    for exc in (failing("busy", code=503), wrapped(failing("RESOURCE_EXHAUSTED", code=429)), wrapped(ValueError("?"))):
+        with suppress(RuntimeError):
+            asyncio.run(call(exc))
+    assert [step.error for step in steps] == ["HTTP_503", "HTTP_429", "INTERNAL_ERROR"]
+
+
 def test_tokens_are_those_the_provider_counted():
     counted = SimpleNamespace(usage_metadata={
         "input_tokens": 400, "output_tokens": 100, "total_tokens": 500, "input_token_details": {"cache_read": 50}})

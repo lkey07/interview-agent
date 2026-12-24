@@ -17,6 +17,7 @@ from .contracts import (
     ReadinessItem,
     SessionKind,
 )
+from .design_problems import is_design_side
 from .errors import CoreError
 from .job_lines import is_job_line, same_line
 from .live_problems import is_live_side
@@ -370,13 +371,15 @@ def topic_kind(competency_id: str) -> SessionKind:
     """The kind of interview that scores this."""
     if is_story_topic(competency_id):
         return 'behavioral'
+    if is_design_side(competency_id):
+        return 'system_design'
     return 'live_code' if is_live_side(competency_id) else 'technical'
 
 
 def weak_for_any_role(weak: list[str]) -> list[str]:
     """What stays weak when the target role changes.
 
-    Soft skills and solving problems in code are the same for every role; a line belongs to its job description.
+    Soft skills, solving problems in code and designing systems are the same for every role; a line belongs to its job description.
     """
     return [cid for cid in weak if topic_kind(cid) != 'technical' or is_job_line(cid)]
 
