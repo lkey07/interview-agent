@@ -109,6 +109,7 @@ type Account = {
   interviewDate: string | null;
   /** The job description was taken off the readiness map. */
   forgotten: boolean;
+  told: string[];
 };
 
 const accounts = new Map<string, Account>();
@@ -121,6 +122,7 @@ function account(token: string): Account {
     speechConsent: false,
     interviewDate: null,
     forgotten: false,
+    told: ['Bạn đã chuyển việc gửi email sang hàng đợi.', 'Bạn đã viết test cho API đặt lịch.'],
     exercise: {
       exercise_id: 'exercise-1',
       kind: 'explain',
@@ -626,7 +628,7 @@ function coach({ session, exercise }: Account): CoachResponse {
   };
 }
 
-function memory({ session, interviewDate, forgotten }: Account): MemoryResponse {
+function memory({ session, interviewDate, forgotten, told }: Account): MemoryResponse {
   const sessions = session
     ? [
         {
@@ -648,6 +650,12 @@ function memory({ session, interviewDate, forgotten }: Account): MemoryResponse 
     job_targets: [{ requirements: [{ competency_id: 'jdline_1', title: 'Kafka consumer lag' }] }],
     sessions,
     improvement_plan: CONTENT[session?.language ?? 'vi'].improvement,
+    told: (session?.language === 'en' ? [] : told).map((text, index) => ({
+      note_id: String(index),
+      session_id: 'session',
+      date: new Date().toISOString(),
+      text,
+    })),
     retention_days: 180,
     updated_at: new Date().toISOString(),
     expires_at: new Date(Date.now() + 180 * 86_400_000).toISOString(),
@@ -889,7 +897,10 @@ function route(
     own.exercise.attempts_left -= 1;
     return [200, coach(own)];
   }
-  if (path === '/api/v1/memory') return [200, memory(own)];
+  if (path === '/api/v1/memory') {
+    if (Array.isArray(body?.told)) own.told = body.told.map(({ text }: { text: string }) => text);
+    return [200, memory(own)];
+  }
   if (path === '/api/v1/memory/progress') return [200, memory(own).dashboard];
   if (path === '/api/v1/memory/job-targets/jd') {
     if (method === 'DELETE') own.forgotten = true;

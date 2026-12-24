@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import re
+from collections.abc import Sequence
 from datetime import UTC, datetime
 from typing import Any
 
@@ -16,6 +17,7 @@ from .contracts import (
     ProgressDashboard,
     ReadinessItem,
     SessionKind,
+    ToldNote,
 )
 from .design_problems import is_design_side
 from .errors import CoreError
@@ -26,6 +28,7 @@ from .story_topics import is_story_topic
 DEFAULT_RETENTION_DAYS = 90
 WEAK_SCORE_THRESHOLD = 3
 MAX_JOB_TARGETS = 5
+MAX_TOLD = 20
 # Used for roles outside the catalog: what they mean depends on the job description, so a score
 # says nothing about another one.
 JD_ONLY_COMPETENCIES = frozenset({'jd_knowledge', 'jd_application'})
@@ -41,6 +44,7 @@ ALLOWED_MEMORY_TOP_KEYS = frozenset({
     'improvement_plan',
     'candidate_note',
     'job_targets',
+    'told',
     'retention_days',
     'updated_at',
     'expires_at',
@@ -186,7 +190,7 @@ _CV_SECTION_HEADERS = (
 
 _OPAQUE_OR_TIME_KEYS = frozenset({
     'candidate_id', 'session_id', 'date', 'updated_at', 'expires_at',
-    'jd_id', 'last_practiced', 'interview_date',
+    'jd_id', 'last_practiced', 'interview_date', 'note_id',
 })
 
 
@@ -309,6 +313,13 @@ def sanitize_memory(memory: CandidateMemory) -> tuple[CandidateMemory, list[str]
             'uncovered': clean_quotes(target.uncovered),
         }))
 
+    clean_told: list[ToldNote] = []
+    for note in memory.told:
+        text, n_cats = sanitize_memory_text(note.text)
+        all_categories.update(n_cats)
+        if text and not _REMOVED.search(text):
+            clean_told.append(note.model_copy(update={'text': text}))
+
     cleaned = memory.model_copy(update={
         'target_role': clean_role,
         'weak_competencies': clean_weak,
@@ -316,6 +327,7 @@ def sanitize_memory(memory: CandidateMemory) -> tuple[CandidateMemory, list[str]
         'candidate_note': clean_note[:1000].rstrip(),
         'sessions': clean_sessions,
         'job_targets': clean_targets,
+        'told': clean_told,
     })
     return cleaned, sorted(all_categories)
 
@@ -414,6 +426,7 @@ def merge_session_into_memory(
     improvement_plan_text: str,
     now_ts: float,
     job_target: JobTarget | None = None,
+    told: Sequence[tuple[str, str]] = (),  # Topic and text of each new note.
     weak_threshold: int = WEAK_SCORE_THRESHOLD,
     default_retention_days: int = DEFAULT_RETENTION_DAYS,
 ) -> CandidateMemory:
@@ -472,6 +485,9 @@ def merge_session_into_memory(
         improvement_plan=clean_plan,
         candidate_note=existing.candidate_note if existing and not role_changed else '',
         job_targets=job_targets,
+        told=[*(ToldNote(note_id=f'{session.session_id}-{number}', session_id=session.session_id, date=session.date,
+                         competency_id=topic, text=text) for number, (topic, text) in enumerate(told, 1)),
+              *(note for note in (existing.told if existing else []) if note.session_id != session.session_id)][:MAX_TOLD],
         retention_days=retention_days,
         updated_at=iso_from_timestamp(now_ts),
         expires_at=iso_from_timestamp(now_ts + retention_days * 86400),

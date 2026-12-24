@@ -6,6 +6,7 @@ call checks it, and a question that does not pass is written again. What still f
 caller to replace, so one bad question never costs the candidate the interview.
 """
 
+import re
 from typing import Literal, NamedTuple
 
 from pydantic import BaseModel, Field
@@ -18,6 +19,8 @@ from .sources import locate, question_problem
 from .telemetry import record_error, record_event
 
 ROUNDS = 3
+# How a question says that it goes on from the last interview.
+_REMINDER = re.compile(r'\b(?:lần|buổi|hôm|kỳ) trước\b|\b(?:last|previous|earlier|before)\b', re.IGNORECASE)
 
 
 class Slot(BaseModel):
@@ -25,10 +28,10 @@ class Slot(BaseModel):
     slot: int
     competency_id: str = Field(exclude=True)
     competency: str
-    source: Literal['cv', 'job', 'code']
-    # 'cv': the line of the CV to ask about.
+    source: Literal['cv', 'told', 'job', 'code']
+    # 'cv': the line of the CV to ask about; 'told': what the candidate said in the last interview.
     evidence: str | None = None
-    # 'cv' and 'job': what the job description asks for here, the most important first.
+    # Not for 'code': what the job description asks for here, the most important first.
     requirements: list[str] = Field(default_factory=list)
     # 'code': the passage, what the investigator noticed there and what is worth asking.
     ref: SourceRef | None = Field(default=None, exclude=True)
@@ -118,18 +121,24 @@ def _draft(item: _Written | None, slot: Slot, passages, language: str, taken: li
     if item is None:
         return None, 'No question was written for this slot.'
     text = ' '.join(item.question.split())
-    if problem := question_problem(text, language, quote=item.quote):
+    problem = question_problem(text, language, quote=item.quote)
+    if slot.source == 'told' and (problem or not _REMINDER.search(text)):
+        # Both at once: a repair of the one tends to break the other.
+        opening = 'Lần trước bạn kể' if language == 'vi' else 'Last time you said'
+        problem = (f'{problem or "The candidate cannot tell which work you mean."} Begin with "{opening}" and at most ten '
+                   'words of what they said, then ask one short question.')
+    if problem:
         return None, problem
     if text.casefold() in {other.casefold() for other in taken}:
         return None, 'The same question is asked already.'
-    kinds = ('cv', 'readme') if slot.source == 'cv' else ('jd', 'cv', 'readme')
+    kinds = ('cv', 'readme') if slot.source in ('cv', 'told') else ('jd', 'cv', 'readme')
     ref = slot.ref or locate(item.quote, [chunk for kind in kinds for chunk in passages[kind]])
-    if ref is None:
+    if ref is None and slot.source != 'told':
         return None, f'quote is not in the {"CV" if slot.source == "cv" else "job description or CV"}. Copy it exactly.'
     points = [point.strip() for point in item.answer_points if point.strip()]
     if len(points) < 2:
         return None, 'answer_points needs at least two points.'
-    return WrittenQuestion(text, [ref], points[:4], item.topic.strip()), None
+    return WrittenQuestion(text, [ref] if ref else [], points[:4], item.topic.strip()), None
 
 
 async def _check(drafts: dict[int, WrittenQuestion], slots, data, budget, settings, dependencies, redactor,
@@ -143,7 +152,8 @@ async def _check(drafts: dict[int, WrittenQuestion], slots, data, budget, settin
             **{key: data[key] for key in ('role', 'level', 'cv', 'readme', 'job_description', 'already_asked')},
             'questions': [{
                 'slot': key, 'competency': by_slot[key].competency, 'source': by_slot[key].source,
-                'based_on': draft.refs[0].quote, **({'code': by_slot[key].code} if by_slot[key].code else {}),
+                **({'said_last_time': by_slot[key].evidence} if by_slot[key].source == 'told' else {'based_on': draft.refs[0].quote}),
+                **({'code': by_slot[key].code} if by_slot[key].code else {}),
                 'question': draft.text, 'answer_points': draft.answer_points,
             } for key, draft in drafts.items()],
         }, _Verdicts, settings, budget, redactor)

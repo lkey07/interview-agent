@@ -7,14 +7,16 @@ Sau mỗi buổi được chấm, `merge_session_into_memory` ([`memory_guard.py
 - điểm từng chủ đề của mỗi buổi;
 - chủ đề còn yếu (điểm từ 3 trở xuống; lần sau được hơn 3 thì hết yếu);
 - kế hoạch cải thiện, và ghi chú của ứng viên cho AI;
-- tối đa 5 JD đã luyện, mỗi JD gồm các yêu cầu và ngày phỏng vấn thật nếu ứng viên có nhập.
+- tối đa 5 JD đã luyện, mỗi JD gồm các yêu cầu và ngày phỏng vấn thật nếu ứng viên có nhập;
+- tối đa 20 câu ngắn về việc ứng viên kể mình đã làm ([`told.py`](../backend/src/interview_core/told.py)), mỗi buổi kỹ thuật hoặc hành vi thêm nhiều nhất 4 câu. Câu nào không khớp với lời thật trong câu trả lời, hoặc còn thông tin cá nhân, thì bỏ.
 
-Bộ nhớ không chứa CV, câu trả lời hay thông tin cá nhân. Trước mỗi lần ghi, chữ được lọc theo mẫu; bản ghi nào vẫn còn thông tin cá nhân thì bị từ chối. Ứng viên xem, sửa, xoá bộ nhớ và chọn giữ bao lâu ở trang `/memory`.
+Bộ nhớ không chứa CV, nguyên văn câu trả lời hay thông tin cá nhân. Trước mỗi lần ghi, chữ được lọc theo mẫu; bản ghi nào vẫn còn thông tin cá nhân thì bị từ chối. Ứng viên xem, sửa, xoá bộ nhớ và chọn giữ bao lâu ở trang `/memory`.
 
 ## Buổi sau dùng bộ nhớ thế nào
 
 - Chủ đề còn yếu được khoảng 60% số câu, khi vẫn luyện cùng một vị trí.
 - Dòng JD còn yếu được hỏi trước, rồi tới dòng chưa hỏi ([question-planning.md](question-planning.md)).
+- Điều đã kể được đưa cho AI soạn câu hỏi: buổi kỹ thuật có một câu hỏi tiếp từ điều kể ở buổi trước nếu cùng chủ đề (mã chọn, AI chỉ viết câu hỏi), buổi hành vi thì hỏi sang chuyện khác. Người chấm không thấy phần này.
 - Câu đã hỏi ở các buổi trước không hỏi lại, trừ khi chủ đề đó hết câu.
 - Bản đồ sẵn sàng cho biết từng yêu cầu của JD đã chứng minh, còn yếu hay chưa hỏi. Điểm từ buổi nào cũng tính, kể cả buổi luyện cho JD khác.
 

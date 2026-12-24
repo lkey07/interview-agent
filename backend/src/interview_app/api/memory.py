@@ -150,6 +150,12 @@ def register_memory_routes(
             else:
                 candidate_note = existing.candidate_note
 
+            told = list(existing.told)
+            if body.told is not None:
+                wording = {item.note_id: item.text.strip() for item in body.told}
+                told = [note.model_copy(update={"text": wording[note.note_id]})
+                        for note in told if wording.get(note.note_id)]
+
             retention_days = (
                 body.retention_days if body.retention_days is not None else existing.retention_days
             )
@@ -162,6 +168,7 @@ def register_memory_routes(
                 improvement_plan=improvement_plan,
                 candidate_note=candidate_note,
                 job_targets=list(existing.job_targets),
+                told=told,
                 retention_days=retention_days,
                 updated_at=iso_from_timestamp(now_ts),
                 expires_at=iso_from_timestamp(now_ts + retention_days * 86400),
