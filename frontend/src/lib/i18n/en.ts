@@ -1046,8 +1046,8 @@ export const en = {
   'Đọc câu chuyện': 'Read the story',
   'AI đọc CV và các kỹ năng mềm trong mô tả công việc, rồi chọn chủ đề cần hỏi. Bạn được xem các chủ đề trước khi bắt đầu.':
     'The AI reads your CV and the soft skills in the job description, then picks the topics to ask about. You see the topics before you start.',
-  'Đồng hồ chạy khi bạn bấm bắt đầu. Mỗi câu hỏi về một chuyện có thật: bối cảnh, chính bạn đã làm gì và vì sao, kết quả và bài học. Thiếu bối cảnh, hành động hay kết quả thì AI sẽ hỏi thêm.':
-    'The clock starts when you press start. Each question asks for something that really happened: the situation, what you did yourself and why, how it ended and what you learned. The AI asks when the situation, your action or the result is missing.',
+  'Đồng hồ chạy khi bạn bấm bắt đầu. Câu đầu là giới thiệu bản thân. Các câu sau hỏi về chuyện có thật: bối cảnh, chính bạn đã làm gì và vì sao, kết quả và bài học. Thiếu phần nào thì AI hỏi thêm.':
+    'The clock starts when you press start. First you introduce yourself. The other questions ask for something that really happened: the situation, what you did yourself and why, how it ended and what you learned. The AI asks for what is missing.',
   'Thường mất dưới một phút: nhiều giám khảo AI chấm từng câu chuyện rồi viết nhận xét. Kết quả sẽ tự hiện ở đây.':
     'This usually takes under a minute: several AI graders score each story and write feedback. The result appears here by itself.',
   'Chuyện cụ thể': 'Specific story',

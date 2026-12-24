@@ -42,7 +42,7 @@ Nếu AI phỏng vấn định đi tiếp trong khi lượt này thấy một đ
 
 ## Hai loại buổi còn lại
 
-- **Hành vi** ([`stories.py`](../backend/src/interview_core/stories.py)): một lượt AI đọc câu chuyện xem đã có hoàn cảnh, việc ứng viên tự làm và kết quả chưa. Thiếu phần nào thì hỏi phần đó, mỗi phần một lần.
+- **Hành vi** ([`stories.py`](../backend/src/interview_core/stories.py)): một lượt AI đọc câu chuyện xem đã có hoàn cảnh, việc ứng viên tự làm và kết quả chưa. Thiếu phần nào thì hỏi phần đó, mỗi phần một lần; đủ cả thì hỏi bài học rút ra. Câu mở đầu là giới thiệu bản thân: không phải chuyện kể nên không cần AI đọc, chỉ hỏi thêm lý do ứng tuyển nếu ứng viên chưa nói.
 - **Viết code** ([`live_code.py`](../backend/src/interview_core/live_code.py)): AI chỉ đọc lời nói; mã quyết định khi nào đáp, im lặng, gợi ý hoặc chuyển bước.
 
 ## Đo

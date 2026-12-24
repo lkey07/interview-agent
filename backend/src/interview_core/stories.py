@@ -8,6 +8,7 @@ The same reading is used for the grade, so the interviewer and the report agree 
 """
 
 import asyncio
+import re
 from typing import Literal
 
 from pydantic import BaseModel, Field
@@ -34,9 +35,14 @@ from .prompt_guard import wrap_candidate_response
 from .prompting import structured
 from .quotes import locate_quote
 from .sources import has_protected_attribute_question
+from .story_topics import INTRO
 from .telemetry import record_error, span
 
 MAX_STORY_FOLLOW_UPS = 2
+# An introduction that already says why they want the job is not asked for it.
+_MOTIVATION = re.compile(
+    r'(?=.*(?:ứng tuyển|vị trí|công việc này|công ty|\b(?:role|position|job|company|apply|applied)\b))'
+    r'(?=.*(?:\bvì\b|\bbởi\b|lý do|mong muốn|\bbecause\b|\breason\b|\bwant(?:ed)? to\b))', re.IGNORECASE | re.DOTALL)
 CHECK_TIMEOUT_S = 25
 PARALLEL_CHECKS = 3
 # The order to ask in. The task is seldom told apart from the situation, so it is never missed.
@@ -50,6 +56,7 @@ _ASK = {
            'situation': 'Lúc đó hoàn cảnh cụ thể như thế nào?',
            'lesson': 'Nhìn lại chuyện đó, bạn rút ra điều gì?',
            'occasion': 'Bạn kể một lần cụ thể nhé: lúc đó chuyện gì đã xảy ra?',
+           'motivation': 'Vì sao bạn muốn làm công việc {role} này?',
            'other': 'Không sao. Bạn thử nhớ một chuyện gần giống vậy, ở trường, trong dự án cá nhân hay ở nơi khác: '
                     'lúc đó bạn đã làm gì?'},
     'en': {'action': 'What did you yourself do in that situation?',
@@ -57,6 +64,7 @@ _ASK = {
            'situation': 'What exactly was going on at the time?',
            'lesson': 'Looking back, what did you take from it?',
            'occasion': 'Could you pick one specific time? What was going on then?',
+           'motivation': 'Why do you want this {role} job?',
            'other': 'That is fine. Think of something similar at school, in a personal project or anywhere else: '
                     'what did you do then?'},
 }
@@ -122,12 +130,28 @@ def _ask(state, part: str, text: str | None) -> TurnDecision:
                         question_id=question.question_id, competency_id=question.competency_id)
 
 
+def _after_introduction(state, answer: str) -> tuple[TurnDecision, str]:
+    """No story to read here: why they want the job is asked once, unless they said it."""
+    if is_clarification_request(answer) and not state.clarifications and not state.followup_count:
+        return clarification_fallback(state), 'clarification_request'
+    kind = answer_kind(answer, None)
+    if state.followup_count or _MOTIVATION.search(answer):
+        return advance(state), kind
+    question = state.current_question
+    return TurnDecision(
+        action='follow_up', reason='Introduction without the reason for applying',
+        utterance=_ASK[state.config.language]['motivation'].format(role=state.config.role),
+        question_id=question.question_id, competency_id=question.competency_id), kind
+
+
 async def next_story_step(state, answer: str, settings, budget, dependencies) -> tuple[TurnDecision, str]:
     """The interviewer's reaction to an answer, and how that answer counts (see answers.answer_kind).
 
     The answer is already in the transcript; a skip never gets here.
     """
     question = state.current_question
+    if question.competency_id == INTRO.topic_id:
+        return _after_introduction(state, answer)
     answers = [turn.text for turn in story_answers(state.transcript, question.question_id)]
     prompts = [t.text for t in state.transcript if t.role == 'assistant' and t.question_id == question.question_id]
     reading = None
@@ -207,4 +231,5 @@ async def check_stories(state, questions, settings, dependencies) -> list[PartCo
         return story_coverage(question.question_id, known.told, language)
 
     async with span('step', 'check_stories'):
-        return [found for found in await asyncio.gather(*map(check, questions)) if found]
+        stories = [question for question in questions if question.competency_id != INTRO.topic_id]
+        return [found for found in await asyncio.gather(*map(check, stories)) if found]

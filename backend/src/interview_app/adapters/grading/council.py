@@ -67,11 +67,13 @@ from interview_core.prompt_guard import (
     wrap_candidate_response,
 )
 from interview_core.quotes import locate_quote
+from interview_core.story_topics import INTRO
 from interview_core.telemetry import collect_events, record_event, span
 
 from .protected import redact_grade_request, restore_quotes
 from .rules import (
     DONT_KNOW_COMPETENCY_CAP,
+    INTRO_RUBRIC,
     LEVEL_EXPECTATIONS,
     RUBRIC,
     RUBRIC_LEVELS,
@@ -900,10 +902,11 @@ class _CouncilRun:
                           and not self._feedback_errors([item], ctx)]
         return draft
 
-    def _grade_stories(self) -> None:
+    def _grade_stories(self, introduction: bool = False) -> None:
         """Stories have their own scale: no factual errors, no rubric per competency."""
         self.stories = True
-        self.rubric_version, self.rubric = STORY_RUBRIC_VERSION, STORY_RUBRIC
+        self.rubric_version = STORY_RUBRIC_VERSION
+        self.rubric = "\n\n".join([STORY_RUBRIC, *([INTRO_RUBRIC] if introduction else [])])
         self._skill_rules = load_rubric_grading_skill_rules(stories=True)
 
     # -- main entry ---------------------------------------------------------------------------------
@@ -918,7 +921,7 @@ class _CouncilRun:
     async def _grade_redacted(self, ctx_call, request: GradeRequest) -> GradingOutcome:
         self._language = request.language
         if request.kind == "behavioral":
-            self._grade_stories()
+            self._grade_stories(any(q.competency_id == INTRO.topic_id for q in request.questions))
         questions_by_id = {question.question_id: question for question in request.questions}
         if len(questions_by_id) != len(request.questions):
             raise CoreError("INVALID_GRADING_REQUEST", status=422)

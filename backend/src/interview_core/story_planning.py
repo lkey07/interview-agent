@@ -25,7 +25,7 @@ from .errors import CoreError
 from .memory_guard import WEAK_SCORE_THRESHOLD
 from .prompting import structured
 from .sources import clean_other_requirements, locate, question_problem
-from .story_topics import STORY_TOPICS, TOPIC_BY_ID, StoryTopic
+from .story_topics import INTRO, STORY_TOPICS, TOPIC_BY_ID, StoryTopic
 from .telemetry import record_error
 
 # A story with its follow-ups takes longer than a technical answer.
@@ -80,7 +80,7 @@ def choose_topics(topics: list[StoryTopic], count: int, *, required: set[str], w
 
 def story_questions(chosen: list[StoryTopic], personal: dict[str, tuple[str, SourceRef]], *, language: str,
                     seed: str, earlier: Collection[str] = ()) -> list[Question]:
-    """One question per topic. The first is a general one to warm up; then every other comes from the CV."""
+    """One question per topic. The first is one of our own to warm up; then every other comes from the CV."""
     questions = []
     from_cv = 0
     for index, topic in enumerate(chosen):
@@ -93,7 +93,8 @@ def story_questions(chosen: list[StoryTopic], personal: dict[str, tuple[str, Sou
             # Different sessions get different questions, the same session always the same one.
             pick = int(hashlib.sha256(f'{seed}/{topic.topic_id}'.encode()).hexdigest(), 16) % len(own)
             text, refs = own[pick], []
-        questions.append(Question(question_id=f'STORY-{index + 1}', competency_id=topic.topic_id, type='behavioral',
+        questions.append(Question(question_id=f'STORY-{index + 1}', competency_id=topic.topic_id,
+                                  type='situational' if topic is INTRO else 'behavioral',
                                   source='generated', source_refs=refs, text=text))
     return questions
 
@@ -139,14 +140,15 @@ async def plan_stories(state, bundle, memory, budget, settings, dependencies, re
     scores = {key: score for session in (memory.sessions if memory else []) for key, score in session.scores.items()}
     weak = set(memory.weak_competencies) if memory else set()
     count = max(1, min(len(topics), config.duration_min // MINUTES_PER_STORY))
-    chosen = choose_topics(topics, count, weak=weak, scores=scores,
-                           required={item.competency_id for item in state.profile.required_competencies})
+    opening = [INTRO] if count > 1 else []
+    chosen = opening + choose_topics(topics, count - len(opening), weak=weak, scores=scores, required={
+        item.competency_id for item in state.profile.required_competencies})
     questions = story_questions(chosen, personal, language=language, seed=state.session_id, earlier=asked)
     state.scenario = Scenario(role=config.role, level=config.level, duration_min=config.duration_min, sections=[
         Section(competency_id=topic.topic_id, title=topic.titles[language],
                 time_budget_min=config.duration_min / len(chosen), questions=[question])
         for topic, question in zip(chosen, questions, strict=True)])
-    state.scenario_topics = {topic.topic_id: topic.titles[language] for topic in topics}
+    state.scenario_topics = {topic.topic_id: topic.titles[language] for topic in (*opening, *topics)}
     state.memory_weak_competencies = [topic.topic_id for topic in chosen if topic.topic_id in weak]
     # Without the job description's lines the readiness map cannot show them after this interview.
     return [] if requirements else ['JOB_REQUIREMENTS_UNREAD']

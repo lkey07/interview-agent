@@ -59,6 +59,10 @@ export function kindOfTopic(competencyId: string): InterviewKind {
   return competencyId.startsWith('LIVE-') ? 'live_code' : 'technical'; // live_problems.py
 }
 
+/** A topic answered with a story of one's own; the introduction of a behavioural interview is none. */
+export const isStoryTopic = (competencyId: string): boolean =>
+  kindOfTopic(competencyId) === 'behavioral' && competencyId !== 'BHV-INTRO';
+
 export type InterviewLanguage = (typeof interviewLanguages)[number]['value'];
 export const defaultInterviewLanguage: InterviewLanguage = 'vi';
 

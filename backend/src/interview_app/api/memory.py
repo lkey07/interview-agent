@@ -27,12 +27,12 @@ from interview_core.memory_guard import (
     weak_for_any_role,
 )
 from interview_core.ports import Clock, MemoryPort
-from interview_core.story_topics import STORY_TOPICS
+from interview_core.story_topics import INTRO, STORY_TOPICS
 
 _LEVEL_ORDER = {"intern": 0, "junior": 1, "middle": 2, "senior": 3}
 # Asked in a behavioural interview, whatever the role.
 _STORY_TOPICS = [{"competency_id": topic.topic_id, "titles": topic.titles, "levels": topic.levels}
-                 for topic in STORY_TOPICS]
+                 for topic in (INTRO, *STORY_TOPICS)]
 # What every live-coding interview is graded on.
 _LIVE_TOPICS = [{"competency_id": side.side_id, "titles": side.titles} for side in LIVE_SIDES]
 

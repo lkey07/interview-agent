@@ -11,7 +11,7 @@ Khi buổi phỏng vấn kết thúc, `finish` ([`service.py`](../backend/src/in
 5. **Nhận xét từng câu** ([`features/feedback/skill.py`](../backend/src/interview_app/features/feedback/skill.py), theo [skill interview-feedback](../skills/interview-feedback/SKILL.md)): điểm tốt kèm trích dẫn, ý còn thiếu, câu trả lời mẫu và kế hoạch cải thiện. Sai mẫu thì viết lại tối đa hai lần; sau đó chỉ giữ phần đúng.
 6. **Ghi vào bộ nhớ**, rồi gọi huấn luyện viên chạy nền ([practice-and-memory.md](practice-and-memory.md)).
 
-Buổi hành vi thay bước 1 và 2 bằng việc xem câu chuyện đã kể đủ hoàn cảnh, hành động và kết quả chưa. Buổi viết code có cách chấm riêng ([`live_grading.py`](../backend/src/interview_core/live_grading.py)): số test qua, số gợi ý đã xin và việc tự kiểm code đặt trần cho điểm.
+Buổi hành vi thay bước 1 và 2 bằng việc xem câu chuyện đã kể đủ hoàn cảnh, hành động và kết quả chưa. Câu giới thiệu bản thân có thang riêng (`INTRO_RUBRIC`). Buổi viết code có cách chấm riêng ([`live_grading.py`](../backend/src/interview_core/live_grading.py)): số test qua, số gợi ý đã xin và việc tự kiểm code đặt trần cho điểm.
 
 ## Không có điểm giả
 
