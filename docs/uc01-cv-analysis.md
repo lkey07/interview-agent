@@ -57,7 +57,7 @@ trong bảng dưới là snapshot của một lần chạy baseline khác đã g
 ## Giới hạn cần biết
 
 - Bộ dữ liệu sinh theo mẫu nên khá dễ: F1 = 0,987 cho thấy pipeline chạy đúng trên fixture, chưa phải điểm chuẩn khó. CV thật lộn xộn hơn có thể cho F1 thấp hơn.
-- Chữ ẩn chỉ được phát hiện trong **PDF**. DOCX đi qua `docling` và chữ trắng hoặc `vanish` trong DOCX chưa bị loại; câu chỉ dẫn hiện ra trong DOCX vẫn bị `neutralize_injection` xử lý.
+- Trong **DOCX**, chữ đánh dấu ẩn (`vanish`) bị bỏ khi đọc (`docx_text.py`) nhưng chữ trắng thì chưa; câu chỉ dẫn hiện ra trong DOCX vẫn bị `neutralize_injection` xử lý.
 - Họ tên chỉ nhận ra ở nhãn "Họ và tên:" hoặc 3 dòng đầu CV (2-5 từ viết hoa, không phải chức danh). Tên chỉ xuất hiện ở chỗ khác trong CV không được che.
 - Luật phát hiện chỉ dẫn là regex; câu chèn diễn đạt khác hẳn có thể lọt qua, nên bước profile vẫn coi CV là dữ liệu (xem `prompts/base.txt`).
 - PDF giờ giữ nguyên xuống dòng và đoạn bắt đầu bằng "Trang N:" ở dòng riêng; so khớp trích dẫn không bị ảnh hưởng vì bỏ qua khác biệt khoảng trắng.
