@@ -5,7 +5,15 @@ from types import SimpleNamespace
 
 import httpx
 import pytest
-from council_fakes import NoopPrivacy, make_state
+from council_fakes import (
+    BEHAV,
+    CRITIC,
+    TECH,
+    NoopPrivacy,
+    ScriptedGrader,
+    make_state,
+    run_council,
+)
 from fastapi import FastAPI
 
 from interview_app.adapters.storage.memory_store import InMemoryCandidateMemoryStore
@@ -75,6 +83,27 @@ def merged(memory, day, notes):
     return merge_session_into_memory(memory, candidate_id="c", now_ts=1_800_000_000 + day, improvement_plan_text="", told=notes,
                                      session=MemorySessionRecord(session_id=f"s{day}", date=f"2027-01-{day:02}T00:00:00Z",
                                                                  role="Backend Developer", scores={"DATABASE": 4}))
+
+
+def test_the_notes_are_written_while_the_feedback_is():
+    clock = SimpleNamespace(now=lambda: 1_700_000_000.0)
+    memory, model = InMemoryCandidateMemoryStore(clock=clock), Model((QUOTE, NOTE))
+    state = make_state({"q-db-1": SAID})
+    state.config.kind, state.fact_checks = "technical", []
+    together = []
+
+    class Feedback:
+        async def generate_feedback(self, ctx, request):
+            async with asyncio.timeout(5):
+                while not model.seen:
+                    await asyncio.sleep(0)
+            together.append(True)
+            raise CoreError("INVALID_MODEL_OUTPUT")  # Notes do not depend on the feedback either.
+
+    status, report = asyncio.run(run_council(state, {gid: ScriptedGrader({"DATABASE": 3}) for gid in (TECH, BEHAV, CRITIC)},
+                                             model=model, memory=memory, feedback=Feedback(), clock=clock, settings=CoreSettings()))
+    assert together and status == 200 and report.warnings == ["PRACTICE_FEEDBACK_UNAVAILABLE"]
+    assert [note.text for note in asyncio.run(memory.memory_read(state.owner_id)).told] == [NOTE]
 
 
 def test_the_newest_notes_are_kept_and_grading_again_replaces_them():

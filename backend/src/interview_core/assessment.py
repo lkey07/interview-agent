@@ -37,7 +37,7 @@ from .practice import with_hint_penalty
 from .privacy import Redactor
 from .stories import check_stories, own_story
 from .story_topics import is_story_topic, story_signals
-from .telemetry import span
+from .telemetry import record_error, span
 from .told import what_was_told
 
 
@@ -386,9 +386,8 @@ class AssessmentService:
         if any(item.needs_human_review for item in public):
             warnings.append('NEEDS_HUMAN_REVIEW')
         feedback = outcome.public_feedback if outcome.status == 'ready' else []
-        practice_feedback = None
-        feedback_port = getattr(self.d, 'feedback', None)
-        if outcome.status == 'ready' and feedback_port is not None and answered_question_ids:
+        practice_feedback, told = None, []
+        if outcome.status == 'ready' and answered_question_ids:
             feedback_req = FeedbackRequest(
                 questions=questions,
                 transcript=request.transcript,
@@ -399,11 +398,8 @@ class AssessmentService:
                 level=state.config.level,
                 competency_descriptions=state.scenario_topics,
             )
-            try:
-                async with span('step', 'write_feedback'):
-                    practice_feedback = await external(feedback_port.generate_feedback(ctx, feedback_req), budget)
-            except Exception:
-                warnings.append('PRACTICE_FEEDBACK_UNAVAILABLE')
+            practice_feedback, told = await asyncio.gather(
+                self._write_feedback(ctx, feedback_req, budget, warnings), self._told(state, budget))
         for item in practice_feedback.question_feedbacks if practice_feedback else []:
             if item.question_id in state.story_parts:  # What the interviewer and the graders went by.
                 told = item.star_parts = state.story_parts[item.question_id].told
@@ -431,9 +427,33 @@ class AssessmentService:
             state.report.summary = final_conclusion(conclusion, state.config.language)
 
         if outcome.status == 'ready':
-            await self._remember(state, budget, warnings)
+            await self._remember(state, budget, warnings, told)
         state.status, state.warnings = 'COMPLETED', warnings
         return 200
+
+    async def _write_feedback(self, ctx, request: FeedbackRequest, budget, warnings: list[str]):
+        feedback_port = getattr(self.d, 'feedback', None)
+        if feedback_port is None:
+            return None
+        try:
+            async with span('step', 'write_feedback'):
+                return await external(feedback_port.generate_feedback(ctx, request), budget)
+        except Exception:
+            warnings.append('PRACTICE_FEEDBACK_UNAVAILABLE')
+            return None
+
+    async def _told(self, state, budget) -> list[tuple[str, str]]:
+        """New notes on what the candidate told, for the long-term memory."""
+        memory_port = getattr(self.d, 'memory', None)
+        if memory_port is None:
+            return []
+        try:
+            memory = await external(memory_port.memory_read(state.owner_id), budget)
+            known = [note.text for note in memory.told if note.session_id != state.session_id] if memory else []
+            return await what_was_told(state, known, self.settings, self.d, budget)
+        except Exception as exc:
+            record_error('note_what_was_told', exc)
+            return []
 
     async def _finish_problem(self, state, ctx, budget):
         """Live coding and system design are graded as a whole, not question by question."""
@@ -466,7 +486,7 @@ class AssessmentService:
         state.status, state.warnings = 'COMPLETED', warnings
         return 200
 
-    async def _remember(self, state, budget, warnings: list[str]) -> None:
+    async def _remember(self, state, budget, warnings: list[str], told: list[tuple[str, str]] = ()) -> None:
         """Add the graded interview to the candidate's long-term memory."""
         memory_port = getattr(self.d, 'memory', None)
         if memory_port is None:
@@ -509,11 +529,6 @@ class AssessmentService:
             plan_text = '' if state.config.kind != 'technical' else '\n'.join(plan_parts)
             try:
                 async with span('tool_call', 'memory_read'):
-                    existing_mem = await external(memory_port.memory_read(state.owner_id), budget)
-                known = [note.text for note in existing_mem.told if note.session_id != state.session_id] if existing_mem else []
-                told = await what_was_told(state, known, self.settings, self.d, budget)
-                if told:
-                    # Read again: the candidate may have changed the memory while the notes were written.
                     existing_mem = await external(memory_port.memory_read(state.owner_id), budget)
                 updated_mem = merge_session_into_memory(
                     existing_mem,

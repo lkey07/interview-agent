@@ -122,7 +122,8 @@ class _StrengthDraft(Contract):
 
 
 class _MissingSignalDraft(Contract):
-    expected_signal: str = Field(min_length=1, max_length=400)
+    # Models copy a long line loosely, so they name it by its number.
+    expected_signal: int = Field(description="The number of the missing point in the question's expected_signals.")
     explanation: str = Field(min_length=1, max_length=600)
 
 
@@ -155,14 +156,8 @@ def _group_answered_turns(request: FeedbackRequest):
     }
 
 
-def _match_expected_signal(candidate: str, allowed_signals: list[str]) -> str | None:
-    if candidate in allowed_signals:
-        return candidate
-    norm = " ".join(candidate.casefold().split())
-    for sig in allowed_signals:
-        if " ".join(sig.casefold().split()) == norm:
-            return sig
-    return None
+def _expected_signal(number: int, signals: list[str]) -> str | None:
+    return signals[number - 1] if 1 <= number <= len(signals) else None
 
 
 def _clean_text(text: str) -> str:
@@ -243,20 +238,19 @@ def validate_practice_feedback(
 
         missing_points: list[MissingSignalItem] = []
         for mp in item.missing_points:
-            matched_signal = _match_expected_signal(mp.expected_signal, allowed_signals)
-            if matched_signal is None:
+            if mp.expected_signal not in allowed_signals:
                 raise CoreError(
                     "INVALID_FEEDBACK_SIGNAL",
                     status=502,
                     detail={
                         "question_id": question.question_id,
                         "invalid_signal": mp.expected_signal,
-                        "allowed_signals": allowed_signals,
+                        "allowed_signals": dict(enumerate(allowed_signals, 1)),
                     },
                 )
             explanation = _clean_text(mp.explanation) or mp.explanation
             missing_points.append(
-                MissingSignalItem(expected_signal=matched_signal, explanation=explanation)
+                MissingSignalItem(expected_signal=mp.expected_signal, explanation=explanation)
             )
 
         star = item.star_sample_answer
@@ -379,7 +373,7 @@ def _reconcile_grounded_feedback(
         seen_signals: set[str] = set()
         if d_item:
             for mp in d_item.missing_points:
-                matched = _match_expected_signal(mp.expected_signal, allowed_signals)
+                matched = _expected_signal(mp.expected_signal, allowed_signals)
                 if matched and matched not in seen_signals:
                     seen_signals.add(matched)
                     missing_points.append(
@@ -557,7 +551,7 @@ class InterviewFeedbackService:
                     "type": q.type,
                     "question": q.text,
                     **({"code": q.code} if q.code else {}),
-                    "expected_signals": signals_by_question[q.question_id],
+                    "expected_signals": dict(enumerate(signals_by_question[q.question_id], 1)),
                     "evaluation": (
                         eval_by_qid[q.question_id].model_dump(mode="json")
                         if q.question_id in eval_by_qid
@@ -612,7 +606,9 @@ class InterviewFeedbackService:
                         ],
                         missing_points=[
                             MissingSignalItem(
-                                expected_signal=mp.expected_signal,
+                                expected_signal=_expected_signal(
+                                    mp.expected_signal, signals_by_question.get(item.question_id, [])
+                                ) or str(mp.expected_signal),
                                 explanation=mp.explanation,
                             )
                             for mp in item.missing_points
@@ -640,7 +636,7 @@ class InterviewFeedbackService:
                                     "validation_error": exc.code,
                                     "validation_detail": exc.detail,
                                     "instruction": (
-                                        "Fix all validation errors: every missing_points.expected_signal must exactly match one item in expected_signals; "
+                                        "Fix all validation errors: every missing_points.expected_signal must be the number of one item in the question's expected_signals; "
                                         "every strengths.evidence.quote must be an exact substring of the user's answer at turn_id; "
                                         "every behavioral question must include non-empty star_sample_answer (situation, task, action, result)."
                                     ),

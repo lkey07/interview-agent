@@ -84,7 +84,7 @@ async def run_council(state, graders: dict, moderator=None, settings=None, compe
                              models=graders, competency_rubrics=competency_rubrics)
     deps = SimpleNamespace(**{"grader": council, "privacy": NoopPrivacy(), "trace": None, **others})
     ctx = CallContext(owner_id=state.owner_id, session_id=state.session_id, run_id="run", operation_id="op")
-    status = await AssessmentService(SimpleNamespace(), deps).finish(state, ctx, Budget(max_tools=4, timeout=60))
+    status = await AssessmentService(settings or SimpleNamespace(), deps).finish(state, ctx, Budget(max_tools=4, timeout=60))
     return status, state.report
 
 
