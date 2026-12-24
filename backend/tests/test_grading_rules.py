@@ -33,7 +33,7 @@ from interview_core.contracts import (
     Turn,
 )
 from interview_core.errors import CoreError
-from interview_core.quotes import locate_quote
+from interview_core.quotes import locate_in_any, locate_quote
 
 # -- which answers are graded ------------------------------------------------------------------------
 
@@ -103,6 +103,15 @@ def test_loose_quotes_map_back_to_the_exact_answer_text(text, quote):
 @pytest.mark.parametrize("quote", ["không có trong câu trả lời", "Dựa ... kém", ""])
 def test_absent_or_ambiguous_quotes_are_rejected(quote):
     assert locate_quote(quote, LIST) is None
+
+
+def test_a_quote_may_join_the_answers_to_a_question_and_its_follow_up():
+    answers = ["Em sẽ thêm `role` với `tabIndex` vào thẻ div ạ.", "Em bắt thêm sự kiện `keydown` để nhận phím Enter."]
+    assert locate_in_any("thêm role với tabIndex", answers) == "thêm `role` với `tabIndex"
+    joined = locate_in_any("thêm role với tabIndex... bắt thêm sự kiện keydown để nhận phím Enter", answers)
+    assert joined == "bắt thêm sự kiện `keydown` để nhận phím Enter"
+    for made_up in ("thêm role với tabIndex... thêm aria-label", "bắt thêm sự kiện keydown... thêm role", "", None):
+        assert locate_in_any(made_up, answers) is None
 
 
 def test_merge_evidence_keeps_longest_overlapping_quote():
@@ -278,7 +287,7 @@ def _repaired(coverage, language="en"):
 
 
 def test_an_unanswered_part_limits_completeness_and_is_named():
-    half = [PartCoverage(question_id="Q-01", parts=2, unanswered=["how to find it"])]
+    half = [PartCoverage(question_id="Q-01", parts=2, unanswered=["how to find it?"])]
     assert _repaired(half) == (3, "Good answer. Not answered: how to find it.")
     assert _repaired(half, language="vi")[1] == "Good answer. Phần chưa trả lời: how to find it."
     assert _repaired([PartCoverage(question_id="Q-01", parts=2, unanswered=[])]) == (5, "Good answer.")
@@ -289,7 +298,7 @@ def _parts(*parts):
     return {"parts": [{"part": part, "says": says, "answer_quote": quote} for part, says, quote in parts]}
 
 
-def _check_parts(reply, question="How do you find and fix a slow query?"):
+def _check_parts(reply, question="How do you find and fix a slow query?", then=None):
     async def same(value):
         return value
 
@@ -306,6 +315,8 @@ def _check_parts(reply, question="How do you find and fix a slow query?"):
             return schema.model_validate(reply)
 
     state = make_state({"q-db-1": FIXES, "q-api-1": "Em không biết ạ."})
+    if then:
+        state.transcript.append(Turn(turn_id="u9", role="user", question_id="q-db-1", text=then))
     questions = [GradeQuestion(question_id=q.question_id, based_on=None, competency_id=q.competency_id, text=question)
                  for q in state.questions]
     model = Model()
@@ -323,6 +334,12 @@ def test_parts_without_a_real_quote_count_as_unanswered():
     assert "Em không biết" not in model.seen  # An admission has nothing to split.
     assert _check_parts(_parts(fixing))[0] == []  # One part: the graders' key points are enough.
     assert _check_parts(_parts(fixing), "Why is this query slow?")[1].seen is None  # Nothing is joined: no call.
+
+
+def test_a_part_may_be_answered_in_the_first_answer_and_the_follow_up_together():
+    fixing = ("fixing", "adds an index and checks it", "I add an index on the filtered columns... compare the plan again")
+    found, _ = _check_parts(_parts(("finding", None, None), fixing), then="Then I compare the plan again.")
+    assert found == [PartCoverage(question_id="q-db-1", parts=2, unanswered=["finding"])]
 
 
 def test_grading_goes_on_without_the_parts_check():

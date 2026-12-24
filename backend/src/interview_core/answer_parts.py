@@ -15,7 +15,7 @@ from .contracts import PartCoverage
 from .llm import Budget
 from .privacy import Redactor
 from .prompting import structured
-from .quotes import locate_quote
+from .quotes import locate_in_any
 from .telemetry import record_error, span
 
 TIMEOUT_S = 25
@@ -59,7 +59,7 @@ async def check_parts(state, questions, settings, dependencies) -> list[PartCove
             return None
         return PartCoverage(question_id=question.question_id, parts=len(reply.parts), unanswered=[
             part.part for part in reply.parts
-            if not part.says or not any(locate_quote(part.answer_quote, text) for text in said)])
+            if not part.says or not locate_in_any(part.answer_quote, said)])
 
     async with span('step', 'check_parts'):
         return [found for found in await asyncio.gather(*map(check, asked)) if found]
