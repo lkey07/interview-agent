@@ -98,4 +98,4 @@ Câu trả lời (`turn_id = u-1`): "Index giống mục lục của cuốn sác
 - [ ] Có đúng một `improvement` cho mỗi năng lực; `strength` có đúng một, trừ khi được phép bỏ.
 - [ ] Mọi đoạn văn hiển thị cho người đọc viết bằng ngôn ngữ ghi ở `write_in`; tiếng Việt thì có dấu.
 
-Adapter kiểm tra lại toàn bộ danh sách này bằng code. Output vi phạm sẽ bị yêu cầu sửa một lần, sau đó grader bị loại khỏi hội đồng.
+Adapter kiểm tra lại toàn bộ danh sách này bằng code. Output vi phạm sẽ bị yêu cầu sửa một lần, sau đó grader bị loại khỏi hội đồng; riêng mục `feedback` vi phạm thì chỉ mục đó bị bỏ.

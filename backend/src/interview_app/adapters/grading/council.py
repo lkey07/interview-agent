@@ -671,7 +671,6 @@ class _CouncilRun:
             errors += _evidence_errors(item.evidence, ctx["turns"],
                                        ctx["questions_of"].get(item.competency_id, set()),
                                        f"competency {item.competency_id}")
-        errors += self._feedback_errors(draft.feedback, ctx)
         errors += self._language_errors(
             [(f"question {item.question_id} comment", item.comment) for item in draft.questions]
             + [(f"question {item.question_id} errors_found", error)
@@ -752,18 +751,22 @@ class _CouncilRun:
                 # Repaired, not judged: kept apart so the raw citation accuracy can be reported.
                 self._log(round_, persona.grader_id, MODERATOR_ID, "evidence_relocated",
                           detail=f"moved={moved} of {checked}")
+            # Only the fallback for the moderator's feedback: as there, a bad item is left out. Alone it is not
+            # worth grading the whole interview again.
+            left_out = self._feedback_errors(draft.feedback, ctx)
+            draft.feedback = [item for item in draft.feedback if not self._feedback_errors([item], ctx)]
             errors = self._validate_grader(draft, ctx)
             self._log(round_, persona.grader_id, MODERATOR_ID, "grade_result",
                       competency_ids=[item.competency_id for item in draft.competencies],
                       payload=draft.model_dump(), status="error" if errors else "ok",
-                      detail="; ".join(errors[:5]) or None)
+                      detail="; ".join([*errors, *left_out][:5]) or None)
             if not errors:
                 run.status, run.draft, run.error_code = "ok", draft, None
                 return run
             run.status, run.error_code = "invalid_output", "INVALID_GRADER_OUTPUT"
             if attempt == 0:
                 run.corrections += 1
-                correction = {"validation_errors": errors[:20],
+                correction = {"validation_errors": [*errors, *left_out][:20],
                               "instruction": "Return the full structured output again, fixing every error."}
                 self._log("correction", MODERATOR_ID, persona.grader_id, "correction_request",
                           payload=correction)
