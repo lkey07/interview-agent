@@ -288,6 +288,8 @@ export interface AnswerRetry {
   input_mode: 'text' | 'voice';
   created_at: number;
   evaluation: CoreReport['question_evaluations'][number];
+  /** How a spoken one was said. */
+  delivery?: SpokenDelivery | null;
 }
 
 /** What to change about how an answer was spoken. */

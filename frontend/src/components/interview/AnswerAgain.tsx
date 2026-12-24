@@ -12,8 +12,10 @@ import {
   RecordingListener,
   type Listener,
 } from '@/lib/voice/listeners';
+import { TimingMeter, type SpeechTiming } from '@/lib/voice/timing';
 import { SpeechDetector } from '@/lib/voice/turn-taking';
 import { dimensionsOf } from '@/lib/wording';
+import { QuestionDelivery } from './SpeechDelivery';
 import type { AnswerRetry, CoreReport } from '@/types/interview';
 
 type Evaluation = CoreReport['question_evaluations'][number];
@@ -46,6 +48,8 @@ function useRecorder(
   const [recording, setRecording] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
   const parts = useRef<{ microphone: Microphone; listener: Listener } | null>(null);
+  /** The same answer can be recorded in several goes. */
+  const meter = useRef(new TimingMeter());
   useEffect(
     () => () => {
       parts.current?.microphone.close();
@@ -62,10 +66,15 @@ function useRecorder(
     listener.start({ onText, onFail: () => setProblem('fail') });
     try {
       const microphone = await openMicrophone(
-        (chunk) => listener.push(chunk, detector.push(loudness(chunk)).speaking),
+        (chunk) => {
+          const { speaking } = detector.push(loudness(chunk));
+          meter.current.push(speaking, performance.now());
+          listener.push(chunk, speaking);
+        },
         () => void stop(),
       );
       parts.current = { microphone, listener };
+      meter.current.listen(performance.now());
       setRecording(true);
     } catch {
       listener.stop();
@@ -83,7 +92,7 @@ function useRecorder(
     current.listener.close();
   };
 
-  return { recording, problem, start, stop };
+  return { recording, problem, start, stop, meter };
 }
 
 function Scores({ evaluation, before }: { evaluation: Evaluation; before?: Evaluation }) {
@@ -135,12 +144,19 @@ export function AnswerAgain({
   /** The candidate allowed speech for this interview and the browser can do it. */
   canRecord: boolean;
   /** Resolves with an error message, or null when the answer was graded. */
-  onSubmit: (questionId: string, answer: string, mode: 'text' | 'voice') => Promise<string | null>;
+  onSubmit: (
+    questionId: string,
+    answer: string,
+    mode: 'text' | 'voice',
+    timing: SpeechTiming | null,
+  ) => Promise<string | null>;
 }) {
   const t = useT();
   const [open, setOpen] = useState(false);
   const [text, setText] = useState('');
   const [spoken, setSpoken] = useState(false);
+  /** Typed before it was spoken: the words and the time do not belong together. */
+  const [mixed, setMixed] = useState(false);
   const [sending, setSending] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const recorder = useRecorder(speech, language, sessionId, question);
@@ -149,6 +165,7 @@ export function AnswerAgain({
   const record = async () => {
     if (recorder.recording) return recorder.stop();
     const before = text.trim();
+    if (before && !spoken) setMixed(true);
     setSpoken(true);
     await recorder.start((heard) => setText([before, heard].filter(Boolean).join(' ')));
   };
@@ -157,11 +174,18 @@ export function AnswerAgain({
     await recorder.stop();
     setSending(true);
     setError(null);
-    const problem = await onSubmit(questionId, text.trim(), spoken ? 'voice' : 'text');
+    const problem = await onSubmit(
+      questionId,
+      text.trim(),
+      spoken ? 'voice' : 'text',
+      spoken && !mixed ? recorder.meter.current.result() : null,
+    );
     setSending(false);
     if (problem) return setError(problem);
     setText('');
     setSpoken(false);
+    setMixed(false);
+    recorder.meter.current.reset();
     setOpen(false);
   };
 
@@ -181,6 +205,11 @@ export function AnswerAgain({
           </div>
           {retry.evaluation.comment && (
             <p className="mt-1.5 leading-relaxed">{retry.evaluation.comment}</p>
+          )}
+          {retry.delivery && (
+            <div className="mt-2">
+              <QuestionDelivery item={retry.delivery} />
+            </div>
           )}
         </div>
       ))}

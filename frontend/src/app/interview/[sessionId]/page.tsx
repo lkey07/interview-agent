@@ -387,13 +387,19 @@ export default function InterviewSessionPage({
   };
 
   /** A new answer to one question of the finished interview; resolves with an error message or null. */
-  const answerAgain = async (questionId: string, answer: string, mode: 'text' | 'voice') => {
+  const answerAgain = async (
+    questionId: string,
+    answer: string,
+    mode: 'text' | 'voice',
+    timing: SpeechTiming | null,
+  ) => {
     if (!view) return t('Không thể xử lý phiên.');
     try {
       const next = await post('retry', {
         question_id: questionId,
         answer,
         input_mode: mode,
+        timing,
         expected_revision: view.revision,
       });
       setView((current) => (!current || next.revision >= current.revision ? next : current));

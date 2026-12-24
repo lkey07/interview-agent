@@ -97,7 +97,9 @@ def test_user_privacy_checks_the_speech_option_of_the_latest_consent():
         assert not await privacy.check_speech_consent(principal)  # no consent yet
         await store.record_consent(user.id, True, 3.0)
         assert await privacy.check_speech_consent(principal)
-        await store.record_consent(user.id, False, 4.0)  # a later session without voice
+        await store.record_consent(user.id, None, 4.0)  # preparing another interview says nothing about speech
+        assert await privacy.check_speech_consent(principal)
+        await store.record_consent(user.id, False, 5.0)
         assert not await privacy.check_speech_consent(principal)
     asyncio.run(scenario())
 

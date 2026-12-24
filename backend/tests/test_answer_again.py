@@ -16,6 +16,7 @@ from council_fakes import (
 from test_turn_trace import Harness
 
 from interview_app.adapters.grading.council import GradingCouncil
+from interview_app.adapters.identity.local import LocalPrivacy
 from interview_core.contracts import CommandResult
 
 BETTER = "Index B-tree giữ giá trị cột đã sắp xếp nên tìm theo khoá không phải quét cả bảng; đổi lại mỗi lần ghi phải cập nhật index."
@@ -42,10 +43,10 @@ async def save(h, state):
         await op.commit(state, CommandResult(body={}))
 
 
-async def retry(client, auth, question="q-db-1", answer=BETTER, key="k"):
+async def retry(client, auth, question="q-db-1", answer=BETTER, key="k", **fields):
     revision = (await client.get("/core/v1/sessions/s-1", headers=auth)).json()["revision"]
     response = await client.post("/core/v1/sessions/s-1/retry", headers={**auth, "Idempotency-Key": key},
-                                 json={"question_id": question, "answer": answer, "expected_revision": revision})
+                                 json={"question_id": question, "answer": answer, "expected_revision": revision, **fields})
     return response.status_code, response.json().get("code")
 
 
@@ -73,6 +74,26 @@ def test_an_answer_given_again_is_graded_beside_the_report(tmp_path):
             for n in range(2):  # q-db-1 has one answer again so far.
                 assert (await retry(client, auth, key=f"k{n + 3}"))[0] == 200
             assert await retry(client, auth, key="k9") == (429, "RETRY_LIMIT_REACHED")
+    asyncio.run(scenario())
+
+
+def test_a_spoken_answer_again_says_how_it_was_spoken(tmp_path, monkeypatch):
+    async def allowed(self, principal):
+        return True
+
+    monkeypatch.setattr(LocalPrivacy, "check_speech_consent", allowed, raising=False)
+    h = harness(tmp_path)
+    timing = {"talk_ms": 20_000, "wait_ms": 1000, "pauses_ms": [4000, 5000]}
+
+    async def scenario():
+        async with h.client() as client:
+            auth, owner, _ = await h.new_owner(client)
+            await save(h, await finished(owner))
+            assert (await retry(client, auth, input_mode="voice", timing=timing))[0] == 200
+            assert (await retry(client, auth, key="k2", timing=timing))[0] == 200  # Typed: the timing says nothing.
+            spoken, typed = (await client.get("/core/v1/sessions/s-1/report", headers=auth)).json()["retries"]
+            assert (spoken["delivery"]["talk_seconds"], spoken["delivery"]["notes"]) == (20, ["long_pauses"])
+            assert typed["delivery"] is None
     asyncio.run(scenario())
 
 

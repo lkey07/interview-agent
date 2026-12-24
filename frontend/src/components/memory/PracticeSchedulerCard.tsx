@@ -144,6 +144,7 @@ export function PracticeSchedulerCard({
           focus_competencies: focusList,
           notes: notes.trim(),
           approved: true,
+          language: t.language,
         }),
       });
       const payload = await response.json();

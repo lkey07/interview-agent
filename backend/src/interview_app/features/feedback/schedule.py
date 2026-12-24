@@ -5,6 +5,7 @@ from __future__ import annotations
 import re
 import time
 from datetime import UTC, datetime, timedelta, timezone, tzinfo
+from typing import Literal
 from urllib.parse import urlencode
 from uuid import uuid4
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
@@ -36,6 +37,29 @@ _FALLBACK_TZ_OFFSETS: dict[str, int] = {
     "America/Los_Angeles": -8,
 }
 
+_WORDS: dict[str, dict[str, str]] = {
+    "vi": {
+        "title_role": "Luyện phỏng vấn: {}",
+        "title_focus": "Luyện tập phỏng vấn ({})",
+        "title": "Luyện tập phỏng vấn",
+        "role": "Vị trí mục tiêu: {}",
+        "focus": "Năng lực ưu tiên ôn tập: {}",
+        "plan": "Kế hoạch luyện tập:\n{}",
+        "no_plan": "Ôn lại các câu hỏi trọng tâm và thực hành trả lời rõ ý, có ví dụ cụ thể.",
+        "note": "Lưu ý: Lịch nhắc luyện tập tự chọn, không chứa điểm số hay dữ liệu cá nhân.",
+    },
+    "en": {
+        "title_role": "Interview practice: {}",
+        "title_focus": "Interview practice ({})",
+        "title": "Interview practice",
+        "role": "Target role: {}",
+        "focus": "Topics to work on first: {}",
+        "plan": "Practice plan:\n{}",
+        "no_plan": "Go over the main questions again and practise clear answers with concrete examples.",
+        "note": "Note: this is a reminder you set yourself. It contains no scores and no personal data.",
+    },
+}
+
 _RESULT_VERDICT_PATTERNS: tuple[re.Pattern[str], ...] = (
     re.compile(
         r"\b(?:recommend_level|quyết\s*định\s*tuyển\s*dụng|kết\s*quả\s*phỏng\s*vấn)\s*[:=\-]?\s*[^\n.;]*",
@@ -65,6 +89,7 @@ class PracticeScheduleRequest(Contract):
     focus_competencies: list[str] | None = None
     notes: str | None = Field(default=None, max_length=2000)
     approved: bool = True
+    language: Literal["vi", "en"] = "vi"
 
     @model_validator(mode="after")
     def validate_schedule_fields(self) -> PracticeScheduleRequest:
@@ -306,29 +331,30 @@ async def schedule_practice(
         seen_focus.add(cleaned)
         focus_competencies.append(cleaned)
 
+    words = _WORDS[request.language]
     raw_title = (request.title or "").strip()
     clean_title = _clean_schedule_text(raw_title, pii_categories).replace("[REDACTED]", "").strip(" ,;-")
     if not clean_title:
         if clean_role:
-            clean_title = f"Luyện phỏng vấn: {clean_role}"
+            clean_title = words["title_role"].format(clean_role)
         elif focus_competencies:
-            clean_title = f"Luyện tập phỏng vấn ({', '.join(focus_competencies[:2])})"
+            clean_title = words["title_focus"].format(", ".join(focus_competencies[:2]))
         else:
-            clean_title = "Luyện tập phỏng vấn"
+            clean_title = words["title"]
 
     raw_notes = request.notes if request.notes is not None else (memory.improvement_plan if memory else "")
     clean_notes = _clean_schedule_text(raw_notes or "", pii_categories)
 
     description_lines: list[str] = []
     if clean_role:
-        description_lines.append(f"Vị trí mục tiêu: {clean_role}")
+        description_lines.append(words["role"].format(clean_role))
     if focus_competencies:
-        description_lines.append(f"Năng lực ưu tiên ôn tập: {', '.join(focus_competencies)}")
+        description_lines.append(words["focus"].format(", ".join(focus_competencies)))
     if clean_notes:
-        description_lines.append(f"Kế hoạch luyện tập:\n{clean_notes}")
+        description_lines.append(words["plan"].format(clean_notes))
     else:
-        description_lines.append("Ôn lại các câu hỏi trọng tâm và thực hành trả lời rõ ý, có ví dụ cụ thể.")
-    description_lines.append("Lưu ý: Lịch nhắc luyện tập tự chọn, không chứa điểm số hay dữ liệu cá nhân.")
+        description_lines.append(words["no_plan"])
+    description_lines.append(words["note"])
     description = "\n\n".join(description_lines)
 
     rrule: str | None = None

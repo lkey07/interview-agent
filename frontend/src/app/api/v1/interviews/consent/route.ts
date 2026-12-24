@@ -19,7 +19,8 @@ export async function POST(request: NextRequest) {
       },
       body: JSON.stringify({
         accepted: true,
-        consent_speech_to_text: Boolean(body.consent_speech_to_text),
+        // Left out when a new interview is prepared: another one may be using speech.
+        consent_speech_to_text: body.consent_speech_to_text ?? null,
       }),
       cache: 'no-store',
     });

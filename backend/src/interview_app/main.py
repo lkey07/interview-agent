@@ -86,7 +86,7 @@ class ConsentIdentityPort(Protocol):
 class ConsentInput(BaseModel):
     accepted: bool
     consent_ref: str | None = None
-    consent_speech_to_text: bool = False
+    consent_speech_to_text: bool | None = None
 
 
 def _delete_pg_owner_artifacts_sync(engine, owner_id: str) -> None:

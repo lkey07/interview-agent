@@ -1174,4 +1174,12 @@ export const en = {
   '{0} yêu cầu chưa hỏi.': '{0} requirements not asked yet.',
   '{0} yêu cầu còn yếu.': '{0} requirements still weak.',
   'Đọc đầy đủ điều khoản dữ liệu': 'Read the full data terms',
+  // components/memory/ReadinessMap.tsx: removing a job description
+  'Không bỏ được JD này.': 'This job description could not be removed.',
+  'Bỏ JD này khỏi danh sách': 'Remove this job description from the list',
+  'Bỏ JD này? Các buổi đã làm và điểm vẫn còn. Luyện lại JD này thì nó hiện trở lại.':
+    'Remove it? Your interviews and scores stay. It comes back when you practise for it again.',
+  'Bỏ JD': 'Remove',
+  'Mới có {0} buổi, chưa đủ để nói bạn tiến hay lùi.':
+    'Only {0} interviews so far: too few to say whether you are moving up or down.',
 } as const;
