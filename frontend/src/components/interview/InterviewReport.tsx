@@ -239,7 +239,7 @@ function QuestionCard({
   const delivery = report.delivery?.find((item) => item.question_id === id);
   return (
     <li>
-      <details className="group/question rounded-2xl bg-surface">
+      <details className="group/question rounded-2xl bg-inset">
         <summary className={SECTION_SUMMARY}>
           <span
             className={`inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-lg font-bold tabular-nums ${badgeTone(score)}`}
@@ -362,7 +362,7 @@ function CompetencyCard({
 
   return (
     <li>
-      <details className="group/comp rounded-2xl bg-surface">
+      <details className="group/comp rounded-2xl bg-inset">
         <summary className={SECTION_SUMMARY}>
           <span
             className={`inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-lg font-bold tabular-nums ${badgeTone(competency.score)}`}
@@ -734,7 +734,7 @@ export function InterviewReport({
                 </ol>
               </details>
             )}
-            <div className="[&>section]:bg-surface">
+            <div className="[&>section]:bg-inset [&>section]:shadow-none">
               <PracticeSchedulerCard
                 defaultCollapsed
                 targetRole=""

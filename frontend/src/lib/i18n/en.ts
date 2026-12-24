@@ -302,11 +302,13 @@ export const en = {
   'Cách luyện': 'How to practise',
   'Interview Agent · Luyện phỏng vấn kỹ thuật theo CV của bạn':
     'Interview Agent · Technical interview practice based on your CV',
-  // components/AuthStatusNav.tsx
+  // components/SiteHeader.tsx, components/AccountMenu.tsx
+  'Tài khoản {0}': 'Account {0}',
+  'Đang đăng nhập bằng': 'Signed in as',
+  'Theo dõi hệ thống': 'Monitoring',
   'Ngân hàng câu hỏi': 'Question bank',
   'Câu hỏi': 'Questions',
   'Điều hướng chính': 'Main navigation',
-  'Đăng xuất ({0})': 'Sign out ({0})',
   'Đăng xuất': 'Sign out',
   // components/candidate/AiInterviewNotice.tsx
   'Bạn sẽ được phỏng vấn bởi AI': 'You will be interviewed by an AI',
@@ -936,8 +938,6 @@ export const en = {
   'Khá, còn vài chỗ cần bù': 'Fair, with a few gaps',
   'Cần luyện thêm': 'Needs more practice',
   'Cần ôn lại từ nền tảng': 'Go back to the basics',
-  // components/AuthStatusNav.tsx
-  'Theo dõi': 'Monitoring',
   // components/interview/room, lib/voice
   'Bạn đã đồng ý với thông báo về dữ liệu.': 'You agreed to the data notice.',
   'Ở bước sau bạn chọn nói chuyện hoặc gõ chữ; micro chỉ bật khi bạn cho phép.':

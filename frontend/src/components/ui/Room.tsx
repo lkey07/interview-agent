@@ -71,7 +71,7 @@ export function NothingYet({
   return (
     <section
       data-kind="behavioral"
-      className="overflow-hidden rounded-[2rem] bg-card text-foreground md:grid md:grid-cols-2"
+      className="overflow-hidden rounded-[2rem] border border-border bg-surface text-foreground md:grid md:grid-cols-2"
     >
       <RoomPicture kind="behavioral" className="relative h-56 md:h-auto md:min-h-80" />
       <div className="self-center p-6 sm:p-10">

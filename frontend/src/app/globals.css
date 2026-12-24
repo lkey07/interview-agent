@@ -53,15 +53,16 @@
   --primary-light: var(--k-soft);
   --field: var(--k-main);
   --field-deep: var(--k-deep);
-  --background: #ffffff;
+  /* A page is lightly tinted, a card on it is white, and a panel in a card is tinted again. */
+  --background: color-mix(in srgb, var(--k-soft) 34%, #ffffff);
   --background-hover: color-mix(in srgb, var(--k-soft) 55%, #ffffff);
   --surface: #ffffff;
   --surface-hover: color-mix(in srgb, var(--k-soft) 28%, #ffffff);
-  --card: color-mix(in srgb, var(--k-soft) 62%, #ffffff);
+  --inset: color-mix(in srgb, var(--k-soft) 38%, #ffffff);
   --foreground: #221a33;
   --muted: #544e63;
   --border: color-mix(in srgb, var(--k-main) 14%, #ffffff);
-  --border-strong: color-mix(in srgb, var(--k-main) 30%, #ffffff);
+  --border-strong: color-mix(in srgb, var(--k-main) 28%, #ffffff);
   --item-hover: color-mix(in srgb, var(--k-soft) 60%, #ffffff);
   --secondary: var(--k-soft);
   --secondary-hover: color-mix(in srgb, var(--k-main) 24%, #ffffff);
@@ -98,7 +99,7 @@
   --background-hover: #2a2735;
   --surface: #211e2b;
   --surface-hover: #282534;
-  --card: color-mix(in srgb, var(--k-night) 38%, #1b1924);
+  --inset: #2a2736;
   --foreground: #f1eef8;
   --muted: #b1abc2;
   --border: #322e40;
@@ -144,9 +145,9 @@ body {
 
 /* ---------- Khối dùng chung cho mọi trang ---------- */
 @layer components {
-  /* A part of the page: a block in a tint of the room. What lies on it is white (bg-surface). */
+  /* A part of the page: a white sheet with a thin edge. A panel inside it is tinted (bg-inset). */
   .ui-card {
-    @apply rounded-3xl bg-card;
+    @apply rounded-3xl border border-border bg-surface shadow-card;
   }
 
   .ui-btn {

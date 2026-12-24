@@ -183,7 +183,7 @@ export default function CoachPage() {
                   <h2 id="coach-queue" className="text-xl font-bold">
                     {t('Luyện sau')}
                   </h2>
-                  <ol className="list-decimal space-y-2 rounded-3xl bg-card p-5 pl-10 text-sm leading-relaxed">
+                  <ol className="list-decimal space-y-2 ui-card p-5 pl-10 text-sm leading-relaxed">
                     {plan.queue.map((topic) => (
                       <li key={topic.competency_id}>
                         <p className="font-medium">{shortName(topic.title)}</p>

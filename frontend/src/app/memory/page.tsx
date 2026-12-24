@@ -59,7 +59,7 @@ function KindScores({
   return (
     <div
       data-kind={kind}
-      className="overflow-hidden rounded-[2rem] bg-card text-foreground md:grid md:grid-cols-[17rem_minmax(0,1fr)]"
+      className="overflow-hidden rounded-[2rem] border border-border bg-inset text-foreground md:grid md:grid-cols-[17rem_minmax(0,1fr)]"
     >
       <div className="flex items-start justify-between gap-4 bg-field p-5 text-white sm:p-7 md:flex-col md:justify-start">
         <div>
@@ -555,7 +555,7 @@ export default function MemoryDashboardPage() {
                 </fieldset>
 
                 {improvementPlan && (
-                  <details className="group/plan rounded-2xl bg-surface px-4 py-2.5 text-sm">
+                  <details className="group/plan rounded-2xl bg-inset px-4 py-2.5 text-sm">
                     <summary className="flex min-h-9 cursor-pointer list-none items-center gap-2 font-medium [&::-webkit-details-marker]:hidden">
                       <span className="min-w-0 flex-1">{t('AI sẽ tập trung vào gì')}</span>
                       <ChevronDown

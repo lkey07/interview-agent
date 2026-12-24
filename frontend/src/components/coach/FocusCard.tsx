@@ -92,7 +92,7 @@ export function FocusCard({
       <div className="space-y-5 p-5 sm:p-7">
         <History focus={focus} />
 
-        <div className="rounded-2xl bg-surface p-4 text-sm leading-relaxed">
+        <div className="rounded-2xl bg-inset p-4 text-sm leading-relaxed">
           <p className="font-semibold text-primary">
             {changed ? t('Đổi cách luyện') : t('Cách luyện')}: {t(APPROACHES[focus.approach])}
           </p>
@@ -138,7 +138,7 @@ export function FocusCard({
 export function DoneFocus({ focus }: { focus: CoachFocus }) {
   const t = useT();
   return (
-    <li className="rounded-2xl bg-card p-4 text-sm">
+    <li className="rounded-2xl border border-border bg-surface p-4 text-sm">
       <details>
         <summary className="cursor-pointer leading-relaxed [overflow-wrap:anywhere]">
           <span

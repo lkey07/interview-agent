@@ -31,7 +31,7 @@ function Row({ item, t }: { item: SessionSummary; t: Translate }) {
     <li data-kind={kind}>
       <Link
         href={`/interview/${item.session_id}`}
-        className="flex items-center gap-4 rounded-3xl bg-card p-3 pr-4 text-foreground transition-colors hover:bg-primary-light focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary sm:gap-5 sm:pr-6"
+        className="flex items-center gap-4 ui-card p-3 pr-4 text-foreground transition-colors hover:bg-primary-light focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary sm:gap-5 sm:pr-6"
       >
         <Portrait kind={kind} className="h-16 w-16 rounded-2xl sm:h-20 sm:w-20" />
         <span className="min-w-0 flex-1">

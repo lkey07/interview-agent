@@ -119,7 +119,7 @@ export function LiveCodeReport({
               return (
                 <li
                   key={side.competency_id}
-                  className="flex gap-3.5 rounded-2xl bg-surface p-4 text-sm"
+                  className="flex gap-3.5 rounded-2xl bg-inset p-4 text-sm"
                 >
                   <span
                     className={`inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-lg font-semibold tabular-nums ${badgeTone(graded?.score)}`}

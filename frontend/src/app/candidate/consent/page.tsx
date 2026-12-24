@@ -377,7 +377,7 @@ export default function CandidateConsentPage() {
                   statusMessage
                     ? `flex flex-wrap items-center justify-between gap-3 rounded-2xl border px-4 py-3 text-sm ${
                         checking
-                          ? 'border-transparent bg-card text-muted'
+                          ? 'border-transparent bg-inset text-muted'
                           : 'border-transparent bg-warning-bg text-warning'
                       }`
                     : 'sr-only'
