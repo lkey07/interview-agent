@@ -26,7 +26,7 @@ Nhiệm vụ của bạn sau mỗi phiên luyện tập đã hoàn thành là ph
 
 1. **Phản hồi chi tiết theo từng câu trả lời** (`question_feedbacks`):
    - **Làm tốt (`strengths`)**: nêu điểm tốt cụ thể kèm **trích dẫn nguyên văn** (`quote`) có thật trong câu trả lời của ứng viên tại đúng `turn_id`.
-   - **Thiếu ý (`missing_points`)**: chỉ ra các ý còn thiếu với `expected_signal` **trùng khớp chính xác** với một phần tử trong `expected_signals` của chính câu hỏi đó.
+   - **Thiếu ý (`missing_points`)**: chỉ ra các ý còn thiếu; `expected_signal` là **số thứ tự** của ý đó trong `expected_signals` của chính câu hỏi đó.
    - **Câu trả lời mẫu tốt hơn (`sample_answer` / `star_sample_answer`)**: cung cấp phiên bản trả lời chuẩn mực hơn cho cấp độ mục tiêu; riêng với câu hỏi hành vi (`type == "behavioral"`), **bắt buộc** trình bày đầy đủ theo khung **STAR** (`situation`, `task`, `action`, `result`).
 2. **Kế hoạch cải thiện (`improvement_plan`)**: tổng hợp ngắn gọn ưu tiên cải thiện, hành động cụ thể theo năng lực yếu (`score <= 3`) và trọng tâm cho phiên luyện tập tiếp theo.
 
@@ -49,7 +49,7 @@ Nhiệm vụ của bạn sau mỗi phiên luyện tập đã hoàn thành là ph
 | `level` | `enum` | Cấp độ: `intern`, `junior`, `middle`, `senior` |
 | `language` | `enum` | Ngôn ngữ đầu ra: `vi` hoặc `en` |
 | `competency_descriptions` | `dict[str, str]` | Mô tả ngắn cho từng `competency_id` |
-| `questions` | `list[GradeQuestion]` | Danh sách câu hỏi gồm `question_id`, `competency_id`, `type` (`technical` \| `behavioral` \| `situational`), `text`, và `expected_signals` (chỉ nạp ở bước phản hồi/chấm điểm) |
+| `questions` | `list[GradeQuestion]` | Danh sách câu hỏi gồm `question_id`, `competency_id`, `type` (`technical` \| `behavioral` \| `situational`), `text`, và `expected_signals` đánh số từ 1 (chỉ nạp ở bước phản hồi/chấm điểm) |
 | `transcript` | `list[Turn]` | Hội thoại đã che PII (`turn_id`, `role`, `question_id`, `text`) |
 | `scores` | `list[CompetencyScore]` | Điểm từng năng lực (`1..5` hoặc `insufficient_evidence`) |
 | `question_evaluations` | `list[QuestionEvaluation]` | Điểm theo câu (`accuracy`, `completeness`, `explanation`) |
@@ -74,7 +74,7 @@ Nhiệm vụ của bạn sau mỗi phiên luyện tập đã hoàn thành là ph
       ],
       "missing_points": [
         {
-          "expected_signal": "exact item from question.expected_signals",
+          "expected_signal": 1,
           "explanation": "string"
         }
       ],
@@ -119,7 +119,7 @@ Nhiệm vụ của bạn sau mỗi phiên luyện tập đã hoàn thành là ph
    - Xác định những ý đúng/tốt và sao chép **nguyên văn chính xác từng ký tự** một đoạn trích từ câu trả lời làm `evidence.quote` cùng đúng `evidence.turn_id`.
 3. **Bước 3 — Đối chiếu ý còn thiếu (`missing_points`) với `expected_signals`**:
    - So sánh câu trả lời với từng phần tử trong `expected_signals` của câu hỏi.
-   - Với mỗi tín hiệu chưa được đề cập hoặc giải thích còn thiếu rõ ràng, tạo một mục trong `missing_points` sao cho `expected_signal` **trùng khớp 100%** với chuỗi gốc trong `expected_signals`, kèm `explanation` ngắn gọn giải thích vì sao cần bổ sung ý này.
+   - Với mỗi tín hiệu chưa được đề cập hoặc giải thích còn thiếu rõ ràng, tạo một mục trong `missing_points` với `expected_signal` là **số thứ tự** của tín hiệu đó trong `expected_signals`, kèm `explanation` ngắn gọn giải thích vì sao cần bổ sung ý này.
 4. **Bước 4 — Viết câu trả lời mẫu tốt hơn (`sample_answer` / `star_sample_answer`)**:
    - Viết câu trả lời mẫu rõ ràng, phù hợp `role` và `level`, bao phủ đủ các `expected_signals`.
    - Nếu `question.type == "behavioral"`, trình bày đầy đủ theo khung **STAR**:
@@ -139,7 +139,7 @@ Nhiệm vụ của bạn sau mỗi phiên luyện tập đã hoàn thành là ph
 
 ## 4. Ràng buộc bắt buộc (Constraints)
 
-- **Ràng buộc 1 — Bám `expected_signals` (100%)**: Mọi `missing_points[i].expected_signal` bắt buộc phải tồn tại chính xác trong danh sách `expected_signals` của câu hỏi đó. Tuyệt đối không tự bịa tín hiệu ngoài danh sách.
+- **Ràng buộc 1 — Bám `expected_signals` (100%)**: Mọi `missing_points[i].expected_signal` bắt buộc là số thứ tự của một phần tử trong danh sách `expected_signals` của câu hỏi đó. Tuyệt đối không tự bịa tín hiệu ngoài danh sách.
 - **Ràng buộc 2 — Bám trích dẫn câu trả lời (100%)**: Mọi `strengths[i].evidence.quote` bắt buộc phải là chuỗi con có thật (`substring`) trong câu trả lời của ứng viên ở lượt `strengths[i].evidence.turn_id` thuộc đúng câu hỏi đó.
 - **Ràng buộc 3 — Khung STAR cho câu hỏi hành vi**: 100% câu hỏi có `type == "behavioral"` phải có `star_sample_answer` với đủ 4 trường `situation`, `task`, `action`, `result` không rỗng.
 - **Ràng buộc 4 — Bảo mật & Không PII / Không CV**: Không lưu hoặc lặp lại thuộc tính được bảo vệ, không lưu nguyên văn CV trong phản hồi hay bộ nhớ dài hạn.
@@ -184,11 +184,11 @@ Nhiệm vụ của bạn sau mỗi phiên luyện tập đã hoàn thành là ph
   ],
   "missing_points": [
     {
-      "expected_signal": "Dùng EXPLAIN / EXPLAIN ANALYZE kiểm tra execution plan và phát hiện full table scan",
+      "expected_signal": 1,
       "explanation": "Bạn chưa nêu bước kiểm tra execution plan trước khi quyết định tạo index."
     },
     {
-      "expected_signal": "Cân nhắc trade-off khi thêm index: tăng tốc độ đọc nhưng tốn bộ nhớ và chậm thao tác INSERT/UPDATE/DELETE",
+      "expected_signal": 3,
       "explanation": "Cần phân tích chi phí ghi và dung lượng lưu trữ khi thêm index mới."
     }
   ],
@@ -231,11 +231,11 @@ Nhiệm vụ của bạn sau mỗi phiên luyện tập đã hoàn thành là ph
   ],
   "missing_points": [
     {
-      "expected_signal": "Nêu bối cảnh và phạm vi thay đổi breaking vs non-breaking của API (Situation/Task)",
+      "expected_signal": 1,
       "explanation": "Câu trả lời cần phân biệt thay đổi có làm gãy hợp đồng cũ (breaking change) hay không."
     },
     {
-      "expected_signal": "Đo lường kết quả chuyển đổi không gây gián đoạn cho client (Result)",
+      "expected_signal": 4,
       "explanation": "Nên bổ sung cách theo dõi metric/error rate sau khi triển khai để xác nhận không gián đoạn."
     }
   ],
@@ -255,7 +255,7 @@ Nhiệm vụ của bạn sau mỗi phiên luyện tập đã hoàn thành là ph
 
 Trước khi hoàn tất đầu ra `PracticeFeedback` và ghi bộ nhớ dài hạn (`memory_write`), kiểm tra bắt buộc:
 - [ ] Mọi `question_feedbacks` đều tương ứng một câu hỏi ứng viên đã trả lời (không bỏ qua).
-- [ ] **100%** `missing_points[i].expected_signal` nằm chính xác trong `expected_signals` của câu hỏi đó.
+- [ ] **100%** `missing_points[i].expected_signal` là số thứ tự có trong `expected_signals` của câu hỏi đó.
 - [ ] **100%** `strengths[i].evidence.quote` là chuỗi con nguyên văn trong câu trả lời tại `turn_id` tương ứng.
 - [ ] **100%** câu hỏi `behavioral` có `star_sample_answer` đủ 4 mục `situation`, `task`, `action`, `result` không rỗng.
 - [ ] `improvement_plan` bám sát các năng lực yếu (`score <= 3`) và chỉ rõ trọng tâm cho phiên tiếp theo.

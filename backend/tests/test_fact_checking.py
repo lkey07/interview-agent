@@ -90,10 +90,10 @@ def check(**changes):
             "evidence": [{"evidence_id": "e1", "quote": "This adds overhead to data manipulation operations"}], **changes}
 
 
-def run(*responses, doubts=(), **dependencies):
+def run(*responses, doubts=(), language="vi", **dependencies):
     state, model = make_state(ANSWERS), Model(
         *responses, proven=dependencies.pop("proven", True), statements=dependencies.pop("statements", ()))
-    state.doubts = list(doubts)
+    state.doubts, state.config.language = list(doubts), language
     code = dependencies.pop("code_text", None)
     if code:
         state.source_scope.sources.append(SourceVersion(source_id="code-1", version="a" * 40, kind="code"))
@@ -186,6 +186,12 @@ def test_conclusions_without_real_evidence_are_rejected(bad, problem):
                        [("report_fact_checks", {"checks": []})], reference=Docs())
     assert facts == []
     assert any(problem in m.content for m in model.seen if m.type == "tool")
+
+
+def test_an_english_interview_is_explained_in_english():
+    facts, _ = run([("search_docs", {"keywords": "index"})], report(check()), report(check(explanation="Each write updates every index.")),
+                       reference=Docs(), language="en")
+    assert [fact.explanation for fact in facts] == ["Each write updates every index."]
 
 
 def test_evidence_that_does_not_prove_the_verdict_is_dropped():

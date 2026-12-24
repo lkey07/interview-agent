@@ -84,7 +84,7 @@ STAR = {"situation": "Endpoint đơn hàng phải đổi cấu trúc.", "task": 
         "action": "Báo trước cho hai team rồi thử trên staging.", "result": "Không có lỗi nào khi chuyển."}
 
 
-def draft(*, index_quote="tạo index b-tree", index_point=SIGNALS[INDEX][2], star=STAR, summary="Ôn index."):
+def draft(*, index_quote="tạo index b-tree", index_point=3, star=STAR, summary="Ôn index."):
     return {
         "question_feedbacks": [
             {"question_id": INDEX, "strengths": [
@@ -119,7 +119,7 @@ def notes(*drafts):
 
 def test_notes_quote_the_answer_and_name_what_was_expected():
     found, model = notes(draft())
-    assert len(model.seen) == 1
+    assert len(model.seen) == 1 and f"all 2 answered questions, those with a good answer too: {INDEX}, {API}" in model.seen[0][0].content
     [strength] = found[INDEX].strengths
     assert strength.evidence.quote == "tạo index B-Tree"  # The words as they were said.
     assert [item.expected_signal for item in found[INDEX].missing_points] == [SIGNALS[INDEX][2]]
@@ -129,7 +129,7 @@ def test_notes_quote_the_answer_and_name_what_was_expected():
 
 @pytest.mark.parametrize("wrong, code", [
     ({"index_quote": "em luôn chạy EXPLAIN trước"}, "INVALID_FEEDBACK_EVIDENCE"),
-    ({"index_point": "Biết dùng Redis"}, "INVALID_FEEDBACK_SIGNAL"),
+    ({"index_point": 4}, "INVALID_FEEDBACK_SIGNAL"),
     ({"star": None}, "INVALID_BEHAVIORAL_STAR"),
 ])
 def test_what_nobody_said_or_expected_is_written_again(wrong, code):
@@ -139,7 +139,7 @@ def test_what_nobody_said_or_expected_is_written_again(wrong, code):
 
 
 def test_after_three_bad_drafts_only_what_is_true_is_kept():
-    found, model = notes(draft(index_quote="em luôn chạy EXPLAIN trước", index_point="Biết dùng Redis", star=None))
+    found, model = notes(draft(index_quote="em luôn chạy EXPLAIN trước", index_point=4, star=None))
     assert len(model.seen) == 3
     assert found[INDEX].strengths == []  # Nothing the model praised was said, and the application praises nobody.
     assert {item.expected_signal for item in found[INDEX].missing_points} <= set(SIGNALS[INDEX])

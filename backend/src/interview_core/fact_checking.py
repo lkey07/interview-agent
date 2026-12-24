@@ -19,7 +19,7 @@ from .agent_loop import InvalidToolUse, declare_tool, run_agent
 from .answers import answers_question, is_dont_know_turn, is_skip_turn
 from .contracts import CodeFinding, FactCheck, FactSource
 from .investigation import CODE_TOOLS, MAX_READ_LINES, CodeBrowser
-from .language import has_vietnamese_diacritics
+from .language import has_vietnamese_diacritics, has_vietnamese_prose
 from .llm import Budget
 from .privacy import Redactor
 from .prompting import prompt, structured
@@ -27,6 +27,7 @@ from .quotes import locate_quote
 from .telemetry import span
 
 TIMEOUT_S = 50
+REQUEST_S = 10
 MAX_STEPS = 6
 MAX_CHECKS = 8
 MAX_STATEMENTS = 6
@@ -222,6 +223,8 @@ class FactChecker:
             raise InvalidToolUse('claim must be copied verbatim from an answer to that question.')
         if self.language == 'vi' and not has_vietnamese_diacritics(check.explanation):
             raise InvalidToolUse('Write explanation in Vietnamese with full diacritics.')
+        if self.language == 'en' and has_vietnamese_prose(check.explanation):
+            raise InvalidToolUse('Write explanation in English, the interview language.')
         if not check.evidence:
             raise InvalidToolUse('Quote the evidence, or report the statement as unsettled.')
         sources = []
@@ -283,7 +286,7 @@ async def check_facts(state, questions, ctx, settings, dependencies) -> list[Fac
     if not asked or not hasattr(getattr(dependencies, 'model', None), 'invoke_tools'):
         return []
     checks: list[FactCheck] = []
-    budget = Budget(max_requests=MAX_STEPS + 4, max_tools=30, timeout=TIMEOUT_S, request_timeout=20)
+    budget = Budget(max_requests=MAX_STEPS + 4, max_tools=30, timeout=TIMEOUT_S, request_timeout=REQUEST_S)
     try:
         async with span('step', 'check_facts'), asyncio.timeout(TIMEOUT_S):
             commits = {source.source_id: source.version for source in state.source_scope.sources if source.kind == 'code'}
@@ -319,7 +322,8 @@ async def check_facts(state, questions, ctx, settings, dependencies) -> list[Fac
                 f'Start now with report_fact_checks: one verdict for each of the {len(checker.open)} statements.'
                 if checker.open else
                 f'Start now: choose the statements to check in each of the {len(asked)} answers and call tools for all '
-                'of them in this one response.')))
+                'of them in this one response.')
+                + f" Write every explanation in {'Vietnamese' if state.config.language == 'vi' else 'English'}."))
             await run_agent(dependencies.model, messages, checker.tools, checker.use, budget=budget,
                             redact=dependencies.privacy.redact_text, max_steps=MAX_STEPS)
             checks = await _keep_proven(checker.checks, {question.question_id: question.text for question in asked},
