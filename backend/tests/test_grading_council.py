@@ -324,6 +324,22 @@ def test_notes_in_another_language_do_not_cost_the_feedback():
     assert report.council.competencies[0].moderator_note.startswith("Điểm các grader")
 
 
+def test_bad_feedback_of_a_grader_does_not_cost_a_second_grading():
+    """21 of 29 gradings that were sent back had nothing wrong but this fallback; each took 4 to 46 seconds more."""
+    def spoil(draft):
+        strength, improvement = draft["feedback"]
+        strength["text"] = "This answer explains the idea well."  # The interview is in Vietnamese.
+        improvement["evidence"][0]["quote"] = "Nobody ever said this"
+
+    report, feedback = _report_with(ScriptedModerator(fail=UNAVAILABLE), change=spoil)
+    assert all((g.status, g.corrections) == ("ok", 0) for g in report.council.graders)
+    results = [e for e in report.council.trace if e.kind == "grade_result"]
+    assert all(e.status == "ok" and "tiếng Việt có dấu" in e.detail and "verbatim" in e.detail for e in results)
+    # Without the moderator too, what the graders noted down is said instead.
+    assert set(feedback) == {"strength", "improvement"}
+    assert not {"This answer explains the idea well.", "improvement for DATABASE"} & set(feedback.values())
+
+
 def test_only_the_bad_part_of_the_moderator_feedback_is_replaced():
     def fabricate(draft):
         next(f for f in draft.feedback if f.kind == "strength").evidence[0].quote = "Nobody ever said this"

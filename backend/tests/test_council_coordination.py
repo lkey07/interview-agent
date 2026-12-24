@@ -114,6 +114,24 @@ def test_graders_who_come_together_need_no_review():
     assert (db.initial_spread, db.final_spread, db.final_score) == (3, 1, 4)
 
 
+@pytest.mark.parametrize(("language", "name"), [("en", "English"), ("vi", "Vietnamese with full diacritics")])
+def test_everybody_is_told_the_language_to_write_in_last(language, name):
+    """The rules of SKILL.md are Vietnamese and once named a language for Vietnamese interviews only, so graders
+    of English interviews wrote their feedback in Vietnamese and had to write it all again."""
+    state = make_state({"q-db-1": GOOD_ANSWERS["q-db-1"]})
+    state.config.language = language
+    graders = {TECH: ScriptedGrader({"DATABASE": 5}), BEHAV: ScriptedGrader({"DATABASE": 4}),
+               CRITIC: ScriptedGrader({"DATABASE": 2})}
+    moderator = ScriptedModerator()
+    asyncio.run(run_council(state, graders, moderator))
+    asked = [messages for fake in graders.values() for messages in fake.raw_messages]
+    assert len(asked) == 5  # Three gradings and the two extremes justifying theirs.
+    for system, *_, request in asked:
+        assert list(json.loads(request["content"]).items())[-1] == ("write_in", name)
+        assert "write_in" in system["content"] and "tiếng Việt có dấu" not in system["content"]
+    assert list(moderator.calls[0].items())[-1] == ("write_in", name)
+
+
 def test_a_compromised_grader_cannot_raise_the_score():
     """An injection that reached only one grader: 5 everywhere, and no real evidence to justify it with."""
     graders = {TECH: ScriptedGrader({"DATABASE": 2, "BACKEND_API": 2}),
