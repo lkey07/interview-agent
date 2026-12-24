@@ -21,6 +21,7 @@ from interview_core.design import (
     _SAY,
     DesignReading,
     design_view,
+    only_the_question,
     redraw,
     step_seconds,
 )
@@ -113,6 +114,7 @@ class Interview:
 
     def say(self, text="Em nghĩ là như vậy.", after=20, reading=None, **changes):
         self.now += after
+        changes["settled"] = [{"id": item, "words": text} for item in changes.get("settled", [])]
         self.model.replies["DesignReading"] = [reading or {**READING, **changes}]
         turn = Turn(turn_id=f"u{len(self.state.transcript)}", role="user", question_id="short-links", text=text)
         refused = asyncio.run(InterviewWorkflow(CoreSettings(), self.deps).answer(
@@ -138,8 +140,9 @@ def test_a_design_is_drawn_and_its_gaps_are_asked_for_before_going_deeper():
     reply = room.say("Em có web server ghi vào database.", intent="design", settled=["store"],
                      parts_added=[{"name": "Web server", "kind": "service"}, {"name": "Database", "kind": "database"}],
                      links_added=[{"source": "web server", "target": "Database", "label": "lưu liên kết"}])
-    # The first open question of the problem follows, after the facts nobody asked for.
-    assert reply.endswith(LINKS.needs[0].ask["vi"]) and VI["note"] in reply
+    # After the facts nobody asked for, they may go on by themselves; then the first open question follows.
+    assert reply.endswith(VI["anything_else"]) and VI["note"] in reply
+    assert room.say("Dạ không ạ.") == LINKS.needs[0].ask["vi"]
     assert room.state.design.links == [DesignLink(source="Web server", target="Database", label="lưu liên kết")]
     assert room.say(intent="stuck") == VI["start_small"]
     assert room.say(intent="design", settled=["create", "open"]) == LINKS.needs[3].ask["vi"]
@@ -167,6 +170,25 @@ def test_an_open_point_is_probed_once_and_then_the_next_part_follows():
     assert room.say() == VI["weakest"]
     assert room.say() == VI["bye"]
     assert room.state.status == "FINISHING"
+
+
+@pytest.mark.parametrize(("said", "asked"), [
+    ("Rất tốt, cách đó xử lý triệt để. Thế nếu máy chủ tắt thì sao?", "Thế nếu máy chủ tắt thì sao?"),
+    ("Exactly, that is the right approach. How do you check it?", "How do you check it?"),
+    ("Chính xác, vậy tin đang gửi thì ở đâu?", "Vậy tin đang gửi thì ở đâu?"),
+    ("Hai yêu cầu đến cùng lúc thì sao?", "Hai yêu cầu đến cùng lúc thì sao?"),
+    ("Hay là bạn thử nghĩ khi mạng chậm thì sao?", "Hay là bạn thử nghĩ khi mạng chậm thì sao?"),
+    ("Đúng lúc đó, tin đang gửi thì ở đâu?", "Đúng lúc đó, tin đang gửi thì ở đâu?"),
+    ("Cách đó rất hợp lý.", ""), (None, "")])
+def test_a_probe_does_not_tell_whether_the_answer_was_right(said, asked):
+    assert only_the_question(said) == asked
+
+
+def test_a_point_is_settled_only_by_words_that_were_said():
+    room = deep_room()
+    room.say("Em sinh mã từ số tăng dần.", reading={**READING, "settled": [
+        {"id": "codes-1", "words": "sinh mã từ số tăng dần"}, {"id": "codes-2", "words": "ràng buộc duy nhất"}]})
+    assert "codes-1" in room.state.design.settled and "codes-2" not in room.state.design.settled
 
 
 def test_time_moves_the_interview_on():
@@ -207,7 +229,8 @@ def test_the_sketch_follows_corrections_and_ignores_what_does_not_fit():
 
 
 SIDE = {"score": 5, "quotes": ["dùng Redis"], "comment": "Bạn giải thích rõ ràng."}
-GRADE = {"mistakes": [], "settled": ["create", "codes-2"], "requirements": SIDE, "architecture": SIDE, "depth": SIDE,
+GRADE = {"mistakes": [], "covered": [{"id": "create", "words": "Em dùng Redis"}, {"id": "codes-2", "words": "dùng Redis"},
+                                     {"id": "codes-1", "words": None}, {"id": "store", "words": "em lưu vào MySQL"}], "requirements": SIDE, "architecture": SIDE, "depth": SIDE,
          "communication": SIDE, "strength_side": "depth", "strength": "Bạn đi sâu vào bộ nhớ đệm.",
          "improvement_side": "requirements", "improvement": "Bạn nên hỏi về số lượt mở trước.",
          "practise": "Mỗi ngày chọn một ứng dụng và viết năm câu hỏi về yêu cầu."}
@@ -253,6 +276,10 @@ def test_the_application_limits_the_scores():
     assert scores(state) == {"DSN-REQUIREMENTS": 3, "DSN-ARCHITECTURE": 3, "DSN-DEPTH": 4, "DSN-COMMUNICATION": 5}
     assert [side.limit for side in state.report.design.sides] == ["no_questions", "prompted", "mistakes", None]
     assert [item.quote for item in state.report.design.mistakes] == ["nó không bao giờ mất"]
+    # What was said wrongly is not among what was said.
+    covered = [{"id": "codes-1", "words": "vì nó không bao giờ mất"}, {"id": "codes-2", "words": "dùng Redis"}]
+    _, state = graded({"mistakes": [wrong], "covered": covered}, deeps_asked=["codes"])
+    assert state.report.design.topics[0].said == [LINKS.deeps[0].points[1]["vi"]]
     design = DesignState(problem_id="short-links", facts_asked=["traffic"])
     assert limits(design, 0) == {"depth": (2, "not_reached")}
 

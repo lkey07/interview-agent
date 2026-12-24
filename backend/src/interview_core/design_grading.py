@@ -44,9 +44,14 @@ class _Mistake(BaseModel):
     correction: str = Field(min_length=1)
 
 
+class _Covered(BaseModel):
+    id: str
+    words: str | None = Field(description='The words of one candidate turn that settle it, copied literally, or null.')
+
+
 class _DesignGrade(BaseModel):
     mistakes: list[_Mistake]
-    settled: list[str]
+    covered: list[_Covered] = Field(description='One entry for the id of every question and point.')
     requirements: GradedSide
     architecture: GradedSide
     depth: GradedSide
@@ -140,7 +145,7 @@ async def grade_design(state, ctx, settings, budget, dependencies) -> Grading:
         record_error('design_grade', exc)
         return without_scores('unavailable', 'GRADING_UNAVAILABLE')
 
-    def located(quote: str) -> Evidence | None:
+    def located(quote: str | None) -> Evidence | None:
         return next((Evidence(turn_id=turn.turn_id, quote=exact) for turn in said
                      if (exact := locate_quote(quote, turn.text))), None)
 
@@ -148,7 +153,12 @@ async def grade_design(state, ctx, settings, budget, dependencies) -> Grading:
     mistakes = [DesignMistake(quote=found.quote, turn_id=found.turn_id, correction=item.correction.strip())
                 for item in grade.mistakes[:MAX_MISTAKES] if (found := located(item.quote))]
     highest = limits(design, len(mistakes))
-    report = _report(state, {*design.settled, *grade.settled}, mistakes)
+    # Words that are wrong settle nothing. What the grader forgot to look at stays as it was read in the interview.
+    wrong = [item.quote for item in mistakes]
+    settled = set(design.settled) - {item.id for item in grade.covered}
+    settled |= {item.id for item in grade.covered if (found := located(item.words))
+                and not any(quote in found.quote or found.quote in quote for quote in wrong)}
+    report = _report(state, settled, mistakes)
     report.practise = grade.practise.strip()
     competencies = []
     for side, name, given in zip(DESIGN_SIDES, SIDE_NAMES, sides, strict=True):

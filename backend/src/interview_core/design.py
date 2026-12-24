@@ -8,6 +8,7 @@ There is nothing to draw with. The reading also says which parts the candidate a
 the application draws them: the candidate sees how they were understood and can put it right.
 """
 
+import re
 from typing import Literal
 
 from pydantic import BaseModel, Field
@@ -27,6 +28,7 @@ from .errors import CoreError
 from .privacy import Redactor
 from .prompt_guard import wrap_candidate_response
 from .prompting import structured
+from .quotes import locate_quote
 from .sessions import elapsed
 from .stories import speakable
 from .telemetry import record_error
@@ -47,6 +49,7 @@ _SAY = {
         'take_time': 'Bạn cứ từ từ nhé.',
         'note': 'Mình cho thêm vài thông tin:',
         'sketch': 'Giờ bạn phác thảo hệ thống nhé: có những phần nào, và một yêu cầu đi qua các phần đó ra sao?',
+        'anything_else': 'Bạn kể tiếp nhé: bản thiết kế còn cần phần nào mà bạn chưa nói tới không?',
         'start_small': 'Bạn thử bắt đầu từ một người dùng duy nhất: họ bấm nút thì chuyện gì xảy ra?',
         'deep': 'Phần tổng thể mình nắm được rồi. Giờ đi sâu hơn nhé.',
         'why': 'Vì sao bạn chọn cách đó, và nó có điểm yếu gì?',
@@ -62,6 +65,7 @@ _SAY = {
         'take_time': 'Take your time.',
         'note': 'Let me add some information:',
         'sketch': 'Now sketch the system: which parts does it have, and how does a request go through them?',
+        'anything_else': 'Go on: does the design need anything that you have not talked about yet?',
         'start_small': 'Try starting with a single user: what happens when they press the button?',
         'deep': 'I have the overall picture. Let us go deeper.',
         'why': 'Why did you choose that, and what is its weak point?',
@@ -84,13 +88,18 @@ class _Part(BaseModel):
     kind: DesignPartKind
 
 
+class _Settled(BaseModel):
+    id: str
+    words: str = Field(description='The words of candidate_says that settle it, copied literally.')
+
+
 class DesignReading(BaseModel):
     intent: Literal['question', 'repeat', 'ready', 'design', 'answer', 'stuck', 'thinking']
     facts_asked: list[str] = Field(description='fact_id of every listed fact the candidate asks about now.')
     parts_added: list[_Part] = Field(description='Parts of the system they put into their design now.')
     parts_removed: list[str] = Field(description='Names from the sketch that they take out or replace.')
     links_added: list[_Link] = Field(description='What calls, sends to or reads from what, by name.')
-    settled: list[str] = Field(description='id of every listed question or point that their words settle.')
+    settled: list[_Settled] = Field(description='Every listed question or point that their words settle.')
     say: str | None = Field(description='What the interviewer says next, or null.')
 
 
@@ -168,6 +177,19 @@ async def read_design(state, answer: str, settings, budget, dependencies) -> Des
     }, DesignReading, settings, budget, Redactor(dependencies.privacy))
 
 
+# "Exactly, ..." in front of a question tells the candidate that they were right.
+_VERDICT = re.compile(r'^(?:(?:rất|quá|cực kỳ|very|that is|that\'s)\s+)?(?:tốt|hay|đúng|chuẩn|chính xác|hợp lý|tuyệt|ok(?:ay)?|good|great|'
+                      r'nice|right|exactly|correct|perfect|excellent)'
+                      r'(?:\s+(?:lắm|rồi|quá|đấy|ạ|bạn|point|idea|start|question|answer|approach))*[,.!]\s*', re.IGNORECASE)
+
+
+def only_the_question(text: str | None) -> str:
+    """What the model wants to ask, without the verdict on the last answer that it likes to put in front."""
+    sentences = re.split(r'(?<=[.!?])\s+', (text or '').strip())
+    asked = _VERDICT.sub('', ' '.join(sentence for sentence in sentences if sentence.endswith('?')))
+    return asked[:1].upper() + asked[1:]
+
+
 class _Reply:
     """What the interviewer says to one message; None ends the interview."""
 
@@ -233,6 +255,9 @@ class _Reply:
         if left and not self.over() and len(design.needs_asked) < MAX_NEEDS_ASKED:
             if self.reading.intent == 'stuck' and self.once('start_small'):
                 return self.say['start_small']
+            # They may not have finished; what they add now nobody had to ask for.
+            if design.parts and self.once('anything_else'):
+                return self.say['anything_else']
             design.needs_asked.append(left[0].need_id)
             return left[0].ask[self.language]
         design.step = 'deep'
@@ -256,7 +281,8 @@ class _Reply:
         current: Deep = next(deep for deep in self.problem.deeps if deep.deep_id == design.deeps_asked[-1])
         open_points = set(current.point_ids()) - set(design.settled)
         if open_points and not stuck and not self.over() and self.once(f'more:{current.deep_id}'):
-            return self.reading.say.strip() if speakable(self.reading.say, self.state) else self.say['why']
+            asked = only_the_question(self.reading.say)
+            return asked if speakable(asked, self.state) else self.say['why']
         return ' '.join(part for part in (self.say['never_mind'] if stuck else None, self.next_deep()) if part)
 
     def next_change(self) -> str | None:
@@ -290,7 +316,7 @@ async def next_design_step(state, answer: str, settings, budget, dependencies) -
             # The next question is known without the answer, and the grade reads the answer itself.
             record_error('design_turn', exc)
             reading = NOTHING_READ
-    note(state, reading)
+    note(state, answer, reading)
     utterance = _Reply(state, reading).next()
     kind = 'clarification_request' if reading.intent == 'repeat' else answer_kind(answer)
     if utterance is None:
@@ -299,12 +325,13 @@ async def next_design_step(state, answer: str, settings, budget, dependencies) -
                         question_id=question.question_id, competency_id=question.competency_id), kind
 
 
-def note(state, reading: DesignReading) -> None:
+def note(state, answer: str, reading: DesignReading) -> None:
     """Keep what the sketch, the next question and the grade are based on."""
     design, problem = state.design, problem_of(state.design)
     for fact in problem.facts:
         if fact.fact_id in reading.facts_asked and fact.fact_id not in (*design.facts_asked, *design.facts_told):
             design.facts_asked.append(fact.fact_id)
     known = [*(need.need_id for need in problem.needs), *(point for deep in problem.deeps for point in deep.point_ids())]
-    design.settled += [item for item in known if item in reading.settled and item not in design.settled]
+    settled = {item.id for item in reading.settled if locate_quote(item.words, answer)}
+    design.settled += [item for item in known if item in settled and item not in design.settled]
     redraw(design, reading)
