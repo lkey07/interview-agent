@@ -451,6 +451,14 @@ export interface MemorySessionRecord {
   kind?: InterviewKind;
 }
 
+/** Something the candidate said about their own work in an interview. */
+export interface ToldNote {
+  note_id: string;
+  session_id: string;
+  date: string;
+  text: string;
+}
+
 export interface CandidateMemory {
   candidate_id: string;
   target_role: string;
@@ -462,6 +470,7 @@ export interface CandidateMemory {
   candidate_note?: string;
   /** The job descriptions practised for. A line asked as a topic of its own has a title. */
   job_targets?: { requirements: { competency_id: string; title?: string; quote?: string }[] }[];
+  told?: ToldNote[];
   retention_days: number;
   updated_at: string;
   expires_at: string;

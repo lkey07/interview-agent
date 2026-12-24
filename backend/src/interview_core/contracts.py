@@ -1005,6 +1005,16 @@ class JobTarget(Contract):
     interview_date: date | None = None
 
 
+class ToldNote(Contract):
+    """Something the candidate said about their own work in an interview (interview_core.told)."""
+    note_id: str = Field(min_length=1)
+    session_id: str = Field(min_length=1)
+    date: str = Field(min_length=1)
+    # The topic of the question it was told about.
+    competency_id: str = Field(min_length=1)
+    text: str = Field(min_length=1, max_length=300)
+
+
 class CandidateMemory(Contract):
     candidate_id: str = Field(min_length=1)
     target_role: str = Field(default='', max_length=100)
@@ -1016,9 +1026,16 @@ class CandidateMemory(Contract):
     candidate_note: str = Field(default='', max_length=1000)
     # Newest first, at most MAX_JOB_TARGETS (memory_guard).
     job_targets: list[JobTarget] = Field(default_factory=list)
+    # Newest first, at most MAX_TOLD (memory_guard).
+    told: list[ToldNote] = Field(default_factory=list)
     retention_days: int = Field(default=90, ge=1, le=365)
     updated_at: str = Field(min_length=1)
     expires_at: str = Field(min_length=1)
+
+
+class ToldNoteInput(Contract):
+    note_id: str
+    text: str = Field(max_length=300)
 
 
 class MemoryUpdateInput(Contract):
@@ -1027,6 +1044,8 @@ class MemoryUpdateInput(Contract):
     weak_competencies: list[str] | None = None
     improvement_plan: str | None = Field(default=None, max_length=4000)
     candidate_note: str | None = Field(default=None, max_length=1000)
+    # The notes to keep, with their wording; one that is missing or empty is forgotten.
+    told: list[ToldNoteInput] | None = None
     retention_days: int | None = Field(default=None, ge=1, le=365)
 
 

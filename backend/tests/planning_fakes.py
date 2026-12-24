@@ -20,7 +20,7 @@ def planner_reply(schema, data: dict):
         text = "Bạn xử lý việc số {} thế nào?" if data["write_in"] == "Vietnamese" else "How do you handle task {}?"
         return schema.model_validate({"questions": [{
             "slot": slot["slot"], "quote": slot.get("evidence") or slot.get("code") or slot["requirements"][0],
-            "question": text.format(slot["slot"]), "answer_points": ["Names the cause.", "Explains the choice."],
+            "question": ("Last time: " if slot["source"] == "told" else "") + text.format(slot["slot"]), "answer_points": ["Names the cause.", "Explains the choice."],
             "topic": f"Topic {slot['slot']}",
         } for slot in data["slots"]]})
     if schema is _Verdicts:

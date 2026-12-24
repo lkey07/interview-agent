@@ -12,6 +12,7 @@ import { PageHeader } from '@/components/ui/PageHeader';
 import { PracticeSchedulerCard } from '@/components/memory/PracticeSchedulerCard';
 import { TopicTrend } from '@/components/memory/TopicTrend';
 import { ReadinessMap } from '@/components/memory/ReadinessMap';
+import { ToldNotes } from '@/components/memory/ToldNotes';
 import {
   interviewKinds,
   interviewLevels,
@@ -504,6 +505,9 @@ export default function MemoryDashboardPage() {
                 {sessions.length > 0 && (
                   <Scores sessions={sessions} trends={trends} nameOf={nameOf} />
                 )}
+
+                {/* The form keeps what is typed and not saved yet. */}
+                <ToldNotes notes={memory?.told ?? []} onSaved={setData} />
               </div>
               <div className="grid min-w-0 gap-5">
                 <form onSubmit={handleSave} className="ui-card space-y-5 p-5 sm:p-6">
@@ -641,7 +645,7 @@ export default function MemoryDashboardPage() {
                   <div className="space-y-5 border-t border-border-strong px-5 py-5 text-sm leading-relaxed sm:px-6">
                     <p className="text-muted">
                       {t(
-                        'Trang này lưu vị trí mục tiêu, điểm các buổi, chủ đề cần luyện, lộ trình luyện tập (có trích câu trả lời của bạn), các yêu cầu trích từ mô tả công việc và ngày phỏng vấn bạn đặt. Nó không lưu họ tên, số điện thoại hay nội dung CV.{0}',
+                        'Trang này lưu vị trí mục tiêu, điểm các buổi, chủ đề cần luyện, lộ trình luyện tập (có trích câu trả lời của bạn), vài câu tóm tắt điều bạn đã kể về công việc của mình, các yêu cầu trích từ mô tả công việc và ngày phỏng vấn bạn đặt. Nó không lưu họ tên, số điện thoại hay nội dung CV.{0}',
                         memory &&
                           t(
                             ' Dữ liệu tự xoá vào {0}, và được gia hạn sau mỗi buổi.',
@@ -675,7 +679,7 @@ export default function MemoryDashboardPage() {
                           <h3 className="font-semibold">{t('Xoá tiến bộ')}</h3>
                           <p className="text-muted">
                             {t(
-                              'Xoá điểm, chủ đề cần luyện và lộ trình. Các buổi phỏng vấn vẫn còn trong Lịch sử.',
+                              'Xoá điểm, chủ đề cần luyện, lộ trình và điều bạn đã kể. Các buổi phỏng vấn vẫn còn trong Lịch sử.',
                             )}
                           </p>
                         </div>

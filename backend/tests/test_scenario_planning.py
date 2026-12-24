@@ -30,6 +30,7 @@ from interview_core.errors import CoreError
 from interview_core.job_lines import job_line_id
 from interview_core.llm import Budget
 from interview_core.planning import PreparationWorkflow
+from interview_core.question_writing import Slot, _draft, _Written
 from interview_core.telemetry import collect_events
 
 CV = "Built REST services for a shop.\nCut a report from 9 s to 400 ms.\nWrote tests with pytest."
@@ -478,6 +479,32 @@ def test_an_unreadable_past_does_not_stop_the_interview():
 def test_the_candidates_wishes_count_for_the_same_role(role, wishes):
     prepared = with_memory(preparation(), memory(target_role=role, candidate_note="Ask me about caching."))
     assert prepared.calls["write_questions"][0].get("wishes") == wishes
+
+
+def test_a_question_about_the_last_interview_says_so():
+    slot = Slot(slot=1, competency_id="c", competency="c", source="told", evidence="You moved the emails to a queue.")
+    points = ["Names the cause.", "Explains the choice."]
+
+    def draft(question):
+        item = _Written(slot=1, quote="the emails", question=question, answer_points=points, topic="Queues")
+        return _draft(item, slot, {"cv": [], "readme": [], "jd": []}, "en", [])
+    assert 'Begin with "Last time you said"' in draft("What happens to these emails when the queue is full?")[1]
+    written, problem = draft("Last time you said you moved the emails to a queue. What happens when it is full?")
+    assert problem is None and written.refs == []
+
+
+@pytest.mark.parametrize("topic, last, goes_on", [("c1", "s1", True), ("c9", "s1", False), ("c1", "s2", False)])
+def test_one_question_goes_on_from_what_was_told_last_time(topic, last, goes_on):
+    text = "You moved the emails to a queue."
+    note = {"note_id": "s1-1", "session_id": "s1", "date": "2026-12-01T00:00:00Z", "competency_id": topic, "text": text}
+    sessions = [MemorySessionRecord(session_id=sid, date=f"2026-12-0{sid[1]}T00:00:00Z", role="Backend", scores={"c0": 4})
+                for sid in ("s1", "s2") if sid <= last]
+    prepared = with_memory(preparation(), memory(told=[note], sessions=sessions))
+    slots = [slot for slot in prepared.calls["write_questions"][0]["slots"] if slot["source"] == "told"]
+    assert [slot["evidence"] for slot in slots] == ([text] if goes_on else [])
+    checked = [item["said_last_time"] for item in prepared.calls["check_questions"][0]["questions"] if item["source"] == "told"]
+    assert checked == ([text] if goes_on else [])
+    assert len(prepared.state.scenario.questions) == 9
 
 
 # -- through the API ------------------------------------------------------------------------------

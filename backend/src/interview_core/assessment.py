@@ -38,6 +38,7 @@ from .privacy import Redactor
 from .stories import check_stories, own_story
 from .story_topics import is_story_topic, story_signals
 from .telemetry import span
+from .told import what_was_told
 
 
 def _unique_phrases(items) -> list[str]:
@@ -509,6 +510,11 @@ class AssessmentService:
             try:
                 async with span('tool_call', 'memory_read'):
                     existing_mem = await external(memory_port.memory_read(state.owner_id), budget)
+                known = [note.text for note in existing_mem.told if note.session_id != state.session_id] if existing_mem else []
+                told = await what_was_told(state, known, self.settings, self.d, budget)
+                if told:
+                    # Read again: the candidate may have changed the memory while the notes were written.
+                    existing_mem = await external(memory_port.memory_read(state.owner_id), budget)
                 updated_mem = merge_session_into_memory(
                     existing_mem,
                     candidate_id=state.owner_id,
@@ -516,6 +522,7 @@ class AssessmentService:
                     improvement_plan_text=plan_text,
                     now_ts=now_ts,
                     job_target=_job_target(state, session_rec.date),
+                    told=told,
                 )
                 async with span('tool_call', 'memory_write'):
                     await external(memory_port.memory_write(state.owner_id, updated_mem), budget)

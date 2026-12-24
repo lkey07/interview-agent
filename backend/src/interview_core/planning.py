@@ -31,6 +31,7 @@ from .contracts import (
     SourceBundle,
     SourceDocument,
     SourceRef,
+    ToldNote,
 )
 from .design_planning import plan_design
 from .errors import CoreError
@@ -170,11 +171,12 @@ def own_work(profile: CompetencyProfile, cv: list[EvidenceChunk]) -> dict[str | 
 
 def question_slots(open_counts: dict[str, int], shown: dict[str | None, list[str]], requirements: dict[str, list[str]],
                    code: list[tuple[CodeFinding, EvidenceChunk]], covers: dict[str, str],
-                   earlier: Sequence[SourceRef] = ()) -> list[Slot]:
+                   earlier: Sequence[SourceRef] = (), told: Sequence[ToldNote] = ()) -> list[Slot]:
     """What each question written for this interview is about.
 
     About half are about the candidate's own work, spread over the topics where it shows and over the lines
     of the CV. The others are about this job. What ``earlier`` interviews asked about comes last.
+    One question goes on from what the candidate ``told`` last time, in place of one about the CV on the same topic.
     """
     def file_of(ref: SourceRef) -> str:
         return ref.chunk_id.rpartition(':')[0]
@@ -204,10 +206,20 @@ def question_slots(open_counts: dict[str, int], shown: dict[str | None, list[str
         left[key] -= 1
         asked[key] += 1
         used[line] += 1
+    if goes_on := next(((place, note) for note in told for place, (key, source, _) in enumerate(chosen)
+                        if source == 'cv' and key == note.competency_id), None):
+        place, note = goes_on
+        chosen[place] = (note.competency_id, 'told', {'evidence': note.text, 'requirements': requirements[note.competency_id]})
     chosen += [(key, 'job', {'requirements': requirements[key]}) for key, count in left.items() for _ in range(count)]
-    chosen.sort(key=lambda item: ('cv', 'code', 'job').index(item[1]))
+    chosen.sort(key=lambda item: ('cv', 'told', 'code', 'job').index(item[1]))
     return [Slot(slot=number, competency_id=key, competency=covers[key], source=source, **about)
             for number, (key, source, about) in enumerate(chosen, 1)]
+
+
+def last_told(memory: CandidateMemory | None) -> list[ToldNote]:
+    """The notes of the last technical interview only: nobody wants to be reminded of the same story every time."""
+    last = next((item.session_id for item in reversed(memory.sessions) if item.kind == 'technical'), None) if memory else None
+    return [note for note in memory.told if note.session_id == last] if last else []
 
 
 def ordered_sections(topics: list[str], lines: list[str], bank: dict[str, list[Question]],
@@ -489,7 +501,8 @@ class PreparationWorkflow:
             code = [(finding, chunks[chunk_id]) for chunk_id, finding in state.code_findings.items()]
             slots = question_slots({key: count - len(from_bank.get(key, [])) for key, count in counts.items()},
                                    shown, requirements, code, covers,
-                                   [ref for question in earlier for ref in question.source_refs])
+                                   [ref for question in earlier for ref in question.source_refs],
+                                   last_told(memory))
             note = memory.candidate_note if memory is not None and (
                 memory.target_role.strip().casefold() == config.role.strip().casefold()) else ''
             wishes = '\n'.join(filter(None, [note, memory.improvement_plan if weak else '']))

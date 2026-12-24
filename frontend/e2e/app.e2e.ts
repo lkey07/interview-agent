@@ -99,6 +99,27 @@ test('the readiness map counts down to the interview and leads back to that job'
   await expect(page.getByRole('heading', { name: 'Điểm qua các buổi' })).toBeVisible();
 });
 
+test('what the candidate told is theirs to change and delete', async ({ page }) => {
+  await signIn(page);
+  await page.goto('/memory');
+  await page.getByLabel('Lời nhắn của bạn cho buổi sau').fill('Hỏi thêm về index');
+  const told = page.locator('section', {
+    has: page.getByRole('heading', { name: 'Điều bạn đã kể' }),
+  });
+  await told.getByRole('button', { name: 'Sửa: Bạn đã viết test cho API đặt lịch.' }).click();
+  await told.getByLabel('Sửa câu này').fill('Bạn đã viết test cho API thanh toán.');
+  await expectUsable(page);
+  await told.getByRole('button', { name: 'Lưu' }).click();
+  await expect(told.getByText('Bạn đã viết test cho API thanh toán.')).toBeVisible();
+
+  await told.getByRole('button', { name: /^Xoá: Bạn đã chuyển việc gửi email/ }).click();
+  await expectUsable(page);
+  await told.getByRole('button', { name: 'Xoá', exact: true }).click();
+  await expect(told.getByRole('listitem')).toHaveCount(1);
+  // What was typed elsewhere on the page and not saved yet stays.
+  await expect(page.getByLabel('Lời nhắn của bạn cho buổi sau')).toHaveValue('Hỏi thêm về index');
+});
+
 test('a system is designed in words and drawn along', async ({ page }) => {
   await signIn(page);
   await page.goto('/');

@@ -242,17 +242,24 @@ export const en = {
     'For example: ask more about indexes and transactions. Leave out personal details.',
   'Đang lưu…': 'Saving…',
   'Lưu thay đổi': 'Save changes',
+  'Điều bạn đã kể': 'What you told',
+  'AI ghi lại sau mỗi buổi để lần sau hỏi tiếp. Sửa hoặc xoá câu nào bạn không muốn giữ.':
+    'Noted by the AI after each interview, so that the next one can go on from there. Change or delete anything you do not want kept.',
+  'Sửa câu này': 'Change this note',
+  'Sửa: {0}': 'Change: {0}',
+  Xoá: 'Delete',
+  'Xoá: {0}': 'Delete: {0}',
   'Dữ liệu của bạn': 'Your data',
   ' Dữ liệu tự xoá vào {0}, và được gia hạn sau mỗi buổi.':
     ' The data is deleted on {0}; every interview extends this.',
-  'Trang này lưu vị trí mục tiêu, điểm các buổi, chủ đề cần luyện, lộ trình luyện tập (có trích câu trả lời của bạn), các yêu cầu trích từ mô tả công việc và ngày phỏng vấn bạn đặt. Nó không lưu họ tên, số điện thoại hay nội dung CV.{0}':
-    'This page stores your target role, interview scores, topics to practise, practice plan (with quotes from your answers), requirements quoted from job descriptions and the interview dates you set. It does not store your name, phone number or CV text.{0}',
+  'Trang này lưu vị trí mục tiêu, điểm các buổi, chủ đề cần luyện, lộ trình luyện tập (có trích câu trả lời của bạn), vài câu tóm tắt điều bạn đã kể về công việc của mình, các yêu cầu trích từ mô tả công việc và ngày phỏng vấn bạn đặt. Nó không lưu họ tên, số điện thoại hay nội dung CV.{0}':
+    'This page stores your target role, interview scores, topics to practise, practice plan (with quotes from your answers), a few sentences on what you told about your own work, requirements quoted from job descriptions and the interview dates you set. It does not store your name, phone number or CV text.{0}',
   'Tự xoá nếu không luyện trong': 'Delete automatically after no practice for',
   '{0} ngày': '{0} days',
   Lưu: 'Save',
   'Xoá tiến bộ': 'Delete progress',
-  'Xoá điểm, chủ đề cần luyện và lộ trình. Các buổi phỏng vấn vẫn còn trong Lịch sử.':
-    'Deletes scores, topics to practise and the plan. Your interviews stay in History.',
+  'Xoá điểm, chủ đề cần luyện, lộ trình và điều bạn đã kể. Các buổi phỏng vấn vẫn còn trong Lịch sử.':
+    'Deletes scores, topics to practise, the plan and what you told. Your interviews stay in History.',
   'Đang xoá…': 'Deleting…',
   'Xoá toàn bộ tiến bộ?': 'Delete all progress?',
   'Xoá vĩnh viễn': 'Delete for good',
@@ -711,8 +718,8 @@ export const en = {
     'Questions, answers and session settings (role, level, duration). For spoken answers also how long you thought, spoke and paused; audio is not stored',
   'Buổi live code: mọi điều bạn nói (kể cả khi nghĩ thành lời lúc viết code), code, kết quả chạy gần nhất, kết quả test ẩn, gợi ý đã dùng và thời gian từng bước':
     'Live-coding sessions: everything you say (including thinking aloud while you write code), your code, the latest output, the hidden test results, the hints you used and the time spent on each step',
-  'Điểm, nhận xét và hồ sơ tiến bộ qua các phiên, gồm yêu cầu của từng JD, ngày phỏng vấn và ghi chú bạn nhập':
-    'Scores, feedback and progress across sessions, including the requirements of each JD, the interview date and the note you enter',
+  'Điểm, nhận xét và hồ sơ tiến bộ qua các phiên, gồm yêu cầu của từng JD, ngày phỏng vấn, ghi chú bạn nhập và vài câu tóm tắt điều bạn kể về công việc của mình (bạn sửa, xoá được)':
+    'Scores, feedback and progress across sessions, including the requirements of each JD, the interview date, the note you enter and a few sentences on what you told about your own work (yours to change or delete)',
   'Lộ trình luyện tập: điểm yếu kèm trích đoạn câu trả lời của bạn, bài luyện, bài bạn làm và kết quả kiểm tra':
     'Practice plan: weak points with quotes from your answers, exercises, your work and the results of the checks',
   'Nhận định của AI về từng chủ đề trong lúc hỏi, và kết quả kiểm tra những điều bạn nói về kỹ thuật':

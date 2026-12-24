@@ -126,6 +126,7 @@ async def plan_stories(state, bundle, memory, budget, settings, dependencies, re
             'language': language, 'role': config.role, 'level': config.level, 'cv': passages['cv'],
             'topics': [{**item, 'general_questions': TOPIC_BY_ID[item['topic_id']].questions[language]} for item in about],
             **({'candidate_note': note} if note else {}), **({'already_asked': asked} if asked else {}),
+            **({'told_before': [note.text for note in memory.told]} if memory is not None and memory.told else {}),
         }, _CvQuestions))
 
     state.profile = requirement_profile(requirements.lines if requirements else [], chunks['jd'],

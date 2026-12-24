@@ -11,7 +11,7 @@ export const recordedText: Message[] = [
   'Câu hỏi, câu trả lời và thiết lập phiên (vai trò, cấp độ, thời lượng). Với câu trả lời bằng giọng nói còn có thời gian bạn nghĩ, nói và ngừng; âm thanh không được lưu',
   'Buổi live code: mọi điều bạn nói (kể cả khi nghĩ thành lời lúc viết code), code, kết quả chạy gần nhất, kết quả test ẩn, gợi ý đã dùng và thời gian từng bước',
   'Buổi thiết kế hệ thống: thông tin bạn đã hỏi, sơ đồ AI vẽ theo lời bạn, các ý bạn đã nêu và thời gian từng bước',
-  'Điểm, nhận xét và hồ sơ tiến bộ qua các phiên, gồm yêu cầu của từng JD, ngày phỏng vấn và ghi chú bạn nhập',
+  'Điểm, nhận xét và hồ sơ tiến bộ qua các phiên, gồm yêu cầu của từng JD, ngày phỏng vấn, ghi chú bạn nhập và vài câu tóm tắt điều bạn kể về công việc của mình (bạn sửa, xoá được)',
   'Lộ trình luyện tập: điểm yếu kèm trích đoạn câu trả lời của bạn, bài luyện, bài bạn làm và kết quả kiểm tra',
   'Nhận định của AI về từng chủ đề trong lúc hỏi, và kết quả kiểm tra những điều bạn nói về kỹ thuật',
   'Đánh dấu tự động về câu trả lời, ví dụ bỏ qua, không biết hoặc hỏi lại đề bài',
