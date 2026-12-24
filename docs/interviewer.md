@@ -34,7 +34,7 @@ Kịch bản ứng viên đã duyệt không bị sửa. Thứ tự đang theo n
 
 Sau vài câu, AI phỏng vấn hay để lọt điều sai, vì nó đọc câu trả lời giữa rất nhiều thứ đã nói trước đó. Vì vậy một lượt AI nhỏ ([`answer_check.py`](../backend/src/interview_core/answer_check.py)) chạy cùng lúc và chỉ đọc câu hỏi với câu trả lời.
 
-Nếu AI phỏng vấn định đi tiếp trong khi lượt này thấy một điều sai hoặc một kết quả không có căn cứ, quyết định được trả lại một lần kèm đúng những chữ đó. AI phải hỏi trung lập: ứng viên không được đoán ra mình đúng hay sai từ câu hỏi. Nhờ vậy số điều sai được hỏi lại tăng từ 15 lên 27–31 trong 31. Lượt này lỗi hoặc chậm thì buổi phỏng vấn vẫn chạy như không có nó. Những chữ bị cho là sai còn được giữ lại (`doubts`) cho bước kiểm sự thật và hội đồng chấm; ứng viên không thấy.
+Nếu AI phỏng vấn định đi tiếp trong khi lượt này thấy một điều sai hoặc một kết quả không có căn cứ, quyết định được trả lại một lần kèm đúng những chữ đó. AI phải hỏi trung lập: ứng viên không được đoán ra mình đúng hay sai từ câu hỏi. Nhờ vậy số điều sai được hỏi lại tăng từ 15 lên 27–31 trong 31. Lượt này lỗi hoặc chậm thì buổi phỏng vấn vẫn chạy như không có nó. Nếu AI phỏng vấn không kịp quyết định lại trong 8 giây thì quyết định đầu được dùng. Những chữ bị cho là sai còn được giữ lại (`doubts`) cho bước kiểm sự thật và hội đồng chấm; ứng viên không thấy.
 
 ## Bộ chặn câu ra lệnh
 

@@ -8,7 +8,7 @@ import pytest
 from langchain_core.messages import AIMessage
 from pydantic import ValidationError
 
-from interview_core import answer_check
+from interview_core import answer_check, turn_loop
 from interview_core.answer_check import AnswerCheck, Claim
 from interview_core.config import CoreSettings
 from interview_core.contracts import (
@@ -206,6 +206,8 @@ class Model:
         budget.model_request()
         self.seen.append(messages)
         calls = self.responses.pop(0)
+        if calls == "hangs":
+            await asyncio.sleep(5)
         if isinstance(calls, Exception):
             raise calls
         return AIMessage(content="", tool_calls=[
@@ -429,6 +431,16 @@ def test_only_false_words_are_kept_for_the_graders(check):
     state = make_state()
     answer(state, *[[submit("next_question")]] * 2, check=check)
     assert state.doubts == []
+
+
+@pytest.mark.parametrize("second", [CoreError("MODEL_UNAVAILABLE", status=503, retryable=True), "hangs", []])
+def test_the_first_decision_stands_when_the_second_look_fails(second, monkeypatch):
+    monkeypatch.setattr(turn_loop, "SECOND_LOOK_S", 0.05)
+    state, belief = make_state(), {"level": "partial", "confidence": "low", "evidence": "Knows the constraint"}
+    first = submit("follow_up", utterance="Why a unique constraint?", referenced_answer_span="a unique constraint", assessment=belief)
+    model = answer(state, [first], second, check=false_claim())
+    assert len(model.seen) == 2 and state.last_decision.utterance == "Why a unique constraint?"
+    assert state.assessments["API"].evidence == "Knows the constraint" and [doubt.words for doubt in state.doubts] == [WRONG]
 
 
 def test_agent_is_held_back_only_once():
