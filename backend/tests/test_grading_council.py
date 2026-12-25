@@ -18,7 +18,11 @@ from council_fakes import (
 )
 
 from interview_app.adapters.grading import GradingCouncil
-from interview_app.adapters.grading.council import DEFAULT_PANEL, MODERATOR_SECONDS, RUBRIC_LEVELS
+from interview_app.adapters.grading.council import (
+    DEFAULT_PANEL,
+    MODERATOR_SECONDS,
+    RUBRIC_LEVELS,
+)
 from interview_app.main import build_grader, parse_agent_models
 from interview_core.assessment import (
     AssessmentService,
