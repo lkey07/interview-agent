@@ -402,9 +402,9 @@ class AssessmentService:
                 self._write_feedback(ctx, feedback_req, budget, warnings), self._told(state, budget))
         for item in practice_feedback.question_feedbacks if practice_feedback else []:
             if item.question_id in state.story_parts:  # What the interviewer and the graders went by.
-                told = item.star_parts = state.story_parts[item.question_id].told
+                item.star_parts = state.story_parts[item.question_id].told
                 if item.star_sample_answer:
-                    item.star_sample_answer = own_story(item.star_sample_answer, told, state.config.language)
+                    item.star_sample_answer = own_story(item.star_sample_answer, item.star_parts, state.config.language)
                     item.sample_answer = '\n'.join(
                         text for _, text in item.star_sample_answer if text)
 
