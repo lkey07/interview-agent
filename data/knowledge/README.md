@@ -7,7 +7,6 @@
 | [`competency_frameworks.json`](competency_frameworks.json) | 111 chủ đề cho 9 vị trí × 4 cấp (`intern`, `junior`, `middle`, `senior`), mỗi vị trí và cấp có 3–5 chủ đề, mỗi chủ đề có tên bằng hai ngôn ngữ và mô tả |
 | [`question_bank.json`](question_bank.json) | 1.188 câu: 691 kỹ thuật, 402 tình huống, 95 hành vi. Mỗi câu có chủ đề, cấp, loại, độ khó, ý chấm (`expected_signals`) và gợi ý hỏi tiếp (`follow_up_hints`) |
 | [`rubrics/`](rubrics/) | Thang 1–5 cho từng chủ đề: mô tả 5 mức và một câu trả lời mẫu ở mức 2, một ở mức 4 |
-| [`company_policy.md`](company_policy.md) | Chính sách của một công ty hư cấu |
 
 ## Ngân hàng câu hỏi
 
