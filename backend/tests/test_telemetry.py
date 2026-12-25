@@ -153,8 +153,16 @@ def wrapped(cause):
     return exc
 
 
+def stopped():
+    """The error of a call that ``asyncio.timeout`` ended."""
+    exc = TimeoutError()
+    exc.__cause__ = asyncio.CancelledError()
+    return exc
+
+
 @pytest.mark.parametrize("exc, reason", [
     (TimeoutError(), "timeout"),
+    (stopped(), "timeout"),
     (failing("deadline", code=504), "timeout"),
     (failing("RESOURCE_EXHAUSTED {'retryDelay': '37s'}", code=429), "rate_limit"),
     (failing("RESOURCE_EXHAUSTED {'retryDelay': '65767s'}", code=429), "quota"),

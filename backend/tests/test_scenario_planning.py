@@ -373,11 +373,12 @@ def test_code_of_the_candidate_is_shown_with_its_question(monkeypatch):
                           observation="Two requests insert the order twice.", question_angle="What about a retry?")
     unknown = finding.model_copy(update={"competency_id": "c9"})
 
-    async def investigate(*_):
+    async def investigate(state, framework, bundle, ctx, budget, *_):
+        assert budget.request_timeout == 15  # As long as every other call of the preparation.
         return [code], {"code-chunk": finding, "other": unknown}
 
     monkeypatch.setattr(planning, "investigate", investigate)
-    prepared = preparation()
+    prepared = preparation(budget=Budget(max_tools=15, max_requests=16, request_timeout=15))
     prepared.dependencies.code, prepared.dependencies.model.invoke_tools = object(), object()
     prepared.run()
     [slot] = [slot for slot in prepared.calls["write_questions"][0]["slots"] if slot["source"] == "code"]
@@ -513,6 +514,13 @@ def test_the_current_question_comes_with_the_words_it_is_about(memory_store):
     prepared = preparation(duration_min=10, profile={
         "required_competencies": PROFILE["required_competencies"][:2], "evidence_in_cv": PROFILE["evidence_in_cv"]})
     dependencies = prepared.dependencies
+    reply, waits = dependencies.model.structured, []
+
+    async def structured(messages, schema, budget):
+        waits.append(budget.request_timeout)
+        return await reply(messages, schema, budget)
+
+    dependencies.model.structured = structured
     app = create_application(store=memory_store, source=dependencies.source, knowledge=dependencies.knowledge,
                              model=dependencies.model, settings=CoreSettings(mode="demo", max_tools=15))
 
@@ -535,6 +543,7 @@ def test_the_current_question_comes_with_the_words_it_is_about(memory_store):
             assert ready.status_code == 200, ready.json()
             ready = ready.json()
             assert ready["status"] == "READY" and ready["scenario_preview"]["language"] == "en"
+            assert max(waits) <= 15  # Somebody waits for the interview.
             assert [row["competency_id"] for row in ready["scenario_preview"]["sections"]] == ["c0", "c1"]
             started = (await post("start", ready["revision"],
                                   scenario_digest=ready["scenario_preview"]["scenario_digest"])).json()
