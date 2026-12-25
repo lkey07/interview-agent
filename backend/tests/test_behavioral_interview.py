@@ -48,7 +48,13 @@ from interview_core.memory_guard import (
 )
 from interview_core.planning import PreparationWorkflow
 from interview_core.sources import has_protected_attribute_question
-from interview_core.stories import _ASK, check_stories, own_story, story_coverage
+from interview_core.stories import (
+    _ASK,
+    _StoryTurn,
+    check_stories,
+    own_story,
+    story_coverage,
+)
 from interview_core.story_planning import story_questions
 from interview_core.story_topics import STORY_TOPICS, TOPIC_BY_ID
 from interview_core.turn_loop import TurnLoop
@@ -222,6 +228,15 @@ def test_the_missing_parts_are_asked_for_own_action_first_and_each_once():
     decision, _, _ = answer(state, "Cuối cùng kịp nộp ạ.", story(situation="Hồi làm đồ án", result="kịp nộp"))
     assert decision.action == "next_section" and state.current_question.question_id == "STORY-3"
     assert state.asked_story_parts == [] and state.story_parts["STORY-2"].told == ["situation", "result"]
+
+
+@pytest.mark.parametrize(("action", "own"), [
+    ("Bọn em đã cùng nhau phân tích rủi ro", False), ("We analyzed the risks and built a plan", False),
+    ("cả nhóm chia lại việc với nhau", False), ("our team migrated the database", False),
+    ("em họp nhóm rồi chia lại việc", True), ("rồi gọi cho khách, xin lùi hạn", True),
+    ("I asked the team what was wrong", True), ("When we were late, I rewrote the parser", True)])
+def test_what_the_group_did_is_not_the_candidates_own_action(action, own):
+    assert _StoryTurn.model_validate(story(action=action)).told([f"{action}."]) == (["action"] if own else [])
 
 
 def test_somebody_who_speaks_in_general_is_asked_for_one_occasion_first():
