@@ -254,7 +254,7 @@ def test_graders_receive_the_code_behind_the_question():
     seen = []
 
     class Grader:
-        async def grade(self, ctx, request):
+        async def grade(self, ctx, request, on_scores=None):
             seen.append(request)
             raise CoreError("STOP_HERE")
 

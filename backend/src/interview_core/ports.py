@@ -1,3 +1,4 @@
+from collections.abc import Callable
 from contextlib import AbstractAsyncContextManager
 from typing import TYPE_CHECKING, Protocol, TypeVar
 
@@ -73,7 +74,9 @@ class KnowledgePort(Protocol):
 
 
 class GradingPort(Protocol):
-    async def grade(self, ctx: CallContext, request: GradeRequest) -> GradingOutcome: ...
+    # on_scores: called with the scores as soon as they are final, before the summary about them is written.
+    async def grade(self, ctx: CallContext, request: GradeRequest,
+                    on_scores: Callable[[GradingOutcome], None] | None = None) -> GradingOutcome: ...
 
 
 class MemoryPort(Protocol):
