@@ -228,6 +228,7 @@ async def check_stories(state, questions, settings, dependencies) -> list[PartCo
                                                dependencies)
             except Exception as exc:
                 record_error('check_stories', exc)
+                state.story_parts.pop(question.question_id, None)  # Read before the last answer: it would deny what was told since.
                 return None
             known = state.story_parts[question.question_id] = StoryParts(answers=len(answers), told=reading.told(answers))
         return story_coverage(question.question_id, known.told, language)

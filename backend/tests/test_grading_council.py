@@ -18,7 +18,7 @@ from council_fakes import (
 )
 
 from interview_app.adapters.grading import GradingCouncil
-from interview_app.adapters.grading.council import DEFAULT_PANEL, RUBRIC_LEVELS
+from interview_app.adapters.grading.council import DEFAULT_PANEL, MODERATOR_SECONDS, RUBRIC_LEVELS
 from interview_app.main import build_grader, parse_agent_models
 from interview_core.assessment import (
     AssessmentService,
@@ -338,6 +338,17 @@ def test_bad_feedback_of_a_grader_does_not_cost_a_second_grading():
     # Without the moderator too, what the graders noted down is said instead.
     assert set(feedback) == {"strength", "improvement"}
     assert not {"This answer explains the idea well.", "improvement for DATABASE"} & set(feedback.values())
+
+
+def test_the_report_does_not_wait_long_for_the_moderator():
+    class Moderator(ScriptedModerator):
+        async def structured(self, messages, schema, budget):
+            self.timeout = budget.timeout
+            return await super().structured(messages, schema, budget)
+
+    moderator = Moderator()
+    _report_with(moderator)
+    assert moderator.timeout <= MODERATOR_SECONDS
 
 
 def test_only_the_bad_part_of_the_moderator_feedback_is_replaced():
