@@ -388,6 +388,43 @@ def test_pages_are_cut_by_section_and_code_comments_are_not_headings():
     assert list(page_passages(html, "a.html")) == [("Locks", "z" * 90)]
 
 
+def test_pages_of_other_projects_read_like_documentation():
+    filler = "x" * 90
+    spring = f"[[tx]]\n= Transactions\n:page: 1\n\nSee xref:data/tx.adoc[the guide]. {filler}\n\n[source,java]\n----\n# {filler}\n}}\n----\n\n== Rollback\n{filler}"
+    (title, body), (part, _) = page_passages(spring, "a.adoc")
+    assert (title, part) == ("Transactions", "Transactions › Rollback") and body.startswith("See the guide. x") and "[[" not in body
+    kubernetes = f'---\ntitle: Pods\n---\n<!-- overview -->\nA {{{{< glossary_tooltip text="Pod" term_id="pod" >}}}} runs. {filler}'
+    assert list(page_passages(kubernetes, "a.md")) == [("Pods", f"A Pod runs. {filler}")]
+    assert [title for title, _ in page_passages(f"Sets a timeout. {filler}", "commands/ft.search.md")] == ["ft.search"]
+
+
+def test_go_is_documented_in_its_source():
+    source = '''// Copyright notice.
+
+// Package sql provides a generic interface around SQL (or SQL-like) databases, for use with a driver.
+package sql
+
+// SetMaxIdleConns sets the maximum number of connections in the idle
+// connection pool.
+func (db *DB) SetMaxIdleConns(n int) {
+\tpanic("body")
+}
+
+// Stats are the numbers of a pool.
+type Stats struct {
+\t// Idle is the number of idle connections.
+\tIdle int
+}
+
+// helper is not for users of the package.
+func helper() {}
+'''
+    passages = dict(page_passages(source, "src/database/sql/sql.go"))
+    assert list(passages) == [f"Go package database/sql › {name}" for name in ("sql", "DB.SetMaxIdleConns", "Stats")]
+    assert "idle\nconnection pool." in passages["Go package database/sql › DB.SetMaxIdleConns"]
+    assert "Idle is the number" in passages["Go package database/sql › Stats"] and "panic" not in str(passages)
+
+
 def test_pages_of_a_site_that_offers_them_in_one_file():
     site = "https://docs.langchain.com/"
     pages = "".join(f"# {title}\nSource: {site}{path}\n\n{title} text\n\n\n" for title, path in (
@@ -410,8 +447,17 @@ def test_pages_of_a_site_that_offers_them_in_one_file():
     ("transformers", "docs/source/en/model_doc/bert.md", None),
     ("transformers", "docs/source/ko/generation_strategies.md", None),
     ("transformers", "docs/source/en/contributing.md", None),
+    ("go", "doc/go_mem.html", "https://go.dev/ref/mem"),
+    ("go", "src/database/sql/sql.go", "https://pkg.go.dev/database/sql"),
+    ("go", "src/database/sql/sql_test.go", None),
+    ("go", "src/cmd/go/main.go", None),
+    ("kubernetes", "content/en/docs/concepts/workloads/pods/_index.md", "https://kubernetes.io/docs/concepts/workloads/pods/"),
+    ("kubernetes", "content/vi/docs/concepts/workloads/pods/_index.md", None),
+    ("opentofu-terraform", "website/docs/language/state/index.mdx", "https://opentofu.org/docs/language/state/"),
+    ("django", "docs/ref/settings.txt", "https://docs.djangoproject.com/en/stable/ref/settings/"),
+    ("django", "docs/releases/5.0.txt", None),
 ])
-def test_addresses_of_ai_documentation(source, path, url):
+def test_addresses_of_documentation(source, path, url):
     assert SOURCES[source].page_url(path) == url
 
 
