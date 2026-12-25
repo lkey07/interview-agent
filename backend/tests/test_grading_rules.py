@@ -178,12 +178,6 @@ def _draft():
         ],
         "competencies": [{"competency_id": "know", "insufficient_evidence": False, "score": 5,
                           "rationale": "Hiểu LoRA khá tốt.", "evidence": [], "confidence": 0.8}],
-        "feedback": [
-            {"competency_id": "know", "kind": "improvement", "text": "Cần tìm hiểu FlashAttention.",
-             "evidence": [{"turn_id": "t2", "quote": "không biết"}]},
-            {"competency_id": "know", "kind": "improvement", "text": "Bản trùng lặp.",
-             "evidence": [{"turn_id": "t2", "quote": "không biết"}]},
-        ],
     })
 
 
@@ -199,7 +193,6 @@ def test_rubric_rules_are_applied_instead_of_sent_back():
     assert (q2.accuracy, q2.completeness, q2.explanation) == (1, 1, 1)
     competency = draft.competencies[0]
     assert competency.score == 3 and competency.evidence      # don't-know cap, evidence borrowed
-    assert len(draft.feedback) == 1                           # duplicate dropped
     assert run._validate_grader(draft, ctx) == []
 
 
@@ -224,8 +217,6 @@ def _ops_draft(completeness, key_points, comment="Names tools only.", language_t
                        "evidence": evidence}],
         "competencies": [{"competency_id": "ops", "insufficient_evidence": False, "score": 2,
                           "rationale": text, "evidence": evidence, "confidence": 0.8}],
-        "feedback": [{"competency_id": "ops", "kind": kind, "text": text, "evidence": evidence}
-                     for kind in ("strength", "improvement")],
     })
 
 
@@ -277,8 +268,7 @@ def _repaired(coverage, language="en"):
                        "key_points": [{"point": "index", "coverage": "covered", "quote": "add an index"},
                                       {"point": "columns", "coverage": "covered", "quote": "stop selecting columns"}]}],
         "competencies": [{"competency_id": "ops", "insufficient_evidence": False, "score": 5, "rationale": "Good.",
-                          "evidence": evidence, "confidence": 0.8}],
-        "feedback": []})
+                          "evidence": evidence, "confidence": 0.8}]})
     run = _council_run()
     run._part_coverage = {item.question_id: item for item in coverage}
     run._repair_grader_draft(draft, {**_grader_ctx(language), "proven_errors": {},

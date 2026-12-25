@@ -102,7 +102,6 @@ class ScriptedGrader:
     errors: competency_id -> factual errors the grader reports for each of its questions.
     accuracy: competency_id -> accuracy to report (defaults to the holistic score).
     long_quotes: also cite a longer and a shorter overlapping quote of the same answer.
-    omit_strength_at_1: write no strength for a competency it scores 1 (nothing to praise).
     dont_know_fix_after: after this many GraderDraft calls, apply the "I don't know" rule to
         questions marked candidate_could_not_answer (all dimensions 1, competency scored and
         capped at 3). Until then, or when None, the grader ignores the flag like the live run.
@@ -110,12 +109,9 @@ class ScriptedGrader:
 
     def __init__(self, scores, *, justify=None, invalid_times=0, fail=None, delay=0.0,
                  errors=None, accuracy=None, long_quotes=False,
-                 dont_know_fix_after=None, omit_strength_at_1=False, omit_improvement=False,
-                 wrong_turn_ids=False):
+                 dont_know_fix_after=None, wrong_turn_ids=False):
         self.dont_know_fix_after = dont_know_fix_after
-        self.omit_improvement = omit_improvement
         self.wrong_turn_ids = wrong_turn_ids
-        self.omit_strength_at_1 = omit_strength_at_1
         self.errors = errors or {}
         self.accuracy = accuracy or {}
         self.long_quotes = long_quotes
@@ -164,7 +160,7 @@ class ScriptedGrader:
             def shift(evidence):
                 for e in evidence:
                     e["turn_id"] = turn_ids[(turn_ids.index(e["turn_id"]) + 1) % len(turn_ids)]
-            for part in ("questions", "competencies", "feedback"):
+            for part in ("questions", "competencies"):
                 for entry in draft[part]:
                     shift(entry["evidence"])
         return draft
@@ -173,7 +169,7 @@ class ScriptedGrader:
         by_competency = {}
         for item in payload["question_answers"]:
             by_competency.setdefault(item["competency_id"], []).append(item)
-        questions, competencies, feedback = [], [], []
+        questions, competencies = [], []
         for cid, items in by_competency.items():
             score = self.scores.get(cid, 3)
             dim = max(1, score)
@@ -200,15 +196,7 @@ class ScriptedGrader:
                                      "signals_found": ["s1"] if score >= 3 else [],
                                      "signals_missing": [] if score >= 4 else ["s2"],
                                      "errors_found": list(errors), "confidence": 0.8})
-            only_unknown = obey_dont_know and unknown and len(unknown) == len(items)
-            no_praise = only_unknown or (self.omit_strength_at_1 and score == 1)
-            kinds = ("improvement",) if no_praise else ("strength", "improvement")
-            if self.omit_improvement:
-                kinds = tuple(k for k in kinds if k != "improvement")
-            for kind in kinds:
-                feedback.append({"competency_id": cid, "kind": kind, "text": f"{kind} for {cid}",
-                                     "evidence": self._evidence(items[0])})
-        return {"questions": questions, "competencies": competencies, "feedback": feedback}
+        return {"questions": questions, "competencies": competencies}
 
     def _justify(self, payload):
         answers = {item["competency_id"]: item for item in payload["question_answers"]}
@@ -237,17 +225,16 @@ class ScriptedModerator:
         answers = {}
         for item in payload["question_answers"]:
             answers.setdefault(item["competency_id"], item)
-        notes, feedback = [], []
+        feedback = []
         for result in payload["council_results"]:
             cid = result["competency_id"]
-            notes.append({"competency_id": cid, "moderator_note": f"final {result['final_score']}"})
             answer = answers[cid]["answers"][0]
             no_strength = (cid in payload.get("competencies_without_strength", [])
                            or (self.omit_strength_at_1 and result["final_score"] == 1))
             for kind in ("improvement",) if no_strength else ("strength", "improvement"):
                 feedback.append({"competency_id": cid, "kind": kind, "text": f"moderated {kind} {cid}",
                                      "evidence": [{"turn_id": answer["turn_id"], "quote": _quote(answer["text"])}]})
-        return ModeratorDraft.model_validate({"competencies": notes, "feedback": feedback})
+        return ModeratorDraft.model_validate({"feedback": feedback})
 
 
 UNAVAILABLE = CoreError("MODEL_UNAVAILABLE", status=503, retryable=True)

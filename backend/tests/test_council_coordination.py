@@ -210,9 +210,9 @@ def test_only_topics_with_an_answer_about_them_get_a_score():
         assert seen == {"q-db-1", "q-db-2", "q-vcs-1"}
 
 
-def test_without_the_moderator_the_notes_of_the_graders_are_used():
-    report = grade(("q-db-1",), panel({"DATABASE": 4}), ScriptedModerator(fail=UNAVAILABLE))
-    assert scores_of(report)["DATABASE"].score == 4 and council_of(report)["DATABASE"].moderator_note
+def test_without_the_moderator_what_the_graders_noted_is_used():
+    report = grade(("q-db-1",), panel({"DATABASE": 3}), ScriptedModerator(fail=UNAVAILABLE))
+    assert scores_of(report)["DATABASE"].score == 3
     assert {f.kind for f in report.feedback} == {"strength", "improvement"}
     assert any(e.kind == "error" and e.sender == "moderator" for e in report.council.trace)
 
@@ -257,12 +257,13 @@ DONT_KNOW = {"q-db-1": GOOD_ANSWERS["q-db-1"], "q-db-2": "I don't know.", "q-api
 def test_dont_know_is_graded_and_not_skipped():
     """A topic used to keep 5 from its one good answer; the graders are asked again until they obey."""
     graders = panel({"DATABASE": 5, "BACKEND_API": 0}, dont_know_fix_after=1)
-    report = grade(DONT_KNOW, graders)
+    moderator = ScriptedModerator()
+    report = grade(DONT_KNOW, graders, moderator)
     assert_independent(report, graders)
     payload = graders[TECH].calls[0][1]
     assert {item["question_id"] for item in payload["question_answers"]
             if item.get("candidate_could_not_answer")} == {"q-db-2", "q-api-1"}
-    assert payload["competencies_without_strength"] == ["BACKEND_API"]
+    assert moderator.calls[0]["competencies_without_strength"] == ["BACKEND_API"]
     assert all((g.status, g.corrections) == ("ok", 1) for g in report.council.graders)
     assert any(e.kind == "grade_result" and e.status == "error" and "do not know" in (e.detail or "")
                for e in report.council.trace)
@@ -292,7 +293,7 @@ WRONG = {"q-db-1": "Index là bảng sao lưu dữ liệu để khôi phục khi
 
 def test_nobody_has_to_invent_a_strength_for_a_wrong_answer():
     report = grade({**WRONG, "q-api-1": GOOD_ANSWERS["q-api-1"]},
-                   panel({"DATABASE": 1, "BACKEND_API": 4}, omit_strength_at_1=True),
+                   panel({"DATABASE": 1, "BACKEND_API": 4}),
                    ScriptedModerator(omit_strength_at_1=True))
     assert all((g.status, g.corrections) == ("ok", 0) for g in report.council.graders)
     assert scores_of(report)["DATABASE"].score == 1
@@ -301,11 +302,8 @@ def test_nobody_has_to_invent_a_strength_for_a_wrong_answer():
     assert all(f.text.startswith("moderated") for f in report.feedback)
 
 
-def test_a_strength_may_come_from_another_grader():
-    # The moderator is away; the topic scores 2, but the grader closest to it gave 1 and praised nothing.
-    report = grade(WRONG, {TECH: ScriptedGrader({"DATABASE": 1}, omit_strength_at_1=True),
-                           BEHAV: ScriptedGrader({"DATABASE": 2}), CRITIC: ScriptedGrader({"DATABASE": 2})},
-                   ScriptedModerator(fail=UNAVAILABLE))
+def test_a_weak_answer_keeps_what_was_right_without_the_moderator():
+    report = grade(WRONG, panel({"DATABASE": 2}), ScriptedModerator(fail=UNAVAILABLE))
     assert scores_of(report)["DATABASE"].score == 2
     assert {f.kind for f in report.feedback} == {"strength", "improvement"}
 
@@ -358,7 +356,7 @@ def test_corrections_leave_requests_for_the_moderator():
 
 
 def test_what_is_missing_stands_in_for_an_improvement_nobody_wrote():
-    report = grade(("q-db-1", "q-api-1"), panel({"DATABASE": 3, "BACKEND_API": 4}, omit_improvement=True),
+    report = grade(("q-db-1", "q-api-1"), panel({"DATABASE": 3, "BACKEND_API": 4}),
                    ScriptedModerator(fail=UNAVAILABLE))
     improvements = {f.competency_id: f for f in report.feedback if f.kind == "improvement"}
     # BACKEND_API misses nothing, so nothing is said instead of praise.

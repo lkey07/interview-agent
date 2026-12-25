@@ -742,7 +742,12 @@ class CouncilCompetency(Contract):
     method: Literal['median', 'insufficient_evidence', 'no_valid_grader']
     needs_human_review: bool = False
     review_reasons: list[str] = Field(default_factory=list)
-    moderator_note: str = ''
+
+    @model_validator(mode='before')
+    @classmethod
+    def _forget_the_note(cls, data):
+        """Older reports carry a note of the moderator that nobody was shown."""
+        return {k: v for k, v in data.items() if k != 'moderator_note'} if isinstance(data, dict) else data
 
 
 class CouncilAgentUsage(Contract):

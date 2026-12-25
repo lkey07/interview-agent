@@ -313,35 +313,8 @@ def _moderator(change):
 
 
 def _no_strength(draft):
-    draft["feedback"] = [f for f in draft["feedback"] if f["kind"] != "strength"]
     for item in draft["competencies"]:
         item["signals_found"] = []
-
-
-def test_notes_in_another_language_do_not_cost_the_feedback():
-    def english(draft):
-        for note in draft.competencies:
-            note.moderator_note = "The graders agreed that this topic was answered well."
-
-    report, feedback = _report_with(_moderator(english), change=_no_strength)
-    assert set(feedback.values()) == {"Nhận xét của người tổng hợp"} and len(feedback) == 2
-    assert report.council.competencies[0].moderator_note.startswith("Điểm các grader")
-
-
-def test_bad_feedback_of_a_grader_does_not_cost_a_second_grading():
-    """21 of 29 gradings that were sent back had nothing wrong but this fallback; each took 4 to 46 seconds more."""
-    def spoil(draft):
-        strength, improvement = draft["feedback"]
-        strength["text"] = "This answer explains the idea well."  # The interview is in Vietnamese.
-        improvement["evidence"][0]["quote"] = "Nobody ever said this"
-
-    report, feedback = _report_with(ScriptedModerator(fail=UNAVAILABLE), change=spoil)
-    assert all((g.status, g.corrections) == ("ok", 0) for g in report.council.graders)
-    results = [e for e in report.council.trace if e.kind == "grade_result"]
-    assert all(e.status == "ok" and "tiếng Việt có dấu" in e.detail and "verbatim" in e.detail for e in results)
-    # Without the moderator too, what the graders noted down is said instead.
-    assert set(feedback) == {"strength", "improvement"}
-    assert not {"This answer explains the idea well.", "improvement for DATABASE"} & set(feedback.values())
 
 
 def test_the_report_does_not_wait_long_for_the_moderator():
@@ -360,13 +333,13 @@ def test_only_the_bad_part_of_the_moderator_feedback_is_replaced():
         next(f for f in draft.feedback if f.kind == "strength").evidence[0].quote = "Nobody ever said this"
 
     _, feedback = _report_with(_moderator(fabricate))
-    assert feedback == {"strength": "strength for DATABASE", "improvement": "Nhận xét của người tổng hợp"}
+    assert feedback == {"strength": "Đã nêu được: s1", "improvement": "Nhận xét của người tổng hợp"}
 
 
 def test_report_survives_when_nobody_wrote_a_strength():
     # What the graders ticked off as covered is said instead.
     _, feedback = _report_with(ScriptedModerator(fail=UNAVAILABLE), change=_no_strength)
-    assert feedback == {"strength": "Đã nêu được: point 1; point 2", "improvement": "improvement for DATABASE"}
+    assert feedback == {"strength": "Đã nêu được: point 1; point 2", "improvement": "Cần bổ sung: s2"}
     # Without even that, the score still stands and the strength is left out.
     def nothing_covered(draft):
         _no_strength(draft)
@@ -379,9 +352,9 @@ def test_report_survives_when_nobody_wrote_a_strength():
 
 def test_praise_for_an_admission_is_left_out_instead_of_losing_the_report():
     def praise(draft):
-        draft["feedback"].append({**draft["feedback"][0], "kind": "strength"})
+        draft.feedback.append(draft.feedback[0].model_copy(update={"kind": "strength"}))
 
-    report, feedback = _report_with(ScriptedModerator(fail=UNAVAILABLE), answer="Em không biết ạ", change=praise)
+    report, feedback = _report_with(_moderator(praise), answer="Em không biết ạ")
     assert _database_score(report) == 1 and set(feedback) == {"improvement"}
 
 
@@ -393,12 +366,11 @@ def test_praise_for_an_admission_is_left_out_instead_of_losing_the_report():
     (3, {"errors_found": ["Khoá chính không cho phép NULL"]}, "Cần sửa: Khoá chính không cho phép NULL"),
 ])
 def test_what_to_improve_is_never_praise(score, found, text):
-    def no_improvement(draft):
-        draft["feedback"] = [f for f in draft["feedback"] if f["kind"] != "improvement"]
+    def noted(draft):
         for item in draft["competencies"]:
             item.update({"signals_missing": [], "rationale": "rationale for DATABASE", **found})
 
-    report, feedback = _report_with(ScriptedModerator(fail=UNAVAILABLE), change=no_improvement, score=score)
+    report, feedback = _report_with(ScriptedModerator(fail=UNAVAILABLE), change=noted, score=score)
     assert _database_score(report) == score and feedback.get("improvement") == text
     assert (report.conclusion.improvement and report.conclusion.improvement.text) == text
 
@@ -411,11 +383,18 @@ def test_praise_written_as_an_improvement_is_left_out_at_full_marks():
         assert report.conclusion.improvement is None
 
 
+def test_a_report_with_a_note_of_the_moderator_still_opens():
+    """Nobody was shown these notes, so they are no longer written."""
+    report, _ = _report_with()
+    saved = report.model_dump(mode="json")
+    saved["council"]["competencies"][0]["moderator_note"] = "Các giám khảo đồng thuận."
+    assert type(report).model_validate(saved) == report
+
+
 def test_a_single_grader_is_not_reported_as_a_disagreement():
     report, _ = _report_with(ScriptedModerator(fail=UNAVAILABLE), away=(BEHAV, CRITIC))
     item = report.council.competencies[0]
     assert item.review_reasons == ["too_few_valid_graders"]
-    assert "quá ít grader" in item.moderator_note and "lệch" not in item.moderator_note
 
 
 class _Feedback:

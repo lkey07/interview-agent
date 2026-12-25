@@ -5,8 +5,9 @@
 ## Ba grader và một moderator
 
 - Hai grader (hành vi, phản biện) chấm độc lập trước. Grader kỹ thuật chỉ chấm năng lực mà hai người lệch điểm, hoặc thay người bị lỗi.
-- Năng lực lệch từ 2 điểm trở lên có một vòng giải trình kèm dẫn chứng. Nếu vẫn lệch thì gắn `needs_human_review`. Điểm cuối là trung vị của các grader hợp lệ, và được đưa cho core (`on_scores`) trước khi moderator viết lời tổng hợp.
-- Grader trả kết quả sai khuôn hoặc trích dẫn bịa được yêu cầu sửa một lần, sau đó bị loại. Riêng mục `feedback` hỏng (sai ngôn ngữ, trích nhầm câu) thì chỉ bỏ mục đó: nó là bản dự phòng cho người tổng hợp, không đáng để chấm lại cả buổi.
+- Năng lực lệch từ 2 điểm trở lên có một vòng giải trình kèm dẫn chứng. Nếu vẫn lệch thì gắn `needs_human_review`. Điểm cuối là trung vị của các grader hợp lệ, và được đưa cho core (`on_scores`) trước khi moderator viết nhận xét.
+- Grader trả kết quả sai khuôn hoặc trích dẫn bịa được yêu cầu sửa một lần, sau đó bị loại.
+- Grader chỉ chấm; nhận xét cho ứng viên do moderator viết sau khi có điểm. Mục nào của moderator hỏng (sai ngôn ngữ, trích nhầm câu) hoặc thiếu thì thay bằng các ý mà grader ghi là đã có và còn thiếu.
 - `COUNCIL_AGENT_MODELS` cho từng agent một model riêng, ví dụ `grader_critic=gemini-2.5-flash`.
 
 ## Luật do chương trình áp, không để model quyết
