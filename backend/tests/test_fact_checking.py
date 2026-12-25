@@ -33,7 +33,7 @@ from interview_core.contracts import (
     SourceVersion,
 )
 from interview_core.errors import CoreError
-from interview_core.fact_checking import check_facts
+from interview_core.fact_checking import _Check, check_facts
 from interview_core.investigation import CodeRepository
 from interview_core.llm import Budget
 
@@ -143,10 +143,19 @@ def test_picked_statements_come_with_the_passages_found_for_them():
     assert docs.searches == [("index write overhead", "postgresql"), ("maintain index on insert", "postgresql")]
     [picked] = json.loads(model.seen[1].content)["untrusted_data"]["statements"]
     assert picked["statement"] == WRONG and [p["evidence_id"] for p in picked["passages"]] == ["e1"]  # Found twice, shown once.
-    # A name that is not indexed does not hide everything else.
+
+
+def test_nothing_is_asked_about_statements_that_no_documentation_covers():
     docs = Docs()
-    run(report(check()), reference=docs, statements=[statement(documentation=["oracle"])])
-    assert docs.searches[0] == ("index write overhead", None)
+    facts, model = run(reference=docs, statements=[statement(documentation=["oracle"]), statement(documentation=[])])
+    assert (facts, docs.searches, model.seen) == ([], [], [])
+
+
+def test_evidence_is_asked_for_by_the_form_itself():
+    assert "evidence" in _Check.model_json_schema()["required"]
+    without = {key: value for key, value in check().items() if key != "evidence"}
+    [fact], model = run(report(without), report(check()), reference=Docs(), statements=[statement()])
+    assert "Quote the evidence" in str(model.seen) and fact.claim == WRONG
 
 
 def test_passages_are_quoted_as_they_read():

@@ -13,7 +13,7 @@ from typing import Any, Literal
 from urllib.parse import quote as url_quote
 
 from langchain_core.messages import HumanMessage
-from pydantic import BaseModel, Field, field_validator
+from pydantic import BaseModel, Field, field_validator, model_validator
 
 from .agent_loop import InvalidToolUse, declare_tool, run_agent
 from .answers import answers_question, is_dont_know_turn, is_skip_turn
@@ -85,7 +85,14 @@ class _Check(BaseModel):
         'unsettled: the evidence neither confirms nor contradicts the statement. It is then not reported.'))
     explanation: str = Field(min_length=1, max_length=500, description=(
         'One or two sentences in the interview language: what the evidence shows about this statement.'))
-    evidence: list[_Evidence] = Field(default_factory=list, max_length=2, description='Required unless unsettled.')
+    evidence: list[_Evidence] = Field(max_length=2, description=(
+        'What confirms or contradicts the statement. Empty only when the verdict is unsettled.'))
+
+    @model_validator(mode='before')
+    @classmethod
+    def without_evidence(cls, data):
+        # Light models leave out what the schema calls optional, so it does not; one check without it is refused alone.
+        return {'evidence': [], **data} if isinstance(data, dict) else data
 
 
 class _Review(BaseModel):
@@ -167,19 +174,21 @@ class FactChecker:
 
     async def look_up(self, statements: list[_Statement]) -> list[dict]:
         """What the documentation has on every statement, searched for one statement at a time."""
-        real = [item for item in statements if any(
+        def covering(item: _Statement) -> list[str]:
+            return [name for name in item.documentation if name in self.doc_sources]
+
+        # Nothing here settles a statement that no documentation covers: a search everywhere finds passages with the
+        # same words about something else, and all conclusions from those were dropped in the end.
+        self.open = [item for item in statements if (covering(item) or item.question_id in self.about_code) and any(
             locate_quote(item.statement, turn.text) for turn in self.answers.get(item.question_id, []))]
-        self.open = real
 
         async def passages(item: _Statement) -> dict:
-            # Without a source, "test set" finds the documentation of a test framework.
-            sources = [name for name in item.documentation if name in self.doc_sources] or [None]
             found = await asyncio.gather(*(self.d.reference.search(self.ctx, keywords[:200], source, PASSAGES_PER_SEARCH)
-                                           for source in sources for keywords in item.searches))
+                                           for source in covering(item) for keywords in item.searches))
             unique = {(passage.url, passage.text): passage for group in found for passage in group}
-            return {'question_id': item.question_id, 'statement': item.statement,
+            return {'question_id': item.question_id, 'statement': item.statement, 'searched_for': item.fact,
                     'passages': self._shown(unique.values())}
-        return await asyncio.gather(*(passages(item) for item in real))
+        return await asyncio.gather(*(passages(item) for item in self.open))
 
     def _report(self, checks: list[_Check]) -> tuple[dict, bool]:
         rejected = []
@@ -321,9 +330,12 @@ async def check_facts(state, questions, ctx, settings, dependencies) -> list[Fac
                     dependencies.model, 'fact_statements', {**brief, **({'doubted': doubted} if doubted else {})},
                     _Statements, settings, budget, Redactor(dependencies.privacy))
                 brief['statements'] = await checker.look_up(chosen.statements)
+                if chosen.statements and not checker.open:
+                    return []
             messages = prompt('fact_checker', brief)
             messages.append(HumanMessage(content=(
-                f'Start now with report_fact_checks: one verdict for each of the {len(checker.open)} statements.'
+                f'Start now with report_fact_checks: one verdict for each of the {len(checker.open)} statements, with the '
+                'quote that settles it.'
                 if checker.open else
                 f'Start now: choose the statements to check in each of the {len(asked)} answers and call tools for all '
                 'of them in this one response.')
