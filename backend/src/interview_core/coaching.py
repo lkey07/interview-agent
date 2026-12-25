@@ -84,6 +84,11 @@ _INSTRUCTION = re.compile(
     r'|explains?|states?|identif(?:y|ies)|understands?|knows?|describes?|mentions?|names?|distinguish(?:es)?|recogni[sz]es?|'
     r'compares?|gives?|shows?|proposes?)\b', re.IGNORECASE)
 _THAT = re.compile(r'\s+(?:that|rằng)\s+(?=\S)', re.IGNORECASE)
+# "Nêu rõ PATCH là phương thức ..." is the fact as well, unlike "Nêu rõ cơ chế của PATCH".
+_SAID = re.compile(
+    r'\s*(?:nêu|giải thích|chỉ ra|trình bày|xác định)(?: được| rõ| đúng| ra)*\s+'
+    r'(?!(?:cơ chế|cách|vì sao|tại sao|lý do|sự|vai trò|ảnh hưởng|nguyên nhân|khái niệm|các|những|\S+ nào)\b)'
+    r'(?=\S.*\s(?:là|không|phải|dẫn đến|giúp|làm|sẽ|cần|do)\s)', re.IGNORECASE)
 # "Why is X a problem?" already says that X is one. Light models write such questions again and again and their own review
 # misses them, so the common wordings are caught by rule.
 _TELLS = re.compile(
@@ -205,7 +210,8 @@ class _Queued(BaseModel):
 
 class _Finish(BaseModel):
     summary: str = Field(min_length=20, max_length=900, description=(
-        'To the candidate: where they stand, what they work on now and why, what changed since last time.'))
+        'To the candidate, in three to five sentences: where they stand, what they work on now and why, what changed '
+        'since last time.'))
     queue: list[_Queued] = Field(default_factory=list, max_length=6, description='Weak competencies for later, in order.')
     next_interview_in_days: int = Field(ge=1, le=21)
 
@@ -405,6 +411,7 @@ class Coach:
             + ' '.join(text for _, text in problems), [code for code, _ in problems])
 
     async def _save(self, args: dict, draft: str) -> dict:
+        args, unfit = _fitting_exercises(args)
         try:
             item = _WeakPoint.model_validate(args)
         except ValidationError as exc:
@@ -444,7 +451,7 @@ class Coach:
             None if good else ('no_exercise', 'An explain exercise is fine too.')) if problem]
         if problems:
             raise self._reject(draft, whole.model_dump(), [
-                *((code, f'Exercise {n}: {text}') for n, (code, text) in rejected.items()), *problems, *self._tells(whole)])
+                *unfit, *((code, f'Exercise {n}: {text}') for n, (code, text) in rejected.items()), *problems, *self._tells(whole)])
         wording = await self._review(item)  # A model call, so it comes last.
         focus = CoachFocus(
             focus_id=known.focus_id if (known := before or again) else f'focus-{uuid4().hex[:8]}',
@@ -460,7 +467,7 @@ class Coach:
             raise self._reject(draft, item.model_dump(), wording)
         self.drafts.pop(item.focus_id if old else item.competency_id, None)
         self.saved[focus.focus_id], self.unsaved = focus, None
-        return {'saved': True, 'focus_id': focus.focus_id, 'exercises_left_out': [text for _, text in rejected.values()],
+        return {'saved': True, 'focus_id': focus.focus_id, 'exercises_left_out': [text for _, text in (*unfit, *rejected.values())],
                 'still_to_save': sorted(self.open.keys() - self.saved.keys()), 'write_in': self.write_in}
 
     def _text_problems(self, item: _WeakPoint, old: CoachFocus | None, past: list[str]) -> Iterator[tuple[str, str] | None]:
@@ -663,6 +670,20 @@ def _with_code(args: dict) -> dict:
         for name, value in exercise.items()} for exercise in exercises]}
 
 
+def _fitting_exercises(args: dict) -> tuple[dict, list[tuple[str, str]]]:
+    """Without the exercises that miss a part, when another one is complete, and what was wrong with them. In 9 runs a
+    second exercise without its task was sent back 28 times."""
+    good, unfit = [], []
+    for number, exercise in enumerate(args.get('exercises') or [], 1):
+        try:
+            _Exercise.model_validate(exercise)
+            good.append(exercise)
+        except ValidationError as exc:
+            unfit.append(('unfit_exercise', f'Exercise {number} was left out: ' + '; '.join(
+                f'{_place(error["loc"])}: {error["msg"]}' for error in exc.errors(include_url=False, include_input=False)) + '.'))
+    return ({**args, 'exercises': good}, unfit) if good else (args, [])
+
+
 def _place(loc: tuple) -> str:
     """('exercises', 0, 'task') -> 'exercise 1, task': the numbers that corrections use."""
     if loc[:1] == ('exercises',) and len(loc) > 1:
@@ -678,9 +699,10 @@ def _not_a_fact(points: list[str]) -> str:
 def _as_fact(point: str) -> str:
     """ "Explains that writes get slower" -> "Writes get slower"."""
     verb = _INSTRUCTION.match(point)
-    if not verb or not (that := _THAT.match(point, verb.end())):
+    said = verb and (_THAT.match(point, verb.end()) or _SAID.match(point))
+    if not said:
         return point
-    fact = point[that.end():]
+    fact = point[said.end():]
     return fact[0].upper() + fact[1:]
 
 

@@ -313,6 +313,13 @@ def test_a_weak_point_that_does_not_fit_the_form_is_kept_too():
     assert "tests" not in model.tool_output and plan.active[0].reason == focus()["reason"]
 
 
+def test_an_exercise_without_its_task_is_left_out_when_another_is_complete():
+    unfit = {name: value for name, value in CODE.items() if name != "task"}
+    plan, model = coach([interview()], saved(focus(exercises=[EXPLAIN, unfit])))
+    assert [e.task for e in plan.active[0].exercises] == [EXPLAIN["task"]]
+    assert "Exercise 2 was left out: task: Field required" in model.tool_output and "Not saved" not in model.tool_output
+
+
 def test_the_name_of_an_approach_is_left_out_and_every_place_is_named():
     texts = {"weak_point": "Tin rằng index làm nhanh cả thao tác ghi (contrast)", "reason": "The candidate said it in their answer."}
     plan, model = coach([interview()], saved(focus(**texts)), corrected(reason=focus()["reason"]))
@@ -324,7 +331,11 @@ def test_a_point_is_turned_into_the_fact_where_that_is_certain():
     points = ["Explains that writes get slower with every index", "Nêu rõ rằng mỗi index đều phải cập nhật"]
     plan, model = coach([interview()], saved(focus(recheck_points=points)))
     assert plan.active[0].recheck_points == ["Writes get slower with every index", "Mỗi index đều phải cập nhật"]
-    vague = ["Hiểu cơ chế của index", "Giải thích chi phí khi ghi"]
+    points = ["Nêu rõ PATCH là phương thức cập nhật một phần", "Nêu việc thiếu trang trong bộ nhớ dẫn đến đọc đĩa"]
+    plan, _ = coach([interview()], saved(focus(recheck_points=points)))
+    assert plan.active[0].recheck_points == [
+        "PATCH là phương thức cập nhật một phần", "Việc thiếu trang trong bộ nhớ dẫn đến đọc đĩa"]
+    vague = ["Giải thích cơ chế giúp index tìm nhanh", "Giải thích chi phí khi ghi"]
     _, model = coach([interview()], saved(focus(recheck_points=vague)), saved(focus()))
     assert all(point in model.tool_output for point in vague)  # Every one of them, not only the first.
 
