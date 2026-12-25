@@ -420,6 +420,20 @@ def test_points_the_model_answer_does_not_give_are_dropped():
     assert "Not saved" not in model.tool_output
 
 
+def test_a_weak_point_on_a_topic_the_interview_did_not_have_waits():
+    """It had to be saved again and could not be: its competency was refused 17 times in one run."""
+    waiting, other = first_plan(), interview("s2")
+    waiting.focuses[0].competency_id = "SECURITY"
+    plan, model = coach([other], saved(focus()), plan=waiting, weak=("DATABASE", "SECURITY"))
+    assert "error" not in model.tool_output and model.brief["open_weak_points"] == []
+    assert [item.competency_id for item in plan.active] == ["SECURITY", "DATABASE"]
+    assert plan.active[0] == waiting.focuses[0]
+    # Two of them leave no room, so there is nothing to ask a model.
+    waiting.focuses.append(waiting.focuses[0].model_copy(update={"focus_id": "focus-2"}))
+    plan, _ = coach([other], plan=waiting, weak=("DATABASE", "SECURITY"))
+    assert plan.focuses == waiting.focuses and plan.reviewed == ["s1", "s2"]
+
+
 def test_a_draft_with_imperfect_wording_is_better_than_no_plan():
     leading = focus(exercises=[{**EXPLAIN, "task": "Giải thích vì sao nhiều index làm ghi chậm hơn chứ không nhanh hơn."}])
     plan, model = coach([interview()], saved(leading))  # The model never manages to correct it.

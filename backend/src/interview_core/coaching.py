@@ -295,7 +295,9 @@ class Coach:
         self.sandbox = getattr(dependencies, 'coding_sandbox', None)
         self.topics = state.scenario_topics
         self.weak = set(memory.weak_competencies) & set(self.topics)
-        self.open = {focus.focus_id: focus for focus in plan.active}
+        # A weak point on a topic that this interview did not have waits as it is: there is nothing new to go by.
+        self.open = {focus.focus_id: focus for focus in plan.active if focus.competency_id in self.weak}
+        self.room = MAX_ACTIVE - len(plan.active)
         self.read = [state]  # The interviews the agent has seen; its quotes come from these.
         self.passages: dict[str, ReferencePassage] = {}
         self.saved: dict[str, CoachFocus] = {}
@@ -345,7 +347,7 @@ class Coach:
             } for focus in self.open.values()],
             'solved_before': [focus.model_dump(include={'focus_id', 'competency_id', 'weak_point'})
                               for focus in self.plan.focuses if focus.status == 'solved'],
-            'new_weak_points_you_can_add': MAX_ACTIVE - len(self.open),
+            'new_weak_points_you_can_add': self.room,
             # Named last: a mere "language" further up let light models answer in the other one.
             'write_in': self.write_in,
         }
@@ -421,12 +423,12 @@ class Coach:
         old = self.open.get(item.focus_id)
         if item.competency_id not in self.weak or (old and item.competency_id != old.competency_id):
             raise self._reject(draft, args, [(
-                'competency', f'Wrong competency_id for this weak point. Choose from: {", ".join(sorted(self.weak))}.')])
+                'competency', f'Wrong competency_id for this weak point. Choose from: {old.competency_id if old else ", ".join(sorted(self.weak))}.')])
         # Saving a new weak point again corrects it.
         again = next((focus for focus in self.saved.values() if focus.focus_id == item.focus_id or (
             not old and focus.focus_id not in self.open and _repeats(item.weak_point, [focus.weak_point]))), None)
         new = [key for key in self.saved if key not in self.open]
-        if not old and not again and len(new) >= MAX_ACTIVE - len(self.open):
+        if not old and not again and len(new) >= self.room:
             raise InvalidToolUse(f'At most {MAX_ACTIVE} weak points are open at a time. Work on these first: '
                                  f'{", ".join([*self.open, *new])}. Put the competency in the queue.', ['too_many'])
         # A weak point that was solved and is back keeps its history.
@@ -641,7 +643,7 @@ class Coach:
         # A draft whose wording could be better helps more than no plan at all.
         saved = {focus.focus_id: focus for focus in self.drafts.values() if focus.focus_id in self.open} | self.saved
         if not saved:
-            new = list(self.drafts.values())[:MAX_ACTIVE - len(self.open)]
+            new = list(self.drafts.values())[:self.room]
             saved = {focus.focus_id: focus for focus in new}
         if not saved:
             return None
@@ -736,6 +738,8 @@ async def review(plan: CoachPlan, states: list[SessionState], memory: CandidateM
     if not coach.weak:
         plan.queue, plan.next_interview_in_days, plan.summary = [], None, ''
         return plan
+    if not coach.open and not coach.room:
+        return plan  # Only weak points on other topics are open.
     redact = dependencies.privacy.redact_text
     messages = prompt('coach', json.loads(await redact(json.dumps(coach.brief(), ensure_ascii=False))))
     failure = CoreError('COACH_PLAN_INVALID', status=502, retryable=True)
