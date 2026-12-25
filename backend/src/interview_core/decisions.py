@@ -12,7 +12,6 @@ from .errors import CoreError
 from .language import has_vietnamese_diacritics, has_vietnamese_prose
 from .quotes import locate_quote
 from .sessions import elapsed, stop_clock
-from .sources import valid_ref
 
 MAX_CLARIFICATIONS = 2
 
@@ -151,30 +150,25 @@ def validate_decision(decision, state, latest_answer):
     if decision.action not in allowed_actions(state, latest_answer):
         raise CoreError('INVALID_DECISION')
     if decision.action == 'end':
-        decision.source_refs = []
         return decision
     index = next_index(state, decision.action == 'next_section') if decision.action.startswith('next_') else state.question_index
     if not 0 <= index < len(state.questions):
         raise CoreError('INVALID_DECISION')
     q = state.questions[index]
     if decision.action.startswith('next_'):
-        # The next question comes from the already validated scenario, not from
-        # the model's optional citations on this routing decision.
-        decision.source_refs = []
+        # The next question comes from the already validated scenario.
         decision.utterance = q.text
         decision.question_id = q.question_id
         decision.competency_id = q.competency_id
         return decision
     if decision.action == 'clarify':
-        # A clarification restates the current question; it cites nothing and keeps its identity.
+        # A clarification restates the current question and keeps its identity.
         decision.question_id, decision.competency_id = q.question_id, q.competency_id
-        decision.referenced_answer_span, decision.source_refs = None, []
+        decision.referenced_answer_span = None
         if ((state.config.language == 'vi' and not has_vietnamese_diacritics(decision.utterance))
                 or (state.config.language == 'en' and has_vietnamese_prose(decision.utterance))):
             return clarification_fallback(state)
         return decision
-    if any(not valid_ref(ref, state.chunks) for ref in decision.source_refs):
-        raise CoreError('INVALID_DECISION_SOURCE')
     # A follow-up always belongs to the current question, whatever IDs the model wrote.
     decision.question_id, decision.competency_id = q.question_id, q.competency_id
     if decision.action == 'follow_up':

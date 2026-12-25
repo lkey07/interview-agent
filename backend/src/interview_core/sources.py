@@ -120,11 +120,6 @@ def has_protected_attribute_question(text: str) -> str | None:
     return None
 
 
-def valid_ref(ref, chunks):
-    return any((ref.source_id, ref.version, ref.chunk_id) == (c.ref.source_id, c.ref.version, c.ref.chunk_id)
-               and bool(ref.quote.strip()) and ref.quote in c.text for c in chunks)
-
-
 def literal_quote(quote, text):
     if quote in text:
         return quote

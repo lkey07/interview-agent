@@ -28,9 +28,7 @@ class FullHistoryContext:
         cited = {ref.chunk_id for ref in question.source_refs}
         if documents:
             static_data['untrusted_documents'] = {
-                kind: {'source_id': passages[0].ref.source_id, 'version': passages[0].ref.version,
-                       'passages': [{'chunk_id': c.ref.chunk_id, 'text': c.text} for c in passages]}
-                for kind, passages in documents.items()}
+                kind: [c.text for c in passages] for kind, passages in documents.items()}
             # Only what the current question cites beyond them, such as a passage of code.
             shown = {c.ref.chunk_id for passages in documents.values() for c in passages}
             chunks = [c for c in state.chunks if c.ref.chunk_id in cited - shown]

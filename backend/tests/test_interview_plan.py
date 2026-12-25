@@ -6,9 +6,11 @@ from types import SimpleNamespace
 
 import pytest
 from langchain_core.messages import AIMessage
+from langchain_core.utils.function_calling import convert_to_openai_tool
 from pydantic import ValidationError
 
 from interview_core import answer_check, turn_loop
+from interview_core.agent_tools import build_interview_tools
 from interview_core.answer_check import AnswerCheck, Claim
 from interview_core.config import CoreSettings
 from interview_core.contracts import (
@@ -543,6 +545,16 @@ def test_a_field_written_into_the_assessment_is_still_read():
             "level": "weak", "confidence": "low", "evidence": "e", "referenced_answer_span": "a key", "utterance": "How?"}})
     assert (decision.referenced_answer_span, decision.utterance) == ("a key", "How?")
     assert decision.assessment.level == "weak"
+
+
+def test_a_decision_is_asked_only_for_what_is_used():
+    asked = convert_to_openai_tool(build_interview_tools(make_state(), SimpleNamespace(), None, "")[-1])["function"]
+    assert set(asked["parameters"]["properties"]) == {
+        "assessment", "action", "reason", "utterance", "referenced_answer_span", "answer_kind"}
+    extra = TurnDecision.model_validate({  # As older sessions hold it, or as a small model writes it.
+        "action": "next_question", "reason": "r", "question_id": "A2", "source_refs": [{"chunk_id": "1"}], "mood": "good",
+        "assessment": {"level": "weak", "confidence": "low", "evidence": "e", "score": 3}})
+    assert extra.question_id == "A2" and extra.assessment.evidence == "e"
 
 
 def test_only_what_the_candidate_hears_from_the_model_needs_words():
