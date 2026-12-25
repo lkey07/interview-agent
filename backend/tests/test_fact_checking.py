@@ -286,7 +286,7 @@ def test_python_is_run_to_settle_a_statement():
 
 def test_without_tools_or_after_a_failure_grading_goes_on():
     assert run()[0] == []
-    assert run([("search_docs", {"keywords": "index"})], reference=Docs())[0] == []  # The model then breaks.
+    assert run([("search_docs", {"keywords": "index"})], reference=Docs())[0] is None  # The model then breaks.
 
 
 @pytest.mark.parametrize("hangs", [False, True])

@@ -17,6 +17,7 @@ from .contracts import (
     SessionView,
 )
 from .design import design_view
+from .early_checks import EarlyChecks
 from .errors import CoreError
 from .fact_checking import TIMEOUT_S as FACT_CHECK_TIMEOUT_S
 from .live_code import live_view
@@ -95,6 +96,7 @@ class CoreService:
     def __init__(self, settings: CoreSettings, dependencies: CoreDependencies):
         self.settings, self.d = settings, dependencies
         self._grading_locks: dict[str, asyncio.Lock] = {}
+        self._early_checks = EarlyChecks(settings, dependencies)
 
     @property
     def work_timeout(self):
@@ -302,8 +304,13 @@ class CoreService:
             if point is not None and any(t.turn_id == user_turn.turn_id for t in state.transcript):
                 # Only the last answer can be taken back, and only while the interview goes on.
                 state.redo_point = point if state.status == 'ACTIVE' else None
+            answered.append(state)
             return refused
-        return await self._mutate(principal, sid, 'answer', body, key, apply)
+        answered: list[SessionState] = []
+        result = await self._mutate(principal, sid, 'answer', body, key, apply)
+        for state in answered:
+            self._early_checks.start(state)
+        return result
 
     async def live(self, principal, sid, body, key):
         """Something happened in a live-coding interview: speech, finished code, or a silence."""
@@ -463,7 +470,7 @@ class CoreService:
                         async with span('step', 'finish'):
                             try:
                                 async with asyncio.timeout(work_timeout):
-                                    status = await AssessmentService(self.settings, self.d).finish(
+                                    status = await AssessmentService(self.settings, self.d, self._early_checks).finish(
                                         snapshot, ctx, self.budget(total),
                                     )
                             except TimeoutError:
