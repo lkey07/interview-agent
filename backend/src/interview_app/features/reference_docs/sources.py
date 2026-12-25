@@ -44,6 +44,14 @@ def _sbert_url(path: str) -> str | None:
     return f"https://www.sbert.net/{match[1]}.html" if match else None
 
 
+def _go_url(path: str) -> str | None:
+    if match := re.fullmatch(r"doc/go_(spec|mem)\.html", path):
+        return f"https://go.dev/ref/{match[1]}"
+    match = re.fullmatch(r"src/(context|database/sql|encoding/json|errors|io|net/http|os/signal|runtime|sync|sync/atomic|testing|time)"
+                         r"/(?!h2_bundle|.*_test\.go)\w+\.go", path)
+    return f"https://pkg.go.dev/{match[1]}" if match else None
+
+
 SOURCES = {source.name: source for source in (
     DocSource("python", "PSF-2.0", "https://docs.python.org/3/archives/python-3.15-docs-text.zip",
               _pages(r"((?:library|reference|tutorial|howto|faq)/.+)\.txt", "https://docs.python.org/3.15/{}.html")),
@@ -79,4 +87,35 @@ SOURCES = {source.name: source for source in (
     DocSource("transformers", "Apache-2.0", _github("huggingface/transformers", "main"),
               _pages(r"docs/source/en/((?:(?:tasks|quantization|main_classes)/.+|(?!add_new|contributing|community|index|modeling_rules|pr_checks|models_timeline)[^/]+))\.md",
                      "https://huggingface.co/docs/transformers/{}")),
+    DocSource("go", "BSD-3-Clause", _github("golang/go", "master"), _go_url),
+    DocSource("nodejs", "MIT", "https://nodejs.org/dist/v26.15.1/node-v26.15.1.tar.gz",
+              _pages(r"doc/api/(?!index|documentation|deprecations|synopsis)(\w+)\.md", "https://nodejs.org/docs/latest-v26.x/api/{}.html")),
+    DocSource("spring", "Apache-2.0", _github("spring-projects/spring-framework", "main"),
+              _pages(r"framework-docs/modules/ROOT/pages/((?:core|data-access|web|integration|testing)/.+)\.adoc",
+                     "https://docs.spring.io/spring-framework/reference/{}.html")),
+    DocSource("django", "BSD-3-Clause", _github("django/django", "main"),
+              _pages(r"docs/((?:topics|howto|faq|ref/(?!contrib/gis))/?.+?)\.txt", "https://docs.djangoproject.com/en/stable/{}/")),
+    DocSource("vue", "CC-BY-4.0", _github("vuejs/docs", "main"),
+              _pages(r"src/((?:guide|api)/.+)\.md", "https://vuejs.org/{}.html")),
+    DocSource("grpc", "CC-BY-4.0", _github("grpc/grpc.io", "main"),
+              _pages(r"content/en/docs/((?:what-is-grpc|guides)/.+?)(?:/?_index)?\.md", "https://grpc.io/docs/{}/")),
+    # Redis itself does not allow commercial use of its documentation; Valkey continues the open version of both.
+    DocSource("valkey-redis", "CC-BY-SA-4.0", _github("valkey-io/valkey-doc", "main"),
+              _pages(r"((?:topics|commands)/(?!index).+)\.md", "https://valkey.io/{}/")),
+    DocSource("pgbouncer", "ISC", _github("pgbouncer/pgbouncer", "master"),
+              _pages(r"doc/(config|usage)\.md", "https://www.pgbouncer.org/{}.html")),
+    DocSource("kafka", "Apache-2.0", _github("apache/kafka", "4.3"),
+              _pages(r"docs/((?:apis|configuration|design|getting-started|implementation|kafka-connect|operations|security|streams)/"
+                     r"(?!.*(?:upgrade|_index)).+)\.md", "https://kafka.apache.org/43/{}/")),
+    DocSource("rabbitmq", "Apache-2.0", _github("rabbitmq/rabbitmq-website", "main"),
+              _pages(r"docs/(?!install|upgrade|.*(?:upgrade|download))([^/]+)\.md", "https://www.rabbitmq.com/docs/{}")),
+    DocSource("spark", "Apache-2.0", _github("apache/spark", "master"),
+              _pages(r"docs/((?!404|.*(?:migration|release)).+)\.md", "https://spark.apache.org/docs/latest/{}.html")),
+    DocSource("kubernetes", "CC-BY-4.0", _github("kubernetes/website", "main"),
+              _pages(r"content/en/docs/((?:concepts|tasks|tutorials)/.+?)(?:/?_?index)?\.md", "https://kubernetes.io/docs/{}/")),
+    DocSource("opentofu-terraform", "MPL-2.0", _github("opentofu/opentofu", "main"),
+              _pages(r"website/docs/((?:intro|language|cli)/.+?)(?:/?index)?\.mdx", "https://opentofu.org/docs/{}/")),
+    DocSource("prometheus", "Apache-2.0", _github("prometheus/docs", "main"),
+              _pages(r"docs/((?:introduction|concepts|practices|alerting|instrumenting|guides)/.+?)(?:/?index)?\.md",
+                     "https://prometheus.io/docs/{}/")),
 )}

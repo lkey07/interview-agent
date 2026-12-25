@@ -20,14 +20,23 @@ from interview_app.adapters.rag.chunking import split_passages
 
 from .sources import SOURCES, DocSource
 
-MAX_ARCHIVE_BYTES = 200_000_000
+MAX_ARCHIVE_BYTES = 400_000_000
 MAX_PAGE_BYTES = 2_000_000
 MIN_PASSAGE_CHARS = 80
 _UNDERLINED = re.compile(r"^(?P<title>\S.*)\n(?P<line>([=\-*~^\"'+#])\3{2,})[ ]*$", re.MULTILINE)
 _OVERLINE = re.compile(r"(?:\A|(?<=\n\n))([=\-*~^\"'+#])\1{2,}[ ]*\n(?=\S)")
 _FRONT_MATTER = re.compile(r"\A---\n(.*?)\n---\n", re.DOTALL)
-# MDN macros such as {{jsxref("Array.prototype.sort()", "sort()")}}: keep the label.
-_MACRO = re.compile(r'\{\{\s*\w+\(\s*"([^"]*)"(?:\s*,\s*"([^"]*)")?[^}]*\}\}|\{\{[^}]*\}\}')
+# MDN macros such as {{jsxref("Array.prototype.sort()", "sort()")}} and those of Hugo, such as
+# {{< glossary_tooltip text="Pods" term_id="pod" >}}: keep the label.
+_MACRO = re.compile(r'\{\{\s*\w+\(\s*"([^"]*)"(?:\s*,\s*"([^"]*)")?[^}]*\}\}|\{\{<\s*glossary_tooltip[^>]*?text="([^"]*)"[^>]*>\}\}|\{\{[^}]*\}\}')
+# Comments such as licences and version histories, and a script above the text of a page.
+_NOT_TEXT = re.compile(r"^<!--.*?-->[ ]*\n?|\A\s*<script\b.*?</script>", re.DOTALL | re.MULTILINE)
+# AsciiDoc: anchors, attributes and block marks, and links with a label.
+_ADOC_MARK = re.compile(r"^(?:\[[^\n]*\]|:[\w-]+:.*|={4,}|\+|include::.*)$\n?", re.MULTILINE)
+_ADOC_LINK = re.compile(r"(?:xref:|link:|https?://)[^\s\[\]]+\[([^\]]*)\]")
+# A declaration of a Go package with the comment above it.
+_GO_DOC = re.compile(r"^((?://.*\n)+)((?:package|func|type|var|const) .*(?:(?<=[{(])\n(?:.*\n)*?[)}])?)", re.MULTILINE)
+_GO_NAME = re.compile(r"(?:func (?:\(\w* ?\*?(\w+)[^)]*\) )?|type |var |const |package )(\w+)")
 # A page in an llms-full.txt: its title, then its address.
 _PAGE_START = re.compile(r"^# .+\nSource: (\S+)\n", re.MULTILINE)
 _TITLE = re.compile(r"^title:\s*[\"']?(.+?)[\"']?\s*$", re.MULTILINE)
@@ -60,17 +69,38 @@ class _Html(HTMLParser):
             self.parts.append(data)
 
 
+def _go_docs(raw: str, path: str) -> str:
+    """What a Go file says about its package and everything it exports; Go keeps its documentation in the source."""
+    parts = [f"# Go package {path.removeprefix('src/').rpartition('/')[0]}"]
+    for comment, declaration in _GO_DOC.findall(raw):
+        name = _GO_NAME.match(declaration)
+        if name and (declaration.startswith("package ") or name[2][0].isupper()):
+            body = declaration if declaration.startswith("type ") else declaration.partition("\n")[0].rstrip(" {(")
+            said = re.sub(r"(?m)^// ?", "", comment)
+            parts.append(f"## {f'{name[1]}.' if name[1] else ''}{name[2]}\n\n{said}\n```go\n{body}\n```")
+    return "\n\n".join(parts) if len(parts) > 1 else ""
+
+
 def to_markdown(raw: str, path: str) -> str:
     """One page as text whose headings start with ``#``; code blocks are kept."""
+    raw = raw.removeprefix("\ufeff")
+    if path.endswith(".go"):
+        return _go_docs(raw, path)
+    if path.endswith(".adoc") and re.search(r"^= \S", raw, re.MULTILINE):
+        raw = re.sub(r"^-{4,}$", "```", _ADOC_LINK.sub(r"\1", _ADOC_MARK.sub("", raw)), flags=re.MULTILINE)
+        return re.sub(r"^=+(?= \S)", lambda match: "#" * len(match[0]), raw, flags=re.MULTILINE)
     if path.endswith(".html"):
         parser = _Html()
         parser.feed(raw)
         return re.sub(r"\n\s*\n+", "\n\n", "".join(parser.parts)).replace("\xa0", " ")
-    if path.endswith(".md"):
-        raw = _MACRO.sub(lambda match: match[2] or match[1] or "", raw)
+    if path.endswith((".md", ".mdx")):
+        raw = _MACRO.sub(lambda match: match[2] or match[1] or match[3] or "", raw)
         front = _FRONT_MATTER.match(raw)
         title = _TITLE.search(front[1]) if front else None
-        return (f"# {title[1]}\n\n" if title else "") + (raw[front.end():] if front else raw)
+        body = _NOT_TEXT.sub("", raw[front.end():] if front else raw)
+        if not title and not re.search(r"^# \S", body, re.MULTILINE):  # Pages of single commands have no title at all.
+            return f"# {path.rpartition('/')[2].rpartition('.')[0]}\n\n{body}"
+        return (f"# {title[1]}\n\n" if title else "") + body
     return _UNDERLINED.sub(lambda match: "# " + match["title"], _OVERLINE.sub("", raw))
 
 
