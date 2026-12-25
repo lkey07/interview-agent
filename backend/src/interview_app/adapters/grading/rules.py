@@ -32,7 +32,7 @@ DONT_KNOW_COMPETENCY_CAP = 3
 # how it was graded. The rules came from real gradings: wrong definitions inside a well-structured answer went
 # unnoticed, one-line answers that only named tools were called complete, an answer to half of a two-part
 # question got full marks, and a competency with questions at 5 and 1 scored 2.
-RUBRIC_VERSION = "council-rubric-v5"
+RUBRIC_VERSION = "council-rubric-v6"
 RUBRIC = """Score each answered question on three dimensions from 1 to 5:
 - accuracy: correctness of the claims and whether they answer the question;
 - completeness: coverage of the important points expected for this question at the target level;
@@ -42,7 +42,6 @@ Then give one holistic score per competency from 1 to 5, using all questions of 
 1 = absent or substantially incorrect; 2 = weak, major gaps or errors; 3 = basically correct but partial or lightly explained;
 4 = correct, mostly complete, clear reasoning; 5 = accurate, complete for the target level and well explained.
 List signals_found (expected points the answers cover) and signals_missing (expected points absent), and a confidence in [0, 1].
-For each competency also write exactly one strength and one improvement for the candidate, each citing answer evidence (only an improvement for competencies listed in competencies_without_strength; the strength is optional for a competency you score 2 or lower, the improvement for one you score 5). An improvement names what to add, correct or do next; it never praises.
 
 Fact-check before scoring (mandatory):
 - Check every technical claim in each answer against your own knowledge: definitions, formulas, what a metric or term means, cause and effect, and whether a recommended action actually helps.
@@ -67,7 +66,7 @@ Competency rubric (when a competency carries one):
 - A competency without rubric uses the generic scale above.
 
 Unanswered parts (enforced):
-- unanswered_parts, when present, names what the question asked for and the answer says nothing about; this was checked before. Treat these parts as missing key points, do not call the answer complete in comments, signals or feedback, and give completeness at most 3 when half of the question is open.
+- unanswered_parts, when present, names what the question asked for and the answer says nothing about; this was checked before. Treat these parts as missing key points, do not call the answer complete in comments or signals, and give completeness at most 3 when half of the question is open.
 
 Competencies with several questions (enforced):
 - The competency score follows its questions. Average accuracy, completeness and explanation of each question, then average the questions: the competency score is one of the two whole numbers around that average. Use the rubric to choose between them."""
@@ -101,7 +100,7 @@ DOUBT_RULE = """
 STORY_RULE = """- This is a behavioural interview: every question asks for a true story from the candidate's own past, so their experience IS the answer. Take what they tell at face value and grade how it is told: do not lower a score because a CV or anything else does not mention it, because the occasion was small, or because it comes from school or a private project. Never judge technical correctness and leave errors_found empty. Only what the candidate did themselves on that occasion counts as their action: what "we" did without their part, what they usually do and what they would do are not a story. General opinions or qualities ("I am very responsible") without an occasion are not a story either."""
 
 # Replaces the technical scale. The three dimensions stay, so the report and the totals stay the same.
-STORY_RUBRIC_VERSION = "story-rubric-v2"
+STORY_RUBRIC_VERSION = "story-rubric-v3"
 STORY_RUBRIC = """Score each answered question on three dimensions from 1 to 5:
 - accuracy: does the answer fit the question with ONE real, specific occasion? 5 = a specific occasion that is exactly what was asked, with details only somebody who was there would give; 4 = specific and fitting; 3 = fits, but told in general terms; 2 = only loosely related, or mostly what they usually do or would do; 1 = no occasion at all.
 - completeness: are the situation, the candidate's OWN action and the result told? 5 = all three, with a result one can picture or check; 4 = all three, one of them thin; 3 = one of them missing; 2 = two missing; 1 = none. The task alone is often not said aloud; do not lower the score for it.
@@ -109,13 +108,12 @@ STORY_RUBRIC = """Score each answered question on three dimensions from 1 to 5:
 Expect more scope and independence from middle and senior candidates; from interns and juniors a small, honest occasion is enough for full marks. Follow-up answers belong to the same question. Do not reward length, dramatic events or a happy end: a failure told honestly with its lesson is a strong answer.
 reference_answer lists what a good story on this topic shows. It is a guide for the comments and for signals_found and signals_missing, not a checklist for the scores.
 A question marked candidate_could_not_answer=true means the candidate had no story at all: 1 on every dimension.
-Comments speak about the story: name what was convincing and the one thing to add next time, such as the missing result. Feedback must be specific, constructive, and supported by an answer quote.
+Comments speak about the story: name what was convincing and the one thing to add next time, such as the missing result.
 
 Key points (mandatory, enforced): for each answered question list exactly these three key_points: the situation, what the candidate did themselves, and the result. Mark each covered, partial (only hinted at) or missing, and copy into quote the exact span of the answer that tells it.
 unanswered_parts, when present, names what the story leaves out; this was checked before. Treat these as missing, and do not call the story complete.
 
-Then give one holistic score per competency from 1 to 5: the whole number that fits the average of the three dimensions of its questions best. List signals_found and signals_missing (what a good story on this topic shows, present or absent), and a confidence in [0, 1].
-For each competency also write exactly one strength and one improvement for the candidate, each citing answer evidence (only an improvement for competencies listed in competencies_without_strength; the strength is optional for a competency you score 2 or lower, the improvement for one you score 5). An improvement names what to add or tell differently next time; it never praises."""
+Then give one holistic score per competency from 1 to 5: the whole number that fits the average of the three dimensions of its questions best. List signals_found and signals_missing (what a good story on this topic shows, present or absent), and a confidence in [0, 1]."""
 
 
 # Added when the interview opened with it.
