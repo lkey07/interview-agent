@@ -270,6 +270,17 @@ def test_an_introduction_is_asked_once_for_the_reason_to_apply():
     assert [q.competency_id for q in started(0, duration_min=5).scenario.questions] == ["BHV-TEAMWORK"]
 
 
+def test_a_story_that_could_not_be_read_again_says_nothing_about_its_parts():
+    """The last answer told the result, and the report still asked for it: the model was away for that reading."""
+    state = started()
+    answer(state, "Hồi làm đồ án em chia lại việc.", story(situation="Hồi làm đồ án", action="em chia lại việc"))
+    state.transcript.append(Turn(turn_id="u-9", role="user", question_id="STORY-2", text="Cuối cùng kịp nộp ạ."))
+    away = Model(_StoryTurn=[CoreError("MODEL_UNAVAILABLE", status=503, retryable=True)])
+    questions = [q for q in grade_questions(state) if q.question_id == "STORY-2"]
+    assert asyncio.run(check_stories(state, questions, CoreSettings(), SimpleNamespace(model=away, privacy=NoopPrivacy()))) == []
+    assert state.story_parts == {}
+
+
 def test_the_introduction_has_its_own_scale_and_no_missing_story_parts():
     state = started(0)
     state.transcript.append(Turn(turn_id="u-1", role="user", question_id="STORY-1", text="Em là sinh viên năm cuối."))

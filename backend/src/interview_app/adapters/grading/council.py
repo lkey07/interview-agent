@@ -101,6 +101,9 @@ GRADER_RESERVED_REQUESTS = 4
 MODERATOR_RESERVED_REQUESTS = 2
 # Time the moderator call leaves before the council deadline to return graders' notes instead.
 MODERATOR_KEEP_SECONDS = 8
+# It takes 3 to 7 seconds and only words what is already decided. On 25/12 reports waited 40 and 51 seconds for it while
+# every model was busy, and then did without it.
+MODERATOR_SECONDS = 20
 
 
 @dataclass(frozen=True)
@@ -894,7 +897,8 @@ class _CouncilRun:
                     HumanMessage(content=json.dumps(payload, ensure_ascii=False))]
         try:
             # Leave a few seconds: without the moderator the council still returns graders' notes.
-            draft = await self._call(MODERATOR_ID, messages, ModeratorDraft, keep_seconds=MODERATOR_KEEP_SECONDS)
+            draft = await self._call(MODERATOR_ID, messages, ModeratorDraft, keep_seconds=max(
+                MODERATOR_KEEP_SECONDS, self._deadline - time.monotonic() - MODERATOR_SECONDS))
         except (CoreError, ValidationError) as exc:
             code = exc.code if isinstance(exc, CoreError) else "INVALID_MODERATOR_SCHEMA"
             self._log("moderation", MODERATOR_ID, "council", "error", status="error", detail=code)

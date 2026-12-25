@@ -248,8 +248,12 @@ class FactChecker:
         if check.verdict == 'correct' and check.question_id in self.about_code and all(s.kind == 'docs' for s in sources):
             raise InvalidToolUse('This answer is about specific code. General documentation cannot confirm it: '
                                  'cite the code or a run, or leave it out.')
+        ids = rf"\b(?:{'|'.join(self.evidence)})\b"
+        explanation = re.sub(rf'\s*\([^()]*{ids}[^()]*\)', '', check.explanation)
+        if re.search(ids, explanation):
+            raise InvalidToolUse('The candidate does not know evidence IDs. Leave them out of explanation.')
         return FactCheck(question_id=check.question_id, turn_id=turn_id, claim=claim, verdict=check.verdict,
-                         explanation=check.explanation, sources=sources)
+                         explanation=explanation, sources=sources)
 
 
 def surroundings(checker: FactChecker, finding: CodeFinding | None) -> dict:
