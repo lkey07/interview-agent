@@ -225,17 +225,16 @@ class ScriptedModerator:
         answers = {}
         for item in payload["question_answers"]:
             answers.setdefault(item["competency_id"], item)
-        notes, feedback = [], []
+        feedback = []
         for result in payload["council_results"]:
             cid = result["competency_id"]
-            notes.append({"competency_id": cid, "moderator_note": f"final {result['final_score']}"})
             answer = answers[cid]["answers"][0]
             no_strength = (cid in payload.get("competencies_without_strength", [])
                            or (self.omit_strength_at_1 and result["final_score"] == 1))
             for kind in ("improvement",) if no_strength else ("strength", "improvement"):
                 feedback.append({"competency_id": cid, "kind": kind, "text": f"moderated {kind} {cid}",
                                      "evidence": [{"turn_id": answer["turn_id"], "quote": _quote(answer["text"])}]})
-        return ModeratorDraft.model_validate({"competencies": notes, "feedback": feedback})
+        return ModeratorDraft.model_validate({"feedback": feedback})
 
 
 UNAVAILABLE = CoreError("MODEL_UNAVAILABLE", status=503, retryable=True)

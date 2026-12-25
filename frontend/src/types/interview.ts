@@ -245,7 +245,6 @@ export interface CouncilCompetency {
   method: 'median' | 'insufficient_evidence' | 'no_valid_grader';
   needs_human_review: boolean;
   review_reasons: string[];
-  moderator_note: string;
 }
 
 export interface CouncilSummary {

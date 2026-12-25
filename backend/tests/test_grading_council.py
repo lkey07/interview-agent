@@ -313,16 +313,6 @@ def _no_strength(draft):
         item["signals_found"] = []
 
 
-def test_notes_in_another_language_do_not_cost_the_feedback():
-    def english(draft):
-        for note in draft.competencies:
-            note.moderator_note = "The graders agreed that this topic was answered well."
-
-    report, feedback = _report_with(_moderator(english), change=_no_strength)
-    assert set(feedback.values()) == {"Nhận xét của người tổng hợp"} and len(feedback) == 2
-    assert report.council.competencies[0].moderator_note.startswith("Điểm các grader")
-
-
 def test_only_the_bad_part_of_the_moderator_feedback_is_replaced():
     def fabricate(draft):
         next(f for f in draft.feedback if f.kind == "strength").evidence[0].quote = "Nobody ever said this"
@@ -378,11 +368,18 @@ def test_praise_written_as_an_improvement_is_left_out_at_full_marks():
         assert report.conclusion.improvement is None
 
 
+def test_a_report_with_a_note_of_the_moderator_still_opens():
+    """Nobody was shown these notes, so they are no longer written."""
+    report, _ = _report_with()
+    saved = report.model_dump(mode="json")
+    saved["council"]["competencies"][0]["moderator_note"] = "Các giám khảo đồng thuận."
+    assert type(report).model_validate(saved) == report
+
+
 def test_a_single_grader_is_not_reported_as_a_disagreement():
     report, _ = _report_with(ScriptedModerator(fail=UNAVAILABLE), away=(BEHAV, CRITIC))
     item = report.council.competencies[0]
     assert item.review_reasons == ["too_few_valid_graders"]
-    assert "quá ít grader" in item.moderator_note and "lệch" not in item.moderator_note
 
 
 class _Feedback:

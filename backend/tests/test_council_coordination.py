@@ -210,9 +210,9 @@ def test_only_topics_with_an_answer_about_them_get_a_score():
         assert seen == {"q-db-1", "q-db-2", "q-vcs-1"}
 
 
-def test_without_the_moderator_the_notes_of_the_graders_are_used():
+def test_without_the_moderator_what_the_graders_noted_is_used():
     report = grade(("q-db-1",), panel({"DATABASE": 3}), ScriptedModerator(fail=UNAVAILABLE))
-    assert scores_of(report)["DATABASE"].score == 3 and council_of(report)["DATABASE"].moderator_note
+    assert scores_of(report)["DATABASE"].score == 3
     assert {f.kind for f in report.feedback} == {"strength", "improvement"}
     assert any(e.kind == "error" and e.sender == "moderator" for e in report.council.trace)
 
