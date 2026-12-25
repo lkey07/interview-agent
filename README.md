@@ -87,12 +87,12 @@ The backend applies pending [Alembic](https://alembic.sqlalchemy.org/) migration
 
 The fact checker can search the official docs of:
 
-- languages and frameworks: Python, Go, Node.js, FastAPI, Django, Spring, React, Vue, MDN, gRPC, pytest
-- data: PostgreSQL, PgBouncer, SQLite, Valkey (the open continuation of Redis), Kafka, RabbitMQ, Spark
+- languages and frameworks: Python, Java, C# and .NET, Go, Node.js, TypeScript, FastAPI, Django, Spring, ASP.NET Core, React, Vue, MDN, gRPC, pytest
+- data: PostgreSQL, PgBouncer, SQLite, SQLAlchemy, Entity Framework, Valkey (the open continuation of Redis), OpenSearch (the open continuation of Elasticsearch), Kafka, RabbitMQ, Spark, Airflow, pandas, NumPy
 - operations: Git, Docker, Kubernetes, OpenTofu (the open continuation of Terraform), Prometheus
 - machine learning: scikit-learn, LangChain, Sentence Transformers, Transformers
 
-Load them once (about four minutes, 200 MB in PostgreSQL), and again to refresh:
+Load them once (about six minutes, 280 MB in PostgreSQL), and again to refresh:
 
 ```bash
 docker compose exec backend python -m interview_app.features.reference_docs.load
