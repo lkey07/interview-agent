@@ -41,6 +41,27 @@ def test_overload_switches_to_the_fallback_model():
     assert (primary.calls, fallback.calls) == (1, 1)
 
 
+def gave_up_waiting():
+    """What the provider answers when the model did not get to a request in time."""
+    exc = Exception("504 DEADLINE_EXCEEDED")
+    exc.code = 504
+    return exc
+
+
+def test_a_model_that_hangs_until_the_provider_ends_the_request_is_left_for_another():
+    primary, fallback = _Provider("primary", [gave_up_waiting()]), _Provider("fallback", [])
+    client = LLMClient(provider=primary, fallback_providers=[fallback])
+    for _ in range(2):
+        asyncio.run(client._invoke(lambda p: p, [], Budget(max_requests=8)))
+    assert (primary.calls, fallback.calls) == (1, 2)
+
+
+def test_a_hanging_model_is_asked_again_when_there_is_no_other():
+    primary = _Provider("primary", [gave_up_waiting()])
+    asyncio.run(LLMClient(provider=primary, retry_delay=0)._invoke(lambda p: p, [], Budget(max_requests=8)))
+    assert primary.calls == 2
+
+
 def test_an_overloaded_model_is_skipped_by_the_next_call():
     primary, fallback = _Provider("primary", [OVERLOADED]), _Provider("fallback", [])
     client = LLMClient(provider=primary, fallback_providers=[fallback])

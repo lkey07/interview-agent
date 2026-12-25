@@ -84,6 +84,8 @@ class CoreDependencies:
 # A turn's model call normally takes 1-3 s, and 98 of 100 less than 8 s. One that hangs is abandoned for a
 # fallback model while the candidate waits, instead of after the 30 s allowed for long outputs.
 TURN_REQUEST_TIMEOUT_S = 8
+# Preparing an interview asks for longer outputs, which take up to 12 s; 99 of 100 calls take less than this.
+PREPARE_REQUEST_TIMEOUT_S = 15
 # After this long without a decision the interview goes on as planned: 99 of 100 turns without a
 # provider problem take less than 17 s.
 TURN_TIMEOUT_S = 25
@@ -244,10 +246,10 @@ class CoreService:
             state.status, state.active_since = 'ACTIVE', self.d.clock.now()
         return await self._mutate(principal, sid, 'resume', body, key, apply)
 
-    def budget(self, timeout=None):
+    def budget(self, timeout=None, request_timeout=float('inf')):
         from .llm import Budget
         return Budget(max_requests=self.settings.max_requests, max_tools=self.settings.max_tools,
-                      timeout=timeout or self.settings.timeout)
+                      timeout=timeout or self.settings.timeout, request_timeout=request_timeout)
 
     async def prepare(self, principal, sid, body, key):
         from .planning import PreparationWorkflow
@@ -258,7 +260,8 @@ class CoreService:
                 raise CoreError('ADAPTER_UNAVAILABLE', status=503, retryable=True)
             if self.d.usage:
                 await self.d.usage.take(principal, 'prepare')
-            await PreparationWorkflow(self.settings, self.d).prepare(state, ctx, self.budget(total))
+            await PreparationWorkflow(self.settings, self.d).prepare(
+                state, ctx, self.budget(total, PREPARE_REQUEST_TIMEOUT_S))
         total = self.settings.prepare_timeout or self.settings.timeout
         return await self._mutate(principal, sid, 'prepare', body, key, apply, timeout=total)
 
@@ -289,8 +292,7 @@ class CoreService:
                              question_id=body.answer_to_question_id, text=answer,
                              input_mode=body.input_mode)
             point = redo_point(state) if state.config.mode == 'practice' else None
-            budget = self.budget(min(TURN_TIMEOUT_S, self.settings.timeout))
-            budget.request_timeout = TURN_REQUEST_TIMEOUT_S
+            budget = self.budget(min(TURN_TIMEOUT_S, self.settings.timeout), TURN_REQUEST_TIMEOUT_S)
             refused = await InterviewWorkflow(self.settings, self.d).answer(
                 state, answer, ctx, budget, user_turn=user_turn,
             )
@@ -359,7 +361,7 @@ class CoreService:
                 raise CoreError('ADAPTER_UNAVAILABLE', status=503, retryable=True)
             if self.d.usage:
                 await self.d.usage.take(principal, 'hint')
-            text = await make_hint(state, self.settings, self.budget(), self.d)
+            text = await make_hint(state, self.settings, self.budget(request_timeout=TURN_REQUEST_TIMEOUT_S), self.d)
             state.hints.append(Hint(question_id=question.question_id, text=text, created_at=self.d.clock.now()))
         return await self._mutate(principal, sid, 'hint', body, key, apply)
 

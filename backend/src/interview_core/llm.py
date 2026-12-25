@@ -114,7 +114,7 @@ def asked_delay(exc) -> float:
 
 def failure_reason(exc: BaseException) -> str:
     """Why a model call failed, in one word for the monitoring page."""
-    while not isinstance(_status(exc), int) and exc.__cause__ is not None:
+    while not isinstance(exc, TimeoutError) and not isinstance(_status(exc), int) and exc.__cause__ is not None:
         exc = exc.__cause__  # The provider's own error, inside the one of its library.
     status, message = _status(exc), str(exc).lower()
     if isinstance(exc, TimeoutError) or status in (408, 504):
@@ -314,9 +314,9 @@ class LLMClient:
                 retryable = is_transient_error(exc)
                 if not retryable or attempt == attempts - 1:
                     raise CoreError('MODEL_UNAVAILABLE', status=503, retryable=retryable) from None
-                # With other models to try, a request that hangs until its timeout is treated like an
-                # overload: switch instead of waiting on the same model again.
-                if is_overload_error(exc) or (isinstance(exc, TimeoutError) and self._fallbacks):
+                # With other models to try, a request that hangs until we or the provider end it is treated
+                # like an overload: switch instead of waiting on the same model again.
+                if is_overload_error(exc) or (failure_reason(exc) == 'timeout' and self._fallbacks):
                     mark_overloaded(model_name, exc)
                     if len(chain) == 1:
                         chain = list(self._provider_chain())
