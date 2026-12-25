@@ -47,7 +47,7 @@ from .ports import SANDBOX_BUSY
 from .privacy import Redactor
 from .prompt_guard import wrap_candidate_response
 from .prompting import prompt, structured
-from .quotes import locate_in_any, locate_quote
+from .quotes import closest_words, locate_in_any, locate_quote
 from .sources import has_protected_attribute_question
 
 MAX_ACTIVE = 2
@@ -56,6 +56,7 @@ IMPROVED_BY = 0.5
 # Compared with when the candidate named the weakness and no answer was ever graded.
 ASSUMED_BASELINE = 2.5
 MAX_STEPS = 14
+MAX_QUOTE = 500
 # After this many reviews the coach's wording is accepted as it is.
 MAX_REVIEWS = 4
 DEFAULT_DAYS = 3
@@ -81,6 +82,7 @@ _INSTRUCTION = re.compile(
     r'mô tả|đề cập|nhắc|cho biết|so sánh)(?: được| rõ| đúng| ra| tới| đến| cách)*'
     r'|explains?|states?|identif(?:y|ies)|understands?|knows?|describes?|mentions?|names?|distinguish(?:es)?|recogni[sz]es?|'
     r'compares?|gives?|shows?|proposes?)\b', re.IGNORECASE)
+_THAT = re.compile(r'\s+(?:that|rằng)\s+(?=\S)', re.IGNORECASE)
 # "Why is X a problem?" already says that X is one. Light models write such questions again and again and their own review
 # misses them, so the common wordings are caught by rule.
 _TELLS = re.compile(
@@ -115,8 +117,9 @@ class _Exercise(BaseModel):
         "code: assert statements with messages, run directly below the candidate's code."))
 
     @model_validator(mode='after')
-    def clean_code(self):
+    def clean(self):
         """Models sometimes escape code twice, which turns its line breaks into text."""
+        self.checklist = [_as_fact(point) for point in self.checklist]
         if self.kind == 'code':
             self.checklist = []
             for name in ('solution', 'starter_code', 'tests'):
@@ -132,7 +135,7 @@ class _WeakPoint(BaseModel):
     competency_id: str
     weak_point: str = Field(min_length=10, max_length=400, description=(
         'The single idea that is missing or wrong. Two ideas are two weak points.'))
-    quote: str = Field(default='', max_length=500, description=(
+    quote: str = Field(default='', max_length=MAX_QUOTE, description=(
         'New weak point: copied verbatim from the answer that shows it. Empty when nothing was answered on it.'))
     approach: CoachApproach
     reason: str = Field(min_length=10, max_length=500, description='To the candidate: why this way, and what changed.')
@@ -144,6 +147,19 @@ class _WeakPoint(BaseModel):
     recheck_points: list[str] = Field(min_length=2, max_length=4, description=(
         'The facts and decisions a good answer to it contains, each written as the fact itself.'))
 
+    @model_validator(mode='before')
+    @classmethod
+    def shorten(cls, data):
+        """A quote that is too long is still what was said."""
+        if isinstance(data, dict) and isinstance(quote := data.get('quote'), str) and len(quote) > MAX_QUOTE:
+            data = {**data, 'quote': quote[:MAX_QUOTE].rsplit(maxsplit=1)[0]}
+        return data
+
+    @model_validator(mode='after')
+    def clean(self):
+        self.recheck_points = [_as_fact(point) for point in self.recheck_points]
+        return self
+
 
 def _parts_of(model: type[BaseModel], name: str, **own) -> type[BaseModel]:
     """The fields of ``model`` again, all optional, next to those in ``own``."""
@@ -152,8 +168,8 @@ def _parts_of(model: type[BaseModel], name: str, **own) -> type[BaseModel]:
         for key, field in model.model_fields.items() if key not in own})
 
 
-_ExerciseCorrection = _parts_of(_Exercise, '_ExerciseCorrection', number=(int, Field(
-    ge=1, le=3, description='The exercise to change. The next free number adds one, which then needs every part.')))
+_ExerciseCorrection = _parts_of(_Exercise, '_ExerciseCorrection', number=(int | None, Field(
+    default=None, ge=1, le=3, description='The exercise to change. The next free number adds one, which then needs every part.')))
 _Correction = _parts_of(
     _WeakPoint, '_Correction', draft=(str, Field(description='The name save_weak_point gave it, such as draft-1.')),
     exercises=(list[_ExerciseCorrection], Field(default_factory=list, description=(
@@ -315,6 +331,8 @@ class Coach:
             'solved_before': [focus.model_dump(include={'focus_id', 'competency_id', 'weak_point'})
                               for focus in self.plan.focuses if focus.status == 'solved'],
             'new_weak_points_you_can_add': MAX_ACTIVE - len(self.open),
+            # Named last: a mere "language" further up let light models answer in the other one.
+            'write_in': 'Vietnamese with full diacritics' if self.plan.language == 'vi' else 'English',
         }
 
     async def use(self, name: str, args: dict) -> tuple[Any, bool]:
@@ -360,12 +378,13 @@ class Coach:
         # Light models fill what they do not want to change with "" or [].
         changed = {name: value for name, value in args.model_dump(exclude={'draft', 'exercises'}).items() if value}
         exercises = {number: exercise.model_dump() for number, exercise in enumerate(item.exercises, 1)}
-        for new in args.exercises:
+        for place, new in enumerate(args.exercises, 1):
+            number = new.number or place
             parts = {name: value for name, value in new.model_dump(exclude={'number'}).items() if value}
-            kept = exercises.get(new.number, {})
+            kept = exercises.get(number, {})
             if kept and parts.get('kind', kept['kind']) != kept['kind']:
                 kept = {'minutes': kept['minutes']}  # The solution of a code exercise does not explain anything.
-            exercises[new.number] = kept | parts
+            exercises[number] = kept | parts
         return await self._save(_WeakPoint.model_validate({**item.model_dump(), **changed, 'exercises': [
             exercise for _, exercise in sorted(exercises.items())]}), args.draft)
 
@@ -401,7 +420,7 @@ class Coach:
             item = item.model_copy(update={'exercises': good})
         problems = [problem for problem in (
             *self._text_problems(item, before, past), None if shown else
-            ('quote', 'quote must be copied verbatim from one answer on this competency that you were shown.'
+            ('quote', 'quote must be copied verbatim from an answer that you were shown.'
              if item.quote.strip() else 'quote is empty. Copy the words of the answer that show the weak point.'),
             None if good else ('no_exercise', 'An explain exercise is fine too.')) if problem]
         if problems:
@@ -459,17 +478,19 @@ class Coach:
         return None
 
     def _shown_by(self, item: _WeakPoint) -> tuple[str, float] | None:
-        """The candidate's own words behind a new weak point, and the score that answer got."""
-        answered = False
-        for state in self.read:
-            for question in state.questions:
-                score = question_score(state.report, question.question_id)
-                if question.competency_id != item.competency_id or score is None:
-                    continue
-                answers = answers_of(state, question.question_id)
-                answered = answered or bool(answers)
-                if exact := locate_in_any(item.quote, answers):
-                    return exact, score
+        """The candidate's own words behind a new weak point, and the score that answer got.
+
+        A mistake may also show in the answer to a question on another weak competency."""
+        graded = [(question.competency_id != item.competency_id, answers, score)
+                  for state in self.read for question in state.questions
+                  if question.competency_id in self.weak and (answers := answers_of(state, question.question_id))
+                  and (score := question_score(state.report, question.question_id)) is not None]
+        graded.sort(key=lambda found: found[0])
+        for find in (locate_in_any, closest_words):
+            for _, answers, score in graded:
+                if words := find(item.quote, answers):
+                    return words, score
+        answered = any(not elsewhere for elsewhere, *_ in graded)
         return None if answered or item.quote.strip() else ('', ASSUMED_BASELINE)
 
     async def _exercise_problem(self, exercise: _Exercise, past: list[str]) -> tuple[str, str] | None:
@@ -615,9 +636,18 @@ def _told(name: str, words: str) -> tuple[str, str]:
                     'and ask what happens or what the candidate would do.')
 
 
-def _not_a_fact(points: list[str]) -> str | None:
-    vague = next((point for point in points if _INSTRUCTION.match(point)), None)
-    return vague and (f'Write each point as the fact a good answer states, not as an instruction or a skill: "{vague[:80]}".')
+def _not_a_fact(points: list[str]) -> str:
+    vague = '; '.join(f'"{point[:80]}"' for point in points if _INSTRUCTION.match(point))
+    return vague and f'Write each point as the fact a good answer states, not as an instruction or a skill: {vague}.'
+
+
+def _as_fact(point: str) -> str:
+    """ "Explains that writes get slower" -> "Writes get slower"."""
+    verb = _INSTRUCTION.match(point)
+    if not verb or not (that := _THAT.match(point, verb.end())):
+        return point
+    fact = point[that.end():]
+    return fact[0].upper() + fact[1:]
 
 
 def _repeats(text: str, others: list[str]) -> bool:

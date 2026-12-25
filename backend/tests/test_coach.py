@@ -21,6 +21,8 @@ from interview_app.features.coach import (
 )
 from interview_core.coaching import (
     _TELLS,
+    Coach,
+    _WeakPoint,
     check_answer,
     may_use,
     question_score,
@@ -269,7 +271,7 @@ def test_an_exercise_is_replaced_by_its_number():
 ])
 def test_a_part_of_an_exercise_is_enough(first, change, solution, kind):
     plan, _ = coach([interview()], saved(focus(quote="bịa ra", exercises=[first])),
-                    corrected(quote="kể cả ghi", exercises=[{"number": 1, **change}]))
+                    corrected(quote="kể cả ghi", exercises=[change]))  # Without a number: by its place.
     [exercise] = plan.active[0].exercises
     assert (exercise.kind, exercise.task, exercise.solution) == (kind, EXPLAIN["task"], solution)
     assert (exercise.minutes, exercise.tests) == (first["minutes"], "")
@@ -280,6 +282,34 @@ def test_an_explanation_does_not_inherit_the_code_it_replaces():
     _, model = coach([interview()], saved(focus(exercises=[broken])), corrected(exercises=[{"number": 1, "kind": "explain"}]),
                      saved(focus()))
     assert "exercises.0.task" in model.tool_output and "exercises.0.minutes" not in model.tool_output
+
+
+def test_a_quote_copied_with_slips_becomes_what_was_said():
+    """Light models sent the same slip up to nine times in a row; the words are there, so the application finds them."""
+    plan, model = coach([interview()], saved(focus(quote=f"Khi ghi, {WRONG}")))
+    assert plan.active[0].quote == WRONG and "Not saved" not in model.tool_output
+    assert len(_WeakPoint.model_validate(focus(quote="kể cả ghi " * 90)).quote) <= 500  # Too long: cut, not refused.
+
+
+def test_a_mistake_may_show_in_the_answer_on_another_weak_topic():
+    state = interview()
+    memory = CandidateMemory(candidate_id="ana", target_role=ROLE, target_level=LEVEL, updated_at="2026-12-01T00:00:00+00:00",
+                             expires_at="2099-01-01T00:00:00+00:00", weak_competencies=["DATABASE", "BACKEND_API"])
+    item = _WeakPoint.model_validate(focus(competency_id="BACKEND_API", quote="kể cả ghi"))
+    agent = Coach(CoachPlan(role=ROLE, level=LEVEL), state, memory, CTX, None, None, SimpleNamespace(), load=None, doc_sources=[])
+    assert agent._shown_by(item) == ("kể cả ghi", 2)
+    memory.weak_competencies.remove("DATABASE")  # The agent was not shown that answer.
+    agent = Coach(CoachPlan(role=ROLE, level=LEVEL), state, memory, CTX, None, None, SimpleNamespace(), load=None, doc_sources=[])
+    assert agent._shown_by(item) is None
+
+
+def test_a_point_is_turned_into_the_fact_where_that_is_certain():
+    points = ["Explains that writes get slower with every index", "Nêu rõ rằng mỗi index đều phải cập nhật"]
+    plan, model = coach([interview()], saved(focus(recheck_points=points)))
+    assert plan.active[0].recheck_points == ["Writes get slower with every index", "Mỗi index đều phải cập nhật"]
+    vague = ["Hiểu cơ chế của index", "Giải thích chi phí khi ghi"]
+    _, model = coach([interview()], saved(focus(recheck_points=vague)), saved(focus()))
+    assert all(point in model.tool_output for point in vague)  # Every one of them, not only the first.
 
 
 def test_a_quote_may_join_an_answer_and_its_follow_up():
