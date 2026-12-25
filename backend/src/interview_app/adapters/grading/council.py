@@ -409,10 +409,10 @@ class GradingCouncil:
         self.reserved_for_moderator = min(MODERATOR_RESERVED_REQUESTS, self.max_total_requests // 4)
         self.reserved_after_graders = min(GRADER_RESERVED_REQUESTS, self.max_total_requests // 3)
 
-    async def grade(self, ctx, request: GradeRequest) -> GradingOutcome:
+    async def grade(self, ctx, request: GradeRequest, on_scores=None) -> GradingOutcome:
         # Per-run state (trace, usage, deadline) lives in its own object so that
         # concurrent sessions sharing this adapter never mix their traces.
-        return await _CouncilRun(self).grade(ctx, request)
+        return await _CouncilRun(self).grade(ctx, request, on_scores)
 
 
 class _CouncilRun:
@@ -928,14 +928,20 @@ class _CouncilRun:
 
     # -- main entry ---------------------------------------------------------------------------------
 
-    async def grade(self, ctx_call, request: GradeRequest) -> GradingOutcome:
+    async def grade(self, ctx_call, request: GradeRequest, on_scores=None) -> GradingOutcome:
         # No grader or moderator sees protected attributes. The council grades the
         # redacted request; quotes are then pointed back at the stored transcript for the core.
         redacted, _ = redact_grade_request(request)
-        outcome = await self._grade_redacted(ctx_call, redacted)
+
+        def scored(outcome: GradingOutcome) -> None:
+            if on_scores is not None:
+                # A copy: this changes the quotes, and the moderator still reads them.
+                on_scores(restore_quotes(outcome.model_copy(deep=True), request, redacted))
+
+        outcome = await self._grade_redacted(ctx_call, redacted, scored)
         return restore_quotes(outcome, request, redacted)
 
-    async def _grade_redacted(self, ctx_call, request: GradeRequest) -> GradingOutcome:
+    async def _grade_redacted(self, ctx_call, request: GradeRequest, scored) -> GradingOutcome:
         self._language = request.language
         if request.kind == "behavioral":
             self._grade_stories(any(q.competency_id == INTRO.topic_id for q in request.questions))
@@ -1085,27 +1091,25 @@ class _CouncilRun:
         degraded = len(valid) < len(runs)
         for item in council:
             self._finalize(item, degraded)
+        for qid in answered_question_ids:
+            evaluations[qid] = self._question_evaluation(questions_by_id[qid], valid)
+        graded = GradingOutcome(status="ready",
+                                scores=[self._competency_score(item, request.language) for item in council],
+                                question_evaluations=[evaluations[q.question_id] for q in request.questions])
+        scored(graded)
         moderation = (await self._moderate(base, council, ctx)
                       if self._deadline - time.monotonic() > MODERATOR_KEEP_SECONDS + 5 else None)
         notes = {note.competency_id: note.moderator_note for note in moderation.competencies} if moderation else {}
         for item in council:
             item.moderator_note = notes.get(item.competency_id) or self._fallback_note(item, request.language)
 
-        for qid in answered_question_ids:
-            evaluations[qid] = self._question_evaluation(questions_by_id[qid], valid)
-        scores = [self._competency_score(item, request.language) for item in council]
         feedback = self._feedback(moderation, council, valid, ctx["no_strength_competencies"])
         if not self._feedback_covers(feedback, council, ctx):
             # The scores are valid without it, so the report shows them and leaves this part out.
             self._log("moderation", "council", "core", "error", status="error",
                       detail="public feedback does not cover every answered competency")
-        return GradingOutcome(
-            status="ready",
-            scores=scores,
-            question_evaluations=[evaluations[q.question_id] for q in request.questions],
-            public_feedback=feedback,
-            council=self._summary(runs, council, rounds),
-        )
+        return graded.model_copy(update={"public_feedback": feedback,
+                                         "council": self._summary(runs, council, rounds)})
 
     # -- aggregation helpers ----------------------------------------------------------------------
 

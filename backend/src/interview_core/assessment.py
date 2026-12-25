@@ -297,6 +297,17 @@ class AssessmentService:
     async def finish(self, state, ctx, budget):
         if state.live is not None or state.design is not None:
             return await self._finish_problem(state, ctx, budget)
+        # What to learn from the answers and what to remember of them need only the scores, so both are
+        # written while the council still words its summary.
+        scored = asyncio.get_running_loop().create_future()
+        writing = asyncio.create_task(self._write(state, scored, ctx, budget))
+        try:
+            return await self._finish_questions(state, scored, writing, ctx, budget)
+        finally:
+            writing.cancel()
+            await asyncio.gather(writing, return_exceptions=True)
+
+    async def _finish_questions(self, state, scored, writing, ctx, budget):
         redactor = Redactor(self.d.privacy)
         questions = grade_questions(state)
         behavioral = state.config.kind == 'behavioral'
@@ -324,6 +335,17 @@ class AssessmentService:
         }
         answered_question_ids = {qid for qid, turns in answers_by_question.items() if turns}
         answered_ids = {mapping[qid] for qid in answered_question_ids}
+        not_answered = [CompetencyScore(competency_id=cid, status='insufficient_evidence')
+                        for cid in competencies - answered_ids]
+
+        def on_scores(graded: GradingOutcome) -> None:
+            if not scored.done():
+                scored.set_result(FeedbackRequest(
+                    questions=questions, transcript=request.transcript, scores=[*graded.scores, *not_answered],
+                    question_evaluations=graded.question_evaluations, language=state.config.language,
+                    role=state.config.role, level=state.config.level,
+                    competency_descriptions=state.scenario_topics))
+
         ctx = ctx.model_copy(update={'operation_id': state.grading_operation_id})
         if not self.d.grader:
             outcome = GradingOutcome(status='unavailable')
@@ -331,7 +353,7 @@ class AssessmentService:
             budget.tool_execution()
             try:
                 async with span('tool_call', 'grade_interview'):
-                    outcome = await external(self.d.grader.grade(ctx, request), budget)
+                    outcome = await external(self.d.grader.grade(ctx, request, on_scores), budget)
                 outcome = GradingOutcome.model_validate(await redactor.structure(outcome.model_dump()))
             except CoreError as exc:
                 if not exc.retryable:
@@ -347,8 +369,7 @@ class AssessmentService:
             scores = {s.competency_id: s for s in outcome.scores}
         else:
             scores = {cid: CompetencyScore(competency_id=cid, status='unavailable') for cid in answered_ids}
-        for cid in competencies - answered_ids:
-            scores[cid] = CompetencyScore(competency_id=cid, status='insufficient_evidence')
+        scores.update({s.competency_id: s for s in not_answered})
         public = [PublicScore(competency_id=s.competency_id, status=s.status, score=s.score,
                     evidence=s.evidence, rubric_version=s.rubric_version,
                     rubric_level_matched=s.rubric_level_matched, confidence=s.confidence,
@@ -388,18 +409,10 @@ class AssessmentService:
         feedback = outcome.public_feedback if outcome.status == 'ready' else []
         practice_feedback, told = None, []
         if outcome.status == 'ready' and answered_question_ids:
-            feedback_req = FeedbackRequest(
-                questions=questions,
-                transcript=request.transcript,
-                scores=list(scores.values()),
-                question_evaluations=[question_evaluations[q.question_id] for q in questions],
-                language=state.config.language,
-                role=state.config.role,
-                level=state.config.level,
-                competency_descriptions=state.scenario_topics,
-            )
-            practice_feedback, told = await asyncio.gather(
-                self._write_feedback(ctx, feedback_req, budget, warnings), self._told(state, budget))
+            on_scores(outcome)  # Unless the grader told them already.
+            practice_feedback, told = await writing
+            if practice_feedback is None and getattr(self.d, 'feedback', None) is not None:
+                warnings.append('PRACTICE_FEEDBACK_UNAVAILABLE')
         for item in practice_feedback.question_feedbacks if practice_feedback else []:
             if item.question_id in state.story_parts:  # What the interviewer and the graders went by.
                 item.star_parts = state.story_parts[item.question_id].told
@@ -431,7 +444,13 @@ class AssessmentService:
         state.status, state.warnings = 'COMPLETED', warnings
         return 200
 
-    async def _write_feedback(self, ctx, request: FeedbackRequest, budget, warnings: list[str]):
+    async def _write(self, state, scored: asyncio.Future, ctx, budget):
+        """The feedback on every answer and the notes for the memory, once ``scored`` holds what they are about."""
+        request = FeedbackRequest.model_validate(
+            await Redactor(self.d.privacy).structure((await scored).model_dump()))
+        return await asyncio.gather(self._write_feedback(ctx, request, budget), self._told(state, budget))
+
+    async def _write_feedback(self, ctx, request: FeedbackRequest, budget):
         feedback_port = getattr(self.d, 'feedback', None)
         if feedback_port is None:
             return None
@@ -439,7 +458,6 @@ class AssessmentService:
             async with span('step', 'write_feedback'):
                 return await external(feedback_port.generate_feedback(ctx, request), budget)
         except Exception:
-            warnings.append('PRACTICE_FEEDBACK_UNAVAILABLE')
             return None
 
     async def _told(self, state, budget) -> list[tuple[str, str]]:

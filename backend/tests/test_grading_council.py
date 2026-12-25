@@ -418,6 +418,38 @@ def test_a_single_grader_is_not_reported_as_a_disagreement():
     assert "quá ít grader" in item.moderator_note and "lệch" not in item.moderator_note
 
 
+class _Feedback:
+    def __init__(self):
+        self.requests, self.began = [], asyncio.Event()
+
+    async def generate_feedback(self, ctx, request):
+        self.requests.append(request)
+        self.began.set()
+        raise CoreError("INVALID_MODEL_OUTPUT")
+
+
+def test_the_feedback_is_written_while_the_council_words_its_summary():
+    """It gets the final scores with quotes the candidate really said; those the moderator reads stay as they are."""
+    feedback, answer = _Feedback(), f"Em tên là Nguyễn Thị Lan. {GOOD_ANSWERS['q-db-1']}"
+
+    class Moderator(ScriptedModerator):
+        async def structured(self, *args):
+            async with asyncio.timeout(5):
+                await feedback.began.wait()
+            return await super().structured(*args)
+
+    state, moderator = make_state({"q-db-1": answer}), Moderator()
+    graders = {gid: ScriptedGrader({"DATABASE": 4}) for gid in (TECH, BEHAV, CRITIC)}
+    status, report = asyncio.run(run_council(state, graders, moderator, feedback=feedback))
+    assert status == 200 and report.warnings == ["PRACTICE_FEEDBACK_UNAVAILABLE"]
+    [request] = feedback.requests
+    scores = {score.competency_id: score for score in request.scores}
+    assert scores["DATABASE"].score == 4 and scores["QUALITY"].status == "insufficient_evidence"
+    assert scores["DATABASE"].evidence[0].quote in answer
+    assert "[NAME]" in moderator.calls[0]["council_results"][0]["graders"][0]["evidence"][0]["quote"]
+    assert report.feedback[0].text.startswith("moderated")
+
+
 def test_council_outcome_is_retryable_when_a_grader_hit_an_outage():
     """One grader down (503) and two with invalid output: grade again later, not a final empty report."""
     graders = {TECH: ScriptedGrader({"DATABASE": 4},
@@ -425,6 +457,7 @@ def test_council_outcome_is_retryable_when_a_grader_hit_an_outage():
                BEHAV: ScriptedGrader({"DATABASE": 4}, invalid_times=5),
                CRITIC: ScriptedGrader({"DATABASE": 4}, invalid_times=5)}
     state = make_state({"q-db-1": GOOD_ANSWERS["q-db-1"]})
-    status, report = asyncio.run(run_council(state, graders))
-    assert status == 202 and report is None
+    feedback = _Feedback()
+    status, report = asyncio.run(run_council(state, graders, feedback=feedback))
+    assert status == 202 and report is None and feedback.requests == []
     assert state.warnings == ["GRADING_PENDING"]
