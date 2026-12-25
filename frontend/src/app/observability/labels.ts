@@ -15,6 +15,7 @@ const ACTIONS: Record<string, string> = {
   retry: 'Trả lời lại sau buổi',
   finish: 'Chấm điểm',
   finish_close: 'Kết thúc buổi phỏng vấn',
+  early_checks: 'Kiểm trước các câu đã trả lời',
   coach: 'Soạn lộ trình luyện tập',
   exercise: 'Chấm bài luyện',
 };

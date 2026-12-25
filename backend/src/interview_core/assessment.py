@@ -27,8 +27,8 @@ from .contracts import (
     Turn,
 )
 from .design_grading import grade_design
+from .early_checks import EarlyChecks
 from .errors import CoreError
-from .fact_checking import check_facts
 from .job_lines import is_job_line
 from .live_grading import grade_live
 from .llm import external
@@ -291,8 +291,9 @@ async def grade_again(state, question_id: str, answer: Turn, ctx, budget, settin
 
 
 class AssessmentService:
-    def __init__(self, settings, dependencies):
+    def __init__(self, settings, dependencies, early: EarlyChecks | None = None):
         self.settings, self.d = settings, dependencies
+        self.early = early or EarlyChecks(settings, dependencies)
 
     async def finish(self, state, ctx, budget):
         if state.live is not None or state.design is not None:
@@ -315,9 +316,7 @@ class AssessmentService:
             # Nobody can look up what happened to the candidate.
             state.fact_checks, state.part_coverage = [], await check_stories(state, questions, self.settings, self.d)
         elif state.fact_checks is None:
-            state.fact_checks, state.part_coverage = await asyncio.gather(
-                check_facts(state, questions, ctx, self.settings, self.d),
-                check_parts(state, questions, self.settings, self.d))
+            state.fact_checks, state.part_coverage = await self.early.finish(state, ctx)
         competencies = {q.competency_id for q in questions}
         request = GradeRequest(questions=questions, competency_ids=sorted(competencies),
                                transcript=state.transcript, language=state.config.language, kind=state.config.kind,

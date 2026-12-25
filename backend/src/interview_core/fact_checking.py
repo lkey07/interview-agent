@@ -280,8 +280,8 @@ async def _keep_proven(checks: list[FactCheck], questions: dict[str, str], budge
     return [check for check in kept if check.sources]
 
 
-async def check_facts(state, questions, ctx, settings, dependencies) -> list[FactCheck]:
-    """Verify the answers of a finished interview. Optional: any failure only means fewer verified facts."""
+async def check_facts(state, questions, ctx, settings, dependencies) -> list[FactCheck] | None:
+    """Verify the answers to these questions. Optional: any failure only means fewer verified facts, None if it left none."""
     answers: dict[str, list] = {}
     for turn in state.transcript:
         if answers_question(turn) and turn.text.strip() and not is_skip_turn(turn) and not is_dont_know_turn(turn):
@@ -289,6 +289,7 @@ async def check_facts(state, questions, ctx, settings, dependencies) -> list[Fac
     asked = [question for question in questions if question.question_id in answers]
     if not asked or not hasattr(getattr(dependencies, 'model', None), 'invoke_tools'):
         return []
+    answers = {question.question_id: answers[question.question_id] for question in asked}
     checks: list[FactCheck] = []
     budget = Budget(max_requests=MAX_STEPS + 4, max_tools=30, timeout=TIMEOUT_S, request_timeout=REQUEST_S)
     try:
@@ -316,7 +317,7 @@ async def check_facts(state, questions, ctx, settings, dependencies) -> list[Fac
                     **surroundings(checker, about.get(question.question_id)),
                     'answer': [turn.text for turn in answers[question.question_id]]} for question in asked]}
             if checker.doc_sources:
-                doubted = [{'question_id': doubt.question_id, 'statement': doubt.words} for doubt in state.doubts]
+                doubted = [{'question_id': doubt.question_id, 'statement': doubt.words} for doubt in state.doubts if doubt.question_id in answers]
                 chosen = await structured(
                     dependencies.model, 'fact_statements', {**brief, **({'doubted': doubted} if doubted else {})},
                     _Statements, settings, budget, Redactor(dependencies.privacy))
@@ -340,5 +341,5 @@ async def check_facts(state, questions, ctx, settings, dependencies) -> list[Fac
                                         Budget(max_requests=3, timeout=budget.remaining, request_timeout=REQUEST_S),
                                         settings, dependencies)
     except Exception:
-        pass  # The span keeps the reason; the grading goes on without.
+        return checks or None  # The span keeps the reason; the grading goes on without.
     return checks
