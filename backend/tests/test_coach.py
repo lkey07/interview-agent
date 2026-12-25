@@ -428,10 +428,16 @@ def test_a_weak_point_on_a_topic_the_interview_did_not_have_waits():
     assert "error" not in model.tool_output and model.brief["open_weak_points"] == []
     assert [item.competency_id for item in plan.active] == ["SECURITY", "DATABASE"]
     assert plan.active[0] == waiting.focuses[0]
-    # Two of them leave no room, so there is nothing to ask a model.
+    # Two of them must not keep the coach from learning: topics of another job description may never come back.
     waiting.focuses.append(waiting.focuses[0].model_copy(update={"focus_id": "focus-2"}))
-    plan, _ = coach([other], plan=waiting, weak=("DATABASE", "SECURITY"))
-    assert plan.focuses == waiting.focuses and plan.reviewed == ["s1", "s2"]
+    plan, model = coach([other], saved(focus()), plan=waiting, weak=("DATABASE", "SECURITY"))
+    assert model.brief["new_weak_points_you_can_add"] == 1
+    assert [item.competency_id for item in plan.active] == ["SECURITY", "SECURITY", "DATABASE"]
+    # The next interview asks about the new one again, so nothing is added until it is solved.
+    _, model = coach([interview("s3")], saved(focus(
+        focus_id=plan.active[-1].focus_id, exercises=[CODE], recheck_question="Khi nào bạn quyết định xoá bớt một index?")),
+        plan=plan, weak=("DATABASE", "SECURITY"))
+    assert model.brief["new_weak_points_you_can_add"] == 0
 
 
 def test_a_draft_with_imperfect_wording_is_better_than_no_plan():

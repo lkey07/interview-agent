@@ -297,7 +297,8 @@ class Coach:
         self.weak = set(memory.weak_competencies) & set(self.topics)
         # A weak point on a topic that this interview did not have waits as it is: there is nothing new to go by.
         self.open = {focus.focus_id: focus for focus in plan.active if focus.competency_id in self.weak}
-        self.room = MAX_ACTIVE - len(plan.active)
+        # When it had none of them, one more is taken in: a topic from another job description may never come back.
+        self.room = max(MAX_ACTIVE - len(plan.active), 0 if self.open else 1)
         self.read = [state]  # The interviews the agent has seen; its quotes come from these.
         self.passages: dict[str, ReferencePassage] = {}
         self.saved: dict[str, CoachFocus] = {}
@@ -738,8 +739,6 @@ async def review(plan: CoachPlan, states: list[SessionState], memory: CandidateM
     if not coach.weak:
         plan.queue, plan.next_interview_in_days, plan.summary = [], None, ''
         return plan
-    if not coach.open and not coach.room:
-        return plan  # Only weak points on other topics are open.
     redact = dependencies.privacy.redact_text
     messages = prompt('coach', json.loads(await redact(json.dumps(coach.brief(), ensure_ascii=False))))
     failure = CoreError('COACH_PLAN_INVALID', status=502, retryable=True)
