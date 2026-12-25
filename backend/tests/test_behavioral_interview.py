@@ -19,9 +19,12 @@ from interview_core.contracts import (
     CallContext,
     CoachPlan,
     EvidenceChunk,
+    ImprovementPlan,
     JobRequirement,
     JobTarget,
     MemorySessionRecord,
+    PracticeFeedback,
+    QuestionFeedback,
     SessionConfig,
     SessionState,
     SourceBundle,
@@ -359,15 +362,25 @@ def test_the_session_is_graded_as_stories_and_kept_apart_in_memory():
     async def memory_write(owner_id, memory):
         saved["memory"] = memory
 
-    model = Model(_StoryTurn=[story(situation="Khi làm API đặt lịch", action="tự viết thêm")])
+    async def generate_feedback(ctx, request):
+        return PracticeFeedback(improvement_plan=ImprovementPlan(summary="Kể rõ kết quả."), question_feedbacks=[
+            QuestionFeedback(question_id="STORY-2", competency_id="BHV-TEAMWORK", question_type="behavioral")])
+
+    note = "Bạn đã tự viết thêm test cho API đặt lịch."
+    model = Model(_StoryTurn=[story(situation="Khi làm API đặt lịch", action="tự viết thêm")],
+                  _Notes=[{"notes": [{"quote": "tự viết thêm", "text": note}]}])
     dependencies = SimpleNamespace(
         grader=GradingCouncil(ScriptedModerator(), SimpleNamespace(timeout=30), models=panel), model=model,
-        privacy=NoopPrivacy(), clock=SimpleNamespace(now=lambda: 1_800_000_000.0), feedback=None,
+        privacy=NoopPrivacy(), clock=SimpleNamespace(now=lambda: 1_800_000_000.0),
+        feedback=SimpleNamespace(generate_feedback=generate_feedback),
         memory=SimpleNamespace(memory_read=memory_read, memory_write=memory_write))
     assert asyncio.run(AssessmentService(CoreSettings(), dependencies).finish(state, CTX, Budget())) == 200
+    assert state.report.warnings == []
+    assert state.report.practice_feedback.question_feedbacks[0].star_parts == ["situation", "action"]
     [scored] = [item for item in state.report.question_evaluations if item.status == "scored"]
     assert scored.completeness <= 3 and "kết quả" in scored.comment
     assert state.report.council.rubric_version == council_module.STORY_RUBRIC_VERSION
+    assert [(told.competency_id, told.text) for told in saved["memory"].told] == [("BHV-TEAMWORK", note)]
     [record] = saved["memory"].sessions
     assert record.kind == "behavioral" and saved["memory"].improvement_plan == ""
     assert CoachService._unseen(CoachPlan(role=record.role, level=record.level), saved["memory"]) == []

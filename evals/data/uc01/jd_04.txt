@@ -1,8 +1,0 @@
-Middle Data Analyst
-Requirements:
-- Solid experience in sql analysis.
-- Solid experience in dashboards.
-- Solid experience in statistics.
-- Solid experience in python for analysis.
-- Solid experience in data quality.
-- Solid experience in data storytelling.
