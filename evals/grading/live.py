@@ -60,8 +60,9 @@ async def grade(item, service) -> dict:
     said = [turn for turn in state.transcript if turn.role == "user"]
     started = time.time()
     with collect_events() as events:
+        planned = [question.question_id for question in state.questions]
         for turn in said:
-            state.pending_question = asked[turn.question_id]
+            state.question_index, state.pending_question = planned.index(turn.question_id), asked[turn.question_id]
             keep_doubts(state, turn, await doubtful_words(state, turn.text, service.settings, service.d))
         if away := next((event for event in events if event.name == "check_answer" and event.error), None):
             raise RuntimeError(f"an answer was not checked: {away.error}")
