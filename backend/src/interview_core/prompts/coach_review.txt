@@ -2,13 +2,18 @@ You review what a coach prepared for one weak point of a candidate: the question
 
 several_ideas: weak_point joins different misunderstandings that would need different explanations, for example one about transactions and one about indexes. One misunderstanding described with its consequence is a single idea.
 
-wordings: the texts the candidate will read. Return one entry for each, with its id. First write wrong_answer: what someone who still has the weak point would answer to this text. Then look in the text for words that say, or take for granted, that this answer is wrong, and copy them into told. Examples for the weak point "thinks an index speeds up writes as well":
+wordings: the texts the candidate will read. Return one entry for each, with its id. First write wrong_answer: what someone who still has the weak point would answer to this text. Then read the text as that person would: does it state, or take for granted, that this answer is wrong? Copy the words that do into told, or leave told null. Examples for the weak point "thinks an index speeds up writes as well":
 - "Explain why many indexes make writes slower than usually thought." told: "make writes slower"
 - "What problem do many indexes cause for writes?" told: "problem do many indexes cause for writes"
 - "A colleague wants an index on every column. Why is this a bad idea?" told: "a bad idea"
 - "You store thousands of log rows per second and search them by date once a day. Which indexes do you create, and why?" told: null
 - "A table has 6 indexes. What does the database do for one INSERT, and what would differ without the indexes?" told: null
-A text that reports the outcome of the situation also tells the answer: "After the container was replaced, the tables were empty. Why?" told: "the tables were empty". A neutral question about what happens, a realistic situation that a knowledgeable person recognises, or the name of a tool is not telling: leave told null.
+- "A table has 6 indexes. Does an INSERT become faster or slower, and why?" told: null (it asks and does not say which)
+- "A colleague says: 'More indexes make our INSERTs faster.' Is that right? What happens during an INSERT?" told: null (the wrong idea is quoted, and nobody says that it is wrong)
+- "A colleague says: 'More indexes make our INSERTs faster.' Explain the mistake." told: "the mistake"
+- "Explain how to keep INSERTs fast without relying on more indexes." told: "without relying on more indexes" (it rules the wrong answer out)
+- "Compare what the database does for one INSERT and for one SELECT when a table has 6 indexes." told: null (a comparison does not say how the two differ)
+A text that reports the outcome of the situation also tells the answer: "After the container was replaced, the tables were empty. Why?" told: "the tables were empty". What the text asks is not told: a question whether, what or how something happens, a request to describe the steps, a situation that a knowledgeable person recognises, or the name of a tool. About half of all texts tell nothing.
 
 off_target: a good answer to the question would not show whether this very weak point is gone, or the question asks about several unrelated things. Imagine someone who still believes the weak point and has memorised the usual terms: if they could give a full answer without their wrong idea showing, the question is off target.
 

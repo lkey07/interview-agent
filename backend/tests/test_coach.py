@@ -20,6 +20,7 @@ from interview_app.features.coach import (
     register_coach_routes,
 )
 from interview_core.coaching import (
+    _NEUTRAL,
     _TELLS,
     Coach,
     _WeakPoint,
@@ -281,7 +282,7 @@ def test_an_explanation_does_not_inherit_the_code_it_replaces():
     broken = {**CODE, "tests": "assert double(2) == 4, 'sai'"}
     _, model = coach([interview()], saved(focus(exercises=[broken])), corrected(exercises=[{"number": 1, "kind": "explain"}]),
                      saved(focus()))
-    assert "exercises.0.task" in model.tool_output and "exercises.0.minutes" not in model.tool_output
+    assert "exercise 1, task: " in model.tool_output and "exercise 1, minutes" not in model.tool_output
 
 
 def test_a_quote_copied_with_slips_becomes_what_was_said():
@@ -301,6 +302,22 @@ def test_a_mistake_may_show_in_the_answer_on_another_weak_topic():
     memory.weak_competencies.remove("DATABASE")  # The agent was not shown that answer.
     agent = Coach(CoachPlan(role=ROLE, level=LEVEL), state, memory, CTX, None, None, SimpleNamespace(), load=None, doc_sources=[])
     assert agent._shown_by(item) is None
+
+
+def test_a_weak_point_that_does_not_fit_the_form_is_kept_too():
+    """It was thrown away with everything in it because of one missing field."""
+    first = focus(exercises=[{**EXPLAIN, "tests": []}])  # Light models write the lines of a code as a list.
+    del first["reason"]
+    plan, model = coach([interview()], [("save_weak_point", first), *corrected(reason=focus()["reason"])[:1], *saved()[1:]])
+    assert "draft-1" in model.tool_output and "reason: Field required" in model.tool_output
+    assert "tests" not in model.tool_output and plan.active[0].reason == focus()["reason"]
+
+
+def test_the_name_of_an_approach_is_left_out_and_every_place_is_named():
+    texts = {"weak_point": "Tin rằng index làm nhanh cả thao tác ghi (contrast)", "reason": "The candidate said it in their answer."}
+    plan, model = coach([interview()], saved(focus(**texts)), corrected(reason=focus()["reason"]))
+    assert "reason: speak to the candidate" in model.tool_output and "reason: write it in Vietnamese" in model.tool_output
+    assert plan.active[0].weak_point == "Tin rằng index làm nhanh cả thao tác ghi"
 
 
 def test_a_point_is_turned_into_the_fact_where_that_is_certain():
@@ -349,7 +366,7 @@ def test_the_trace_says_which_rules_refused_a_weak_point():
         coach([interview()], [("save_weak_point", {"competency_id": "DATABASE"})],
               saved(focus(quote="bịa ra", reason="Ứng viên hiểu sai cái giá của index khi ghi.")), saved(focus()))
     found = [step.get("problem") for step in steps(events, 0) if step["name"] == "save_weak_point"]
-    assert found == ["weak_point:missing", ["third_person", "quote"], None]
+    assert found[0][0] == "weak_point:missing" and found[1:] == [["third_person", "quote"], None]
 
 
 def test_recheck_that_gives_the_answer_away_is_rewritten():
@@ -409,6 +426,15 @@ def test_a_reviewer_that_cannot_quote_the_text_is_not_believed():
     neutral = {**invented, "id": "exercise 1", "told": "chuyện gì xảy ra với các index"}
     plan, model = coach([interview()], saved(focus()), reviews=[{"wordings": [invented, {**invented, "id": "other"}, neutral]}])
     assert len(plan.active) == 1 and "Not saved" not in model.tool_output
+
+
+@pytest.mark.parametrize(("told", "neutral"), [
+    ("Are they immediately flushed to disk", True), ("clarify whether the pool ends the process", True),
+    ("Dữ liệu cũ có bị xóa không?", True), ("Nhận định này đúng hay sai?", True),
+    ("is not affected by the rollback", False), ("vì sao index làm ghi chậm", False), ("có thêm index thì ghi không nhanh", False)])
+def test_asking_whether_something_is_so_does_not_tell_it(told, neutral):
+    """On 25/12 the reviewer blamed 28 of 39 texts that told nothing, most of them for such questions."""
+    assert bool(_NEUTRAL.search(told)) == neutral
 
 
 @pytest.mark.parametrize(("review", "problem"), [

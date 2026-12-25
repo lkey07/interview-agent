@@ -16,7 +16,7 @@ from typing import Any, Literal, get_args
 from uuid import uuid4
 
 from langchain_core.messages import HumanMessage
-from pydantic import BaseModel, Field, create_model, model_validator
+from pydantic import BaseModel, Field, ValidationError, create_model, model_validator
 
 from .agent_loop import InvalidToolUse, declare_tool, run_agent
 from .answers import answers_question, is_skip_turn
@@ -74,7 +74,8 @@ APPROACHES: dict[str, str] = {
 assert set(APPROACHES) == set(get_args(CoachApproach))
 
 _THIRD_PERSON = re.compile(r'\b(?:ứng viên|the candidate)\b', re.IGNORECASE)
-_INTERNAL = re.compile(r'\b(?:teach[_-]back|hands_on|worked_example|foundations|sandbox|focus_id|recheck)\b|\((?:contrast|scenario)\)', re.IGNORECASE)
+_INTERNAL = re.compile(r'\b(?:teach[_-]back|hands_on|worked_example|foundations|sandbox|focus_id|recheck)\b', re.IGNORECASE)
+_LABEL = re.compile(rf"\s*\((?:{'|'.join(APPROACHES)})\)", re.IGNORECASE)
 
 # A point has to be the fact itself: the checker looks for it in an answer, and the graders score with it.
 _INSTRUCTION = re.compile(
@@ -91,8 +92,10 @@ _TELLS = re.compile(
     r'|\b(?:rủi ro tiềm ẩn|nguy hiểm|quan niệm|lầm tưởng|hiểu lầm|ngộ nhận)\b'
     r'|\bwhy\b[^.?!]*?\b(?:wrong|bad|unsafe|dangerous|risky|important|better|worse|slower|faster|not safe|should not|shouldn.t|'
     r'a (?:problem|mistake|risk))\b|\b(?:misconception|common mistake|contrary to)\b', re.IGNORECASE)
-# A neutral question is not an answer, although the reviewer sometimes quotes one.
-_NEUTRAL = re.compile(r'\b(?:điều gì|chuyện gì|what (?:happens|will happen|would happen))\b', re.IGNORECASE)
+# A question about what happens or whether something is so is not an answer, although the reviewer often quotes one.
+_NEUTRAL = re.compile(
+    r'\b(?:điều gì|chuyện gì|what (?:happens|will happen|would happen)|whether|(?:đúng|chính xác) hay sai)\b'
+    r'|\bcó\b.*\b(?:không|chưa)\b\s*(?:\?|$|và)|(?-i:^(?:Is|Are|Do|Does|Did|Can|Will|Would)\b)', re.IGNORECASE)
 _TIMING = re.compile(r'\b(?:perf_counter|timeit|time\.time|monotonic|process_time)\b')
 
 # Loads an earlier interview of this candidate, or None when it no longer exists.
@@ -158,6 +161,8 @@ class _WeakPoint(BaseModel):
     @model_validator(mode='after')
     def clean(self):
         self.recheck_points = [_as_fact(point) for point in self.recheck_points]
+        for part, name in ((self, 'weak_point'), (self, 'reason'), (self, 'recheck_question'), *((e, 'task') for e in self.exercises)):
+            setattr(part, name, _LABEL.sub('', getattr(part, name)))
         return self
 
 
@@ -290,7 +295,7 @@ class Coach:
         self.saved: dict[str, CoachFocus] = {}
         self.drafts: dict[str, CoachFocus] = {}  # Usable, but the review still wanted better wording.
         self.unsaved: str | None = None  # The weak point whose last version was rejected.
-        self.rejected: dict[str, _WeakPoint] = {}  # Kept for the agent to correct, by the name it was given.
+        self.rejected: dict[str, dict] = {}  # Kept for the agent to correct, by the name it was given.
         # What was checked and found good stays good: exercises, and texts the reviewer had nothing to say about.
         self.passed: set[str] = set()
         self.fine: set[str] = set()
@@ -309,6 +314,10 @@ class Coach:
     def tools(self) -> list:
         return [*([_READ_HISTORY] if self.earlier else []), *([SEARCH_DOCS] if self.doc_sources else []),
                 *([RUN_PYTHON] if self.sandbox else []), _SAVE_WEAK_POINT, _CORRECT_WEAK_POINT, _FINISH_PLAN]
+
+    @property
+    def write_in(self) -> str:
+        return 'Vietnamese with full diacritics' if self.plan.language == 'vi' else 'English'
 
     def brief(self) -> dict:
         return {
@@ -332,7 +341,7 @@ class Coach:
                               for focus in self.plan.focuses if focus.status == 'solved'],
             'new_weak_points_you_can_add': MAX_ACTIVE - len(self.open),
             # Named last: a mere "language" further up let light models answer in the other one.
-            'write_in': 'Vietnamese with full diacritics' if self.plan.language == 'vi' else 'English',
+            'write_in': self.write_in,
         }
 
     async def use(self, name: str, args: dict) -> tuple[Any, bool]:
@@ -344,9 +353,9 @@ class Coach:
             return {'output': await self.sandbox.run_script(self.ctx, RunPython.model_validate(args).code)}, False
         async with self.saving:
             if name == 'save_weak_point':
-                return await self._save(_WeakPoint.model_validate(args), f'draft-{len(self.rejected) + 1}'), False
+                return await self._save(_with_code(args), f'draft-{len(self.rejected) + 1}'), False
             if name == 'correct_weak_point':
-                return await self._correct(_Correction.model_validate(args)), False
+                return await self._correct(_Correction.model_validate(_with_code(args))), False
             self._finish(_Finish.model_validate(args))
             return {'saved': True}, True
 
@@ -377,27 +386,34 @@ class Coach:
             raise InvalidToolUse(f'There is no {args.draft}. Choose from: {", ".join(self.rejected) or "none"}.', ['draft'])
         # Light models fill what they do not want to change with "" or [].
         changed = {name: value for name, value in args.model_dump(exclude={'draft', 'exercises'}).items() if value}
-        exercises = {number: exercise.model_dump() for number, exercise in enumerate(item.exercises, 1)}
+        exercises = dict(enumerate((e for e in item.get('exercises') or [] if isinstance(e, dict)), 1))
         for place, new in enumerate(args.exercises, 1):
             number = new.number or place
             parts = {name: value for name, value in new.model_dump(exclude={'number'}).items() if value}
             kept = exercises.get(number, {})
-            if kept and parts.get('kind', kept['kind']) != kept['kind']:
-                kept = {'minutes': kept['minutes']}  # The solution of a code exercise does not explain anything.
+            if parts.get('kind', kept.get('kind')) != kept.get('kind'):
+                # The solution of a code exercise does not explain anything.
+                kept = {name: value for name, value in kept.items() if name == 'minutes'}
             exercises[number] = kept | parts
-        return await self._save(_WeakPoint.model_validate({**item.model_dump(), **changed, 'exercises': [
-            exercise for _, exercise in sorted(exercises.items())]}), args.draft)
+        return await self._save({**item, **changed, 'exercises': [
+            exercise for _, exercise in sorted(exercises.items())]}, args.draft)
 
-    def _reject(self, draft: str, item: _WeakPoint, problems: list[tuple[str, str]]) -> InvalidToolUse:
+    def _reject(self, draft: str, item: dict, problems: list[tuple[str, str]]) -> InvalidToolUse:
         self.rejected[draft] = item
         return InvalidToolUse(
             f'Not saved, but kept as {draft}. Call correct_weak_point with only the parts that have to change. '
             + ' '.join(text for _, text in problems), [code for code, _ in problems])
 
-    async def _save(self, item: _WeakPoint, draft: str) -> dict:
+    async def _save(self, args: dict, draft: str) -> dict:
+        try:
+            item = _WeakPoint.model_validate(args)
+        except ValidationError as exc:
+            raise self._reject(draft, args, [
+                (f'{".".join(map(str, error["loc"]))}:{error["type"]}', f'{_place(error["loc"])}: {error["msg"]}.')
+                for error in exc.errors(include_url=False, include_input=False)]) from None
         old = self.open.get(item.focus_id)
         if item.competency_id not in self.weak or (old and item.competency_id != old.competency_id):
-            raise self._reject(draft, item, [(
+            raise self._reject(draft, args, [(
                 'competency', f'Wrong competency_id for this weak point. Choose from: {", ".join(sorted(self.weak))}.')])
         # Saving a new weak point again corrects it.
         again = next((focus for focus in self.saved.values() if focus.focus_id == item.focus_id or (
@@ -419,12 +435,15 @@ class Coach:
         if good:  # One exercise that works is enough; the agent is told about the others.
             item = item.model_copy(update={'exercises': good})
         problems = [problem for problem in (
+            *self._not_for_candidate({
+                'weak_point': item.weak_point, 'reason': item.reason, 'recheck_question': item.recheck_question,
+                **{f'the task of exercise {number}': e.task for number, e in enumerate(whole.exercises, 1)}}),
             *self._text_problems(item, before, past), None if shown else
             ('quote', 'quote must be copied verbatim from an answer that you were shown.'
              if item.quote.strip() else 'quote is empty. Copy the words of the answer that show the weak point.'),
             None if good else ('no_exercise', 'An explain exercise is fine too.')) if problem]
         if problems:
-            raise self._reject(draft, whole, [
+            raise self._reject(draft, whole.model_dump(), [
                 *((code, f'Exercise {n}: {text}') for n, (code, text) in rejected.items()), *problems, *self._tells(whole)])
         wording = await self._review(item)  # A model call, so it comes last.
         focus = CoachFocus(
@@ -438,14 +457,13 @@ class Coach:
             rechecks=before.rechecks if before else [], past_tasks=past)
         if wording:
             self.drafts[item.focus_id if old else item.competency_id] = focus
-            raise self._reject(draft, item, wording)
+            raise self._reject(draft, item.model_dump(), wording)
         self.drafts.pop(item.focus_id if old else item.competency_id, None)
         self.saved[focus.focus_id], self.unsaved = focus, None
         return {'saved': True, 'focus_id': focus.focus_id, 'exercises_left_out': [text for _, text in rejected.values()],
-                'still_to_save': sorted(self.open.keys() - self.saved.keys())}
+                'still_to_save': sorted(self.open.keys() - self.saved.keys()), 'write_in': self.write_in}
 
     def _text_problems(self, item: _WeakPoint, old: CoachFocus | None, past: list[str]) -> Iterator[tuple[str, str] | None]:
-        yield self._not_for_candidate(item.weak_point, item.reason, item.recheck_question, *(e.task for e in item.exercises))
         if old and item.approach not in may_use(old):
             yield 'approach', f'"{item.approach}" was practised and did not help. Choose from: {", ".join(sorted(may_use(old)))}.'
         if unknown := [key for key in item.reading if key not in self.passages]:
@@ -464,18 +482,16 @@ class Coach:
             yield 'repeats', ('recheck_question repeats a question or exercise the candidate already knows. '
                               'Ask about the same idea in a new situation.')
 
-    def _not_for_candidate(self, *texts: str) -> tuple[str, str] | None:
-        for text in texts:
+    def _not_for_candidate(self, texts: dict[str, str]) -> Iterator[tuple[str, str]]:
+        for name, text in texts.items():
             if _THIRD_PERSON.search(text):
-                return 'third_person', f'Speak to the candidate directly, not about them: "{text[:60]}".'
+                yield 'third_person', f'{name}: speak to the candidate directly, not about them.'
             if found := _INTERNAL.search(text):
-                return 'internal_word', (
-                    f'Leave out "{found.group()}": the candidate does not know this word. Say it in plain language.')
-            if self.plan.language == 'vi' and not has_vietnamese_diacritics(text):
-                return 'language', f'Write this in Vietnamese with full diacritics: "{text[:60]}".'
-            if self.plan.language == 'en' and has_vietnamese_prose(text):
-                return 'language', f'Write this in English: "{text[:60]}".'
-        return None
+                yield 'internal_word', (
+                    f'{name}: leave out "{found.group()}", the candidate does not know this word. Say it in plain language.')
+            vi = self.plan.language == 'vi'
+            if not has_vietnamese_diacritics(text) if vi else has_vietnamese_prose(text):
+                yield 'language', f'{name}: write it in {self.write_in}.'
 
     def _shown_by(self, item: _WeakPoint) -> tuple[str, float] | None:
         """The candidate's own words behind a new weak point, and the score that answer got.
@@ -608,8 +624,9 @@ class Coach:
             rejected, self.unsaved = self.unsaved, None
             raise InvalidToolUse(f'"{rejected}" is not saved. Correct it, with an explain exercise if code does not work '
                                  'out, or call finish_plan again to leave it out.', ['unsaved'])
-        if problem := self._not_for_candidate(ending.summary, *(item.reason for item in ending.queue)):
-            raise InvalidToolUse(problem[1], [problem[0]])
+        if problems := [*self._not_for_candidate({'summary': ending.summary, **{
+                f'reason of {item.competency_id}': item.reason for item in ending.queue}})]:
+            raise InvalidToolUse(' '.join(text for _, text in problems), [code for code, _ in problems])
         self.ending = ending
 
     def result(self) -> CoachPlan | None:
@@ -634,6 +651,23 @@ class Coach:
 def _told(name: str, words: str) -> tuple[str, str]:
     return 'told', (f'The wording of {name} already tells the answer: "{words}". Describe a concrete situation without its outcome '
                     'and ask what happens or what the candidate would do.')
+
+
+def _with_code(args: dict) -> dict:
+    """Light models write tests as a list of lines."""
+    exercises = args.get('exercises')
+    if not isinstance(exercises, list):
+        return args
+    return {**args, 'exercises': [exercise if not isinstance(exercise, dict) else {
+        name: '\n'.join(map(str, value)) if name in ('solution', 'starter_code', 'tests') and isinstance(value, list) else value
+        for name, value in exercise.items()} for exercise in exercises]}
+
+
+def _place(loc: tuple) -> str:
+    """('exercises', 0, 'task') -> 'exercise 1, task': the numbers that corrections use."""
+    if loc[:1] == ('exercises',) and len(loc) > 1:
+        return ', '.join([f'exercise {loc[1] + 1}', *map(str, loc[2:])])
+    return ', '.join(map(str, loc))
 
 
 def _not_a_fact(points: list[str]) -> str:
