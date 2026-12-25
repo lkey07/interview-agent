@@ -40,6 +40,7 @@ from interview_core.contracts import (
     QuestionEvaluation,
     RecheckResult,
     ReferencePassage,
+    Turn,
 )
 from interview_core.errors import CoreError
 from interview_core.observability import steps
@@ -208,7 +209,7 @@ def test_plan_starts_from_the_candidates_own_words_and_verified_reading():
 
 @pytest.mark.parametrize(("bad", "problem"), [
     ({"quote": "index giúp ghi nhanh gấp đôi"}, "copied verbatim"),
-    ({"quote": ""}, "copied verbatim"),
+    ({"quote": ""}, "quote is empty"),
     ({"competency_id": "BACKEND_API"}, "Wrong competency_id"),
     ({"reading": ["p7"]}, "Unknown passage_id"),
     ({"weak_point": "Thinks an index makes writes faster."}, "Vietnamese"),
@@ -258,6 +259,36 @@ def test_an_exercise_is_replaced_by_its_number():
                         corrected(quote="kể cả ghi", exercises=[{"number": 1, **CODE}]))
     assert "Exercise 1: Your own solution fails" in model.tool_output
     assert [e.solution for e in plan.active[0].exercises] == [CODE["solution"], EXPLAIN["solution"]]
+
+
+@pytest.mark.parametrize(("first", "change", "solution", "kind"), [
+    # Models send the task alone, or "" for what stays.
+    ({**EXPLAIN, "task": "Giải thích vì sao nhiều index làm ghi chậm hơn chứ không nhanh hơn."},
+     {"task": EXPLAIN["task"], "solution": ""}, EXPLAIN["solution"], "explain"),
+    ({**CODE, "tests": "assert double(2) == 4, 'sai'"}, {**EXPLAIN, "minutes": None}, EXPLAIN["solution"], "explain"),
+])
+def test_a_part_of_an_exercise_is_enough(first, change, solution, kind):
+    plan, _ = coach([interview()], saved(focus(quote="bịa ra", exercises=[first])),
+                    corrected(quote="kể cả ghi", exercises=[{"number": 1, **change}]))
+    [exercise] = plan.active[0].exercises
+    assert (exercise.kind, exercise.task, exercise.solution) == (kind, EXPLAIN["task"], solution)
+    assert (exercise.minutes, exercise.tests) == (first["minutes"], "")
+
+
+def test_an_explanation_does_not_inherit_the_code_it_replaces():
+    broken = {**CODE, "tests": "assert double(2) == 4, 'sai'"}
+    _, model = coach([interview()], saved(focus(exercises=[broken])), corrected(exercises=[{"number": 1, "kind": "explain"}]),
+                     saved(focus()))
+    assert "exercises.0.task" in model.tool_output and "exercises.0.minutes" not in model.tool_output
+
+
+def test_a_quote_may_join_an_answer_and_its_follow_up():
+    """The coach reads both as one answer, and joins their words with an ellipsis."""
+    state = interview()
+    state.transcript.append(Turn(turn_id="u-more", role="user", question_id="q-db-1",
+                                 text="Vì mỗi lệnh ghi cũng tra qua index nên nhanh hơn."))
+    plan, model = coach([state], saved(focus(quote="kể cả ghi ... mỗi lệnh ghi cũng tra qua index")))
+    assert plan.active[0].quote == "mỗi lệnh ghi cũng tra qua index" and "verbatim" not in model.tool_output
 
 
 def test_a_correction_needs_a_weak_point_to_correct():

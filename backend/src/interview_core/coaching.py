@@ -47,7 +47,7 @@ from .ports import SANDBOX_BUSY
 from .privacy import Redactor
 from .prompt_guard import wrap_candidate_response
 from .prompting import prompt, structured
-from .quotes import locate_quote
+from .quotes import locate_in_any, locate_quote
 from .sources import has_protected_attribute_question
 
 MAX_ACTIVE = 2
@@ -145,16 +145,19 @@ class _WeakPoint(BaseModel):
         'The facts and decisions a good answer to it contains, each written as the fact itself.'))
 
 
-class _Replacement(_Exercise):
-    number: int = Field(ge=1, le=3, description='The exercise it replaces. The next free number adds one.')
+def _parts_of(model: type[BaseModel], name: str, **own) -> type[BaseModel]:
+    """The fields of ``model`` again, all optional, next to those in ``own``."""
+    return create_model(name, **own, **{
+        key: (field.annotation | None, Field(default=None, description=field.description))
+        for key, field in model.model_fields.items() if key not in own})
 
 
-# The parts of a weak point again, all optional.
-_Correction = create_model(
-    '_Correction', draft=(str, Field(description='The name save_weak_point gave it, such as draft-1.')),
-    **{name: (field.annotation | None, Field(default=None, description=field.description))
-       for name, field in _WeakPoint.model_fields.items() if name != 'exercises'},
-    exercises=(list[_Replacement], Field(default_factory=list, description='Only those that change, each one complete.')))
+_ExerciseCorrection = _parts_of(_Exercise, '_ExerciseCorrection', number=(int, Field(
+    ge=1, le=3, description='The exercise to change. The next free number adds one, which then needs every part.')))
+_Correction = _parts_of(
+    _WeakPoint, '_Correction', draft=(str, Field(description='The name save_weak_point gave it, such as draft-1.')),
+    exercises=(list[_ExerciseCorrection], Field(default_factory=list, description=(
+        'Only the exercises that change, each with its number and the parts that change.'))))
 
 
 class _Wording(BaseModel):
@@ -356,9 +359,15 @@ class Coach:
             raise InvalidToolUse(f'There is no {args.draft}. Choose from: {", ".join(self.rejected) or "none"}.', ['draft'])
         # Light models fill what they do not want to change with "" or [].
         changed = {name: value for name, value in args.model_dump(exclude={'draft', 'exercises'}).items() if value}
-        exercises = dict(enumerate(item.exercises, 1)) | {new.number: new for new in args.exercises}
+        exercises = {number: exercise.model_dump() for number, exercise in enumerate(item.exercises, 1)}
+        for new in args.exercises:
+            parts = {name: value for name, value in new.model_dump(exclude={'number'}).items() if value}
+            kept = exercises.get(new.number, {})
+            if kept and parts.get('kind', kept['kind']) != kept['kind']:
+                kept = {'minutes': kept['minutes']}  # The solution of a code exercise does not explain anything.
+            exercises[new.number] = kept | parts
         return await self._save(_WeakPoint.model_validate({**item.model_dump(), **changed, 'exercises': [
-            exercise.model_dump() for _, exercise in sorted(exercises.items())]}), args.draft)
+            exercise for _, exercise in sorted(exercises.items())]}), args.draft)
 
     def _reject(self, draft: str, item: _WeakPoint, problems: list[tuple[str, str]]) -> InvalidToolUse:
         self.rejected[draft] = item
@@ -392,7 +401,8 @@ class Coach:
             item = item.model_copy(update={'exercises': good})
         problems = [problem for problem in (
             *self._text_problems(item, before, past), None if shown else
-            ('quote', 'quote must be copied verbatim from one answer on this competency that you were shown.'),
+            ('quote', 'quote must be copied verbatim from one answer on this competency that you were shown.'
+             if item.quote.strip() else 'quote is empty. Copy the words of the answer that show the weak point.'),
             None if good else ('no_exercise', 'An explain exercise is fine too.')) if problem]
         if problems:
             raise self._reject(draft, whole, [
@@ -456,10 +466,10 @@ class Coach:
                 score = question_score(state.report, question.question_id)
                 if question.competency_id != item.competency_id or score is None:
                     continue
-                for text in answers_of(state, question.question_id):
-                    answered = True
-                    if exact := locate_quote(item.quote, text):
-                        return exact, score
+                answers = answers_of(state, question.question_id)
+                answered = answered or bool(answers)
+                if exact := locate_in_any(item.quote, answers):
+                    return exact, score
         return None if answered or item.quote.strip() else ('', ASSUMED_BASELINE)
 
     async def _exercise_problem(self, exercise: _Exercise, past: list[str]) -> tuple[str, str] | None:
