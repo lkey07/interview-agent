@@ -20,7 +20,10 @@ from interview_app.features.coach import (
     register_coach_routes,
 )
 from interview_core.coaching import (
+    _NEUTRAL,
     _TELLS,
+    Coach,
+    _WeakPoint,
     check_answer,
     may_use,
     question_score,
@@ -40,14 +43,17 @@ from interview_core.contracts import (
     QuestionEvaluation,
     RecheckResult,
     ReferencePassage,
+    Turn,
 )
 from interview_core.errors import CoreError
+from interview_core.observability import steps
 from interview_core.openers import (
     choose_openers,
     opening_questions,
     recheck_questions,
 )
 from interview_core.plan import PlanRejected, RevisePlanArgs, revise_plan
+from interview_core.telemetry import collect_events
 
 CTX = CallContext(owner_id="ana", session_id="s1", run_id="r", operation_id="o")
 WRONG = "Index làm mọi thao tác nhanh hơn, kể cả ghi"
@@ -63,7 +69,7 @@ class Model:
 
     def __init__(self, *responses, structured=None, reviews=()):
         self.responses, self.reply, self.messages, self.tools = list(responses), structured, [], []
-        self.reviews = list(reviews)
+        self.reviews, self.checked = list(reviews), []
 
     async def count_tokens(self, messages):
         return 1
@@ -74,6 +80,7 @@ class Model:
             found = {"several_ideas": False, "wordings": [], "off_target": False, "quiz_exercises": [],
                      "fair_points": [p["number"] for p in data["points"]], "useful_passages": [p["id"] for p in data["passages"]]}
             return schema.model_validate(found | (self.reviews.pop(0) if self.reviews else {}))
+        self.checked.append(data["task"])
         if EXPLAIN["solution"] in data.get("answer", ""):  # The coach tries its own exercise first.
             return schema.model_validate({"feedback": "Đúng.", "points": [
                 {"number": p["number"], "quote": EXPLAIN["solution"]} for p in data["points"] if "bịa" not in p["point"]]})
@@ -197,14 +204,15 @@ def test_plan_starts_from_the_candidates_own_words_and_verified_reading():
     assert [e.kind for e in item.exercises] == ["explain", "code"]
     assert [topic.competency_id for topic in plan.queue] == ["QUALITY"]  # What is already being worked on is not queued.
     assert (plan.reviewed, plan.next_interview_in_days) == (["s1"], 3)
-    assert model.tools == ["search_docs", "run_python", "save_weak_point", "finish_plan"]  # No earlier interview to read.
+    # No earlier interview to read.
+    assert model.tools == ["search_docs", "run_python", "save_weak_point", "correct_weak_point", "finish_plan"]
     # Only the weak competency is discussed.
     assert {row["competency_id"] for row in model.brief["latest_interview"]} == {"DATABASE"}
 
 
 @pytest.mark.parametrize(("bad", "problem"), [
     ({"quote": "index giúp ghi nhanh gấp đôi"}, "copied verbatim"),
-    ({"quote": ""}, "copied verbatim"),
+    ({"quote": ""}, "quote is empty"),
     ({"competency_id": "BACKEND_API"}, "Wrong competency_id"),
     ({"reading": ["p7"]}, "Unknown passage_id"),
     ({"weak_point": "Thinks an index makes writes faster."}, "Vietnamese"),
@@ -230,6 +238,146 @@ def test_invalid_plans_go_back_to_the_agent(bad, problem):
     plan, model = coach([interview()], saved(focus(**bad)), saved(focus()))
     assert len(plan.active) == 1
     assert problem in model.tool_output
+
+
+def corrected(**changes):
+    """One response that changes these parts of the first weak point that was not saved, and ends the work."""
+    return [("correct_weak_point", {"draft": "draft-1", **changes}), *saved()]
+
+
+def test_only_the_wrong_part_is_written_again():
+    """In 15 stored runs 82 of 99 weak points were refused, and each time all of it was written and checked again."""
+    bad = focus(quote="index giúp ghi nhanh gấp đôi", exercises=[EXPLAIN, CODE])
+    # Light models send "" and [] for what they leave as it is.
+    plan, model = coach([interview()], saved(bad), corrected(quote="kể cả ghi", weak_point="", recheck_points=[]))
+    [item] = plan.active
+    assert (item.quote, item.weak_point, item.recheck_points) == ("kể cả ghi", bad["weak_point"], bad["recheck_points"])
+    assert [e.task for e in item.exercises] == [EXPLAIN["task"], CODE["task"]]
+    assert model.checked == [EXPLAIN["task"]]  # What passed is not checked again.
+
+
+def test_an_exercise_is_replaced_by_its_number():
+    broken = {**CODE, "solution": "def double(x):\n    return 3 * x"}
+    plan, model = coach([interview()], saved(focus(quote="bịa ra", exercises=[broken, EXPLAIN])),
+                        corrected(quote="kể cả ghi", exercises=[{"number": 1, **CODE}]))
+    assert "Exercise 1: Your own solution fails" in model.tool_output
+    assert [e.solution for e in plan.active[0].exercises] == [CODE["solution"], EXPLAIN["solution"]]
+
+
+@pytest.mark.parametrize(("first", "change", "solution", "kind"), [
+    # Models send the task alone, or "" for what stays.
+    ({**EXPLAIN, "task": "Giải thích vì sao nhiều index làm ghi chậm hơn chứ không nhanh hơn."},
+     {"task": EXPLAIN["task"], "solution": ""}, EXPLAIN["solution"], "explain"),
+    ({**CODE, "tests": "assert double(2) == 4, 'sai'"}, {**EXPLAIN, "minutes": None}, EXPLAIN["solution"], "explain"),
+])
+def test_a_part_of_an_exercise_is_enough(first, change, solution, kind):
+    plan, _ = coach([interview()], saved(focus(quote="bịa ra", exercises=[first])),
+                    corrected(quote="kể cả ghi", exercises=[change]))  # Without a number: by its place.
+    [exercise] = plan.active[0].exercises
+    assert (exercise.kind, exercise.task, exercise.solution) == (kind, EXPLAIN["task"], solution)
+    assert (exercise.minutes, exercise.tests) == (first["minutes"], "")
+
+
+def test_an_explanation_does_not_inherit_the_code_it_replaces():
+    broken = {**CODE, "tests": "assert double(2) == 4, 'sai'"}
+    _, model = coach([interview()], saved(focus(exercises=[broken])), corrected(exercises=[{"number": 1, "kind": "explain"}]),
+                     saved(focus()))
+    assert "exercise 1, task: " in model.tool_output and "exercise 1, minutes" not in model.tool_output
+
+
+def test_a_quote_copied_with_slips_becomes_what_was_said():
+    """Light models sent the same slip up to nine times in a row; the words are there, so the application finds them."""
+    plan, model = coach([interview()], saved(focus(quote=f"Khi ghi, {WRONG}")))
+    assert plan.active[0].quote == WRONG and "Not saved" not in model.tool_output
+    assert len(_WeakPoint.model_validate(focus(quote="kể cả ghi " * 90)).quote) <= 500  # Too long: cut, not refused.
+
+
+def test_a_mistake_may_show_in_the_answer_on_another_weak_topic():
+    state = interview()
+    memory = CandidateMemory(candidate_id="ana", target_role=ROLE, target_level=LEVEL, updated_at="2026-12-01T00:00:00+00:00",
+                             expires_at="2099-01-01T00:00:00+00:00", weak_competencies=["DATABASE", "BACKEND_API"])
+    item = _WeakPoint.model_validate(focus(competency_id="BACKEND_API", quote="kể cả ghi"))
+    agent = Coach(CoachPlan(role=ROLE, level=LEVEL), state, memory, CTX, None, None, SimpleNamespace(), load=None, doc_sources=[])
+    assert agent._shown_by(item) == ("kể cả ghi", 2)
+    memory.weak_competencies.remove("DATABASE")  # The agent was not shown that answer.
+    agent = Coach(CoachPlan(role=ROLE, level=LEVEL), state, memory, CTX, None, None, SimpleNamespace(), load=None, doc_sources=[])
+    assert agent._shown_by(item) is None
+
+
+def test_a_weak_point_that_does_not_fit_the_form_is_kept_too():
+    """It was thrown away with everything in it because of one missing field."""
+    first = focus(exercises=[{**EXPLAIN, "tests": []}])  # Light models write the lines of a code as a list.
+    del first["reason"]
+    plan, model = coach([interview()], [("save_weak_point", first), *corrected(reason=focus()["reason"])[:1], *saved()[1:]])
+    assert "draft-1" in model.tool_output and "reason: Field required" in model.tool_output
+    assert "tests" not in model.tool_output and plan.active[0].reason == focus()["reason"]
+
+
+def test_an_exercise_without_its_task_is_left_out_when_another_is_complete():
+    unfit = {name: value for name, value in CODE.items() if name != "task"}
+    plan, model = coach([interview()], saved(focus(exercises=[EXPLAIN, unfit])))
+    assert [e.task for e in plan.active[0].exercises] == [EXPLAIN["task"]]
+    assert "Exercise 2 was left out: task: Field required" in model.tool_output and "Not saved" not in model.tool_output
+
+
+def test_the_name_of_an_approach_is_left_out_and_every_place_is_named():
+    texts = {"weak_point": "Tin rằng index làm nhanh cả thao tác ghi (contrast)", "reason": "The candidate said it in their answer."}
+    plan, model = coach([interview()], saved(focus(**texts)), corrected(reason=focus()["reason"]))
+    assert "reason: speak to the candidate" in model.tool_output and "reason: write it in Vietnamese" in model.tool_output
+    assert plan.active[0].weak_point == "Tin rằng index làm nhanh cả thao tác ghi"
+
+
+def test_a_point_is_turned_into_the_fact_where_that_is_certain():
+    points = ["Explains that writes get slower with every index", "Nêu rõ rằng mỗi index đều phải cập nhật"]
+    plan, model = coach([interview()], saved(focus(recheck_points=points)))
+    assert plan.active[0].recheck_points == ["Writes get slower with every index", "Mỗi index đều phải cập nhật"]
+    points = ["Nêu rõ PATCH là phương thức cập nhật một phần", "Nêu việc thiếu trang trong bộ nhớ dẫn đến đọc đĩa"]
+    plan, _ = coach([interview()], saved(focus(recheck_points=points)))
+    assert plan.active[0].recheck_points == [
+        "PATCH là phương thức cập nhật một phần", "Việc thiếu trang trong bộ nhớ dẫn đến đọc đĩa"]
+    vague = ["Giải thích cơ chế giúp index tìm nhanh", "Giải thích chi phí khi ghi"]
+    _, model = coach([interview()], saved(focus(recheck_points=vague)), saved(focus()))
+    assert all(point in model.tool_output for point in vague)  # Every one of them, not only the first.
+
+
+def test_a_quote_may_join_an_answer_and_its_follow_up():
+    """The coach reads both as one answer, and joins their words with an ellipsis."""
+    state = interview()
+    state.transcript.append(Turn(turn_id="u-more", role="user", question_id="q-db-1",
+                                 text="Vì mỗi lệnh ghi cũng tra qua index nên nhanh hơn."))
+    plan, model = coach([state], saved(focus(quote="kể cả ghi ... mỗi lệnh ghi cũng tra qua index")))
+    assert plan.active[0].quote == "mỗi lệnh ghi cũng tra qua index" and "verbatim" not in model.tool_output
+
+
+def test_a_correction_needs_a_weak_point_to_correct():
+    _, model = coach([interview()], [("correct_weak_point", {"draft": "draft-7", "quote": "kể cả ghi"})], saved(focus()))
+    assert "There is no draft-7" in model.tool_output
+
+
+def test_everything_a_rule_can_see_is_said_at_once():
+    leading = [{**EXPLAIN, "task": "Giải thích vì sao nhiều index làm ghi chậm hơn chứ không nhanh hơn."}]
+    _, model = coach([interview()], saved(focus(quote="bịa ra", exercises=leading, recheck_points=["Hiểu index", "Ít index"])),
+                     saved(focus()))
+    first = next(message.content for message in model.messages if message.type == "tool")
+    assert "copied verbatim" in first and "already tells the answer" in first and "as the fact" in first
+
+
+def test_the_reviewer_cannot_refuse_later_what_it_accepted():
+    told = {"id": "question", "wrong_answer": "Ghi nhanh hơn.", "told": "nhận hàng nghìn dòng"}
+    second = {"id": "exercise 1", "wrong_answer": "Không có gì.", "told": "khi thêm một dòng"}
+    other = "Trang tìm kiếm có thêm ba bộ lọc mới, bạn làm gì với bảng?"
+    plan, model = coach([interview()], saved(focus()), corrected(recheck_question=other),
+                        reviews=[{"wordings": [told]}, {"wordings": [second], "several_ideas": True}])
+    assert plan.active[0].recheck_question == other
+    assert "exercise 1 already tells" not in model.tool_output and "several ideas" not in model.tool_output
+
+
+def test_the_trace_says_which_rules_refused_a_weak_point():
+    with collect_events() as events:
+        coach([interview()], [("save_weak_point", {"competency_id": "DATABASE"})],
+              saved(focus(quote="bịa ra", reason="Ứng viên hiểu sai cái giá của index khi ghi.")), saved(focus()))
+    found = [step.get("problem") for step in steps(events, 0) if step["name"] == "save_weak_point"]
+    assert found[0][0] == "weak_point:missing" and found[1:] == [["third_person", "quote"], None]
 
 
 def test_recheck_that_gives_the_answer_away_is_rewritten():
@@ -272,6 +420,26 @@ def test_points_the_model_answer_does_not_give_are_dropped():
     assert "Not saved" not in model.tool_output
 
 
+def test_a_weak_point_on_a_topic_the_interview_did_not_have_waits():
+    """It had to be saved again and could not be: its competency was refused 17 times in one run."""
+    waiting, other = first_plan(), interview("s2")
+    waiting.focuses[0].competency_id = "SECURITY"
+    plan, model = coach([other], saved(focus()), plan=waiting, weak=("DATABASE", "SECURITY"))
+    assert "error" not in model.tool_output and model.brief["open_weak_points"] == []
+    assert [item.competency_id for item in plan.active] == ["SECURITY", "DATABASE"]
+    assert plan.active[0] == waiting.focuses[0]
+    # Two of them must not keep the coach from learning: topics of another job description may never come back.
+    waiting.focuses.append(waiting.focuses[0].model_copy(update={"focus_id": "focus-2"}))
+    plan, model = coach([other], saved(focus()), plan=waiting, weak=("DATABASE", "SECURITY"))
+    assert model.brief["new_weak_points_you_can_add"] == 1
+    assert [item.competency_id for item in plan.active] == ["SECURITY", "SECURITY", "DATABASE"]
+    # The next interview asks about the new one again, so nothing is added until it is solved.
+    _, model = coach([interview("s3")], saved(focus(
+        focus_id=plan.active[-1].focus_id, exercises=[CODE], recheck_question="Khi nào bạn quyết định xoá bớt một index?")),
+        plan=plan, weak=("DATABASE", "SECURITY"))
+    assert model.brief["new_weak_points_you_can_add"] == 0
+
+
 def test_a_draft_with_imperfect_wording_is_better_than_no_plan():
     leading = focus(exercises=[{**EXPLAIN, "task": "Giải thích vì sao nhiều index làm ghi chậm hơn chứ không nhanh hơn."}])
     plan, model = coach([interview()], saved(leading))  # The model never manages to correct it.
@@ -289,6 +457,15 @@ def test_a_reviewer_that_cannot_quote_the_text_is_not_believed():
     neutral = {**invented, "id": "exercise 1", "told": "chuyện gì xảy ra với các index"}
     plan, model = coach([interview()], saved(focus()), reviews=[{"wordings": [invented, {**invented, "id": "other"}, neutral]}])
     assert len(plan.active) == 1 and "Not saved" not in model.tool_output
+
+
+@pytest.mark.parametrize(("told", "neutral"), [
+    ("Are they immediately flushed to disk", True), ("clarify whether the pool ends the process", True),
+    ("Dữ liệu cũ có bị xóa không?", True), ("Nhận định này đúng hay sai?", True),
+    ("is not affected by the rollback", False), ("vì sao index làm ghi chậm", False), ("có thêm index thì ghi không nhanh", False)])
+def test_asking_whether_something_is_so_does_not_tell_it(told, neutral):
+    """On 25/12 the reviewer blamed 28 of 39 texts that told nothing, most of them for such questions."""
+    assert bool(_NEUTRAL.search(told)) == neutral
 
 
 @pytest.mark.parametrize(("review", "problem"), [
@@ -375,7 +552,7 @@ def test_what_was_saved_survives_a_failing_model():
 def test_code_exercises_need_a_sandbox():
     _, model = coach([interview()], saved(focus(exercises=[CODE])), saved(focus()), coding_sandbox=None)
     assert "cannot be run" in model.tool_output
-    assert model.tools == ["save_weak_point", "finish_plan"]
+    assert model.tools == ["save_weak_point", "correct_weak_point", "finish_plan"]
 
 
 def test_nothing_weak_needs_no_plan_and_no_model_call():

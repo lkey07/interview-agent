@@ -10,7 +10,7 @@ from langchain_core.messages import HumanMessage, ToolMessage
 from langchain_core.tools import StructuredTool
 from pydantic import BaseModel, ValidationError
 
-from .llm import external
+from .llm import external, misfit
 from .telemetry import span
 
 MAX_TOOL_CHARS = 12_000
@@ -19,7 +19,12 @@ MAX_READ_CHARS = 120_000
 
 
 class InvalidToolUse(Exception):
-    """A tool call the agent can correct; the message is shown to it."""
+    """A tool call the agent can correct; the message is shown to it. ``problems``: codes of what was wrong, for the
+    trace."""
+
+    def __init__(self, message: str, problems: list[str] | None = None):
+        super().__init__(message)
+        self.problems = problems or []
 
 
 def declare_tool(name: str, description: str, schema: type[BaseModel]) -> StructuredTool:
@@ -46,6 +51,7 @@ async def run_agent(model, messages: list, tools: list[StructuredTool],
                 output, finished = await use(name, call.get('args') or {})
             except (InvalidToolUse, ValidationError) as exc:
                 step.error = 'INVALID_TOOL_USE'
+                step.details['problem'] = misfit(exc) if isinstance(exc, ValidationError) else exc.problems
                 output = {'error': str(exc)[:1_500]}
         content = await redact(json.dumps(output, ensure_ascii=False)[:MAX_TOOL_CHARS])
         return ToolMessage(tool_call_id=call.get('id') or str(uuid4()), content=content), finished
