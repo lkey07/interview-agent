@@ -189,6 +189,16 @@ def test_conclusions_without_real_evidence_are_rejected(bad, problem):
     assert any(problem in m.content for m in model.seen if m.type == "tool")
 
 
+def test_the_candidate_never_reads_evidence_ids():
+    """ "(như e21-e24)" stood in a report."""
+    text = "Mỗi index phải được cập nhật khi ghi (như {}), nên ghi chậm hơn."
+    [fact], _ = run([("search_docs", {"keywords": "index overhead"})], report(check(explanation=text.format("e1-e4"))), reference=Docs())
+    assert fact.explanation == "Mỗi index phải được cập nhật khi ghi, nên ghi chậm hơn."
+    [fact], model = run([("search_docs", {"keywords": "index overhead"})], report(check(explanation="Theo e1 thì ghi chậm hơn.")),
+                        report(check()), reference=Docs())
+    assert "does not know evidence IDs" in str(model.seen) and "e1" not in fact.explanation
+
+
 def test_an_english_interview_is_explained_in_english():
     facts, _ = run([("search_docs", {"keywords": "index"})], report(check()), report(check(explanation="Each write updates every index.")),
                        reference=Docs(), language="en")

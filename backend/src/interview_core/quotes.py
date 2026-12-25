@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import re
 import unicodedata
+from difflib import SequenceMatcher
 
 from .prompt_guard import unwrap_candidate_response
 
@@ -25,6 +26,7 @@ _LINE_MARKER = re.compile(r'(?m)^[ \t]*(?:[-*•+·]|\d{1,2}[.)]|#{1,6})[ \t]+')
 _ELLIPSIS = re.compile(r'\s*(?:\[\s*(?:\.{3,}|…)\s*\]|\(\s*(?:\.{3,}|…)\s*\)|\.{3,}|…)\s*')
 _EDGE = ' "\'.,;:!?-'
 MIN_FRAGMENT_CHARS = 4
+_WORD = re.compile(r'\w+')
 
 
 def _normalize(text: str) -> tuple[str, list[int]]:
@@ -101,3 +103,15 @@ def locate_in_any(quote: str | None, texts: list[str]) -> str | None:
         return None
     pieces = [locate_quote(piece, text) for piece in _ELLIPSIS.split(quote) for text in texts]
     return max(filter(None, pieces), key=len, default=None)
+
+
+def closest_words(quote: str, texts: list[str], least: int = 6) -> str | None:
+    """The longest run of words that ``quote`` shares with one of the texts: what was really said when a model copied
+    with slips. None when too little is shared, as in a paraphrase."""
+    copied, best = [word.casefold() for word in _WORD.findall(quote)], ''
+    for text in texts:
+        said = list(_WORD.finditer(text))
+        run = SequenceMatcher(None, copied, [word.group().casefold() for word in said], autojunk=False).find_longest_match()
+        if run.size >= max(least, len(copied) // 3):
+            best = max(best, text[said[run.b].start():said[run.b + run.size - 1].end()], key=len)
+    return best or None

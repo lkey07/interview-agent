@@ -150,7 +150,7 @@ def build_grader(model: ModelPort, settings: CoreSettings, *, agent_models: str 
     unknown = sorted(set(overrides) - known)
     if unknown:
         raise ValueError(f"COUNCIL_AGENT_MODELS names unknown agents {unknown}; expected {sorted(known)}")
-    updates = {"request_timeout": float(os.getenv("COUNCIL_REQUEST_TIMEOUT", "40")),
+    updates = {"request_timeout": float(os.getenv("COUNCIL_REQUEST_TIMEOUT", "20")),
                "thinking_level": os.getenv("COUNCIL_THINKING_LEVEL", "low")}
     temperature = os.getenv("GRADING_TEMPERATURE", "0.0").strip().lower()
     if temperature not in ("", "none", "default"):

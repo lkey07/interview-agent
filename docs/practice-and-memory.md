@@ -38,6 +38,8 @@ Mã kiểm trước khi một bài tập tới tay ứng viên:
 - Bài giải thích: lời giải mẫu phải qua đúng bước kiểm mà ứng viên sẽ qua.
 - Đề bài và câu kiểm tra lại không được để lộ đáp án, không được trùng câu cũ.
 
+Chưa đạt thì bản đó được giữ làm nháp. Agent chỉ gửi phần cần sửa (`correct_weak_point`), phần đã đạt không bị viết lại hay kiểm lại. Trang theo dõi hệ thống ghi luật nào đã từ chối.
+
 Backend tắt giữa chừng thì lần xem được làm lại khi ứng viên mở trang `/coach`.
 
 ## Nhắc lịch luyện

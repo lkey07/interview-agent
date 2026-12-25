@@ -53,7 +53,7 @@ class Budget:
         self.corrections += 1
 
 
-def _misfit(exc: Exception) -> str:
+def misfit(exc: Exception) -> str:
     """Where an output does not fit its schema, without the output itself."""
     if isinstance(exc, ValidationError):
         first = exc.errors(include_url=False, include_context=False, include_input=False)[0]
@@ -114,7 +114,7 @@ def asked_delay(exc) -> float:
 
 def failure_reason(exc: BaseException) -> str:
     """Why a model call failed, in one word for the monitoring page."""
-    while not isinstance(_status(exc), int) and exc.__cause__ is not None:
+    while not isinstance(exc, TimeoutError) and not isinstance(_status(exc), int) and exc.__cause__ is not None:
         exc = exc.__cause__  # The provider's own error, inside the one of its library.
     status, message = _status(exc), str(exc).lower()
     if isinstance(exc, TimeoutError) or status in (408, 504):
@@ -314,9 +314,9 @@ class LLMClient:
                 retryable = is_transient_error(exc)
                 if not retryable or attempt == attempts - 1:
                     raise CoreError('MODEL_UNAVAILABLE', status=503, retryable=retryable) from None
-                # With other models to try, a request that hangs until its timeout is treated like an
-                # overload: switch instead of waiting on the same model again.
-                if is_overload_error(exc) or (isinstance(exc, TimeoutError) and self._fallbacks):
+                # With other models to try, a request that hangs until we or the provider end it is treated
+                # like an overload: switch instead of waiting on the same model again.
+                if is_overload_error(exc) or (failure_reason(exc) == 'timeout' and self._fallbacks):
                     mark_overloaded(model_name, exc)
                     if len(chain) == 1:
                         chain = list(self._provider_chain())
@@ -355,7 +355,7 @@ class LLMClient:
                 # Tell the model what was wrong; a generic retry tends to repeat the same mistake.
                 reason = ' '.join(str(exc).split())[:600]
                 record_event('error', 'invalid_output', error='INVALID_OUTPUT', model=model, schema=schema.__name__,
-                             problem=_misfit(parsing_error or exc) if parsing_error or result.get('parsed') else 'empty')
+                             problem=misfit(parsing_error or exc) if parsing_error or result.get('parsed') else 'empty')
                 if correction == 2:
                     # The model, not the client request, produced the invalid data.
                     raise CoreError('INVALID_MODEL_OUTPUT', status=502, retryable=True) from None

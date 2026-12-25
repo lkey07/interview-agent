@@ -386,7 +386,8 @@ class PreparationWorkflow:
             if technical and getattr(self.d, 'code', None) is not None and hasattr(self.d.model, 'invoke_tools'):
                 holder['investigation'] = asyncio.create_task(investigate(
                     state, holder['framework'], bundle.model_copy(deep=True), ctx,
-                    Budget(max_requests=MAX_STEPS + 1, max_tools=40, timeout=INVESTIGATION_TIMEOUT_S),
+                    Budget(max_requests=MAX_STEPS + 1, max_tools=40, timeout=INVESTIGATION_TIMEOUT_S,
+                           request_timeout=budget.request_timeout),
                     self.settings, self.d))
 
         async def plan():

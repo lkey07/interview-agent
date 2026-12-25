@@ -82,6 +82,16 @@ _ADD = {'vi': {'situation': '[Thêm bối cảnh: chuyện xảy ra ở đâu, l
                'result': '[Add the result: how did it end, and what did you take from it?]'}}
 
 
+_GROUP = re.compile(r"\b(?:(?:bọn|tụi|chúng|nhóm|team) (?:em|mình|tôi|tớ|ta|con)|nhóm|team|we(?:['’]\w+)?|our|us)\b", re.IGNORECASE)
+_SELF = re.compile(r"\b(?:em|mình|tôi|tớ|con|I(?:['’]\w+)?|my|me|myself)\b", re.IGNORECASE)
+
+
+def _of_the_group(action: str) -> bool:
+    """Whether these words only say what a group did. The prompt rules them out as the candidate's own action, and light
+    models still take them: a story told only with "we" got 5 of 5 without a question about the candidate's part."""
+    return bool(_GROUP.search(action)) and not _SELF.search(_GROUP.sub(' ', action))
+
+
 class _StoryTurn(BaseModel):
     kind: Literal['story', 'no_experience', 'question_back']
     situation: str | None = Field(description='Verbatim span of an answer, or null.')
@@ -97,7 +107,8 @@ class _StoryTurn(BaseModel):
         return [part for part in STAR if self.quotes(part, answers)]
 
     def quotes(self, part: str, answers: list[str]) -> bool:
-        return bool(locate_in_any(getattr(self, part), answers))
+        quote = locate_in_any(getattr(self, part), answers)
+        return bool(quote) and not (part == 'action' and _of_the_group(quote))
 
 
 def story_answers(transcript, question_id: str) -> list:
@@ -228,6 +239,7 @@ async def check_stories(state, questions, settings, dependencies) -> list[PartCo
                                                dependencies)
             except Exception as exc:
                 record_error('check_stories', exc)
+                state.story_parts.pop(question.question_id, None)  # Read before the last answer: it would deny what was told since.
                 return None
             known = state.story_parts[question.question_id] = StoryParts(answers=len(answers), told=reading.told(answers))
         return story_coverage(question.question_id, known.told, language)

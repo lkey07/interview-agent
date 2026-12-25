@@ -89,8 +89,7 @@ def test_whole_documents_are_sent_without_searching():
     index = Index()
     session, turn = build(make_state(), index)
     documents = session["untrusted_documents"]
-    assert documents["cv"]["passages"] == [{"chunk_id": "0", "text": "Led the payments team."}]
-    assert documents["jd"]["passages"][0]["text"] == "Needs SQL skills."
+    assert documents == {"cv": ["Led the payments team."], "jd": ["Needs SQL skills."]}
     assert [chunk["text"] for chunk in turn["chunks"]] == ["def pay(): ..."]  # Only the code the question cites.
     assert index.calls == 0
 

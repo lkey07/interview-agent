@@ -48,7 +48,13 @@ from interview_core.memory_guard import (
 )
 from interview_core.planning import PreparationWorkflow
 from interview_core.sources import has_protected_attribute_question
-from interview_core.stories import _ASK, check_stories, own_story, story_coverage
+from interview_core.stories import (
+    _ASK,
+    _StoryTurn,
+    check_stories,
+    own_story,
+    story_coverage,
+)
 from interview_core.story_planning import story_questions
 from interview_core.story_topics import STORY_TOPICS, TOPIC_BY_ID
 from interview_core.turn_loop import TurnLoop
@@ -224,6 +230,15 @@ def test_the_missing_parts_are_asked_for_own_action_first_and_each_once():
     assert state.asked_story_parts == [] and state.story_parts["STORY-2"].told == ["situation", "result"]
 
 
+@pytest.mark.parametrize(("action", "own"), [
+    ("Bọn em đã cùng nhau phân tích rủi ro", False), ("We analyzed the risks and built a plan", False),
+    ("cả nhóm chia lại việc với nhau", False), ("our team migrated the database", False),
+    ("em họp nhóm rồi chia lại việc", True), ("rồi gọi cho khách, xin lùi hạn", True),
+    ("I asked the team what was wrong", True), ("When we were late, I rewrote the parser", True)])
+def test_what_the_group_did_is_not_the_candidates_own_action(action, own):
+    assert _StoryTurn.model_validate(story(action=action)).told([f"{action}."]) == (["action"] if own else [])
+
+
 def test_somebody_who_speaks_in_general_is_asked_for_one_occasion_first():
     state = started()
     decision, _, _ = answer(state, "Em thường chia nhỏ việc rồi làm lần lượt ạ.", story(
@@ -268,6 +283,17 @@ def test_an_introduction_is_asked_once_for_the_reason_to_apply():
     assert answer(state, "Em học CNTT, em ứng tuyển vị trí này vì muốn làm backend lâu dài.")[0].action == "next_section"
     # It opens the interview, unless there is room for a single question.
     assert [q.competency_id for q in started(0, duration_min=5).scenario.questions] == ["BHV-TEAMWORK"]
+
+
+def test_a_story_that_could_not_be_read_again_says_nothing_about_its_parts():
+    """The last answer told the result, and the report still asked for it: the model was away for that reading."""
+    state = started()
+    answer(state, "Hồi làm đồ án em chia lại việc.", story(situation="Hồi làm đồ án", action="em chia lại việc"))
+    state.transcript.append(Turn(turn_id="u-9", role="user", question_id="STORY-2", text="Cuối cùng kịp nộp ạ."))
+    away = Model(_StoryTurn=[CoreError("MODEL_UNAVAILABLE", status=503, retryable=True)])
+    questions = [q for q in grade_questions(state) if q.question_id == "STORY-2"]
+    assert asyncio.run(check_stories(state, questions, CoreSettings(), SimpleNamespace(model=away, privacy=NoopPrivacy()))) == []
+    assert state.story_parts == {}
 
 
 def test_the_introduction_has_its_own_scale_and_no_missing_story_parts():
