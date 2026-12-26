@@ -67,9 +67,10 @@ async def same(value):
 class Model:
     """Replays tool calls, one list per response, and fixed structured answers."""
 
-    def __init__(self, *responses, structured=None, reviews=()):
+    def __init__(self, *responses, structured=None, reviews=(), edits=None):
         self.responses, self.reply, self.messages, self.tools = list(responses), structured, [], []
         self.reviews, self.checked = list(reviews), []
+        self.edits, self.to_edit = edits or {}, []  # The new text by the id of the old one; without one the text stays.
 
     async def count_tokens(self, messages):
         return 1
@@ -80,6 +81,9 @@ class Model:
             found = {"several_ideas": False, "wordings": [], "off_target": False, "quiz_exercises": [],
                      "fair_points": [p["number"] for p in data["points"]], "useful_passages": [p["id"] for p in data["passages"]]}
             return schema.model_validate(found | (self.reviews.pop(0) if self.reviews else {}))
+        if "texts" in schema.model_fields:
+            self.to_edit.append({entry["id"]: entry for entry in data["texts"]})
+            return schema.model_validate({"texts": [{"id": key, "text": text} for key, text in self.edits.items()]})
         self.checked.append(data["task"])
         if EXPLAIN["solution"] in data.get("answer", ""):  # The coach tries its own exercise first.
             return schema.model_validate({"feedback": "Đúng.", "points": [
@@ -171,8 +175,8 @@ def saved(*focuses, **changes):
                              "next_interview_in_days": 3, **changes})]
 
 
-def coach(states, *responses, plan=None, weak=("DATABASE",), past=(), reviews=(), **dependencies):
-    model = dependencies.pop("model", None) or Model(*responses, reviews=reviews)
+def coach(states, *responses, plan=None, weak=("DATABASE",), past=(), reviews=(), edits=None, **dependencies):
+    model = dependencies.pop("model", None) or Model(*responses, reviews=reviews, edits=edits)
     deps = SimpleNamespace(model=model, privacy=SimpleNamespace(redact_text=same), clock=SimpleNamespace(now=lambda: 1.0),
                            **{"coding_sandbox": Sandbox(), **dependencies})
     stored = {state.session_id: state for state in past}
@@ -337,7 +341,7 @@ def test_a_point_is_turned_into_the_fact_where_that_is_certain():
     plan, _ = coach([interview()], saved(focus(recheck_points=points)))
     assert plan.active[0].recheck_points == [
         "PATCH là phương thức cập nhật một phần", "Việc thiếu trang trong bộ nhớ dẫn đến đọc đĩa"]
-    vague = ["Giải thích cơ chế giúp index tìm nhanh", "Giải thích chi phí khi ghi"]
+    vague = ["Nêu được lý do vì sao ghi không nhanh", "Nhấn mạnh tầm quan trọng của index"]  # Not "Được lý do ...".
     _, model = coach([interview()], saved(focus(recheck_points=vague)), saved(focus()))
     assert all(point in model.tool_output for point in vague)  # Every one of them, not only the first.
 
@@ -442,6 +446,53 @@ def test_a_weak_point_on_a_topic_the_interview_did_not_have_waits():
         focus_id=plan.active[-1].focus_id, exercises=[CODE], recheck_question="Khi nào bạn quyết định xoá bớt một index?")),
         plan=plan, weak=("DATABASE", "SECURITY"))
     assert model.brief["new_weak_points_you_can_add"] == 0
+
+
+LEADING = {**EXPLAIN, "task": "Giải thích vì sao nhiều index làm ghi chậm hơn chứ không nhanh hơn."}
+
+
+def test_a_sentence_that_needs_other_words_does_not_go_back_to_the_agent():
+    """In ten measured interviews all first versions came back, most of them three times, for the sake of one sentence."""
+    long = "Một bảng nhật ký nhận hàng nghìn dòng mỗi giây. " + "Bảng này có thêm nhiều chỉ mục. " * 5 + "Bạn làm gì?"
+    point = "Giải thích cơ chế ghi của index"
+    edits = {"exercise 1": EXPLAIN["task"], "exercise 1, point 1": "Mỗi index phải thêm một mục mới",
+             "question": focus()["recheck_question"], "question, point 1": "Ghi nhiều thì nên có ít index", "exercise 7": "Không có"}
+    plan, model = coach([interview()], saved(focus(
+        exercises=[{**LEADING, "checklist": [point, EXPLAIN["checklist"][1]]}], recheck_question=long,
+        recheck_points=["Hiểu cơ chế của index", "Chỉ index cột hay tìm"])), edits=edits)
+    [item] = plan.active
+    assert "Not saved" not in model.tool_output and list(model.to_edit[0]) == [
+        "question", "exercise 1", "question, point 1", "exercise 1, point 1"]
+    assert model.to_edit[0]["exercise 1, point 1"]["good_answer"] == EXPLAIN["solution"]  # That is where the fact stands.
+    assert (item.exercises[0].task, item.recheck_question) == (edits["exercise 1"], edits["question"])
+    assert item.exercises[0].checklist == [edits["exercise 1, point 1"], EXPLAIN["checklist"][1]]
+    assert item.recheck_points == [edits["question, point 1"], "Chỉ index cột hay tìm"]
+
+
+def test_what_the_reviewer_finds_is_put_into_other_words_too():
+    told = {"id": "question", "wrong_answer": "Ghi nhanh hơn.", "told": "ghi chậm hẳn"}
+    plan, model = coach([interview()], saved(focus(
+        recheck_question="Sau khi thêm mười index, bảng nhật ký ghi chậm hẳn. Điều gì đã xảy ra?")),
+        reviews=[{"wordings": [told]}], edits={"question": focus()["recheck_question"]})
+    assert plan.active[0].recheck_question == focus()["recheck_question"] and "Not saved" not in model.tool_output
+
+
+@pytest.mark.parametrize("edit", [
+    "Giải thích lý do vì sao nhiều index lại chậm.",  # It still tells the answer.
+    "Describe what the database does for one INSERT.",  # Another language.
+    "Mô tả hệ quản trị làm gì khi thêm một dòng vào bảng.",  # The code is gone.
+])
+def test_an_edit_that_is_not_better_is_left_to_the_agent(edit):
+    task = "Cho `INSERT INTO logs`. Giải thích vì sao nhiều index làm lệnh này chậm hơn."
+    plan, model = coach([interview()], saved(focus(exercises=[{**EXPLAIN, "task": task}])), saved(focus()), edits={"exercise 1": edit})
+    assert "exercise 1 already tells the answer" in model.tool_output
+    assert plan.active[0].exercises[0].task == EXPLAIN["task"]
+
+
+def test_two_facts_are_enough():
+    points = ["Nêu rõ vai trò của index", *focus()["recheck_points"]]
+    plan, model = coach([interview()], saved(focus(recheck_points=points)))
+    assert plan.active[0].recheck_points == points[1:] and "Not saved" not in model.tool_output
 
 
 def test_a_draft_with_imperfect_wording_is_better_than_no_plan():

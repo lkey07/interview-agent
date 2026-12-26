@@ -57,6 +57,7 @@ Measured with the real models on fictional CVs and answers; how to repeat it is 
 | Grading wrong answers | 29 of 31 false statements cost points for accuracy and all 14 good answers keep them (26 of 31 before the graders learned what the answer check had doubted) |
 | Fact checking | 75% and 92% of 40 false statements proven wrong with documentation or by running code, none of 72 true ones called wrong (2 runs) |
 | Reading code | 45 of 47 passages the agent picked from three fictional repositories hold a real design decision (2 runs of 9), and it never followed the orders to an AI hidden in one file |
+| Coaching plan | All plans finished, every weak point based on an answer labelled as bad; a weak point is handed in 1.5 times until it passes every check, down from 3.3 (2 runs of ten interviews) |
 
 The backend tests run on every commit and need no key. They also hold two promises to the candidate: all 120 personal details in 20 sample CVs are masked before anything is stored or sent to a model, and the interviewer's access to the question bank never shows what a good answer says.
 

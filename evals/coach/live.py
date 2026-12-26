@@ -50,7 +50,7 @@ WEAK_UP_TO = 3
 # Weak points that rest on an answer labelled as bad.
 AIMED = 0.9
 # Times a weak point is handed in until it is saved.
-HANDED_IN = 3.0
+HANDED_IN = 2.0
 SAVING = ("save_weak_point", "correct_weak_point")
 
 
@@ -103,7 +103,7 @@ async def plan(name: str, settings, deps) -> dict:
             "reading": [link.title for link in focus.reading],
             "exercises": [e.model_dump(mode="json", include={"kind", "task", "solution", "checklist", "starter_code", "tests"})
                           for e in focus.exercises]} for focus in made.active],
-        "summary": made.summary, "finished": bool(made.summary),
+        "summary": made.summary, "finished": bool(made.summary) or not memory.weak_competencies,  # Or there was nothing to do.
         "handed_in": len(tries), "saved": sum(event.error is None for event in tries),
         "sent_back_for": dict(Counter(problem for event in tries for problem in event.details.get("problem") or [])),
         "calls": sum(event.kind == "model_call" for event in events), "seconds": round(time.time() - started, 1)}

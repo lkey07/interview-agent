@@ -12,7 +12,7 @@ import secrets
 from collections.abc import Awaitable, Callable, Iterator
 from difflib import SequenceMatcher
 from statistics import fmean
-from typing import Any, Literal, get_args
+from typing import Any, Literal, NamedTuple, get_args
 from uuid import uuid4
 
 from langchain_core.messages import HumanMessage
@@ -79,14 +79,14 @@ _LABEL = re.compile(rf"\s*\((?:{'|'.join(APPROACHES)})\)", re.IGNORECASE)
 # A point has to be the fact itself: the checker looks for it in an answer, and the graders score with it.
 _INSTRUCTION = re.compile(
     r'^\s*(?:(?:nêu|giải thích|hiểu|xác định|phân biệt|chỉ ra|đưa ra|trình bày|nhận diện|nhận ra|nhận biết|biết|đề xuất|xác nhận|'
-    r'mô tả|đề cập|nhắc|cho biết|so sánh)(?: được| rõ| đúng| ra| tới| đến| cách)*'
+    r'mô tả|đề cập|nhắc|cho biết|so sánh|nói|làm rõ|khẳng định|nhấn mạnh)(?: được| rõ| đúng| ra| tới| đến| cách)*'
     r'|explains?|states?|identif(?:y|ies)|understands?|knows?|describes?|mentions?|names?|distinguish(?:es)?|recogni[sz]es?|'
-    r'compares?|gives?|shows?|proposes?)\b', re.IGNORECASE)
+    r'compares?|gives?|shows?|proposes?|clarif(?:y|ies))\b', re.IGNORECASE)
 _THAT = re.compile(r'\s+(?:that|rằng)\s+(?=\S)', re.IGNORECASE)
 # "Nêu rõ PATCH là phương thức ..." is the fact as well, unlike "Nêu rõ cơ chế của PATCH".
 _SAID = re.compile(
-    r'\s*(?:nêu|giải thích|chỉ ra|trình bày|xác định)(?: được| rõ| đúng| ra)*\s+'
-    r'(?!(?:cơ chế|cách|vì sao|tại sao|lý do|sự|vai trò|ảnh hưởng|nguyên nhân|khái niệm|các|những|\S+ nào)\b)'
+    r'\s*(?:nêu|giải thích|chỉ ra|trình bày|xác định|nói|khẳng định|nhấn mạnh)(?: được| rõ| đúng| ra)*\s+'
+    r'(?!(?:được|rõ|đúng|ra|cơ chế|cách|vì sao|tại sao|lý do|sự|vai trò|ảnh hưởng|nguyên nhân|khái niệm|các|những|\S+ nào)\b)'
     r'(?=\S.*\s(?:là|không|phải|dẫn đến|giúp|làm|sẽ|cần|do)\s)', re.IGNORECASE)
 # "Why is X a problem?" already says that X is one. Light models write such questions again and again and their own review
 # misses them, so the common wordings are caught by rule.
@@ -100,6 +100,9 @@ _TELLS = re.compile(
 _NEUTRAL = re.compile(
     r'\b(?:điều gì|chuyện gì|what (?:happens|will happen|would happen)|whether|(?:đúng|chính xác) hay sai)\b'
     r'|\bcó\b.*\b(?:không|chưa)\b\s*(?:\?|$|và)|(?-i:^(?:Is|Are|Do|Does|Did|Can|Will|Would)\b)', re.IGNORECASE)
+# What an edited text has to keep: code between backticks. The tests of a code exercise also call functions by name.
+_CODE = re.compile(r'```.*?```|`[^`]+`', re.DOTALL)
+_CALLED = re.compile(r'\b\w+(?=\()')
 _TIMING = re.compile(r'\b(?:perf_counter|timeit|time\.time|monotonic|process_time)\b')
 
 # Loads an earlier interview of this candidate, or None when it no longer exists.
@@ -208,6 +211,22 @@ class _Review(BaseModel):
     quiz_exercises: list[int]
     useful_passages: list[str]
     advice: str = Field(default='', max_length=300)
+
+
+class _Fault(NamedTuple):
+    """A text that needs other words."""
+    place: str
+    code: str  # For the trace.
+    problem: str
+
+
+class _EditedText(BaseModel):
+    id: str
+    text: str = Field(min_length=5, max_length=1_500)
+
+
+class _Edited(BaseModel):
+    texts: list[_EditedText]
 
 
 class _Queued(BaseModel):
@@ -447,6 +466,9 @@ class Coach:
         shown = (old.quote, old.baseline) if old else self._shown_by(item)
         self.unsaved = item.weak_point
         whole = item
+        faults = await self._edit(item, self._faults(item))
+        if self.reviews >= MAX_REVIEWS:
+            faults = [fault for fault in faults if fault.code == 'too_long']
         rejected = {n: problem for n, e in enumerate(item.exercises, 1) if (problem := await self._exercise_problem(e, past, item.about))}
         good = [e for n, e in enumerate(item.exercises, 1) if n not in rejected]
         if good:  # One exercise that works is enough; the agent is told about the others.
@@ -461,8 +483,12 @@ class Coach:
             None if good else ('no_exercise', 'An explain exercise is fine too.')) if problem]
         if problems:
             raise self._reject(draft, whole.model_dump(), [
-                *unfit, *((code, f'Exercise {n}: {text}') for n, (code, text) in rejected.items()), *problems, *self._tells(whole)])
-        wording = await self._review(item)  # A model call, so it comes last.
+                *unfit, *((code, f'Exercise {n}: {text}') for n, (code, text) in rejected.items()), *problems, *(fault[1:] for fault in faults)])
+        if faults:
+            self.reviews += 1
+            wording = [fault[1:] for fault in faults]
+        else:  # A question that was put into other words may repeat a known one.
+            wording = await self._review(item) or [problem for problem in self._text_problems(item, before, past) if problem]
         focus = CoachFocus(
             focus_id=known.focus_id if (known := before or again) else f'focus-{uuid4().hex[:8]}',
             competency_id=item.competency_id, title=self.topics[item.competency_id], weak_point=item.weak_point,
@@ -491,11 +517,6 @@ class Coach:
             yield 'needs_code', 'hands_on needs at least one code exercise.'
         if has_protected_attribute_question(item.recheck_question):
             yield 'protected', 'recheck_question must not touch a protected personal attribute.'
-        # Two words too many are not worth another call, the most common reason to send work back.
-        if len(item.recheck_question.split()) > 1.1 * MAX_QUESTION_WORDS[self.plan.language]:
-            yield 'too_long', (
-                f'recheck_question is read aloud and has {len(item.recheck_question.split())} words. Describe the situation '
-                f'and ask one thing in at most {MAX_QUESTION_WORDS[self.plan.language]} words.')
         known = [*(q.text for q in self.state.questions), *(e.task for e in item.exercises), *past,
                  *([old.recheck_question, *(r.question for r in old.rechecks)] if old else [])]
         if _repeats(item.recheck_question, known):
@@ -582,23 +603,66 @@ class Coach:
         return {'question': item.recheck_question} | ({} if item.approach == 'worked_example' else {
             f'exercise {number}': e.task for number, e in enumerate(item.exercises, 1)})
 
-    def _tells(self, item: _WeakPoint) -> list[tuple[str, str]]:
+    def _faults(self, item: _WeakPoint) -> list[_Fault]:
         """What a rule can say about the wording."""
-        if self.reviews >= MAX_REVIEWS:
+        found, most = [], MAX_QUESTION_WORDS[self.plan.language]
+        if (words := len(item.recheck_question.split())) > 1.1 * most:  # Two words too many do not matter.
+            found.append(_Fault('question', 'too_long', (
+                f'recheck_question is read aloud and has {words} words. Describe the situation and ask one thing in at most '
+                f'{most} words.')))
+        found += [_told(name, words.group()) for name, text in self._wordings(item).items() if (words := _TELLS.search(text))]
+        return found + [_Fault(place, 'not_a_fact', (
+            f'Write {place} as the fact a good answer states, not as an instruction or a skill: "{points[number]}".'))
+            for place, (points, number) in _points(item).items() if _INSTRUCTION.match(points[number])]
+
+    async def _edit(self, item: _WeakPoint, faults: list[_Fault]) -> list[_Fault]:
+        """Puts faulty texts into other words, in ``item`` itself, and returns the faults that are left for the agent.
+
+        The agent wrote almost every first version with such a text, and needed three rounds to get them right."""
+        if not faults:
             return []
-        found = [_told(name, words.group()) for name, text in self._wordings(item).items() if (words := _TELLS.search(text))]
-        vague = _not_a_fact([*item.recheck_points, *(point for e in item.exercises for point in e.checklist)])
-        return [*found, *([('not_a_fact', vague)] if vague else [])]
+        tasks, points = {f'exercise {number}': e for number, e in enumerate(item.exercises, 1)}, _points(item)
+        old = self._wordings(item) | {place: where[number] for place, (where, number) in points.items()}
+        kept = {place: [code.strip('`') for code in _CODE.findall(text)] for place, text in old.items()}
+        for place, exercise in tasks.items():
+            if exercise.kind == 'code':
+                kept[place] = [*kept.get(place, []), *_CALLED.findall(exercise.task)]
+        changing = {fault.place for fault in faults}
+        try:
+            edited = await structured(self.d.model, 'coach_edit', {
+                'weak_point': item.weak_point, 'question': item.recheck_question,
+                'other_texts': [text for place, text in self._wordings(item).items() if place not in changing],
+                'texts': [{
+                    'id': place, 'text': old[place], 'faults': [fault.problem for fault in faults if fault.place == place],
+                    'good_answer': tasks[owner].solution if (owner := place.partition(',')[0]) in tasks else item.recheck_points,
+                } for place in dict.fromkeys(fault.place for fault in faults)],
+                'write_in': self.write_in}, _Edited, self.settings, self.budget, Redactor(self.d.privacy))
+        except CoreError:
+            return faults
+        done = set()
+        for place, text in ((entry.id, entry.text) for entry in edited.texts):
+            if place not in changing or any(self._not_for_candidate({place: text})) or any(code not in text for code in kept[place]):
+                continue
+            done.add(place)
+            if place in points:
+                where, number = points[place]
+                where[number] = text
+            elif place in tasks:
+                tasks[place].task = text
+            else:
+                item.recheck_question = text
+        for facts in (item.recheck_points, *(e.checklist for e in item.exercises)):
+            if len(stated := [point for point in facts if not _INSTRUCTION.match(point)]) >= 2:
+                facts[:] = stated  # Two facts are enough for an exercise.
+        return list(dict.fromkeys([*(f for f in faults if f.code == 'told' and f.place not in done), *self._faults(item)]))
 
     async def _review(self, item: _WeakPoint) -> list[tuple[str, str]]:
         """A second look at what rules cannot judge. Returns what to correct, and drops from ``item`` the reading that
         does not help and the points its question does not ask for."""
         if self.reviews >= MAX_REVIEWS:
             return []
-        by_rule, texts = self._tells(item), self._wordings(item)
+        texts = self._wordings(item)
         self.reviews += 1
-        if by_rule:
-            return by_rule
         try:
             review = await structured(self.d.model, 'coach_review', {
                 'weak_point': item.weak_point, 'wordings': [{'id': key, 'text': text} for key, text in texts.items()],
@@ -629,11 +693,12 @@ class Coach:
             found['code'] = 'quiz', (
                 'A code exercise only returns a memorised answer. Let it do the thing, or use an explain exercise.')
         # The reviewer judges a little differently each time: a part it accepted once is not sent back later.
-        problems = [problem for part, problem in found.items() if parts[part] not in self.fine]
+        new = {part: problem for part, problem in found.items() if parts[part] not in self.fine}
         self.fine |= {text for part, text in parts.items() if part not in found}
+        problems = [problem for part, problem in new.items() if part not in texts]
         if problems and review.advice:
             problems.append(('advice', review.advice))
-        return problems
+        return problems + [fault[1:] for fault in await self._edit(item, [new[part] for part in texts if part in new])]
 
     # -- the whole plan ------------------------------------------------------------------------
 
@@ -671,9 +736,9 @@ class Coach:
             'next_interview_in_days': self.ending.next_interview_in_days if self.ending else DEFAULT_DAYS})
 
 
-def _told(name: str, words: str) -> tuple[str, str]:
-    return 'told', (f'The wording of {name} already tells the answer: "{words}". Describe a concrete situation without its outcome '
-                    'and ask what happens or what the candidate would do.')
+def _told(name: str, words: str) -> _Fault:
+    return _Fault(name, 'told', f'The wording of {name} already tells the answer: "{words}". Describe a concrete situation without its '
+                  'outcome and ask what happens or what the candidate would do.')
 
 
 def _with_code(args: dict) -> dict:
@@ -707,9 +772,11 @@ def _place(loc: tuple) -> str:
     return ', '.join(map(str, loc))
 
 
-def _not_a_fact(points: list[str]) -> str:
-    vague = '; '.join(f'"{point[:80]}"' for point in points if _INSTRUCTION.match(point))
-    return vague and f'Write each point as the fact a good answer states, not as an instruction or a skill: {vague}.'
+def _points(item: _WeakPoint) -> dict[str, tuple[list[str], int]]:
+    """Every point of the question and of the exercises, by a name that says where it is."""
+    return {f'{owner}, point {number + 1}': (points, number) for owner, points in (
+        ('question', item.recheck_points), *((f'exercise {n}', e.checklist) for n, e in enumerate(item.exercises, 1)))
+        for number in range(len(points))}
 
 
 def _as_fact(point: str) -> str:
