@@ -58,15 +58,21 @@ export function Label({ children, tone = 'text-muted' }: { children: ReactNode; 
   return <p className={`text-sm font-semibold ${tone}`}>{children}</p>;
 }
 
-/** Text with names from the code between backticks, as in the problem statements. */
+/** Text with names from the code between backticks and whole lines of it between lines of three. */
 export function WithCode({ children }: { children: string }) {
-  return children.split(/`([^`\n]+)`/).map((part, index) =>
-    index % 2 ? (
-      <code key={index} className="rounded bg-secondary px-1 py-0.5 font-mono text-[0.9em]">
+  return children.split(/\s*```[^\n`]*\n([\s\S]*?)\n?[ ]*```\s*|`([^`\n]+)`/).map((part, index) => {
+    if (index % 3 === 0 || part === undefined) return part;
+    return index % 3 === 1 ? (
+      <code
+        key={index}
+        className="my-2 block overflow-x-auto whitespace-pre rounded-xl bg-secondary p-3 font-mono text-xs leading-relaxed [overflow-wrap:normal]"
+      >
         {part}
       </code>
     ) : (
-      part
-    ),
-  );
+      <code key={index} className="rounded bg-secondary px-1 py-0.5 font-mono text-[0.9em]">
+        {part}
+      </code>
+    );
+  });
 }

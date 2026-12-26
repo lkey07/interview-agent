@@ -39,7 +39,6 @@ from .language import (
     MAX_QUESTION_WORDS,
     has_vietnamese_diacritics,
     has_vietnamese_prose,
-    too_long_to_hear,
 )
 from .llm import Budget
 from .memory_guard import iso_from_timestamp
@@ -67,7 +66,7 @@ APPROACHES: dict[str, str] = {
     'foundations': 'go back to the simpler idea underneath that is missing',
     'worked_example': 'study one complete, explained solution, then redo a variation alone',
     'contrast': 'put it side by side with what the candidate confuses it with',
-    'hands_on': 'write and run code that shows the behaviour',
+    'hands_on': 'write and run Python or SQL that shows the behaviour',
     'scenario': 'decide what to do in a concrete failure or design situation',
     'teach_back': 'explain it to a beginner in their own words, with an example',
 }
@@ -96,7 +95,7 @@ _TELLS = re.compile(
     r'kém hơn|chậm hơn|nhanh hơn)\b'
     r'|\b(?:rủi ro tiềm ẩn|nguy hiểm|quan niệm|lầm tưởng|hiểu lầm|ngộ nhận)\b'
     r'|\bwhy\b[^.?!]*?\b(?:wrong|bad|unsafe|dangerous|risky|important|better|worse|slower|faster|not safe|should not|shouldn.t|'
-    r'a (?:problem|mistake|risk))\b|\b(?:misconception|common mistake|contrary to)\b', re.IGNORECASE)
+    r'problematic|critical(?! section)|a (?:problem|mistake|risk))\b|\b(?:misconception|common mistake|contrary to)\b', re.IGNORECASE)
 # A question about what happens or whether something is so is not an answer, although the reviewer often quotes one.
 _NEUTRAL = re.compile(
     r'\b(?:điều gì|chuyện gì|what (?:happens|will happen|would happen)|whether|(?:đúng|chính xác) hay sai)\b'
@@ -126,14 +125,15 @@ class _Exercise(BaseModel):
 
     @model_validator(mode='after')
     def clean(self):
-        """Models sometimes escape code twice, which turns its line breaks into text."""
+        """Models sometimes escape text twice, which turns its line breaks into letters."""
         self.checklist = [_as_fact(point) for point in self.checklist]
         if self.kind == 'code':
             self.checklist = []
-            for name in ('solution', 'starter_code', 'tests'):
-                code = getattr(self, name)
-                if '\n' not in code and '\\n' in code:
-                    setattr(self, name, code.replace('\\n', '\n').replace('\\"', '"').replace("\\'", "'"))
+        for name in ('task', 'solution', 'starter_code', 'tests'):
+            code = getattr(self, name)
+            # A task may well be about the characters \n, but not about two of them in a row.
+            if '\n' not in code and ('\\n\\n' if name == 'task' else '\\n') in code:
+                setattr(self, name, code.replace('\\n', '\n').replace('\\"', '"').replace("\\'", "'"))
         return self
 
 
@@ -143,8 +143,12 @@ class _WeakPoint(BaseModel):
     competency_id: str
     weak_point: str = Field(min_length=10, max_length=400, description=(
         'The single idea that is missing or wrong. Two ideas are two weak points.'))
-    quote: str = Field(default='', max_length=MAX_QUOTE, description=(
+    quote: str = Field(max_length=MAX_QUOTE, description=(
         'New weak point: copied verbatim from the answer that shows it. Empty when nothing was answered on it.'))
+    about: Literal['python', 'sql', 'other'] = Field(description=(
+        'What the weak point is about. python: Python itself, or an algorithm. sql: databases, queries, indexes, transactions. '
+        'other: another language, framework or system, such as C#, Java, React or Docker, and everything that is not code; '
+        'show a few lines of the real thing in an exercise when it has code.'))
     approach: CoachApproach
     reason: str = Field(min_length=10, max_length=500, description='To the candidate: why this way, and what changed.')
     reading: list[str] = Field(default_factory=list, max_length=2, description='passage_id values from search_docs.')
@@ -158,9 +162,12 @@ class _WeakPoint(BaseModel):
     @model_validator(mode='before')
     @classmethod
     def shorten(cls, data):
-        """A quote that is too long is still what was said."""
-        if isinstance(data, dict) and isinstance(quote := data.get('quote'), str) and len(quote) > MAX_QUOTE:
-            data = {**data, 'quote': quote[:MAX_QUOTE].rsplit(maxsplit=1)[0]}
+        """A quote that is too long is still what was said. Light models leave out what the schema calls optional, so it is
+        not; whether one is needed is decided later."""
+        if isinstance(data, dict):
+            data = {'quote': '', **data}
+            if isinstance(quote := data['quote'], str) and len(quote) > MAX_QUOTE:
+                data['quote'] = quote[:MAX_QUOTE].rsplit(maxsplit=1)[0]
         return data
 
     @model_validator(mode='after')
@@ -440,7 +447,7 @@ class Coach:
         shown = (old.quote, old.baseline) if old else self._shown_by(item)
         self.unsaved = item.weak_point
         whole = item
-        rejected = {n: problem for n, e in enumerate(item.exercises, 1) if (problem := await self._exercise_problem(e, past))}
+        rejected = {n: problem for n, e in enumerate(item.exercises, 1) if (problem := await self._exercise_problem(e, past, item.about))}
         good = [e for n, e in enumerate(item.exercises, 1) if n not in rejected]
         if good:  # One exercise that works is enough; the agent is told about the others.
             item = item.model_copy(update={'exercises': good})
@@ -478,11 +485,14 @@ class Coach:
             yield 'approach', f'"{item.approach}" was practised and did not help. Choose from: {", ".join(sorted(may_use(old)))}.'
         if unknown := [key for key in item.reading if key not in self.passages]:
             yield 'reading', f'Unknown passage_id: {", ".join(unknown)}. Only use results of search_docs.'
-        if item.approach == 'hands_on' and self.sandbox and all(e.kind != 'code' for e in item.exercises):
+        if item.approach == 'hands_on' and item.about == 'other':
+            yield 'approach', 'hands_on is only for Python and SQL. Choose another approach for this weak point.'
+        elif item.approach == 'hands_on' and self.sandbox and all(e.kind != 'code' for e in item.exercises):
             yield 'needs_code', 'hands_on needs at least one code exercise.'
         if has_protected_attribute_question(item.recheck_question):
             yield 'protected', 'recheck_question must not touch a protected personal attribute.'
-        if too_long_to_hear(item.recheck_question):
+        # Two words too many are not worth another call, the most common reason to send work back.
+        if len(item.recheck_question.split()) > 1.1 * MAX_QUESTION_WORDS[self.plan.language]:
             yield 'too_long', (
                 f'recheck_question is read aloud and has {len(item.recheck_question.split())} words. Describe the situation '
                 f'and ask one thing in at most {MAX_QUESTION_WORDS[self.plan.language]} words.')
@@ -519,9 +529,12 @@ class Coach:
         answered = any(not elsewhere for elsewhere, *_ in graded)
         return None if answered or item.quote.strip() else ('', ASSUMED_BASELINE)
 
-    async def _exercise_problem(self, exercise: _Exercise, past: list[str]) -> tuple[str, str] | None:
+    async def _exercise_problem(self, exercise: _Exercise, past: list[str], about: str) -> tuple[str, str] | None:
         if _repeats(exercise.task, past):
             return 'given_before', 'It was given before. Write a different one.'
+        if exercise.kind == 'code' and about == 'other':  # Told not to, the model still rebuilt a C# service in Python.
+            return 'imitation', ('Only Python and SQL run here, and this weak point is about something else. Give an explain '
+                                 'exercise with a few lines of the real thing.')
         if exercise.model_dump_json() in self.passed:
             return None
         problem = await (self._solution_problem(exercise) if exercise.kind == 'explain' else self._code_problem(exercise))
