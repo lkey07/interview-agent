@@ -66,6 +66,9 @@ def locate_quote(quote: str | None, text: str | None) -> str | None:
     quote = unwrap_candidate_response(quote).strip()
     if quote and quote in text:
         return quote
+    # Models read the text as JSON and sometimes copy the backslash that JSON puts before a quotation mark.
+    if '\\"' not in text:
+        quote = quote.replace('\\"', '"')
     norm_text, origin = _normalize(text)
     fragments = []
     for part in _ELLIPSIS.split(quote):

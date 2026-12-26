@@ -91,6 +91,8 @@ LIST = ('Dựa trên điểm đó, nó chia ra ba trường hợp:\n\n- **Correc
     (CODE, 'lora_dropout=0.05, target_modules=["q_proj", "v_proj"], bias="none"'),
     (CODE, 'lora_dropout=0.05, ... bias="none"'),
     (CODE, 'lora_dropout=0.05 … bias=“none”'),
+    (CODE, r'target_modules=[\"q_proj\", \"v_proj\"]'),  # Copied from JSON.
+    (r'print("a \"b\"",  1)', r'print("a \"b\"", 1)'),
     (LIST, 'nó chia ra ba trường hợp: Correct: tài liệu tốt thì tinh lọc lại'),
     (LIST, 'tinh lọc lại. Incorrect: tài liệu đều kém'),
     (LIST, 'CORRECT: TÀI LIỆU TỐT'),
