@@ -3,6 +3,7 @@
 import { useT } from '@/lib/i18n';
 import { FormEvent, useId, useState } from 'react';
 import { Check, Clock } from 'lucide-react';
+import { WithCode } from '@/components/interview/ReportParts';
 import type { CoachExercise, CoachResponse } from '@/types/coach';
 
 type Props = {
@@ -63,7 +64,7 @@ export function ExerciseCard({ exercise, number, onChecked }: Props) {
         )}
       </div>
       <p className="mt-2 whitespace-pre-wrap text-sm leading-relaxed [overflow-wrap:anywhere]">
-        {exercise.task}
+        <WithCode>{exercise.task}</WithCode>
       </p>
 
       {code && (
@@ -124,7 +125,9 @@ export function ExerciseCard({ exercise, number, onChecked }: Props) {
                 <p className="mt-1">{last.feedback}</p>
                 <ul className="mt-1.5 list-disc space-y-1 pl-5">
                   {last.missing.map((hint, index) => (
-                    <li key={index}>{hint}</li>
+                    <li key={index}>
+                      <WithCode>{hint}</WithCode>
+                    </li>
                   ))}
                 </ul>
               </>

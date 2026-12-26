@@ -320,12 +320,13 @@ def _no_strength(draft):
 def test_the_report_does_not_wait_long_for_the_moderator():
     class Moderator(ScriptedModerator):
         async def structured(self, messages, schema, budget):
-            self.timeout = budget.timeout
+            self.timeout, self.request_timeout = budget.timeout, budget.request_timeout
             return await super().structured(messages, schema, budget)
 
     moderator = Moderator()
     _report_with(moderator)
     assert moderator.timeout <= MODERATOR_SECONDS
+    assert moderator.request_timeout <= MODERATOR_SECONDS / 2  # Another model still has time when the first one hangs.
 
 
 def test_only_the_bad_part_of_the_moderator_feedback_is_replaced():
@@ -363,6 +364,7 @@ def test_praise_for_an_admission_is_left_out_instead_of_losing_the_report():
     (4, {}, None),
     (2, {}, "rationale for DATABASE"),
     (5, {"signals_missing": ["Chưa nói về khoá"]}, "Cần bổ sung: Chưa nói về khoá"),
+    (2, {"signals_missing": ["Chưa nói về khoá.", "Chưa đo lại."]}, "Cần bổ sung: Chưa nói về khoá; Chưa đo lại"),
     (3, {"errors_found": ["Khoá chính không cho phép NULL"]}, "Cần sửa: Khoá chính không cho phép NULL"),
 ])
 def test_what_to_improve_is_never_praise(score, found, text):

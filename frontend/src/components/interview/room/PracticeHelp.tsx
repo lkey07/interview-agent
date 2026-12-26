@@ -1,5 +1,6 @@
 import { Lightbulb, Undo2 } from 'lucide-react';
 import { useT } from '@/lib/i18n';
+import { WithCode } from '../ReportParts';
 
 /** Practice mode: hints for the question being asked, and taking back the last answer. */
 export function PracticeHelp({
@@ -30,7 +31,9 @@ export function PracticeHelp({
               className="flex gap-2 rounded-xl bg-warning-bg px-3 py-2 text-sm leading-relaxed"
             >
               <Lightbulb className="mt-0.5 h-4 w-4 shrink-0 text-warning" aria-hidden="true" />
-              <span>{hint}</span>
+              <span>
+                <WithCode>{hint}</WithCode>
+              </span>
             </li>
           ))}
         </ol>
