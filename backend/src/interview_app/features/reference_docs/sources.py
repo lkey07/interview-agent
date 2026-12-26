@@ -52,6 +52,21 @@ def _go_url(path: str) -> str | None:
     return f"https://pkg.go.dev/{match[1]}" if match else None
 
 
+def _typescript_url(path: str) -> str | None:
+    if match := re.fullmatch(r"packages/tsconfig-reference/copy/en/options/([a-z]\w+)\.md", path):
+        return f"https://www.typescriptlang.org/tsconfig/#{match[1]}"
+    match = re.fullmatch(r"packages/documentation/copy/en/(handbook-v2|modules-reference|project-config|reference)/"
+                         r"(?!diagrams|Advanced Types|The Handbook)(?:Type Manipulation/)?(.+)\.md", path)
+    if not match:
+        return None
+    page = match[2].lower().replace(" ", "-").replace(".", "-")
+    if match[1] == "handbook-v2":  # Pages whose address is not their name.
+        page = "2/" + {"basics": "basic-types", "more-on-functions": "functions", "object-types": "objects",
+                       "keyof-type-operator": "keyof-types", "typeof-type-operator": "typeof-types",
+                       "_creating-types-from-types": "types-from-types"}.get(page, page)
+    return f"https://www.typescriptlang.org/docs/handbook/{'modules/' if match[1] == 'modules-reference' else ''}{page}.html"
+
+
 SOURCES = {source.name: source for source in (
     DocSource("python", "PSF-2.0", "https://docs.python.org/3/archives/python-3.15-docs-text.zip",
               _pages(r"((?:library|reference|tutorial|howto|faq)/.+)\.txt", "https://docs.python.org/3.15/{}.html")),
@@ -77,6 +92,13 @@ SOURCES = {source.name: source for source in (
     DocSource("scikit-learn", "BSD-3-Clause", _github("scikit-learn/scikit-learn", "main"),
               _pages(r"doc/((?:modules|common_pitfalls|computing|glossary).*)\.rst",
                      "https://scikit-learn.org/stable/{}.html")),
+    DocSource("pandas", "BSD-3-Clause", "https://pandas.pydata.org/docs/pandas.zip",
+              _pages(r"((?:user_guide/(?!cookbook|style).+|reference/api/pandas\.(?:[a-z]\w+|(?:DataFrame|Series)(?:\.(?!plot|sparse)\w+)?"
+                     r"|api\.typing\.(?:DataFrame|Series)GroupBy\.(?!plot)\w+)))\.html", "https://pandas.pydata.org/docs/{}.html")),
+    DocSource("numpy", "BSD-3-Clause", _github("numpy/numpy", "main"),
+              _pages(r"doc/source/(user/(?:absolute_beginners|basics\.|how-to-(?!verify|how)|quickstart|whatisnumpy).*"
+                     r"|reference/(?:arrays\.(?!interface|nditer\.)|ufuncs|random/(?!examples|c-api|index|legacy)|thread_safety).*)\.rst",
+                     "https://numpy.org/doc/stable/{}.html")),
     DocSource("pytest", "MIT", _github("pytest-dev/pytest", "main"),
               _pages(r"doc/en/((?:how-to|explanation|reference)/(?!plugin_list).+)\.rst", "https://docs.pytest.org/en/stable/{}.html")),
     # Its repository is over 1 GB, so this is the one file in which the site offers all of its pages.
@@ -88,6 +110,22 @@ SOURCES = {source.name: source for source in (
               _pages(r"docs/source/en/((?:(?:tasks|quantization|main_classes)/.+|(?!add_new|contributing|community|index|modeling_rules|pr_checks|models_timeline)[^/]+))\.md",
                      "https://huggingface.co/docs/transformers/{}")),
     DocSource("go", "BSD-3-Clause", _github("golang/go", "master"), _go_url),
+    # The language specification has no open licence; the classes are documented in their source.
+    DocSource("java", "GPL-2.0 with Classpath Exception", "https://codeload.github.com/openjdk/jdk/zip/refs/tags/jdk-25-ga",
+              _pages(r"src/java\.base/share/classes/(java/(?:lang|io|time|math|nio/file|util(?:/(?:concurrent(?:/atomic|/locks)?|function|stream))?)"
+                     r"/(?!package-info|module-info)\w+)\.java", "https://docs.oracle.com/en/java/javase/25/docs/api/java.base/{}.html")),
+    DocSource("dotnet-csharp", "CC-BY-4.0", _github("dotnet/docs", "main"),
+              _pages(r"docs/((?:csharp/(?:fundamentals|programming-guide|language-reference|asynchronous-programming|linq|advanced-topics)"
+                     r"|standard/(?:garbage-collection|collections|threading|parallel-programming|asynchronous-programming-patterns|base-types"
+                     r"|exceptions|generics|events|memory-and-spans|io|serialization)|core/extensions)(?:/(?!.*(?:compiler-messages|/includes/|/snippets/)).+?)??)"
+                     r"(?:/index)?\.md", "https://learn.microsoft.com/en-us/dotnet/{}")),
+    DocSource("aspnetcore", "CC-BY-4.0", _github("dotnet/AspNetCore.Docs", "main"),
+              _pages(r"aspnetcore/((?:fundamentals|security|mvc|web-api|performance|data|signalr|host-and-deploy|blazor|test)(?:/(?!.*/(?:includes|samples)/).+?)??)(?:/index)?\.md",
+                     "https://learn.microsoft.com/en-us/aspnet/core/{}")),
+    DocSource("entity-framework", "CC-BY-4.0", _github("dotnet/EntityFramework.Docs", "main"),
+              _pages(r"entity-framework/(core/(?:change-tracking|dbcontext-configuration|logging-events-diagnostics|managing-schemas|miscellaneous"
+                     r"|modeling|performance|querying|saving|testing)(?:/.+?)??)(?:/index)?\.md", "https://learn.microsoft.com/en-us/ef/{}")),
+    DocSource("typescript", "CC-BY-4.0", _github("microsoft/TypeScript-Website", "v2"), _typescript_url),
     DocSource("nodejs", "MIT", "https://nodejs.org/dist/v26.15.1/node-v26.15.1.tar.gz",
               _pages(r"doc/api/(?!index|documentation|deprecations|synopsis)(\w+)\.md", "https://nodejs.org/docs/latest-v26.x/api/{}.html")),
     DocSource("spring", "Apache-2.0", _github("spring-projects/spring-framework", "main"),
@@ -95,6 +133,8 @@ SOURCES = {source.name: source for source in (
                      "https://docs.spring.io/spring-framework/reference/{}.html")),
     DocSource("django", "BSD-3-Clause", _github("django/django", "main"),
               _pages(r"docs/((?:topics|howto|faq|ref/(?!contrib/gis))/?.+?)\.txt", "https://docs.djangoproject.com/en/stable/{}/")),
+    DocSource("sqlalchemy", "MIT", _github("sqlalchemy/sqlalchemy", "main"),
+              _pages(r"doc/build/((?:orm|core|tutorial|faq)/(?!queryguide/_|.*(?:nav_include|/index)).+)\.rst", "https://docs.sqlalchemy.org/en/latest/{}.html")),
     DocSource("vue", "CC-BY-4.0", _github("vuejs/docs", "main"),
               _pages(r"src/((?:guide|api)/.+)\.md", "https://vuejs.org/{}.html")),
     DocSource("grpc", "CC-BY-4.0", _github("grpc/grpc.io", "main"),
@@ -109,6 +149,13 @@ SOURCES = {source.name: source for source in (
                      r"(?!.*(?:upgrade|_index)).+)\.md", "https://kafka.apache.org/43/{}/")),
     DocSource("rabbitmq", "Apache-2.0", _github("rabbitmq/rabbitmq-website", "main"),
               _pages(r"docs/(?!install|upgrade|.*(?:upgrade|download))([^/]+)\.md", "https://www.rabbitmq.com/docs/{}")),
+    DocSource("airflow", "Apache-2.0", _github("apache/airflow", "v3-4-stable"),
+              _pages(r"airflow-core/docs/((?:core-concepts|authoring-and-scheduling|administration-and-deployment|howto|tutorial|best-practices|faq)"
+                     r"(?!.*(?:-ref|_ref)).*)\.rst", "https://airflow.apache.org/docs/apache-airflow/stable/{}.html")),
+    # Elasticsearch does not allow others to reuse its documentation; OpenSearch continues its open version.
+    DocSource("opensearch-elasticsearch", "Apache-2.0", _github("opensearch-project/documentation-website", "main"),
+              _pages(r"_((?:query-dsl|mappings|analyzers|aggregations|getting-started|tuning-your-cluster|search-plugins|vector-search|im-plugin|api-reference)"
+                     r"(?:/.+?)??)(?:/index)?\.md", "https://docs.opensearch.org/latest/{}/")),
     DocSource("spark", "Apache-2.0", _github("apache/spark", "master"),
               _pages(r"docs/((?!404|.*(?:migration|release)).+)\.md", "https://spark.apache.org/docs/latest/{}.html")),
     DocSource("kubernetes", "CC-BY-4.0", _github("kubernetes/website", "main"),

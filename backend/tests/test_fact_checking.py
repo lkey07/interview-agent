@@ -434,6 +434,69 @@ func helper() {}
     assert "Idle is the number" in passages["Go package database/sql › Stats"] and "panic" not in str(passages)
 
 
+def test_java_is_documented_in_its_source():
+    source = '''/* Copyright notice. */
+package java.util;
+
+/**
+ * Hash table based implementation of the {@code Map<K,V>} interface. It is <em>not</em> synchronized, see
+ * {@link Collections#synchronizedMap Collections.synchronizedMap}.
+ * @param <K> the type of keys
+ */
+
+public class HashMap<K,V> extends AbstractMap<K,V> implements Map<K,V> {
+
+    /**
+     * The table, resized as necessary and not for users of the class.
+     */
+    transient Node<K,V>[] table;
+
+    /**
+     * Associates the specified value with the specified key in this map, see {@link #get}.
+     *
+     * @param key the key
+     * @return the previous value
+     * @throws NullPointerException if the map has no place for null
+     */
+    @Override
+    public V put(K key, V value) {
+        return null;
+    }
+}
+'''
+    passages = dict(page_passages(source, "src/java.base/share/classes/java/util/HashMap.java"))
+    assert list(passages) == ["Java java.util.HashMap › HashMap", "Java java.util.HashMap › HashMap.put"]
+    assert passages["Java java.util.HashMap › HashMap"].startswith(
+        "Hash table based implementation of the Map<K,V> interface. It is not synchronized, see\nCollections.synchronizedMap.")
+    put = passages["Java java.util.HashMap › HashMap.put"]
+    assert "see get." in put and "Returns: the previous value" in put and "Throws NullPointerException if" in put
+    assert "public V put(K key, V value)" in put and "the key\n" not in put
+
+
+def test_marks_that_are_not_part_of_the_text_are_left_out():
+    filler = "x" * 90
+    dotnet = f"---\ntitle: DI\n--- \n[!INCLUDE[](~/a.md)]\nCalls <xref:System.GC.Collect%2A?displayProperty=nameWithType>. {filler}\n:::code source=\"a.cs\":::\n"
+    assert list(page_passages(dotnet, "a.md")) == [("DI", f"Calls System.GC.Collect. {filler}")]
+    airflow = f" .. Licensed to you\n    under a licence\n\n ..   http://licence\n\n.. _xcom:\n\nXComs\n=====\n\n{filler}"
+    assert list(page_passages(airflow, "a.rst")) == [("XComs", filler)]
+    pandas = f'<nav><p>menu</p></nav><article class="a"><h1>Merge<a class="headerlink" href="#m">#</a></h1><p>{filler}</p></article>'
+    assert list(page_passages(pandas, "a.html")) == [("Merge", filler)]
+
+
+def archive(pages):
+    buffer = io.BytesIO()
+    with zipfile.ZipFile(buffer, "w") as output:
+        for path, body in pages.items():
+            output.writestr(path, body)
+    return buffer.getvalue()
+
+
+def test_archives_of_whole_sites_have_no_top_folder():
+    page = "<h1>Merge</h1><p>" + "x" * 90 + "</p>"
+    data = archive({"index.html": page, "user_guide/merging.html": page, "user_guide/index/x.txt": ""})
+    assert [url for _, url, _ in read_pages(SOURCES["pandas"], data)] == ["https://pandas.pydata.org/docs/user_guide/merging.html"]
+
+
 def test_pages_of_a_site_that_offers_them_in_one_file():
     site = "https://docs.langchain.com/"
     pages = "".join(f"# {title}\nSource: {site}{path}\n\n{title} text\n\n\n" for title, path in (
@@ -463,6 +526,18 @@ def test_pages_of_a_site_that_offers_them_in_one_file():
     ("kubernetes", "content/en/docs/concepts/workloads/pods/_index.md", "https://kubernetes.io/docs/concepts/workloads/pods/"),
     ("kubernetes", "content/vi/docs/concepts/workloads/pods/_index.md", None),
     ("opentofu-terraform", "website/docs/language/state/index.mdx", "https://opentofu.org/docs/language/state/"),
+    ("java", "src/java.base/share/classes/java/util/concurrent/ConcurrentHashMap.java",
+     "https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/concurrent/ConcurrentHashMap.html"),
+    ("java", "src/java.base/share/classes/sun/misc/Unsafe.java", None),
+    ("dotnet-csharp", "docs/standard/garbage-collection/index.md", "https://learn.microsoft.com/en-us/dotnet/standard/garbage-collection"),
+    ("dotnet-csharp", "docs/csharp/language-reference/compiler-messages/cs0001.md", None),
+    ("typescript", "packages/documentation/copy/en/handbook-v2/Type Manipulation/Keyof Type Operator.md",
+     "https://www.typescriptlang.org/docs/handbook/2/keyof-types.html"),
+    ("typescript", "packages/documentation/copy/en/modules-reference/Theory.md",
+     "https://www.typescriptlang.org/docs/handbook/modules/theory.html"),
+    ("typescript", "packages/tsconfig-reference/copy/en/options/strict.md", "https://www.typescriptlang.org/tsconfig/#strict"),
+    ("typescript", "packages/documentation/copy/en/release-notes/TypeScript 5.0.md", None),
+    ("opensearch-elasticsearch", "_query-dsl/term/index.md", "https://docs.opensearch.org/latest/query-dsl/term/"),
     ("django", "docs/ref/settings.txt", "https://docs.djangoproject.com/en/stable/ref/settings/"),
     ("django", "docs/releases/5.0.txt", None),
 ])
@@ -471,13 +546,6 @@ def test_addresses_of_documentation(source, path, url):
 
 
 def test_search_prefers_rare_terms_and_titles(memory_store):
-    def archive(pages):
-        buffer = io.BytesIO()
-        with zipfile.ZipFile(buffer, "w") as output:
-            for path, body in pages.items():
-                output.writestr(f"python-docs/{path}.txt", body)
-        return buffer.getvalue()
-
     filler = "\n\nThis page describes many functions that return a value from a list. " * 2
     docs = ReferenceDocs(memory_store.engine)
     assert asyncio.run(docs.sources()) == []
@@ -485,6 +553,7 @@ def test_search_prefers_rare_terms_and_titles(memory_store):
     pages |= {"library/sqlite3": f"Transactions\n============\n\nWith journal_mode set to OFF, rollback is undefined.{filler}",
               "faq/design": f"Why doesn't list.sort() return the sorted list?\n===============================================\n{filler}",
               "whatsnew/3.15": f"New\n===\n\njournal_mode rollback{filler}"}
+    pages = {f"python-docs/{path}.txt": page for path, page in pages.items()}
     load(memory_store.engine, SOURCES["python"], archive(pages))
     assert load(memory_store.engine, SOURCES["python"], archive(pages)) == 22  # Replaced, not added; other folders left out.
     [first, *_] = asyncio.run(docs.search("journal_mode OFF rollback list"))

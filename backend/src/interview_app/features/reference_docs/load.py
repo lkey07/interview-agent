@@ -4,6 +4,7 @@ Run it again to refresh. Each source is replaced in one transaction, so searches
 complete copy, and a source that fails to download keeps its previous version.
 """
 
+import html
 import io
 import os
 import re
@@ -25,18 +26,30 @@ MAX_PAGE_BYTES = 2_000_000
 MIN_PASSAGE_CHARS = 80
 _UNDERLINED = re.compile(r"^(?P<title>\S.*)\n(?P<line>([=\-*~^\"'+#])\3{2,})[ ]*$", re.MULTILINE)
 _OVERLINE = re.compile(r"(?:\A|(?<=\n\n))([=\-*~^\"'+#])\1{2,}[ ]*\n(?=\S)")
-_FRONT_MATTER = re.compile(r"\A---\n(.*?)\n---\n", re.DOTALL)
+_FRONT_MATTER = re.compile(r"\A---\n(.*?)\n---[ ]*\n", re.DOTALL)
 # MDN macros such as {{jsxref("Array.prototype.sort()", "sort()")}} and those of Hugo, such as
 # {{< glossary_tooltip text="Pods" term_id="pod" >}}: keep the label.
 _MACRO = re.compile(r'\{\{\s*\w+\(\s*"([^"]*)"(?:\s*,\s*"([^"]*)")?[^}]*\}\}|\{\{<\s*glossary_tooltip[^>]*?text="([^"]*)"[^>]*>\}\}|\{\{[^}]*\}\}')
-# Comments such as licences and version histories, and a script above the text of a page.
-_NOT_TEXT = re.compile(r"^<!--.*?-->[ ]*\n?|\A\s*<script\b.*?</script>", re.DOTALL | re.MULTILINE)
+# Comments such as licences and version histories, a script above the text of a page, and lines that only
+# tell the site of the project what to include or how to show the text around them.
+_NOT_TEXT = re.compile(r"^<!--.*?-->[ ]*\n?|\A\s*<script\b.*?</script>|^[ ]*\{% (?:include\w*|(?:end)?capture)\b.*?%\}|^(?::::|\[!INCLUDE|\{:)[^\n]*\n?",
+                       re.DOTALL | re.MULTILINE)
+# Links of the .NET documentation by the name of a class or method.
+_XREF = re.compile(r"<xref:([\w.]+)[^>]*>")
+# Comments, labels and directives of one line above the title of a reStructuredText page.
+_ABOVE_TITLE = re.compile(r"\A(?:[ ]*\.\. .*\n(?:[ ]{2,}.*\n)*\n*)+")
+# The mark beside a heading that links to it.
+_HEADING_LINK = re.compile(r'<a\b[^>]*class="(?:headerlink|id_link)"[^>]*>.*?</a>')
 # AsciiDoc: anchors, attributes and block marks, and links with a label.
 _ADOC_MARK = re.compile(r"^(?:\[[^\n]*\]|:[\w-]+:.*|={4,}|\+|include::.*)$\n?", re.MULTILINE)
 _ADOC_LINK = re.compile(r"(?:xref:|link:|https?://)[^\s\[\]]+\[([^\]]*)\]")
 # A declaration of a Go package with the comment above it.
 _GO_DOC = re.compile(r"^((?://.*\n)+)((?:package|func|type|var|const) .*(?:(?<=[{(])\n(?:.*\n)*?[)}])?)", re.MULTILINE)
 _GO_NAME = re.compile(r"(?:func (?:\(\w* ?\*?(\w+)[^)]*\) )?|type |var |const |package )(\w+)")
+# A Java class or a member of it with the comment above it.
+_JAVA_DOC = re.compile(r"^( {4})?/\*\*\n((?:(?!\*/).)*)\*/\s*(?:@[^\n]*\n\s*)*([^@\s][^;{]*)[;{]", re.DOTALL | re.MULTILINE)
+_JAVA_NAME = re.compile(r"\b(?:class|interface|enum|record) (\w+)|(\w+)\s*\(|(\w+)\s*(?:=.*)?$", re.DOTALL)
+_JAVA_TAG = re.compile(r"\{@(\w+)\s*((?:[^{}]|\{[^{}]*\})*)\}")
 # A page in an llms-full.txt: its title, then its address.
 _PAGE_START = re.compile(r"^# .+\nSource: (\S+)\n", re.MULTILINE)
 _TITLE = re.compile(r"^title:\s*[\"']?(.+?)[\"']?\s*$", re.MULTILINE)
@@ -81,27 +94,63 @@ def _go_docs(raw: str, path: str) -> str:
     return "\n\n".join(parts) if len(parts) > 1 else ""
 
 
+def _java_text(comment: str) -> str:
+    """A Javadoc comment as it reads, with what a method returns and throws but not its parameters."""
+    def inline(match):
+        if match[1] in ("link", "linkplain"):
+            target, _, label = re.sub(r"\s+", " ", match[2]).partition(" ")
+            return html.escape(label or target.lstrip("#").replace("#", "."))
+        if match[1] == "inheritDoc":
+            return ""
+        return html.escape(match[2].partition(":\n")[2] if match[1] == "snippet" else match[2])
+
+    text, *tags = re.split(r"^@", re.sub(r"(?m)^ *\* ?", "", comment), flags=re.MULTILINE)
+    said = [re.sub(r"\A(\w+)", lambda match: match[1].capitalize() + "s:" if match[1] == "return" else "Throws", tag)
+            for tag in tags if tag.startswith(("return", "throws"))]
+    notes = [tag.partition(" ")[2] or tag.partition("\n")[2] for tag in tags if tag.startswith(("implNote", "implSpec", "apiNote"))]
+    parser = _Html()
+    parser.feed(_JAVA_TAG.sub(inline, "\n".join([text, *notes, *said])))
+    return "".join(parser.parts)
+
+
+def _java_docs(raw: str, path: str) -> str:
+    """What a Java file says about its class and everything it exports, as Javadoc shows it."""
+    package, _, name = path.partition("/classes/")[2].removesuffix(".java").rpartition("/")
+    parts = [f"# Java {package.replace('/', '.')}.{name}"]
+    in_interface = re.search(rf"^public (?:\w+ )*@?interface {name}\b", raw, re.MULTILINE)
+    for indent, comment, declaration in _JAVA_DOC.findall(raw):
+        found = _JAVA_NAME.search(declaration)
+        if found and (re.match(r"public|protected", declaration) or indent and in_interface and not declaration.startswith("private")):
+            member = next(filter(None, found.groups()))
+            title = f"{name}.{member}" if indent else name
+            parts.append(f"## {title}\n\n{_java_text(comment)}\n```java\n{re.sub(chr(92) + 's+', ' ', declaration).strip()}\n```")
+    return "\n\n".join(parts) if len(parts) > 1 else ""
+
+
 def to_markdown(raw: str, path: str) -> str:
     """One page as text whose headings start with ``#``; code blocks are kept."""
     raw = raw.removeprefix("\ufeff")
     if path.endswith(".go"):
         return _go_docs(raw, path)
+    if path.endswith(".java"):
+        return _java_docs(raw, path)
     if path.endswith(".adoc") and re.search(r"^= \S", raw, re.MULTILINE):
         raw = re.sub(r"^-{4,}$", "```", _ADOC_LINK.sub(r"\1", _ADOC_MARK.sub("", raw)), flags=re.MULTILINE)
         return re.sub(r"^=+(?= \S)", lambda match: "#" * len(match[0]), raw, flags=re.MULTILINE)
     if path.endswith(".html"):
         parser = _Html()
-        parser.feed(raw)
+        article = re.search(r"<article\b.*</article>", raw, re.DOTALL)  # Beside it are menus.
+        parser.feed(_HEADING_LINK.sub("", article[0] if article else raw))
         return re.sub(r"\n\s*\n+", "\n\n", "".join(parser.parts)).replace("\xa0", " ")
     if path.endswith((".md", ".mdx")):
-        raw = _MACRO.sub(lambda match: match[2] or match[1] or match[3] or "", raw)
+        raw = _XREF.sub(r"\1", _MACRO.sub(lambda match: match[2] or match[1] or match[3] or "", raw))
         front = _FRONT_MATTER.match(raw)
         title = _TITLE.search(front[1]) if front else None
         body = _NOT_TEXT.sub("", raw[front.end():] if front else raw)
         if not title and not re.search(r"^# \S", body, re.MULTILINE):  # Pages of single commands have no title at all.
             return f"# {path.rpartition('/')[2].rpartition('.')[0]}\n\n{body}"
         return (f"# {title[1]}\n\n" if title else "") + body
-    return _UNDERLINED.sub(lambda match: "# " + match["title"], _OVERLINE.sub("", raw))
+    return _UNDERLINED.sub(lambda match: "# " + match["title"], _OVERLINE.sub("", _ABOVE_TITLE.sub("", raw)))
 
 
 def page_passages(raw: str, path: str) -> Iterator[tuple[str, str]]:
@@ -145,8 +194,9 @@ def read_pages(source: DocSource, data: bytes) -> Iterator[tuple[str, str, str]]
                     yield path, url, archive.extractfile(member).read().decode("utf-8", "replace")
         return
     with zipfile.ZipFile(io.BytesIO(data)) as archive:
+        top = os.path.commonprefix(archive.namelist()).rpartition("/")[0]  # Archives of whole sites have no top folder.
         for info in archive.infolist():
-            path = info.filename.partition("/")[2]
+            path = info.filename.removeprefix(f"{top.partition('/')[0]}/") if top else info.filename
             if not info.is_dir() and info.file_size <= MAX_PAGE_BYTES and (url := source.page_url(path)):
                 yield path, url, archive.read(info).decode("utf-8", "replace")
 
