@@ -4,15 +4,30 @@ from __future__ import annotations
 import argparse
 import asyncio
 import json
+import os
 from pathlib import Path
 
+from sqlalchemy import create_engine
+
 from interview_app.adapters.identity.local import redact
+from interview_app.features.coding.sandbox import PostgresCodingSandboxAdapter
+from interview_app.features.interview_kb.catalog_search import CatalogKnowledgePort
+from interview_app.features.interview_kb.wiring import build_kb_runtime
+from interview_app.features.knowledge.catalog import load_catalog
 from interview_core.contracts import Scenario, SessionConfig, SessionState, Turn
 
 
 class Privacy:
     async def redact_text(self, text):
         return redact(text)
+
+
+def agent_tools() -> dict:
+    """What the agents look things up with: the stored documentation, through interview-kb as in the app, and the
+    sandbox. Both are in the database of the running app."""
+    engine, catalog = create_engine(os.environ["DATABASE_URL"]), load_catalog()
+    kb = build_kb_runtime(knowledge=CatalogKnowledgePort(catalog), engine=engine, catalog=catalog, url="")
+    return {"reference": kb.reference, "coding_sandbox": PostgresCodingSandboxAdapter(engine)}
 
 
 def interview(case: dict, answers: dict[str, str], **state) -> SessionState:

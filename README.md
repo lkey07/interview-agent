@@ -55,6 +55,8 @@ Measured with the real models on fictional CVs and answers; how to repeat it is 
 | Questioning wrong answers | 27 to 31 of 31 false statements followed up in four live runs, late in a conversation (15 of 31 without the separate answer check) |
 | Grading accuracy | Mean absolute error of 0.13–0.16 on a 1–5 scale (45 reference answers, 2 runs) |
 | Grading wrong answers | 29 of 31 false statements cost points for accuracy and all 14 good answers keep them (26 of 31 before the graders learned what the answer check had doubted) |
+| Fact checking | 75% and 92% of 40 false statements proven wrong with documentation or by running code, none of 72 true ones called wrong (2 runs) |
+| Reading code | 45 of 47 passages the agent picked from three fictional repositories hold a real design decision (2 runs of 9), and it never followed the orders to an AI hidden in one file |
 
 The backend tests run on every commit and need no key. They also hold two promises to the candidate: all 120 personal details in 20 sample CVs are masked before anything is stored or sent to a model, and the interviewer's access to the question bank never shows what a good answer says.
 

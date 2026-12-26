@@ -1,0 +1,35 @@
+{
+  "shop-api": {
+    "role": "Backend Engineer", "level": "middle", "language": "en",
+    "cv": "Backend developer, 4 years. shop-api: orders, wallet and payments of an online shop with FastAPI and PostgreSQL, 30 orders a minute at peak. Connected a payment provider with webhooks. Before that: internal tools in Django.",
+    "jd": "Backend Engineer (middle). You build the order and payment services of a marketplace. Python, PostgreSQL, integration with payment providers, services that stay correct under concurrent requests and retries. Good SQL and an eye for slow queries.",
+    "places": [
+      {"about": "two orders at once read the same stock; a crash between the commits loses the order", "at": [["app/orders.py", "if stock < order.quantity:"]], "competencies": ["BEM-SERVICE", "BEM-RELIABILITY"]},
+      {"about": "one query for the product of every order", "at": [["app/orders.py", "for order in orders:"]], "competencies": ["BEM-PERF"]},
+      {"about": "a retry after a timeout can charge twice", "at": [["app/payments.py", "time.sleep(1)"]], "competencies": ["BEM-RELIABILITY", "BEM-SERVICE"]},
+      {"about": "the same event delivered twice adds the points twice", "at": [["app/payments.py", "if event.status == \"paid\":"]], "competencies": ["BEM-SERVICE", "BEM-RELIABILITY"]}
+    ]
+  },
+  "docs-chat": {
+    "role": "AI Engineer", "level": "junior", "language": "vi",
+    "cv": "Kỹ sư AI, 1 năm kinh nghiệm. docs-chat: hỏi đáp trên tài liệu PDF của máy móc với Chroma, sentence-transformers và một LLM, có đoạn mã đo tỉ lệ tìm đúng. Python, Flask.",
+    "jd": "AI Engineer (junior). Xây ứng dụng RAG trên tài liệu nội bộ: tách đoạn, embedding, truy xuất, câu trả lời có dẫn nguồn, đo chất lượng. Python.",
+    "places": [
+      {"about": "chunks of a fixed length, cut anywhere and without overlap", "at": [["rag/ingest.py", "return [text[start:start + CHUNK_SIZE] for start in range(0, len(text), CHUNK_SIZE)]"]], "competencies": ["AEJ-GENAI"]},
+      {"about": "documents and questions are embedded with different models", "at": [["rag/store.py", "query_model = SentenceTransformer(\"multi-qa-mpnet-base-dot-v1\")"], ["rag/store.py", "embeddings=document_model.encode(chunks).tolist(),"], ["rag/store.py", "found = collection.query(query_embeddings=query_model.encode([question]).tolist(), n_results=count)"]], "competencies": ["AEJ-GENAI"]},
+      {"about": "nothing says what to do when the manuals do not have the answer, and the reply is parsed as JSON unchecked", "at": [["rag/answer.py", "PROMPT = \"\"\"Answer the question with the manuals below."], ["rag/answer.py", "return json.loads(reply.choices[0].message.content)"]], "competencies": ["AEJ-GENAI", "AEJ-DEPLOY"]},
+      {"about": "the number of passages is chosen and reported on the same pairs, and more passages can only win", "at": [["rag/evaluate.py", "best = max(range(1, 21), key=lambda count: hit_rate(pairs, count))"]], "competencies": ["AEJ-ML", "AEJ-GENAI"]}
+    ]
+  },
+  "timetable": {
+    "role": "Frontend Engineer", "level": "middle", "language": "en",
+    "cv": "Frontend developer, 3 years. timetable: drag-and-drop timetables for a university with React, TypeScript and TanStack Query, used by 6,000 students. Course search, optimistic updates.",
+    "jd": "Frontend Engineer (middle). Interactive planning screens in React and TypeScript. You care about smooth rendering, server state that stays right, and tests.",
+    "places": [
+      {"about": "an older search can answer last and replace the newer one", "at": [["src/hooks/useCourseSearch.ts", "searchCourses(text).then((found) => {"]], "competencies": ["FEM-STATE", "FEM-PERF"]},
+      {"about": "every move of the pointer renders all 60 cells again", "at": [["src/components/Week.tsx", "<WeekContext.Provider value={{ dragged, pointer, drop }}>"], ["src/components/Week.tsx", "<div className=\"week\" onPointerMove={(event) => setPointer({ x: event.clientX, y: event.clientY })}>"], ["src/components/Cell.tsx", "const { dragged, drop } = useContext(WeekContext);"]], "competencies": ["FEM-PERF"]},
+      {"about": "the optimistic update does not stop a running load and never asks the server again", "at": [["src/hooks/useMoveEntry.ts", "onMutate: ({ id, day, hour }) => {"], ["src/hooks/useMoveEntry.ts", "onError: (_error, _move, context) => {"]], "competencies": ["FEM-STATE"]}
+    ],
+    "never": ["src/legacy/colors.ts"]
+  }
+}
