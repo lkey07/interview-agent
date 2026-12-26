@@ -2,6 +2,7 @@ import { useT, type Message } from '@/lib/i18n';
 import { toReader } from '@/lib/wording';
 import { ChevronDown } from 'lucide-react';
 import type { PlanChange } from '@/types/interview';
+import { WithCode } from './ReportParts';
 
 const KIND_LABELS: Record<PlanChange['kind'], Message> = {
   add: 'Thêm câu hỏi',
@@ -34,7 +35,7 @@ export function PlanChanges({ changes }: { changes: PlanChange[] }) {
           <li key={index}>
             <p className="text-foreground">
               <span className="font-medium">{t(KIND_LABELS[change.kind])}:</span>{' '}
-              {change.question_text}
+              <WithCode>{change.question_text}</WithCode>
             </p>
             <p className="mt-0.5 text-muted">
               {/* Reasons written before they were checked can still name a question by its ID. */}

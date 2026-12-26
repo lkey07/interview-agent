@@ -410,7 +410,9 @@ export function LiveCodeRoom({
               {live.hints.map((hint) => (
                 <li key={hint} className="flex gap-2 rounded-xl bg-warning-bg px-3 py-2">
                   <Lightbulb className="mt-0.5 h-4 w-4 shrink-0 text-warning" aria-hidden="true" />
-                  <span>{hint}</span>
+                  <span>
+                    <WithCode>{hint}</WithCode>
+                  </span>
                 </li>
               ))}
             </ol>

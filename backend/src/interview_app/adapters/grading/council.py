@@ -104,6 +104,8 @@ MODERATOR_KEEP_SECONDS = 8
 # It takes 3 to 7 seconds and only words what is already decided. On 25/12 reports waited 40 and 51 seconds for it while
 # every model was busy, and then did without it.
 MODERATOR_SECONDS = 20
+# One call of the moderator: the slowest that succeeded took 9 seconds. A model that hung for 18 left the next one no time.
+MODERATOR_REQUEST_SECONDS = 10
 
 
 @dataclass(frozen=True)
@@ -318,6 +320,11 @@ def _unique(values) -> list[str]:
     return list(dict.fromkeys(v.strip() for v in values if v and v.strip()))
 
 
+def _joined(points) -> str:
+    """The first three points as one text; graders end some of them with a full stop."""
+    return "; ".join(point.strip().rstrip(" .;") for point in points[:3])
+
+
 def _relocate(item, turns_by_id, allowed_question_ids) -> bool:
     """Point evidence at the allowed answer turn that contains its quote; False if none does.
 
@@ -454,10 +461,12 @@ class _CouncilRun:
         if status != "ok" and kind.endswith("_result"):
             record_event("error", kind.replace("_result", "_rejected"), error="INVALID_OUTPUT")
 
-    async def _call(self, agent_id: str, messages, schema, *, keep_requests: int = 0, keep_seconds: float = 0):
+    async def _call(self, agent_id: str, messages, schema, *, keep_requests: int = 0, keep_seconds: float = 0,
+                    request_seconds: float = float("inf")):
         """Call one agent's model, attributing tokens and latency to that agent.
 
         ``keep_requests`` and ``keep_seconds`` are left for later rounds: this call may not use them.
+        After ``request_seconds`` without an answer the next model is asked.
         """
         run_state = self
         async with span("step", agent_id):
@@ -481,7 +490,8 @@ class _CouncilRun:
                     run_state._total_requests_used += 1
 
             remaining_requests = max(1, limit - self._total_requests_used)
-            budget = _SharedBudget(max_requests=min(self.requests_per_call, remaining_requests), timeout=remaining)
+            budget = _SharedBudget(max_requests=min(self.requests_per_call, remaining_requests), timeout=remaining,
+                                   request_timeout=request_seconds)
             model = self.models.get(agent_id, self.model)
             started = time.monotonic()
             with collect_events() as events:
@@ -870,8 +880,9 @@ class _CouncilRun:
                     HumanMessage(content=json.dumps(payload, ensure_ascii=False))]
         try:
             # Leave a few seconds: without the moderator the council still says what the graders noted.
-            draft = await self._call(MODERATOR_ID, messages, ModeratorDraft, keep_seconds=max(
-                MODERATOR_KEEP_SECONDS, self._deadline - time.monotonic() - MODERATOR_SECONDS))
+            draft = await self._call(MODERATOR_ID, messages, ModeratorDraft, request_seconds=MODERATOR_REQUEST_SECONDS,
+                                     keep_seconds=max(MODERATOR_KEEP_SECONDS,
+                                                      self._deadline - time.monotonic() - MODERATOR_SECONDS))
         except (CoreError, ValidationError) as exc:
             code = exc.code if isinstance(exc, CoreError) else "INVALID_MODERATOR_SCHEMA"
             self._log("moderation", MODERATOR_ID, "council", "error", status="error", detail=code)
@@ -1276,9 +1287,9 @@ class _CouncilRun:
         for score in sorted(item.grader_scores, key=lambda s: abs((s.final_score or 0) - (item.final_score or 0))):
             missing = score.signals_missing or _unique(p.point for p in score.key_points if p.coverage != "covered")
             if missing:
-                text = ("Cần bổ sung: " if language == "vi" else "Still missing: ") + "; ".join(missing[:3])
+                text = ("Cần bổ sung: " if language == "vi" else "Still missing: ") + _joined(missing)
             elif score.errors_found:
-                text = ("Cần sửa: " if language == "vi" else "To correct: ") + "; ".join(score.errors_found[:3])
+                text = ("Cần sửa: " if language == "vi" else "To correct: ") + _joined(score.errors_found)
             elif (item.final_score or 0) <= OPTIONAL_STRENGTH_MAX_SCORE:
                 text = score.rationale  # Of a weak score; that of a good one is praise.
             else:
@@ -1300,7 +1311,7 @@ class _CouncilRun:
             if found:
                 lead = "Đã nêu được: " if language == "vi" else "Covered: "
                 return _FeedbackDraft(competency_id=item.competency_id, kind="strength",
-                                      text=(lead + "; ".join(found[:3]))[:800],
+                                      text=(lead + _joined(found))[:800],
                                       evidence=competency.evidence[:3])
         return None
 

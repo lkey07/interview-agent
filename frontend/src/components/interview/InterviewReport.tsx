@@ -260,7 +260,7 @@ function QuestionCard({
           </span>
           <span className="min-w-0 flex-1">
             <span className="block font-medium leading-snug [overflow-wrap:anywhere]">
-              {evaluation.question_text}
+              <WithCode>{evaluation.question_text}</WithCode>
             </span>
             <span className="block text-[13px] text-muted">
               {topic}
@@ -280,7 +280,8 @@ function QuestionCard({
                 {answers.map((answer) =>
                   answer.role === 'assistant' ? (
                     <p key={answer.turn_id} className="text-[13px] [overflow-wrap:anywhere]">
-                      <span className="font-medium">{t('Hỏi thêm:')}</span> {answer.text}
+                      <span className="font-medium">{t('Hỏi thêm:')}</span>{' '}
+                      <WithCode>{answer.text}</WithCode>
                     </p>
                   ) : (
                     <Quotes
@@ -313,7 +314,7 @@ function QuestionCard({
                       className="mt-0.5 h-3.5 w-3.5 shrink-0 text-warning"
                       aria-hidden="true"
                     />
-                    {hint.text}
+                    <WithCode>{hint.text}</WithCode>
                   </li>
                 ))}
               </ul>
@@ -821,7 +822,9 @@ export function InterviewReport({
                           {t('Dòng {0} · {1}', item.review.line, item.review.quote)}
                         </pre>
                         <p>{item.review.quality}</p>
-                        <p className="font-semibold">{item.review.question}</p>
+                        <p className="font-semibold">
+                          <WithCode>{item.review.question}</WithCode>
+                        </p>
                         <p className="whitespace-pre-wrap">{item.review.answer}</p>
                         {item.review.feedback && (
                           <div className="border-t border-border-strong pt-2">
