@@ -127,7 +127,7 @@ def test_statement_is_settled_with_documentation():
 
 
 def statement(text=WRONG, question_id="q-db-1", documentation=("postgresql",)):
-    return {"question_id": question_id, "statement": text, "fact": "Indexes slow down writes.",
+    return {"question_id": question_id, "statement": text, "in_english": "indexes speed up writes", "fact": "Indexes slow down writes.",
             "searches": ["index write overhead", "maintain index on insert"], "documentation": list(documentation)}
 
 
@@ -140,7 +140,7 @@ def test_picked_statements_come_with_the_passages_found_for_them():
     [fact], model = run(report(check()), reference=docs, statements=[
         statement(), statement("Index là cấu trúc B-tree")])  # The second is not what the candidate said.
     assert (fact.verdict, fact.claim) == ("incorrect", WRONG)
-    assert docs.searches == [("index write overhead", "postgresql"), ("maintain index on insert", "postgresql")]
+    assert docs.searches == [("indexes speed up writes", "postgresql"), ("index write overhead", "postgresql"), ("maintain index on insert", "postgresql")]
     [picked] = json.loads(model.seen[1].content)["untrusted_data"]["statements"]
     assert picked["statement"] == WRONG and [p["evidence_id"] for p in picked["passages"]] == ["e1"]  # Found twice, shown once.
 

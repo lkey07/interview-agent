@@ -61,6 +61,7 @@ class RunPython(BaseModel):
 class _Statement(BaseModel):
     question_id: str
     statement: str = Field(min_length=3, max_length=600, description='Copied verbatim from that answer: one claim.')
+    in_english: str = Field(min_length=3, max_length=400, description='What the candidate says there, in English, unchanged.')
     fact: str = Field(min_length=3, max_length=400, description=(
         'In English, one sentence: what is true about exactly this point, as documentation would put it.'))
     searches: list[str] = Field(min_length=1, max_length=2, description=(
@@ -183,8 +184,9 @@ class FactChecker:
             locate_quote(item.statement, turn.text) for turn in self.answers.get(item.question_id, []))]
 
         async def passages(item: _Statement) -> dict:
+            # Also in the words of the candidate: "fact" only leads to what speaks against a statement that looks wrong.
             found = await asyncio.gather(*(self.d.reference.search(self.ctx, keywords[:200], source, PASSAGES_PER_SEARCH)
-                                           for source in covering(item) for keywords in item.searches))
+                                           for source in covering(item) for keywords in [item.in_english, *item.searches]))
             unique = {(passage.url, passage.text): passage for group in found for passage in group}
             return {'question_id': item.question_id, 'statement': item.statement, 'searched_for': item.fact,
                     'passages': self._shown(unique.values())}
@@ -209,7 +211,8 @@ class FactChecker:
         result = {'accepted': len(self.checks), 'rejected': rejected}
 
         def about(item, check):
-            return item.question_id == check.question_id and (item.statement in check.claim or check.claim in item.statement)
+            return item.question_id == check.question_id and bool(
+                locate_quote(item.statement, check.claim) or locate_quote(check.claim, item.statement))
 
         self.open = [item for item in self.open if not any(about(item, check) for check in self.checks)]
         silent = [item.statement for item in self.open if not any(about(item, check) for check in checks)]
