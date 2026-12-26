@@ -21,7 +21,7 @@ An AI platform for practising technical interviews. Upload a CV and a job descri
 - **System design in words:** the candidate asks what the problem leaves out, describes the system by talking or typing, goes into its hard parts and then reacts to a change or a failure. The AI draws the diagram from the candidate's own words, so a misunderstanding shows at once. The application decides when to go from one step to the next. Code enforces upper limits on the grade when nothing was asked first, when the main parts had to be prompted, and for wrong statements, which must be quoted.
 - **Two languages:** the interface switches between Vietnamese and English, and an interview in English gets an English room. A missing translation fails the type check.
 - **Code sandbox:** WASI Python inside a container with no internet access. Live coding, the fact checker and the coach run code in it.
-- **Fact checker agent:** before grading, verifies technical statements with tools. It searches 50,000 passages of official documentation, runs Python in the sandbox and reads more of the candidate's code. Every conclusion needs a verbatim quote and links to its source.
+- **Fact checker agent:** before grading, verifies technical statements with tools. It searches 160,000 passages of official documentation, runs Python in the sandbox and reads more of the candidate's code. Every conclusion needs a verbatim quote and links to its source.
 - **Grading council:** two graders score independently, and a third decides only where they differ, which gives the same median with fewer calls. A moderator writes the feedback and flags large disagreements for human review.
 - **Long-term coach agent:** after each interview it names the weak points behind the low scores, quotes the answers that show them, and writes exercises with links to official documentation. Code exercises are only given once their solution passes its tests in the sandbox. The next interview asks about every weak point again and the independent graders score it; when practice did not help, the coach has to switch to another way of working on it.
 - **Progress tracking:** editable long-term memory, per-skill progress charts, and a practice schedule exported as `.ics`.
@@ -88,11 +88,11 @@ The backend applies pending [Alembic](https://alembic.sqlalchemy.org/) migration
 The fact checker can search the official docs of:
 
 - languages and frameworks: Python, Java, C# and .NET, Go, Node.js, TypeScript, FastAPI, Django, Spring, ASP.NET Core, React, Vue, MDN, gRPC, pytest
-- data: PostgreSQL, PgBouncer, SQLite, SQLAlchemy, Entity Framework, Valkey (the open continuation of Redis), OpenSearch (the open continuation of Elasticsearch), Kafka, RabbitMQ, Spark, Airflow, pandas, NumPy
+- data: PostgreSQL, SQL Server, PgBouncer, SQLite, SQLAlchemy, Entity Framework, Valkey (the open continuation of Redis), OpenSearch (the open continuation of Elasticsearch), Kafka, RabbitMQ, Spark, Airflow, pandas, NumPy
 - operations: Git, Docker, Kubernetes, OpenTofu (the open continuation of Terraform), Prometheus
 - machine learning: scikit-learn, LangChain, Sentence Transformers, Transformers
 
-Load them once (about six minutes, 280 MB in PostgreSQL), and again to refresh:
+Load them once (about eight minutes, 340 MB in PostgreSQL), and again to refresh:
 
 ```bash
 docker compose exec backend python -m interview_app.features.reference_docs.load

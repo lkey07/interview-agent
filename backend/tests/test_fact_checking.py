@@ -475,7 +475,7 @@ public class HashMap<K,V> extends AbstractMap<K,V> implements Map<K,V> {
 
 def test_marks_that_are_not_part_of_the_text_are_left_out():
     filler = "x" * 90
-    dotnet = f"---\ntitle: DI\n--- \n[!INCLUDE[](~/a.md)]\nCalls <xref:System.GC.Collect%2A?displayProperty=nameWithType>. {filler}\n:::code source=\"a.cs\":::\n"
+    dotnet = f"---\ntitle: DI\n--- \n[!INCLUDE[](~/a.md)]\nCalls <xref:System.GC.Collect%2A?displayProperty=nameWithType>. {filler}\n:::code source=\"a.cs\":::\n   :::column-end:::\n"
     assert list(page_passages(dotnet, "a.md")) == [("DI", f"Calls System.GC.Collect. {filler}")]
     airflow = f" .. Licensed to you\n    under a licence\n\n ..   http://licence\n\n.. _xcom:\n\nXComs\n=====\n\n{filler}"
     assert list(page_passages(airflow, "a.rst")) == [("XComs", filler)]
@@ -495,6 +495,19 @@ def test_archives_of_whole_sites_have_no_top_folder():
     page = "<h1>Merge</h1><p>" + "x" * 90 + "</p>"
     data = archive({"index.html": page, "user_guide/merging.html": page, "user_guide/index/x.txt": ""})
     assert [url for _, url, _ in read_pages(SOURCES["pandas"], data)] == ["https://pandas.pydata.org/docs/user_guide/merging.html"]
+
+
+def test_text_from_other_files_is_shown_where_a_page_includes_it():
+    note = "---\nms.topic: include\n---\n Avoid it in [!INCLUDE [name](name.md)]. \n"
+    page = ("# Hints\n\n[!INCLUDE [applies](../../includes/applies-to-version/sql.md)]\n\n[!INCLUDE[name](../../includes/name.md)] picks the plan. "
+            "[!INCLUDE [note](../../includes/note.md)]\n\n[!INCLUDE [gone](../../includes/gone.md)]\n" + "x" * 90)
+    data = archive({"sql-docs-main/docs/t-sql/queries/hints.md": page, "sql-docs-main/docs/includes/note.md": note,
+                    "sql-docs-main/docs/includes/name.md": "---\nms.topic: include\n---\n SQL Server \n",
+                    "sql-docs-main/docs/includes/applies-to-version/sql.md": "![Yes](yes.png)"})
+    [(path, url, raw)] = read_pages(SOURCES["sql-server"], data)
+    assert url == "https://learn.microsoft.com/en-us/sql/t-sql/queries/hints"
+    [(title, body)] = page_passages(raw, path)
+    assert title == "Hints" and body.startswith("SQL Server picks the plan. Avoid it in SQL Server.") and "[!" not in body and "png" not in body
 
 
 def test_pages_of_a_site_that_offers_them_in_one_file():
@@ -531,6 +544,9 @@ def test_pages_of_a_site_that_offers_them_in_one_file():
     ("java", "src/java.base/share/classes/sun/misc/Unsafe.java", None),
     ("dotnet-csharp", "docs/standard/garbage-collection/index.md", "https://learn.microsoft.com/en-us/dotnet/standard/garbage-collection"),
     ("dotnet-csharp", "docs/csharp/language-reference/compiler-messages/cs0001.md", None),
+    ("sql-server", "docs/relational-databases/sql-server-index-design-guide.md",
+     "https://learn.microsoft.com/en-us/sql/relational-databases/sql-server-index-design-guide"),
+    ("sql-server", "docs/relational-databases/errors-events/mssqlserver-1205-database-engine-error.md", None),
     ("typescript", "packages/documentation/copy/en/handbook-v2/Type Manipulation/Keyof Type Operator.md",
      "https://www.typescriptlang.org/docs/handbook/2/keyof-types.html"),
     ("typescript", "packages/documentation/copy/en/modules-reference/Theory.md",
