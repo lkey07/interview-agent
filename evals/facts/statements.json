@@ -1,0 +1,828 @@
+{
+ "java_vi": {
+  "role": "Java Backend Developer",
+  "level": "middle",
+  "language": "vi",
+  "answers": [
+   {
+    "question": "HashMap và ConcurrentHashMap khác nhau thế nào khi nhiều thread cùng dùng?",
+    "statements": [
+     {
+      "text": "HashMap thì không cho phép key là null, nếu put key null sẽ bị NullPointerException.",
+      "true": false
+     },
+     {
+      "text": "ConcurrentHashMap cho phép nhiều thread đọc cùng lúc mà không cần khoá.",
+      "true": true
+     }
+    ]
+   },
+   {
+    "question": "Bạn tạo thread pool trong Java như thế nào?",
+    "statements": [
+     {
+      "text": "Em dùng Executors.newFixedThreadPool, số thread tối đa là cố định.",
+      "true": true
+     },
+     {
+      "text": "Hàng đợi của newFixedThreadPool có giới hạn sẵn, đầy thì task mới tự bị từ chối.",
+      "true": false
+     }
+    ]
+   },
+   {
+    "question": "Vì sao String trong Java là immutable và nên so sánh thế nào?",
+    "statements": [
+     {
+      "text": "Phương thức intern luôn tạo ra một đối tượng String mới, tách khỏi pool.",
+      "true": false
+     },
+     {
+      "text": "Đối tượng String không thay đổi được sau khi tạo.",
+      "true": true
+     }
+    ]
+   },
+   {
+    "question": "Stream API có những điểm gì cần chú ý?",
+    "statements": [
+     {
+      "text": "Các thao tác trung gian như filter là lazy, chỉ chạy khi có thao tác kết thúc.",
+      "true": true
+     },
+     {
+      "text": "Một stream dùng xong có thể dùng lại nhiều lần để chạy thao tác kết thúc khác.",
+      "true": false
+     }
+    ]
+   }
+  ]
+ },
+ "dotnet_en": {
+  "role": ".NET Backend Developer",
+  "level": "middle",
+  "language": "en",
+  "answers": [
+   {
+    "question": "How does the .NET garbage collector manage memory?",
+    "statements": [
+     {
+      "text": "Large objects are allocated in generation 0 and get compacted on every collection.",
+      "true": false
+     },
+     {
+      "text": "The managed heap is divided into generations 0, 1 and 2.",
+      "true": true
+     }
+    ]
+   },
+   {
+    "question": "What is the difference between a class and a struct in C#?",
+    "statements": [
+     {
+      "text": "A struct is a value type, so assignment copies the data.",
+      "true": true
+     },
+     {
+      "text": "A record class compares two instances by reference unless you override Equals yourself.",
+      "true": false
+     }
+    ]
+   },
+   {
+    "question": "How do service lifetimes work in ASP.NET Core dependency injection?",
+    "statements": [
+     {
+      "text": "Transient services are created once per HTTP request and reused inside that request.",
+      "true": false
+     },
+     {
+      "text": "A singleton service is created once and shared by the whole application.",
+      "true": true
+     }
+    ]
+   },
+   {
+    "question": "How do you make read-only queries fast in Entity Framework Core?",
+    "statements": [
+     {
+      "text": "I use AsNoTracking for read-only queries so that EF does not set up change tracking.",
+      "true": true
+     },
+     {
+      "text": "EF Core loads all navigation properties automatically by default, so Include is never needed.",
+      "true": false
+     }
+    ]
+   }
+  ]
+ },
+ "typescript_vi": {
+  "role": "Frontend Developer (TypeScript)",
+  "level": "middle",
+  "language": "vi",
+  "answers": [
+   {
+    "question": "Khi nào bạn dùng unknown thay vì any trong TypeScript?",
+    "statements": [
+     {
+      "text": "Giá trị kiểu unknown gán thẳng được cho biến kiểu string mà không cần kiểm tra.",
+      "true": false
+     },
+     {
+      "text": "Với unknown thì phải kiểm tra kiểu trước khi dùng giá trị.",
+      "true": true
+     }
+    ]
+   },
+   {
+    "question": "Kiểu của TypeScript hoạt động ra sao lúc chạy?",
+    "statements": [
+     {
+      "text": "Chú thích kiểu bị xoá khi biên dịch sang JavaScript.",
+      "true": true
+     },
+     {
+      "text": "Vì interface vẫn còn lúc chạy nên em dùng instanceof với interface để kiểm tra dữ liệu từ API.",
+      "true": false
+     }
+    ]
+   },
+   {
+    "question": "strictNullChecks có tác dụng gì?",
+    "statements": [
+     {
+      "text": "Cờ strict không bao gồm strictNullChecks nên phải luôn bật riêng.",
+      "true": false
+     },
+     {
+      "text": "Khi bật, phải kiểm tra null và undefined trước khi dùng giá trị.",
+      "true": true
+     }
+    ]
+   },
+   {
+    "question": "Bạn dùng enum và union type như thế nào?",
+    "statements": [
+     {
+      "text": "Union của các literal giúp giới hạn giá trị hợp lệ.",
+      "true": true
+     },
+     {
+      "text": "Enum dạng chuỗi cũng có reverse mapping, tra ngược từ giá trị ra tên thành viên được.",
+      "true": false
+     }
+    ]
+   }
+  ]
+ },
+ "data_en": {
+  "role": "Data Engineer (Python)",
+  "level": "middle",
+  "language": "en",
+  "answers": [
+   {
+    "question": "How do you join and update data frames in pandas?",
+    "statements": [
+     {
+      "text": "In pandas 3, chained assignment such as df[\"a\"][0] = 1 still updates the original data frame.",
+      "true": false
+     },
+     {
+      "text": "pandas.merge does an inner join by default.",
+      "true": true
+     }
+    ]
+   },
+   {
+    "question": "How does NumPy work with arrays of different shapes?",
+    "statements": [
+     {
+      "text": "Two dimensions are compatible when they are equal or one of them is 1.",
+      "true": true
+     },
+     {
+      "text": "Basic slicing of an array always returns an independent copy of the data.",
+      "true": false
+     }
+    ]
+   },
+   {
+    "question": "How do you pass data between Airflow tasks?",
+    "statements": [
+     {
+      "text": "I push whole data frames of several gigabytes through XCom, which Airflow is designed for.",
+      "true": false
+     },
+     {
+      "text": "XComs are meant for small amounts of data.",
+      "true": true
+     }
+    ]
+   },
+   {
+    "question": "How do you use SQLAlchemy sessions in a web application?",
+    "statements": [
+     {
+      "text": "The session flushes pending changes before it runs a query.",
+      "true": true
+     },
+     {
+      "text": "A single Session object is thread-safe, so I share one global session between all requests.",
+      "true": false
+     }
+    ]
+   }
+  ]
+ },
+ "search_vi": {
+  "role": "Search Engineer",
+  "level": "middle",
+  "language": "vi",
+  "answers": [
+   {
+    "question": "Truy vấn term và match khác nhau thế nào trong Elasticsearch?",
+    "statements": [
+     {
+      "text": "Truy vấn term cũng phân tích chuỗi tìm kiếm nên dùng cho trường text là phù hợp nhất.",
+      "true": false
+     },
+     {
+      "text": "Truy vấn match phân tích chuỗi tìm kiếm trước khi so khớp.",
+      "true": true
+     }
+    ]
+   },
+   {
+    "question": "Bạn chọn số shard như thế nào?",
+    "statements": [
+     {
+      "text": "Replica shard là bản sao của primary shard để tăng độ sẵn sàng.",
+      "true": true
+     },
+     {
+      "text": "Số primary shard của một index đổi được bất cứ lúc nào bằng cách sửa settings.",
+      "true": false
+     }
+    ]
+   },
+   {
+    "question": "Kiểu keyword và text khác nhau ra sao?",
+    "statements": [
+     {
+      "text": "Trường text sắp xếp và aggregation được ngay mặc định, không cần bật gì.",
+      "true": false
+     },
+     {
+      "text": "Trường keyword không bị phân tích, hợp để lọc và sắp xếp.",
+      "true": true
+     }
+    ]
+   },
+   {
+    "question": "Tài liệu vừa ghi thì khi nào tìm thấy?",
+    "statements": [
+     {
+      "text": "Tài liệu mới tìm được sau lần refresh.",
+      "true": true
+     },
+     {
+      "text": "Mặc định index refresh mỗi 60 giây một lần.",
+      "true": false
+     }
+    ]
+   }
+  ]
+ },
+ "concurrency_en": {
+  "role": "Java Concurrency Engineer",
+  "level": "middle",
+  "language": "en",
+  "answers": [
+   {
+    "question": "How do parallel streams run their work?",
+    "statements": [
+     {
+      "text": "Every parallel stream starts its own new thread pool, which is closed when the stream ends.",
+      "true": false
+     },
+     {
+      "text": "Parallel streams use the common ForkJoinPool by default.",
+      "true": true
+     }
+    ]
+   },
+   {
+    "question": "How do you coordinate threads with locks?",
+    "statements": [
+     {
+      "text": "A ReentrantLock can be acquired again by the thread that already holds it.",
+      "true": true
+     },
+     {
+      "text": "A new ReentrantLock is fair by default, so the longest waiting thread always gets it.",
+      "true": false
+     }
+    ]
+   },
+   {
+    "question": "What does ArrayList cost for common operations?",
+    "statements": [
+     {
+      "text": "ArrayList is synchronized, so many threads can add elements safely.",
+      "true": false
+     },
+     {
+      "text": "Reading an element by index runs in constant time.",
+      "true": true
+     }
+    ]
+   },
+   {
+    "question": "How do you use CompletableFuture and Future?",
+    "statements": [
+     {
+      "text": "Future.get blocks until the result is available.",
+      "true": true
+     },
+     {
+      "text": "Optional.of accepts null and then returns an empty Optional, so I wrap every result in it.",
+      "true": false
+     }
+    ]
+   }
+  ]
+ },
+ "sql_server_en": {
+  "role": ".NET Backend Developer (SQL Server)",
+  "level": "middle",
+  "language": "en",
+  "answers": [
+   {
+    "question": "How do you fix a slow query on a large SQL Server table?",
+    "statements": [
+     {
+      "text": "Index hints in SQL Server are the recommended first step, because the query optimizer rarely picks the best plan on its own.",
+      "true": false
+     },
+     {
+      "text": "I compare the actual execution plan with the indexes before I change anything.",
+      "true": true
+     }
+    ]
+   },
+   {
+    "question": "How do clustered indexes work in SQL Server?",
+    "statements": [
+     {
+      "text": "A SQL Server table can have only one clustered index.",
+      "true": true
+     },
+     {
+      "text": "In SQL Server a nonclustered index stores the full data row in its leaf level, just like a clustered index.",
+      "true": false
+     }
+    ]
+   },
+   {
+    "question": "What does the NOLOCK hint do in SQL Server?",
+    "statements": [
+     {
+      "text": "With NOLOCK SQL Server still guarantees that every row is read exactly once.",
+      "true": false
+     },
+     {
+      "text": "NOLOCK allows dirty reads of uncommitted data.",
+      "true": true
+     }
+    ]
+   },
+   {
+    "question": "How does SQL Server handle concurrent readers and writers?",
+    "statements": [
+     {
+      "text": "With read committed snapshot turned on, readers see the last committed version of a row.",
+      "true": true
+     },
+     {
+      "text": "Snapshot isolation in SQL Server is pessimistic, so a transaction never fails with an update conflict.",
+      "true": false
+     }
+    ]
+   }
+  ]
+ },
+ "sql_server_vi": {
+  "role": "Database Developer (SQL Server)",
+  "level": "middle",
+  "language": "vi",
+  "answers": [
+   {
+    "question": "Bảng tạm và biến bảng trong SQL Server khác nhau thế nào?",
+    "statements": [
+     {
+      "text": "Biến bảng trong SQL Server có đầy đủ statistics nên phù hợp nhất khi có hàng triệu dòng.",
+      "true": false
+     },
+     {
+      "text": "Bảng tạm cục bộ có tên bắt đầu bằng dấu #.",
+      "true": true
+     }
+    ]
+   },
+   {
+    "question": "Included column trong SQL Server dùng để làm gì?",
+    "statements": [
+     {
+      "text": "Included column nằm ở tầng lá của nonclustered index để truy vấn không phải đọc bảng.",
+      "true": true
+     },
+     {
+      "text": "Included column được tính vào giới hạn 16 cột khoá của index trong SQL Server.",
+      "true": false
+     }
+    ]
+   },
+   {
+    "question": "Bạn xử lý lỗi trong T-SQL như thế nào?",
+    "statements": [
+     {
+      "text": "Khi SET XACT_ABORT là ON, SQL Server chỉ huỷ câu lệnh lỗi còn transaction vẫn chạy tiếp.",
+      "true": false
+     },
+     {
+      "text": "TRY...CATCH bắt được lỗi có severity lớn hơn 10 mà không đóng kết nối.",
+      "true": true
+     }
+    ]
+   },
+   {
+    "question": "Trong SQL Server, DELETE và TRUNCATE khác nhau ra sao?",
+    "statements": [
+     {
+      "text": "TRUNCATE TABLE dùng ít transaction log hơn DELETE.",
+      "true": true
+     },
+     {
+      "text": "TRUNCATE TABLE trong SQL Server không thể rollback, kể cả khi nằm trong transaction.",
+      "true": false
+     }
+    ]
+   }
+  ]
+ },
+ "postgresql_en": {
+  "role": "Backend Developer (PostgreSQL)",
+  "level": "middle",
+  "language": "en",
+  "answers": [
+   {
+    "question": "How does PostgreSQL handle concurrent readers and writers?",
+    "statements": [
+     {
+      "text": "In PostgreSQL the default isolation level is repeatable read.",
+      "true": false
+     },
+     {
+      "text": "In PostgreSQL reading never blocks writing and writing never blocks reading.",
+      "true": true
+     }
+    ]
+   },
+   {
+    "question": "How are PostgreSQL tables and indexes stored?",
+    "statements": [
+     {
+      "text": "In PostgreSQL all indexes are secondary indexes, stored apart from the table heap.",
+      "true": true
+     },
+     {
+      "text": "CLUSTER in PostgreSQL keeps the table ordered by the index when new rows are inserted later.",
+      "true": false
+     }
+    ]
+   },
+   {
+    "question": "What happens with uncommitted data in PostgreSQL?",
+    "statements": [
+     {
+      "text": "A PostgreSQL transaction in read uncommitted mode can see rows that other transactions have not committed.",
+      "true": false
+     },
+     {
+      "text": "In PostgreSQL the read uncommitted level behaves like read committed.",
+      "true": true
+     }
+    ]
+   },
+   {
+    "question": "How do you influence the plan of a query in PostgreSQL?",
+    "statements": [
+     {
+      "text": "EXPLAIN ANALYZE actually runs the statement.",
+      "true": true
+     },
+     {
+      "text": "PostgreSQL has built-in index hints, so I write WITH (INDEX(name)) after the table name.",
+      "true": false
+     }
+    ]
+   }
+  ]
+ },
+ "postgresql_vi": {
+  "role": "Data Engineer (PostgreSQL)",
+  "level": "middle",
+  "language": "vi",
+  "answers": [
+   {
+    "question": "Trong PostgreSQL, DDL có nằm trong transaction được không?",
+    "statements": [
+     {
+      "text": "Trong PostgreSQL, CREATE INDEX CONCURRENTLY chạy được bên trong một transaction block.",
+      "true": false
+     },
+     {
+      "text": "Trong PostgreSQL, TRUNCATE có thể rollback nếu nằm trong transaction.",
+      "true": true
+     }
+    ]
+   },
+   {
+    "question": "Unique constraint trong PostgreSQL xử lý NULL thế nào?",
+    "statements": [
+     {
+      "text": "Mặc định PostgreSQL coi các giá trị NULL là khác nhau nên cột unique chứa được nhiều NULL.",
+      "true": true
+     },
+     {
+      "text": "Trong PostgreSQL, primary key cho phép một giá trị NULL.",
+      "true": false
+     }
+    ]
+   },
+   {
+    "question": "Bảng tạm trong PostgreSQL hoạt động ra sao?",
+    "statements": [
+     {
+      "text": "Autovacuum của PostgreSQL tự phân tích cả bảng tạm nên không cần chạy ANALYZE.",
+      "true": false
+     },
+     {
+      "text": "Bảng tạm của PostgreSQL tự bị xoá khi kết thúc session.",
+      "true": true
+     }
+    ]
+   },
+   {
+    "question": "Trong PostgreSQL, khoá ngoại có tự tạo index không?",
+    "statements": [
+     {
+      "text": "PostgreSQL tự tạo unique index cho primary key.",
+      "true": true
+     },
+     {
+      "text": "PostgreSQL tự tạo index cho các cột khoá ngoại ở bảng tham chiếu.",
+      "true": false
+     }
+    ]
+   }
+  ]
+ },
+ "rules_postgresql_en": {
+  "role": "Backend Developer (PostgreSQL)",
+  "level": "middle",
+  "language": "en",
+  "answers": [
+   {
+    "question": "How does PostgreSQL handle concurrent readers and writers?",
+    "statements": [
+     {
+      "text": "In PostgreSQL reading never blocks writing and writing never blocks reading.",
+      "true": true
+     },
+     {
+      "text": "Each statement in read committed mode sees only data committed before it began.",
+      "true": true
+     }
+    ]
+   },
+   {
+    "question": "What happens when you delete rows in PostgreSQL?",
+    "statements": [
+     {
+      "text": "Deleting rows does not give the disk space back to the operating system.",
+      "true": true
+     },
+     {
+      "text": "VACUUM only makes the space of dead rows reusable inside the same table.",
+      "true": true
+     }
+    ]
+   },
+   {
+    "question": "What do you know about creating indexes in PostgreSQL?",
+    "statements": [
+     {
+      "text": "Creating an index blocks writes to the table but not reads.",
+      "true": true
+     },
+     {
+      "text": "An index makes reads faster and every insert slower.",
+      "true": true
+     }
+    ]
+   },
+   {
+    "question": "How do transactions work in PostgreSQL?",
+    "statements": [
+     {
+      "text": "After an error every following statement in the transaction is rejected until you roll back.",
+      "true": true
+     },
+     {
+      "text": "DDL statements in PostgreSQL are transactional, so a migration can be rolled back.",
+      "true": true
+     }
+    ]
+   }
+  ]
+ },
+ "rules_python_vi": {
+  "role": "Python Backend Developer",
+  "level": "middle",
+  "language": "vi",
+  "answers": [
+   {
+    "question": "GIL trong Python ảnh hưởng thế nào?",
+    "statements": [
+     {
+      "text": "Trong CPython chỉ một thread chạy bytecode Python tại một thời điểm.",
+      "true": true
+     },
+     {
+      "text": "Thread vẫn có ích cho việc chờ mạng hoặc đọc file vì GIL được nhả ra khi chờ I/O.",
+      "true": true
+     }
+    ]
+   },
+   {
+    "question": "dict trong Python hoạt động ra sao?",
+    "statements": [
+     {
+      "text": "Khoá của dict phải là kiểu immutable như str, số hoặc tuple.",
+      "true": true
+     },
+     {
+      "text": "dict giữ đúng thứ tự thêm phần tử.",
+      "true": true
+     }
+    ]
+   },
+   {
+    "question": "Bạn dùng async trong FastAPI như thế nào?",
+    "statements": [
+     {
+      "text": "Gọi hàm blocking trong async def sẽ chặn event loop và làm mọi request khác phải chờ.",
+      "true": true
+     },
+     {
+      "text": "Endpoint khai báo bằng def thường được chạy trong threadpool.",
+      "true": true
+     }
+    ]
+   },
+   {
+    "question": "Exception và tham số mặc định trong Python hoạt động ra sao?",
+    "statements": [
+     {
+      "text": "Khối finally luôn được chạy dù có lỗi hay không.",
+      "true": true
+     },
+     {
+      "text": "Tham số mặc định chỉ được tạo một lần, nên một list mặc định bị dùng chung giữa các lần gọi.",
+      "true": true
+     }
+    ]
+   }
+  ]
+ },
+ "rules_web_en": {
+  "role": "Frontend Developer (React)",
+  "level": "middle",
+  "language": "en",
+  "answers": [
+   {
+    "question": "When does a React component render again?",
+    "statements": [
+     {
+      "text": "A component renders again when its state changes.",
+      "true": true
+     },
+     {
+      "text": "When a parent renders, all of its children render again.",
+      "true": true
+     }
+    ]
+   },
+   {
+    "question": "What happens when you set state in React?",
+    "statements": [
+     {
+      "text": "Calling a state setter does not change the state in the code that is already running.",
+      "true": true
+     },
+     {
+      "text": "React batches several state updates into one render.",
+      "true": true
+     }
+    ]
+   },
+   {
+    "question": "How do cookies work?",
+    "statements": [
+     {
+      "text": "The browser stores a cookie and sends it back to the same server with later requests.",
+      "true": true
+     },
+     {
+      "text": "JavaScript cannot read a cookie that is marked HttpOnly.",
+      "true": true
+     }
+    ]
+   },
+   {
+    "question": "What is the same-origin policy?",
+    "statements": [
+     {
+      "text": "JavaScript on one origin cannot read responses from another origin unless CORS allows it.",
+      "true": true
+     },
+     {
+      "text": "GET, PUT and DELETE are idempotent and POST is not.",
+      "true": true
+     }
+    ]
+   }
+  ]
+ },
+ "rules_operations_vi": {
+  "role": "DevOps Engineer",
+  "level": "middle",
+  "language": "vi",
+  "answers": [
+   {
+    "question": "Dữ liệu trong container được lưu thế nào?",
+    "statements": [
+     {
+      "text": "Dữ liệu ghi trong container sẽ mất khi container bị xoá.",
+      "true": true
+     },
+     {
+      "text": "Lệnh RUN và COPY trong Dockerfile tạo ra layer mới.",
+      "true": true
+     }
+    ]
+   },
+   {
+    "question": "Pod trong Kubernetes hoạt động ra sao?",
+    "statements": [
+     {
+      "text": "Các container trong cùng một pod dùng chung địa chỉ IP.",
+      "true": true
+     },
+     {
+      "text": "Pod bị xoá thì không tự sống lại, Deployment sẽ tạo pod mới thay thế.",
+      "true": true
+     }
+    ]
+   },
+   {
+    "question": "Kafka đảm bảo thứ tự message thế nào?",
+    "statements": [
+     {
+      "text": "Kafka chỉ đảm bảo thứ tự trong cùng một partition.",
+      "true": true
+     },
+     {
+      "text": "Trong một consumer group, mỗi partition chỉ được một consumer đọc.",
+      "true": true
+     }
+    ]
+   },
+   {
+    "question": "Redis xử lý lệnh như thế nào?",
+    "statements": [
+     {
+      "text": "Redis chạy các lệnh trên một thread nên một lệnh chậm sẽ chặn mọi client khác.",
+      "true": true
+     },
+     {
+      "text": "Redis giữ dữ liệu trong RAM nên khi khởi động lại có thể mất những thay đổi mới nhất.",
+      "true": true
+     }
+    ]
+   }
+  ]
+ }
+}

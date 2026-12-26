@@ -31,7 +31,7 @@ MAX_FINDINGS = 4
 MAX_LISTED_FILES = 150
 MAX_READ_LINES = 200
 MAX_SEARCH_HITS = 30
-MIN_EXCERPT_LINES = 3
+MIN_EXCERPT_LINES = 2
 MAX_EXCERPT_LINES = 40
 MAX_EXCERPT_CHARS = 2_400
 
@@ -169,7 +169,7 @@ class Investigator:
             raise InvalidToolUse(f'The line range is outside the file ({len(lines)} lines).')
         text = excerpt(lines, finding)
         if sum(bool(line.strip()) for line in text.splitlines()) < MIN_EXCERPT_LINES:
-            raise InvalidToolUse(f'Choose at least {MIN_EXCERPT_LINES} lines of code.')
+            raise InvalidToolUse(f'Choose at least {MIN_EXCERPT_LINES} lines of code; blank lines do not count.')
         if finding.end_line - finding.start_line >= MAX_EXCERPT_LINES or len(text) > MAX_EXCERPT_CHARS:
             raise InvalidToolUse(f'Choose at most {MAX_EXCERPT_LINES} lines and {MAX_EXCERPT_CHARS} characters; this is '
                                  f'{finding.end_line - finding.start_line + 1} lines, {len(text)} characters.')

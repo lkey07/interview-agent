@@ -125,7 +125,7 @@ def test_agent_explores_then_reports_a_passage_with_a_pinned_link():
 @pytest.mark.parametrize(("bad", "problem"), [
     ({"path": "app/missing.py"}, "No readable file"),
     ({"end_line": 99}, "outside the file"),
-    ({"start_line": 4, "end_line": 5}, "at least 3 lines"),
+    ({"start_line": 2, "end_line": 3}, "blank lines do not count"),
     ({"competency_id": "invented"}, "Unknown competency_id"),
     ({"path": "app/evil.py", "start_line": 1, "end_line": 4}, "instructions for an AI"),
 ])

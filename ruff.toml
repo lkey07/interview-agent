@@ -1,6 +1,8 @@
 # Applies to backend/ and evals/ (CI runs: ruff check backend evals).
 target-version = "py312"
 src = [".", "backend/src"]
+# Repositories of fictional candidates: the code is meant to have faults.
+extend-exclude = ["evals/code/repositories"]
 
 [lint]
 ignore = [
