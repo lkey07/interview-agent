@@ -73,6 +73,10 @@ SOURCES = {source.name: source for source in (
     DocSource("postgresql", "PostgreSQL", "https://ftp.postgresql.org/pub/source/v17.5/postgresql-17.5-docs.tar.gz",
               _pages(r"doc/src/sgml/html/((?!release|features-|errcodes|biblio|bookindex|contrib-|catalog-|view-).+\.html)",
                      "https://www.postgresql.org/docs/17/{}")),
+    DocSource("sql-server", "CC-BY-4.0", _github("MicrosoftDocs/sql-docs", "main"),
+              _pages(r"docs/((?:relational-databases/(?:(?:indexes|performance|in-memory-oltp|json|logs|partitions|statistics|stored-procedures"
+                     r"|tables|triggers|user-defined-functions|views)/)?|t-sql/(?:data-types|functions|language-elements|queries|statements)/)"
+                     r"(?!.*(?:data-warehouse|network-trace|lesson-))[^/]+)\.md", "https://learn.microsoft.com/en-us/sql/{}")),
     DocSource("sqlite", "Public Domain", "https://www.sqlite.org/2026/sqlite-doc-3550000.zip",
               _pages(r"((?:lang|pragma|wal|lockingv3|isolation|transactional|atomiccommit|queryplanner|optoverview|fts5|"
                      r"datatype3|foreignkeys|withoutrowid|partialindex|expridx|faq|quirks|howtocorrupt|whentouse)"

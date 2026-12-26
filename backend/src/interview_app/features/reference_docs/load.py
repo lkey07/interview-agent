@@ -7,11 +7,12 @@ complete copy, and a source that fails to download keeps its previous version.
 import html
 import io
 import os
+import posixpath
 import re
 import sys
 import tarfile
 import zipfile
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
 from html.parser import HTMLParser
 from urllib.request import Request, urlopen
 
@@ -32,8 +33,10 @@ _FRONT_MATTER = re.compile(r"\A---\n(.*?)\n---[ ]*\n", re.DOTALL)
 _MACRO = re.compile(r'\{\{\s*\w+\(\s*"([^"]*)"(?:\s*,\s*"([^"]*)")?[^}]*\}\}|\{\{<\s*glossary_tooltip[^>]*?text="([^"]*)"[^>]*>\}\}|\{\{[^}]*\}\}')
 # Comments such as licences and version histories, a script above the text of a page, and lines that only
 # tell the site of the project what to include or how to show the text around them.
-_NOT_TEXT = re.compile(r"^<!--.*?-->[ ]*\n?|\A\s*<script\b.*?</script>|^[ ]*\{% (?:include\w*|(?:end)?capture)\b.*?%\}|^(?::::|\[!INCLUDE|\{:)[^\n]*\n?",
+_NOT_TEXT = re.compile(r"^<!--.*?-->[ ]*\n?|\A\s*<script\b.*?</script>|^[ ]*\{% (?:include\w*|(?:end)?capture)\b.*?%\}|^(?:[ ]*:::|\[!INCLUDE|\{:)[^\n]*\n?",
                        re.DOTALL | re.MULTILINE)
+# Where a page of Microsoft shows the text of another file, often only the name of a product.
+_INCLUDE = re.compile(r"\[!INCLUDE ?\[[^\]]*\] ?\(([^)~]+\.md)\)\]", re.IGNORECASE)
 # Links of the .NET documentation by the name of a class or method.
 _XREF = re.compile(r"<xref:([\w.]+)[^>]*>")
 # Comments, labels and directives of one line above the title of a reStructuredText page.
@@ -176,6 +179,21 @@ def page_passages(raw: str, path: str) -> Iterator[tuple[str, str]]:
     yield from flush()
 
 
+def _with_includes(raw: str, path: str, read: Callable[[str], str]) -> str:
+    """A page with the text of the files it includes, except the banners that list versions."""
+    def included(match):
+        if "applies-" in match[1]:
+            return ""
+        file = posixpath.normpath(posixpath.join(posixpath.dirname(path), match[1]))
+        try:
+            text = read(file).removeprefix("\ufeff")
+        except KeyError:
+            return match[0]
+        front = _FRONT_MATTER.match(text)
+        return _with_includes(text[front.end():] if front else text, file, read).strip()
+    return _INCLUDE.sub(included, raw)
+
+
 def read_pages(source: DocSource, data: bytes) -> Iterator[tuple[str, str, str]]:
     """(path, url, text) of the pages of an archive that belong to the documentation."""
     if source.archive.endswith("llms-full.txt"):
@@ -195,10 +213,15 @@ def read_pages(source: DocSource, data: bytes) -> Iterator[tuple[str, str, str]]
         return
     with zipfile.ZipFile(io.BytesIO(data)) as archive:
         top = os.path.commonprefix(archive.namelist()).rpartition("/")[0]  # Archives of whole sites have no top folder.
+        folder = f"{top.partition('/')[0]}/" if top else ""
+
+        def read(path):
+            return archive.read(folder + path).decode("utf-8", "replace")
+
         for info in archive.infolist():
-            path = info.filename.removeprefix(f"{top.partition('/')[0]}/") if top else info.filename
+            path = info.filename.removeprefix(folder)
             if not info.is_dir() and info.file_size <= MAX_PAGE_BYTES and (url := source.page_url(path)):
-                yield path, url, archive.read(info).decode("utf-8", "replace")
+                yield path, url, _with_includes(read(path), path, read)
 
 
 def load(engine, source: DocSource, data: bytes) -> int:
