@@ -159,7 +159,7 @@ CODE = {"kind": "code", "task": "Viết hàm double(x) trả về gấp đôi x.
 
 def focus(**changes):
     return {"focus_id": None, "competency_id": "DATABASE", "weak_point": "Nghĩ rằng index làm thao tác ghi nhanh hơn.",
-            "quote": "kể cả ghi", "approach": "contrast", "reason": "Bạn đang gộp đọc và ghi làm một, nên hãy so sánh hai việc.",
+            "quote": "kể cả ghi", "about": "sql", "approach": "contrast", "reason": "Bạn đang gộp đọc và ghi làm một, nên hãy so sánh hai việc.",
             "exercises": [EXPLAIN], "recheck_question": "Bảng nhật ký nhận hàng nghìn dòng mỗi giây, bạn chọn index thế nào?",
             "recheck_points": ["Ít index vì ghi nhiều", "Chỉ index cột hay tìm"], **changes}
 
@@ -228,6 +228,8 @@ def test_plan_starts_from_the_candidates_own_words_and_verified_reading():
     ({"reason": "Chuyển sang teach-back để bạn tự diễn đạt lại."}, "does not know this word"),
     ({"exercises": [{**CODE, "solution": f"import time\nstarted = time.time()\n{CODE['solution']}"}]}, "differ from run to run"),
     ({"approach": "hands_on"}, "code exercise"),
+    ({"about": "other", "exercises": [CODE]}, "Only Python and SQL run here"),
+    ({"about": "other", "approach": "hands_on", "exercises": [CODE]}, "Choose another approach"),
     ({"recheck_question": "Database index là gì và vì sao nó lại quan trọng?"}, "already knows"),
     ({"recheck_question": EXPLAIN["task"]}, "already knows"),
     ({"recheck_question": "Một bảng nhật ký nhận hàng nghìn dòng mỗi giây. " + "Bảng này có thêm nhiều chỉ mục. " * 5 + "Bạn làm gì?"},
@@ -404,6 +406,8 @@ def test_exercise_that_states_its_answer_is_rewritten_unless_it_is_a_worked_exam
     ("Vì sao kiểm tra bằng SELECT rồi mới UPDATE là không an toàn?", True),
     ("Why is it a bad idea to index every column?", True),
     ("Explain why rebasing a shared branch is dangerous.", True),
+    ("Why is relying on a hardcoded index hint problematic as data grows?", True),
+    ("Why does a thread wait before the critical section, and for how long?", False),
     ("Bảng có 6 index. Mô tả hệ quản trị làm gì khi chạy một câu INSERT, và so sánh với khi không có index.", False),
     ("Bạn lưu log với lượng ghi rất lớn, mỗi ngày tra cứu một lần. Bạn chọn index thế nào và tại sao?", False),
     ("Bạn chạy lại đúng lệnh docker run đó. Truy vấn bảng thì thấy gì, vì sao?", False),
@@ -488,6 +492,18 @@ def test_code_that_was_escaped_twice_is_repaired():
                for key, value in CODE.items()}
     plan, _ = coach([interview()], saved(focus(exercises=[escaped])))
     assert plan.active[0].exercises[0].solution == CODE["solution"]
+    task = EXPLAIN["task"] + "\n\nBảng có 6 index."
+    plan, _ = coach([interview()], saved(focus(exercises=[{**EXPLAIN, "task": task.replace("\n", "\\n")}])))
+    assert plan.active[0].exercises[0].task == task
+
+
+def test_a_question_two_words_too_long_is_kept_and_a_missing_quote_is_named():
+    question = "Một bảng nhật ký nhận hàng nghìn dòng mỗi giây " + "và có thêm nhiều chỉ mục " * 5 + "thì bạn làm gì?"
+    assert 40 < len(question.split()) <= 44
+    assert first_plan(recheck_question=question).active[0].recheck_question == question
+    without = {key: value for key, value in focus().items() if key != "quote"}
+    _, model = coach([interview()], saved(without), saved(focus()))
+    assert "quote is empty" in model.tool_output
 
 
 def test_an_invalid_plan_is_never_saved():
