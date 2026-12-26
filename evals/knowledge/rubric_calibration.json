@@ -1,41 +1,18 @@
 {
   "rubric_version": "kb-rubric-v2",
   "summary": {
-    "rubrics": 64,
-    "stale": [
-      "AEI-ML",
-      "AEI-TOOLS",
-      "AEJ-ML",
-      "AEM-RETRIEVAL",
-      "AES-SAFETY",
-      "BEJ-API",
-      "BEJ-QUALITY",
-      "DEJ-WAREHOUSE",
-      "DES-ARCH",
-      "DOI-LINUX",
-      "DOJ-INFRA",
-      "DSI-EXPLORE",
-      "DSJ-VALIDATE",
-      "DSM-EXPERIMENT",
-      "DSS-DECISION",
-      "FEI-WEB",
-      "FSJ-DESIGN",
-      "QAI-TEST",
-      "SEI-FUND",
-      "SEJ-FEATURE",
-      "SEM-RELIABILITY",
-      "SES-ARCH"
-    ],
+    "rubrics": 111,
+    "stale": [],
     "models": {
-      "gemini-3.5-flash-lite": 24,
-      "gemini-3.6-flash": 18,
-      "gemini-3.7-flash": 20,
+      "gemini-3.5-flash-lite": 35,
+      "gemini-3.6-flash": 26,
+      "gemini-3.7-flash": 48,
       "gemini-3.8-flash": 2
     },
-    "within_1_both": 64,
-    "exact_both": 53,
-    "level_2_below_level_4": 64,
-    "mae": 0.109,
+    "within_1_both": 111,
+    "exact_both": 84,
+    "level_2_below_level_4": 111,
+    "mae": 0.153,
     "failed": []
   },
   "rows": [
@@ -63,25 +40,25 @@
     },
     {
       "competency_id": "AEI-ML",
-      "fingerprint": "88e823e081b1e876",
+      "fingerprint": "1cd2c01a8a8deea3",
       "model": "gemini-3.7-flash",
       "score_of_level_2_example": 2,
       "score_of_level_4_example": 5,
       "ok": true,
       "exact": false,
       "ordered": true,
-      "stale": true
+      "stale": false
     },
     {
       "competency_id": "AEI-TOOLS",
-      "fingerprint": "6c4454e0ea7696e3",
+      "fingerprint": "db98f883b647b9ca",
       "model": "gemini-3.7-flash",
       "score_of_level_2_example": 2,
       "score_of_level_4_example": 4,
       "ok": true,
       "exact": true,
       "ordered": true,
-      "stale": true
+      "stale": false
     },
     {
       "competency_id": "AEJ-DEPLOY",
@@ -107,14 +84,14 @@
     },
     {
       "competency_id": "AEJ-ML",
-      "fingerprint": "2b72c3db55fe11e9",
+      "fingerprint": "4bee870a67906ef9",
       "model": "gemini-3.7-flash",
-      "score_of_level_2_example": 3,
+      "score_of_level_2_example": 2,
       "score_of_level_4_example": 5,
       "ok": true,
       "exact": false,
       "ordered": true,
-      "stale": true
+      "stale": false
     },
     {
       "competency_id": "AEM-ML",
@@ -140,14 +117,14 @@
     },
     {
       "competency_id": "AEM-RETRIEVAL",
-      "fingerprint": "2d3a98656a0f1be7",
+      "fingerprint": "a798cd19e2b8d337",
       "model": "gemini-3.7-flash",
       "score_of_level_2_example": 2,
       "score_of_level_4_example": 4,
       "ok": true,
       "exact": true,
       "ordered": true,
-      "stale": true
+      "stale": false
     },
     {
       "competency_id": "AES-ARCH",
@@ -173,14 +150,14 @@
     },
     {
       "competency_id": "AES-SAFETY",
-      "fingerprint": "72c82b26ef2ac798",
+      "fingerprint": "c9e3621b5e9866df",
       "model": "gemini-3.7-flash",
       "score_of_level_2_example": 2,
       "score_of_level_4_example": 4,
       "ok": true,
       "exact": true,
       "ordered": true,
-      "stale": true
+      "stale": false
     },
     {
       "competency_id": "BEI-DEBUG",
@@ -217,14 +194,14 @@
     },
     {
       "competency_id": "BEJ-API",
-      "fingerprint": "2f671b117ddb7afa",
-      "model": "gemini-3.5-flash-lite",
+      "fingerprint": "016c497bd1612785",
+      "model": "gemini-3.7-flash",
       "score_of_level_2_example": 2,
       "score_of_level_4_example": 4,
       "ok": true,
       "exact": true,
       "ordered": true,
-      "stale": true
+      "stale": false
     },
     {
       "competency_id": "BEJ-DATA",
@@ -250,14 +227,14 @@
     },
     {
       "competency_id": "BEJ-QUALITY",
-      "fingerprint": "215c1f0517b97ae6",
-      "model": "gemini-3.5-flash-lite",
-      "score_of_level_2_example": 2,
+      "fingerprint": "fdeef59f2d342b48",
+      "model": "gemini-3.7-flash",
+      "score_of_level_2_example": 1,
       "score_of_level_4_example": 4,
       "ok": true,
-      "exact": true,
+      "exact": false,
       "ordered": true,
-      "stale": true
+      "stale": false
     },
     {
       "competency_id": "BEJ-SYSTEM",
@@ -381,15 +358,26 @@
       "stale": false
     },
     {
-      "competency_id": "DEJ-WAREHOUSE",
-      "fingerprint": "60c93a74c089295f",
-      "model": "gemini-3.5-flash-lite",
+      "competency_id": "DEJ-SQL",
+      "fingerprint": "563955e4984c5369",
+      "model": "gemini-3.7-flash",
       "score_of_level_2_example": 2,
       "score_of_level_4_example": 4,
       "ok": true,
       "exact": true,
       "ordered": true,
-      "stale": true
+      "stale": false
+    },
+    {
+      "competency_id": "DEJ-WAREHOUSE",
+      "fingerprint": "b5397a58011f3ebe",
+      "model": "gemini-3.7-flash",
+      "score_of_level_2_example": 1,
+      "score_of_level_4_example": 5,
+      "ok": true,
+      "exact": false,
+      "ordered": true,
+      "stale": false
     },
     {
       "competency_id": "DEM-MODELING",
@@ -426,14 +414,14 @@
     },
     {
       "competency_id": "DES-ARCH",
-      "fingerprint": "1f57c7875a002b9e",
-      "model": "gemini-3.5-flash-lite",
-      "score_of_level_2_example": 2,
-      "score_of_level_4_example": 4,
+      "fingerprint": "22ac7457c7e1b65b",
+      "model": "gemini-3.7-flash",
+      "score_of_level_2_example": 1,
+      "score_of_level_4_example": 3,
       "ok": true,
-      "exact": true,
+      "exact": false,
       "ordered": true,
-      "stale": true
+      "stale": false
     },
     {
       "competency_id": "DES-GOVERNANCE",
@@ -481,25 +469,47 @@
     },
     {
       "competency_id": "DOI-LINUX",
-      "fingerprint": "83211fa1f3236c4e",
-      "model": "gemini-3.5-flash-lite",
+      "fingerprint": "001210b494a87e10",
+      "model": "gemini-3.7-flash",
       "score_of_level_2_example": 2,
       "score_of_level_4_example": 4,
       "ok": true,
       "exact": true,
       "ordered": true,
-      "stale": true
+      "stale": false
+    },
+    {
+      "competency_id": "DOJ-CONTAINERS",
+      "fingerprint": "f41d68994adba1fd",
+      "model": "gemini-3.7-flash",
+      "score_of_level_2_example": 2,
+      "score_of_level_4_example": 4,
+      "ok": true,
+      "exact": true,
+      "ordered": true,
+      "stale": false
     },
     {
       "competency_id": "DOJ-INFRA",
-      "fingerprint": "bbff68f6b26c484b",
-      "model": "gemini-3.6-flash",
-      "score_of_level_2_example": 3,
+      "fingerprint": "0a88842285fa19ec",
+      "model": "gemini-3.7-flash",
+      "score_of_level_2_example": 2,
       "score_of_level_4_example": 4,
       "ok": true,
-      "exact": false,
+      "exact": true,
       "ordered": true,
-      "stale": true
+      "stale": false
+    },
+    {
+      "competency_id": "DOJ-NETWORK",
+      "fingerprint": "07568e470c2e7466",
+      "model": "gemini-3.7-flash",
+      "score_of_level_2_example": 2,
+      "score_of_level_4_example": 4,
+      "ok": true,
+      "exact": true,
+      "ordered": true,
+      "stale": false
     },
     {
       "competency_id": "DOM-IAC",
@@ -569,58 +579,165 @@
     },
     {
       "competency_id": "DSI-EXPLORE",
-      "fingerprint": "02db2c3443cb4e66",
-      "model": "gemini-3.5-flash-lite",
+      "fingerprint": "f1b9954eedef833e",
+      "model": "gemini-3.7-flash",
       "score_of_level_2_example": 2,
       "score_of_level_4_example": 4,
       "ok": true,
       "exact": true,
       "ordered": true,
-      "stale": true
+      "stale": false
+    },
+    {
+      "competency_id": "DSI-QUALITY",
+      "fingerprint": "7add90eb605e68a0",
+      "model": "gemini-3.7-flash",
+      "score_of_level_2_example": 2,
+      "score_of_level_4_example": 4,
+      "ok": true,
+      "exact": true,
+      "ordered": true,
+      "stale": false
+    },
+    {
+      "competency_id": "DSI-STATS",
+      "fingerprint": "94c1d22c9e9b3927",
+      "model": "gemini-3.7-flash",
+      "score_of_level_2_example": 2,
+      "score_of_level_4_example": 4,
+      "ok": true,
+      "exact": true,
+      "ordered": true,
+      "stale": false
+    },
+    {
+      "competency_id": "DSJ-METRICS",
+      "fingerprint": "cae68130c2ffadbb",
+      "model": "gemini-3.7-flash",
+      "score_of_level_2_example": 2,
+      "score_of_level_4_example": 4,
+      "ok": true,
+      "exact": true,
+      "ordered": true,
+      "stale": false
+    },
+    {
+      "competency_id": "DSJ-MODEL",
+      "fingerprint": "d63382256052bdf2",
+      "model": "gemini-3.7-flash",
+      "score_of_level_2_example": 1,
+      "score_of_level_4_example": 4,
+      "ok": true,
+      "exact": false,
+      "ordered": true,
+      "stale": false
     },
     {
       "competency_id": "DSJ-VALIDATE",
-      "fingerprint": "89e66fc2f4ac7538",
-      "model": "gemini-3.6-flash",
+      "fingerprint": "54225b3030305c14",
+      "model": "gemini-3.7-flash",
       "score_of_level_2_example": 2,
       "score_of_level_4_example": 4,
       "ok": true,
       "exact": true,
       "ordered": true,
-      "stale": true
+      "stale": false
+    },
+    {
+      "competency_id": "DSM-ANALYSIS",
+      "fingerprint": "5e56df9d8f5f375f",
+      "model": "gemini-3.7-flash",
+      "score_of_level_2_example": 2,
+      "score_of_level_4_example": 4,
+      "ok": true,
+      "exact": true,
+      "ordered": true,
+      "stale": false
     },
     {
       "competency_id": "DSM-EXPERIMENT",
-      "fingerprint": "a864eae10025aa5c",
-      "model": "gemini-3.6-flash",
+      "fingerprint": "c9141c9e01420cd5",
+      "model": "gemini-3.7-flash",
+      "score_of_level_2_example": 2,
+      "score_of_level_4_example": 4,
+      "ok": true,
+      "exact": true,
+      "ordered": true,
+      "stale": false
+    },
+    {
+      "competency_id": "DSM-MODEL",
+      "fingerprint": "f1b6b12b7ef252ed",
+      "model": "gemini-3.7-flash",
+      "score_of_level_2_example": 2,
+      "score_of_level_4_example": 4,
+      "ok": true,
+      "exact": true,
+      "ordered": true,
+      "stale": false
+    },
+    {
+      "competency_id": "DSS-DECISION",
+      "fingerprint": "2e6f472258a05872",
+      "model": "gemini-3.7-flash",
       "score_of_level_2_example": 1,
       "score_of_level_4_example": 5,
       "ok": true,
       "exact": false,
       "ordered": true,
-      "stale": true
+      "stale": false
     },
     {
-      "competency_id": "DSS-DECISION",
-      "fingerprint": "77d46ec9106b8bef",
+      "competency_id": "DSS-MEASURE",
+      "fingerprint": "8e81d7d66f4bbc87",
+      "model": "gemini-3.7-flash",
+      "score_of_level_2_example": 1,
+      "score_of_level_4_example": 3,
+      "ok": true,
+      "exact": false,
+      "ordered": true,
+      "stale": false
+    },
+    {
+      "competency_id": "DSS-OPERATE",
+      "fingerprint": "43e656ec18861a98",
+      "model": "gemini-3.7-flash",
+      "score_of_level_2_example": 1,
+      "score_of_level_4_example": 4,
+      "ok": true,
+      "exact": false,
+      "ordered": true,
+      "stale": false
+    },
+    {
+      "competency_id": "FEI-CSS",
+      "fingerprint": "44704f81fc2d7413",
+      "model": "gemini-3.7-flash",
+      "score_of_level_2_example": 2,
+      "score_of_level_4_example": 4,
+      "ok": true,
+      "exact": true,
+      "ordered": true
+    },
+    {
+      "competency_id": "FEI-JS",
+      "fingerprint": "8d530aa7f6143999",
+      "model": "gemini-3.7-flash",
+      "score_of_level_2_example": 1,
+      "score_of_level_4_example": 4,
+      "ok": true,
+      "exact": false,
+      "ordered": true
+    },
+    {
+      "competency_id": "FEI-WEB",
+      "fingerprint": "5a8edaf77f865e40",
       "model": "gemini-3.6-flash",
       "score_of_level_2_example": 2,
       "score_of_level_4_example": 4,
       "ok": true,
       "exact": true,
-      "ordered": true,
-      "stale": true
-    },
-    {
-      "competency_id": "FEI-WEB",
-      "fingerprint": "d6c605cd1a514125",
-      "model": "gemini-3.5-flash-lite",
-      "score_of_level_2_example": 2,
-      "score_of_level_4_example": 4,
-      "ok": true,
-      "exact": true,
-      "ordered": true,
-      "stale": true
+      "ordered": true
     },
     {
       "competency_id": "FEJ-API",
@@ -755,15 +872,34 @@
       "stale": false
     },
     {
-      "competency_id": "FSJ-DESIGN",
-      "fingerprint": "37caa1b1dac1d0ad",
+      "competency_id": "FSJ-DATA",
+      "fingerprint": "a5772177f795f5c2",
       "model": "gemini-3.6-flash",
-      "score_of_level_2_example": 3,
+      "score_of_level_2_example": 2,
+      "score_of_level_4_example": 4,
+      "ok": true,
+      "exact": true,
+      "ordered": true
+    },
+    {
+      "competency_id": "FSJ-DESIGN",
+      "fingerprint": "36b69717ffbda073",
+      "model": "gemini-3.6-flash",
+      "score_of_level_2_example": 1,
       "score_of_level_4_example": 4,
       "ok": true,
       "exact": false,
-      "ordered": true,
-      "stale": true
+      "ordered": true
+    },
+    {
+      "competency_id": "FSJ-WEB",
+      "fingerprint": "aedd2a9e5b3d37e7",
+      "model": "gemini-3.6-flash",
+      "score_of_level_2_example": 2,
+      "score_of_level_4_example": 4,
+      "ok": true,
+      "exact": true,
+      "ordered": true
     },
     {
       "competency_id": "FSM-API",
@@ -832,15 +968,34 @@
       "stale": false
     },
     {
-      "competency_id": "QAI-TEST",
-      "fingerprint": "e73aaccdca9f007b",
-      "model": "gemini-3.7-flash",
+      "competency_id": "QAI-DEFECT",
+      "fingerprint": "751a93571e71553b",
+      "model": "gemini-3.6-flash",
+      "score_of_level_2_example": 3,
+      "score_of_level_4_example": 4,
+      "ok": true,
+      "exact": false,
+      "ordered": true
+    },
+    {
+      "competency_id": "QAI-DESIGN",
+      "fingerprint": "10daafd2fa45e4a1",
+      "model": "gemini-3.6-flash",
       "score_of_level_2_example": 2,
       "score_of_level_4_example": 4,
       "ok": true,
       "exact": true,
-      "ordered": true,
-      "stale": true
+      "ordered": true
+    },
+    {
+      "competency_id": "QAI-TEST",
+      "fingerprint": "08b6983d476d9ec4",
+      "model": "gemini-3.6-flash",
+      "score_of_level_2_example": 2,
+      "score_of_level_4_example": 4,
+      "ok": true,
+      "exact": true,
+      "ordered": true
     },
     {
       "competency_id": "QAJ-API",
@@ -942,48 +1097,124 @@
       "stale": false
     },
     {
-      "competency_id": "SEI-FUND",
-      "fingerprint": "ae01c92243b86f95",
-      "model": "gemini-3.7-flash",
+      "competency_id": "SEI-ALGO",
+      "fingerprint": "83b13f7f9954106b",
+      "model": "gemini-3.6-flash",
+      "score_of_level_2_example": 1,
+      "score_of_level_4_example": 4,
+      "ok": true,
+      "exact": false,
+      "ordered": true
+    },
+    {
+      "competency_id": "SEI-DEBUG",
+      "fingerprint": "930677b77bd9ba75",
+      "model": "gemini-3.5-flash-lite",
       "score_of_level_2_example": 2,
       "score_of_level_4_example": 4,
       "ok": true,
       "exact": true,
-      "ordered": true,
-      "stale": true
+      "ordered": true
+    },
+    {
+      "competency_id": "SEI-FUND",
+      "fingerprint": "6f4ec393ab97f3cd",
+      "model": "gemini-3.5-flash-lite",
+      "score_of_level_2_example": 2,
+      "score_of_level_4_example": 4,
+      "ok": true,
+      "exact": true,
+      "ordered": true
+    },
+    {
+      "competency_id": "SEJ-DATA",
+      "fingerprint": "1f09bb02df4bab5a",
+      "model": "gemini-3.5-flash-lite",
+      "score_of_level_2_example": 2,
+      "score_of_level_4_example": 4,
+      "ok": true,
+      "exact": true,
+      "ordered": true
     },
     {
       "competency_id": "SEJ-FEATURE",
-      "fingerprint": "e582f9a1b3a6bfd3",
-      "model": "gemini-3.7-flash",
+      "fingerprint": "9419dc26de43e171",
+      "model": "gemini-3.5-flash-lite",
       "score_of_level_2_example": 2,
-      "score_of_level_4_example": 3,
+      "score_of_level_4_example": 4,
       "ok": true,
-      "exact": false,
-      "ordered": true,
-      "stale": true
+      "exact": true,
+      "ordered": true
+    },
+    {
+      "competency_id": "SEJ-TEST",
+      "fingerprint": "df6c54e34d1f9abe",
+      "model": "gemini-3.5-flash-lite",
+      "score_of_level_2_example": 2,
+      "score_of_level_4_example": 4,
+      "ok": true,
+      "exact": true,
+      "ordered": true
+    },
+    {
+      "competency_id": "SEM-DATA",
+      "fingerprint": "d8817380a9df3985",
+      "model": "gemini-3.5-flash-lite",
+      "score_of_level_2_example": 2,
+      "score_of_level_4_example": 4,
+      "ok": true,
+      "exact": true,
+      "ordered": true
+    },
+    {
+      "competency_id": "SEM-OBSERVE",
+      "fingerprint": "216911869250ae70",
+      "model": "gemini-3.5-flash-lite",
+      "score_of_level_2_example": 2,
+      "score_of_level_4_example": 4,
+      "ok": true,
+      "exact": true,
+      "ordered": true
     },
     {
       "competency_id": "SEM-RELIABILITY",
-      "fingerprint": "e3d5962b6b3694f9",
-      "model": "gemini-3.7-flash",
+      "fingerprint": "552dc635f4306536",
+      "model": "gemini-3.5-flash-lite",
       "score_of_level_2_example": 2,
-      "score_of_level_4_example": 3,
+      "score_of_level_4_example": 4,
       "ok": true,
-      "exact": false,
-      "ordered": true,
-      "stale": true
+      "exact": true,
+      "ordered": true
     },
     {
       "competency_id": "SES-ARCH",
-      "fingerprint": "171d05dbfe4958cd",
-      "model": "gemini-3.7-flash",
+      "fingerprint": "ffa9e88c0516c3ee",
+      "model": "gemini-3.5-flash-lite",
       "score_of_level_2_example": 2,
-      "score_of_level_4_example": 3,
+      "score_of_level_4_example": 5,
       "ok": true,
       "exact": false,
-      "ordered": true,
-      "stale": true
+      "ordered": true
+    },
+    {
+      "competency_id": "SES-CHANGE",
+      "fingerprint": "b8b7588e2ba6678b",
+      "model": "gemini-3.5-flash-lite",
+      "score_of_level_2_example": 3,
+      "score_of_level_4_example": 4,
+      "ok": true,
+      "exact": false,
+      "ordered": true
+    },
+    {
+      "competency_id": "SES-DECIDE",
+      "fingerprint": "c69aec330f1236b0",
+      "model": "gemini-3.5-flash-lite",
+      "score_of_level_2_example": 1,
+      "score_of_level_4_example": 4,
+      "ok": true,
+      "exact": false,
+      "ordered": true
     }
   ]
 }

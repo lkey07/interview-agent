@@ -36,7 +36,7 @@ python scripts/draft_rubrics.py --check       # đủ thang, câu ví dụ còn 
 python scripts/draft_rubrics.py --calibrate   # một model khác chấm hai câu mẫu của những thang đã đổi (cần khóa Gemini)
 ```
 
-Kết quả đo ở [`evals/knowledge/rubric_calibration.json`](../../evals/knowledge/rubric_calibration.json). 64 thang đã đo: cả 64 lệch không quá 1 điểm, 53 khớp đúng cả hai câu mẫu, sai số trung bình 0,11. **47 thang chưa đo:** 25 thang mới và 22 thang đã sửa ngày 23/12/2026.
+Kết quả đo ở [`evals/knowledge/rubric_calibration.json`](../../evals/knowledge/rubric_calibration.json). Đã đo đủ 111 thang (26/12/2026): cả 111 lệch không quá 1 điểm, 84 khớp đúng cả hai câu mẫu, sai số trung bình 0,15.
 
 ## Tài liệu mật đối với ứng viên
 
