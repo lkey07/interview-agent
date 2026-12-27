@@ -9,6 +9,20 @@ An AI platform for practising technical interviews. Upload a CV and a job descri
 ![PostgreSQL](https://img.shields.io/badge/PostgreSQL-pgvector-336791?logo=postgresql&logoColor=white)
 ![Docker](https://img.shields.io/badge/Docker-Compose-2496ED?logo=docker&logoColor=white)
 
+![An interview about running Kubernetes clusters: the 3D interviewer asks a question taken from a line of the candidate's CV](docs/images/interview-room.webp)
+
+## Screenshots
+
+The candidates, CVs and answers in these pictures are made up.
+
+**The fact checker** quotes the statement that is wrong and shows the passage of the official documentation that says so.
+
+<img src="docs/images/fact-check.webp" width="640" alt="Two statements from an answer marked as not correct, each with an explanation and a quote from the PostgreSQL documentation">
+
+| The coach's practice plan | The report of a live coding interview |
+|---|---|
+| ![A weak point with the quoted answer, how to practise it and an exercise, next to a list of solved weak points](docs/images/coach.webp) | ![A score of 4.8 out of 5 with the four things graded, each backed by quotes of what the candidate said or wrote](docs/images/live-coding.webp) |
+
 ## Features
 
 - **Personalised interview plan:** about a third of the questions go into the candidate's own work, line by line of the CV. A third are small situations from this employer's work, including requirements the question bank has no topic for. The rest come from a 1,567-question bank (English and Vietnamese) covering 9 roles and 4 levels. A second AI reader checks every written question before it is asked. The next interview for the same job starts with what went badly and goes on with the lines of the job description not asked yet.
